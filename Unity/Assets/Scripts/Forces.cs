@@ -139,7 +139,7 @@ public partial class World {
  void ForcesTurn(int owner){
   if(!nationalForces)return;var list=Orders(owner);
   // No soldier on a city's line (an older plan, the imperial priority or auto-manage may have put one there).
-  foreach(var c in cities)if(c.owner==owner){if(c.build>=0&&ForcesRules.Formation(BuildUnit(c.build))){c.build=c.queue.Count>0?c.queue[0]:-1;if(c.queue.Count>0)c.queue.RemoveAt(0);c.production=0;}c.queue.RemoveAll(b=>ForcesRules.Formation(BuildUnit(b)));}
+  foreach(var c in cities)if(c.owner==owner){c.queue.RemoveAll(b=>ForcesRules.Formation(BuildUnit(b)));if(c.build>=0&&ForcesRules.Formation(BuildUnit(c.build))){c.build=NextUnitLine(c);c.production=0;}}
   // Orders whose formation has gone (killed, captured) end; their reservations go with them.
   list.RemoveAll(o=>o.kind!=0&&!units.Any(u=>u.id==o.unit&&u.owner==owner));
   int arms=ArmsOutput(owner);

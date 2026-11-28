@@ -15,6 +15,15 @@ public static class LimitsAndTreasuryChecks {
   {var w=World.ValleyTalkScenario("plenty");var c=w.cities.First(x=>x.owner==0);int lim=w.UnitLimit(0,3);while(w.units.Count(u=>u.owner==0&&u.type==3)<lim)w.Add(0,3,c.x,c.y);
    Check(w.BuildReason(c,World.UnitBuild(3)).StartsWith("Limit reached"),"a city cannot start a Scout over the limit ("+w.BuildReason(c,World.UnitBuild(3))+")");
    foreach(var u in w.units.Where(u=>u.owner==0&&u.type==3).ToList())w.units.Remove(u);Check(w.BuildReason(c,World.UnitBuild(3))=="","and can again when there are none");}
+  // Queued units are checked again when they come up (owner report 28 Nov: Scout, Scout, Scout in one city's queue all trained).
+  {var w=World.ValleyTalkScenario("plenty");var c=w.cities.First(x=>x.owner==0);int lim=w.UnitLimit(0,3),scout=World.UnitBuild(3),worker=World.UnitBuild(1);
+   foreach(var u in w.units.Where(u=>u.owner==0&&(u.type==3||u.type==1)).ToList())w.units.Remove(u);while(w.units.Count(u=>u.owner==0&&u.type==3)<lim-1)w.Add(0,3,c.x,c.y);
+   c.build=scout;c.queue.Clear();c.queue.Add(scout);c.queue.Add(scout);c.queue.Add(worker);c.production=w.CostFor(c,scout)+1;
+   w.EndTurn();int scouts=w.units.Count(u=>u.owner==0&&u.type==3);
+   Check(scouts==lim,"the Scout on the line trains up to the limit ("+scouts+" of "+lim+")");
+   Check(c.build!=scout&&!c.queue.Contains(scout),"the queued Scouts over the limit are skipped (line "+c.build+", queue "+string.Join(",",c.queue.Select(q=>q.ToString()).ToArray())+")");
+   Check(c.build==worker||c.queue.Contains(worker)||w.units.Count(u=>u.owner==0&&u.type==1)>0,"and the Worker after them still comes up");
+   c.build=worker;c.queue.Clear();c.queue.Add(scout);Check(w.CancelProject(c,worker)&&c.build==-1&&c.queue.Count==0,"cancelling a line skips a queued Scout over the limit too");}
   // A camp and a tribal village inside new borders disappear; the village's people join the nearest town.
   {var w=World.ValleyTalkScenario("plenty");w.barbarians=true;var c=w.cities.First(x=>x.owner==0);
    var near=w.tiles.Where(t=>t.realm==0&&!PixelArt.IsWater(t.terrain)&&w.Distance(t.x,t.y,c.x,c.y)==2&&!w.cities.Any(o=>o.x==t.x&&o.y==t.y)).Take(2).ToList();

@@ -288,7 +288,7 @@ public partial class World {
   if(c==null)return false;bool building=BuildUnit(project)<0;var queue=building?c.buildingQueue:c.queue;
   if(queue.Remove(project))return true;
   if(building){if(c.buildingProject!=project)return false;c.buildingProduction=0;c.buildingProject=queue.Count>0?queue[0]:-1;if(queue.Count>0)queue.RemoveAt(0);return true;}
-  if(c.build!=project)return false;c.production=0;c.build=queue.Count>0?queue[0]:-1;if(queue.Count>0)queue.RemoveAt(0);return true;
+  if(c.build!=project)return false;c.production=0;c.build=NextUnitLine(c);return true;
  }
  // ---------- the sealed worlds as your civilisation knows them ----------
  [NonSerialized] bool[] worldsKnown;[NonSerialized] int worldsKnownTurn=-1;

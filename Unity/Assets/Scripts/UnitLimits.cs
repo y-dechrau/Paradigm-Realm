@@ -21,5 +21,12 @@ public partial class World {
  public int UnitsCounted(int owner,int type,City asking){int b=UnitBuild(type);return units.Count(u=>u.owner==owner&&u.type==type)+cities.Count(c=>c.owner==owner&&c!=asking&&c.build==b);}
  public string UnitLimitReason(City c,int type){int lim=UnitLimit(c.owner,type);if(lim<0)return "";int have=UnitsCounted(c.owner,type,c);if(have<lim)return "";
   int n=cities.Count(a=>a.owner==c.owner);return "Limit reached: "+have+" of "+lim+" "+UnitNames[type]+(lim==1?"":"s")+" for "+n+(n==1?" city":" cities");}
+ // The next unit from the city's queue, skipping any whose limit is now reached (owner report, 28 Nov 2026: the limit was only
+ // checked when a unit was chosen, so Scout, Scout, Scout queued in one city all trained one after another). Skipped ones are
+ // dropped and the player is told. Returns -1 when nothing is left.
+ public int NextUnitLine(City c){
+  while(c.queue.Count>0){int b=c.queue[0];c.queue.RemoveAt(0);int u=BuildUnit(b);string lim=u>=0?UnitLimitReason(c,u):"";
+   if(lim=="")return b;if(c.owner==0)Note(c.name+" skipped a queued "+UnitNames[u]+": "+lim+".");}
+  return -1;}
 }
 }

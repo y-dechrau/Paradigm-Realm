@@ -2,6 +2,11 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner report 28 Nov: queued units obey the unit limits (no save change)
+
+- The limit was checked only when a unit was chosen, so units already in a city's queue (Scout, Scout, Scout) all trained one after another. Now each queued unit is checked again when it comes up (`World.NextUnitLine` in `UnitLimits.cs`, used when a unit finishes, when the line is cancelled and when Forces clears a soldier off a line); one over its limit is dropped and the player is told ("skipped a queued Scout: Limit reached ..."). Every limited unit kind is covered, for every civilisation.
+- Checks: `LimitsAndTreasuryChecks` (a city's queued Scouts beyond the limit are skipped and the Worker after them still comes up; cancelling a line does the same). Unity checks pass. Not hand-played.
+
 ## Owner requests 27 Nov, late night: unit limits, redesigned Imperial Courts, no stale hint on research, camps and villages under borders, the treasurer (no save version change)
 
 Implemented and checked by `LimitsAndTreasuryChecks` (thirty auto-managed turns stay within every limit; a limit blocks a city and lifts again; a camp with its raiders and a village under new borders disappear, the village adding a citizen; the treasurer's advice is ordered by gain and leaves the priorities as they were). In the built game: `-courtOnly` photographs the 15 redesigned courts, `-treasuryOnly` opens the treasurer. Planned, not built: the other worlds' peoples have no court painting yet and keep the portrait over the backdrop. Not hand-played.
