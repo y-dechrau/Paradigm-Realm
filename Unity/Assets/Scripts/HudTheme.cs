@@ -76,7 +76,7 @@ namespace ParadigmRealm
             hudRects.Add(TopBar);hudRects.Add(RailRect);hudRects.Add(ResearchCard);hudRects.Add(MiniMap);hudRects.Add(MiniButtons);hudRects.Add(MiniLayerTab);if(miniLayerOpen)hudRects.Add(MiniLayerList);if(realmMenuOpen)hudRects.Add(RealmMenuRect);hudRects.Add(EndTurnRect);hudRects.Add(TileCard);
             if(materialsPanel&&world.buildingMaterials)hudRects.Add(MaterialsPanelRect);if(CardShown())hudRects.Add(UnitCard);if(moreActions&&CardShown())hudRects.Add(MorePanel);
             for(int i=0;i<MetRivals().Count;i++)hudRects.Add(LeaderRect(i));
-            for(int i=0;i<RecentNotes().Count;i++)hudRects.Add(NoteRect(i));
+            for(int i=0;i<RecentNotes().Count;i++)hudRects.Add(NoteRect(i));AddNewsRects(hudRects);
             {Rect site;if(CardShown()&&SiteCard(Selected(),out site,out _,out _))hudRects.Add(site);}
             // The tutorial panel takes its own clicks (its Next, Hide and End buttons), not the map underneath.
             // The tutorial panel is drawn in the centred frame, so its box is moved into the map's frame here.
@@ -126,7 +126,7 @@ namespace ParadigmRealm
             // Panels drawn later lie in front, but a control drawn first takes a click first: where one of them covers the pointer,
             // the menu and cards behind neither light up nor take the press (owner report, 25 Nov 2026).
             hudCovered=UnderFrontPanel(Event.current.mousePosition);if(hudCovered&&Event.current.type==EventType.MouseDown)GUI.enabled=false;
-            DrawRail();DrawResearchCard();DrawLeaders();DrawNotices();DrawMiniMap();
+            DrawRail();DrawResearchCard();DrawLeaders();DrawNotices();DrawWorldNews();DrawMiniMap();
             hudCovered=false;GUI.enabled=idle;
             if(CardShown()){if(moreActions)DrawMoreActions();DrawUnitCard();DrawSiteCard(Selected());}else moreActions=false;
             DrawTileCard();DrawBuildNotice();DrawRivalCall();

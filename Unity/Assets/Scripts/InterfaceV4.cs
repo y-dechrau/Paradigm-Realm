@@ -83,7 +83,9 @@ namespace ParadigmRealm
             }else if(detailsScreen=="Military"){if(world.nationalForces){GUILayout.BeginHorizontal();if(GUILayout.Button("Forces",button,GUILayout.Width(220),GUILayout.Height(30))){militaryTab=0;GUIUtility.ExitGUI();}GUILayout.Button("▸ Units",button,GUILayout.Width(220),GUILayout.Height(30));GUILayout.EndHorizontal();GUILayout.Space(6);}DrawMilitaryAdviser();
             }else if(detailsScreen=="Cities"){
                 DrawCitiesTable();DrawEmpireAdvisors();
-            }else {GUILayout.Label(world.result==""?"Your civilisation's history":world.result,chronicleHeading);foreach(var line in world.log)GUILayout.Label(line,chronicleText);}
+            }else {GUILayout.Label(world.result==""?"Your civilisation's history":world.result,chronicleHeading);foreach(var line in world.log)GUILayout.Label(line,chronicleText);
+                // What other peoples have done (WorldNews.cs), newest first.
+                if(world.news!=null&&world.news.Count>0){GUILayout.Space(14);GUILayout.Label("News from the wider world",chronicleHeading);foreach(var n in world.news)GUILayout.Label("Turn "+n.turn+": "+n.text,chronicleText);}}
             GUILayout.EndScrollView();GUILayout.EndArea();
         }
         void DrawUnitLabels()

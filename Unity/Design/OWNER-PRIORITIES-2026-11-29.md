@@ -25,6 +25,17 @@ The owner answered four rounds of questions about where Paradigm Realm should go
 4. **Early-game goals and advice:** a short chain of goals with rewards for the first 50-100 turns, and Divus Maximus naming the best next move with a reason.
 5. **An early game that holds attention:** more to find while exploring, story events with choices, rivals that speak up and visibly race you, distinct personalities, and early threats tuned so they test without punishing.
 
+## A living world (agreed 29 Nov)
+
+The owner approved these ideas, in this order:
+1. **World news and rival voices.** A feed with map pings of what rivals do, leaders reacting to you in character, and ambitions announced openly.
+2. **Story events with choices** for the early game, building on the First Granary.
+3. **Exploration discoveries:** natural wonders with a reveal and a first-finder bonus that rivals race for, and ruins with stories and choices.
+4. **Visible traffic:** rival scouts, settlers and caravans, carts on everyone's roads, war smoke.
+5. **Named raider chiefs** who grow from neglected camps and remember you.
+
+Turned down: weather and seasons. Early on one turn can be a number of years, so nothing lasts "one winter". Events speak in years or generations and play out over several turns, and herds drift slowly over many turns instead of migrating with seasons.
+
 ## Constraints and honest notes
 
 - SpriteCook had about 49 credits left on 27 Nov. Repainting everything will need far more, so the budget has to be the owner's decision before step 3.

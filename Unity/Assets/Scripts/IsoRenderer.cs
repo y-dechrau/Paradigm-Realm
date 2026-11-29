@@ -350,7 +350,7 @@ namespace ParadigmRealm
             if(ambientRow!=int.MinValue)FlushAmbientRow(ambientRow);
             // Fog of war as dark mist (owner request): a thin drifting veil over land seen before but not watched now, and
             // thick dark banks (the cloud puffs, darkened) over unexplored land, spilling a little over the known world's edge.
-            DrawGlides(tw,s);
+            DrawGlides(tw,s);DrawNewsPings(s);
             DrawCloudShadows(s);
             float clock=Time.realtimeSinceStartup;var before=GUI.color;
             if(mistBank==null){mistBank=SoftPicture(PixelArt.MistBank());mistWisp=SoftPicture(PixelArt.MistWisp());}

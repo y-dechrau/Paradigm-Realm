@@ -2,6 +2,14 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner request 29 Nov: world news and rival voices (no save version change; `news`, `voiceLast` load empty)
+
+First of the five "living world" ideas in `OWNER-PRIORITIES-2026-11-29.md`. Nothing here changes the rules.
+- **World news** (`WorldNews.cs`): `TurnSteps` photographs the world when End Turn starts (`TakeNewsSnapshot`) and `NewsTurn` compares at the end, so it works the same right after loading. News: a rival founds, takes or loses a city, begins or completes a wonder, enters a new age, or two others go to war or make peace. Only home-world rivals and peoples you have met make news; an unmet people is never named (`ConcealUnmet`); their wonders reach you as travellers' tales with a direction from your capital; a city out of sight of an unmet people is not news. The newest 60 items are saved (`World.news`).
+- **Panel and rings** (`WorldNewsUI.cs`): "World news" under the notes on the right, this turn's and last turn's items, only as many as fit above the mini-map (y 540); a click takes the map there if you have seen the place; the cross hides it until there is news again. A gold ring breathes on each place in sight where this turn's news happened, fading after 12 s. The Chronicle lists all of it under "News from the wider world".
+- **Rival voices** (`LeaderVoices.cs`): a met leader speaks on the existing call panel when you found a city within 5 tiles of their land, when you complete a wonder (a Builder of Wonders first), when they enter a new age before you, and by agenda: a Builder of Wonders announces a wonder it has begun, the Hungry for Land boasts of a city founded within 8 tiles of yours, Respects Only Strength crows over a war. The tone follows their attitude to you (warm, cool, hostile), with varied lines. At most one remark a turn, none within 3 turns of the last, a leader waits 12 turns before speaking unasked again (`VoiceGapAny`, `VoiceGapPerLeader`, `voiceLast`).
+- Checks: `WorldNewsChecks` (each kind of news, unmet peoples unnamed, the neighbour's remark once, saving, 25 turns). `-hudShot <folder> -newsOnly` photographs the panel, rings and a remark (3 probes pass). Not hand-played; how often remarks come in a real game is unmeasured.
+
 ## Owner priorities 29 Nov, stability pass: smaller saves, no mini-map stall (save version 46)
 
 Read `OWNER-PRIORITIES-2026-11-29.md` for the owner's ranked priorities. Measured on the owner's two latest saves (100,872 tiles, 47 and 76 nations, turns 31 and 36) with `-turnProbe`; End Turn itself was 0.2-0.9 s.
