@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner request 29 Nov, night: more Settlers (no save change)
+
+- Settler limit 2 + 1 per 2 cities, at most 6 (`UnitLimitRules.Limit` case 0; was 1 + 1 per 3, at most 4). Owner: "1 settler for 1 city makes no sense". Applies to every civilisation, rivals included. Unity checks pass (including the rival pacing check in `EmpireChecks`). Not hand-played.
+
 ## Owner request 29 Nov: world news and rival voices (no save version change; `news`, `voiceLast` load empty)
 
 First of the five "living world" ideas in `OWNER-PRIORITIES-2026-11-29.md`. Nothing here changes the rules.

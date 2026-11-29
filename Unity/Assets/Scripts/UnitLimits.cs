@@ -6,13 +6,15 @@ namespace ParadigmRealm {
 // Everything else a city trains now has a national limit that grows with the number of your cities; a city cannot start another
 // while the limit is reached, counting those in the field and those other cities are already training. The build list shows the
 // reason ("Limit reached: 2 of 2 Scouts for 5 cities"). The same rule holds for every civilisation, and auto-managed cities follow it.
-//   Settler  1 + 1 per 3 cities (at most 4)       Scout   1 + 1 per 4 cities (at most 3)     Medic  1 + 1 per 4 cities
+//   Settler  2 + 1 per 2 cities (at most 6)       Scout   1 + 1 per 4 cities (at most 3)     Medic  1 + 1 per 4 cities
+//   (Settlers were 1 + 1 per 3 cities, at most 4, until 29 Nov 2026; owner: "1 settler for 1 city makes no sense", a young
+//   realm must be able to send out more than one party at a time.)
 //   Worker   2 per city                            Caravan 2 + 1 per 2 cities                 Boat   1 + 1 per 4 cities
 //   Galley   1 + 1 per 2 cities                    Priest  1 + 1 per 3 cities
 // New games only (modernRules); older checks and games keep their numbers.
 public static class UnitLimitRules{
  public static int Limit(int type,int cities){cities=Math.Max(1,cities);switch(type){
-  case 0:return Math.Min(4,1+cities/3);case 1:return 2*cities;case 3:return Math.Min(3,1+cities/4);case 10:return 1+cities/4;
+  case 0:return Math.Min(6,2+cities/2);case 1:return 2*cities;case 3:return Math.Min(3,1+cities/4);case 10:return 1+cities/4;
   case 11:return 2+cities/2;case 12:return 1+cities/4;case 13:return 1+cities/2;case 15:return 1+cities/3;default:return -1;}}
 }
 public partial class World {
