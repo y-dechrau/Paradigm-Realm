@@ -13,7 +13,7 @@ public static class UiCostProbe {
  public static void Run(){
   var args=Environment.GetCommandLineArgs();var sb=new StringBuilder();string outPath=Arg(args,"-probeOut","ui-cost.txt");
   try{
-   var w=JsonUtility.FromJson<World>(File.ReadAllText(Arg(args,"-probeSave","")));w.UpgradeSave();w.dormantWorlds=true;w.lifeways=true;w.EnableStatecraft();w.EnableMaterials();
+   var w=SaveCompaction.FromSave(File.ReadAllText(Arg(args,"-probeSave","")));w.UpgradeSave();w.dormantWorlds=true;w.lifeways=true;w.EnableStatecraft();w.EnableMaterials();
    var clock=new Stopwatch();Func<Action,double> T=a=>{clock.Restart();a();return clock.Elapsed.TotalMilliseconds;};
    sb.AppendLine("turn "+w.turn+", cities "+w.cities.Count+", own "+w.cities.Count(c=>c.owner==0)+", units "+w.units.Count+", outposts "+(w.outposts==null?0:w.outposts.Count));
    sb.AppendLine("MaterialJobs(0) "+T(()=>w.MaterialJobs(0)).ToString("0.0")+" ms; forecast "+T(()=>w.MaterialForecast(0)).ToString("0.0")+" ms; net "+T(()=>w.MaterialNetNext(0)).ToString("0.0")+" ms; income "+T(()=>w.MaterialIncome(0)).ToString("0.0")+" ms");

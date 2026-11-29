@@ -43,6 +43,7 @@ public static class Screen{public static int width=1280,height=800;}
 public static class Time{public static int frameCount;public static float realtimeSinceStartup;}
 public static class PlayerPrefs{public static float GetFloat(string s,float v)=>v;public static int GetInt(string s,int v)=>v;public static void SetFloat(string s,float v){}public static void SetInt(string s,int v){}public static void Save(){}}
 public static class JsonUtility{static System.Text.Json.JsonSerializerOptions options=new System.Text.Json.JsonSerializerOptions{IncludeFields=true};public static string ToJson(object o,bool pretty=false)=>System.Text.Json.JsonSerializer.Serialize(o,options);public static T FromJson<T>(string s)=>System.Text.Json.JsonSerializer.Deserialize<T>(s,options);}
+public interface ISerializationCallbackReceiver{void OnBeforeSerialize();void OnAfterDeserialize();}
 }
 
 namespace UnityEngine { public static class Resources {

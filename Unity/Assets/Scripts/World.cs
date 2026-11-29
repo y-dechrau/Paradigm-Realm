@@ -33,7 +33,7 @@ namespace ParadigmRealm
         // Religion (save version 22): pressure of each faith in ReligionCatalog, and the majority faith (-1 none).
         public int[] faithPressure=new int[ReligionCatalog.Count]; public int religion=-1;
     }
-    [Serializable] public class Nation {
+    [Serializable] public partial class Nation {
         // scienceRate (0-60, steps of 10) splits each city's Trade into science and gold (save version 11). tax is the legacy
         // Low/Normal/High setting, kept in step with the rate; it sets the low/high tax content slot.
         public int scienceRate=50;
@@ -54,7 +54,11 @@ namespace ParadigmRealm
         // Every civilisation starts knowing Stone Tools (save version 13: 36 keystone technologies). edicts[e] is the edict chosen
         // for era e (0-2), or -1 while still to choose or not yet reached.
         public int gold=20,tax=1,research=TechnologyCatalog.Index("agriculture"),arrears; public int[] progress=new int[TechnologyCatalog.Count];
-        public bool[] tech=TechnologyCatalog.Starting(); public bool[] known=new bool[1440]; public int[] edicts=World.NoEdicts();
+        public bool[] tech=TechnologyCatalog.Starting(); public int[] edicts=World.NoEdicts();
+        // known: which tiles this civilisation has seen. Saved packed as bits in knownBits (save version 46, owner report 29 Nov
+        // 2026: written as true/false words it was over half of every save, 46 of 86 MB, and the autosave held up End Turn).
+        // Older saves carry the plain list; World.FromSave reads it back. See SaveCompaction.cs.
+        [NonSerialized] public bool[] known=new bool[1440]; public string knownBits="";
         // capital: id of the first city this civilisation founded (-1 before that). Transcendence project: the city building it,
         // stages completed (0-3) and turns left before the latest stage activates (save version 14).
         public int capital=-1,projectCity=-1,projectStage,projectActivation;
@@ -847,7 +851,7 @@ namespace ParadigmRealm
             // Save version 43: diplomatic memory, gate access, peace terms and requests (DiplomacyMemory.cs, DiplomacyRequests.cs).
             if(version==42){UpgradeDiplomacy43();version=43;}if(version==43){MigrateToForces();version=44;}
             // Save version 45: Bridge Building (Bridges.cs) and the "turned us down" mark on opinion (OpinionMods.Declined).
-            if(version==44){UpgradeBridges45();if(diplomacy!=null)foreach(var p in diplomacy){if(p==null)continue;p.modsA=Grow(p.modsA??new int[0],OpinionMods.Count);p.modsB=Grow(p.modsB??new int[0],OpinionMods.Count);}version=45;}
+            if(version==44){UpgradeBridges45();if(diplomacy!=null)foreach(var p in diplomacy){if(p==null)continue;p.modsA=Grow(p.modsA??new int[0],OpinionMods.Count);p.modsB=Grow(p.modsB??new int[0],OpinionMods.Count);}version=45;}if(version==45){version=46;}
             if(researchQueue==null)researchQueue=new List<int>();
             // Governors were removed on 12 Nov 2026: any in an older save are dismissed, whatever its version.
             DismissGovernors();

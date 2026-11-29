@@ -89,7 +89,7 @@ namespace ParadigmRealm
         {
             try{
                 var files=Directory.GetFiles(Application.persistentDataPath,"earth-auto-*.json").OrderByDescending(File.GetLastWriteTimeUtc);
-                foreach(var file in files){try{var next=JsonUtility.FromJson<World>(File.ReadAllText(file));next.UpgradeSave();if(!next.Valid())continue;world=next;renameText=world.civilisationName;selected=world.units.Where(u=>u.owner==0).Select(u=>u.id).DefaultIfEmpty(-1).First();cityId=-1;cityScreen=false;hasSession=true;mainMenu=false;Center();status="Autosave restored.";return;}catch{}}
+                foreach(var file in files){try{var next=SaveCompaction.FromSave(File.ReadAllText(file));next.UpgradeSave();if(!next.Valid())continue;world=next;renameText=world.civilisationName;selected=world.units.Where(u=>u.owner==0).Select(u=>u.id).DefaultIfEmpty(-1).First();cityId=-1;cityScreen=false;hasSession=true;mainMenu=false;Center();status="Autosave restored.";return;}catch{}}
                 status="No valid autosave available.";
             }catch(Exception e){status="Could not load autosave: "+e.Message;}
         }
@@ -109,7 +109,6 @@ namespace ParadigmRealm
                 GUI.enabled=wasOn;
                 if((u.job>0||u.hasOrder||u.fortified||u.sentry||u.roadOrder||u.autoWork)&&Button("Cancel activity / route [X]")){world.CancelActivity(u);status="Activity and route cancelled.";}
                 if(Button(u.fortified?"Wake unit":"Fortify / heal")){bool fortify=!u.fortified;world.CancelActivity(u);foreach(var member in world.WorkerTeam(u))member.fortified=fortify;}
-                if(World.Power[u.type]==0&&Button(u.sentry?"Wake from sentry":"Sentry until an enemy approaches")){bool watch=!u.sentry;world.CancelActivity(u);u.sentry=watch;}
                 if(cityWorker)GUI.enabled=false;
                 
                 int target=world.UpgradeTarget(u);if(target>=0&&(World.UnitTech[target]<0||world.nations[0].tech[World.UnitTech[target]])&&Button(world.nationalForces?"Refit to "+World.UnitNames[target]+" ("+world.RefitCost(u,target)+" arms)":"Upgrade to "+World.UnitNames[target]+" ("+((World.UnitCosts[target]-World.UnitCosts[u.type])*2)+" gold)")){if(world.nationalForces){var why=world.Refit(0,u);status=why==""?"Refit ordered: it is on the programme in Military > Forces.":why;}else status=world.Upgrade(u)?"Unit upgraded.":"Requires technology, connected resources, gold, movement and a city owned by your civilisation.";}

@@ -14,7 +14,7 @@ public static class OpinionProbe {
   var args=Environment.GetCommandLineArgs();var sb=new StringBuilder();
   try{
    foreach(var path in Arg(args,"-probeSave","").Split('|')){
-    var w=JsonUtility.FromJson<World>(File.ReadAllText(path));w.UpgradeSave();w.lifeways=true;w.EnableStatecraft();w.EnableMaterials();
+    var w=SaveCompaction.FromSave(File.ReadAllText(path));w.UpgradeSave();w.lifeways=true;w.EnableStatecraft();w.EnableMaterials();
     sb.AppendLine("=== "+Path.GetFileName(path)+": turn "+w.turn);
     for(int o=1;o<w.civCount;o++){if(w.IsNativeNation(o)||!w.met[o])continue;
      sb.AppendLine(w.NationName(o)+": opinion "+w.Opinion(o,0)+", trust "+w.Trust(o,0)+", attitude "+Attitudes.Names[w.Attitude(o,0)]);

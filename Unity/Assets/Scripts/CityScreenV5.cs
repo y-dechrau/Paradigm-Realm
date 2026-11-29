@@ -131,15 +131,22 @@ public partial class RealmGame {
   float half=(w-6)/2;
   if(GUI.Button(new Rect(x,y,half,26),(cityBuildingTab?"":"● ")+"Units",button)){cityBuildingTab=false;cityPickScroll=Vector2.zero;}
   if(GUI.Button(new Rect(x+half+6,y,half,26),(cityBuildingTab?"● ":"")+"Buildings",button)){cityBuildingTab=true;cityPickScroll=Vector2.zero;}y+=30;
-  if(!cityBuildingTab&&world.nationalForces){GUI.Label(new Rect(x,y,w-110,24),"Soldiers and warships are raised by the nation.",cityTiny);if(GUI.Button(new Rect(x+w-104,y,104,22),"Forces ▸",button)){cityScreen=false;detailsScreen="Military";militaryTab=0;GUIUtility.ExitGUI();}y+=26;}
+  if(!cityBuildingTab&&world.nationalForces){GUI.Label(new Rect(x,y,w-110,36),"Soldiers and warships are raised by the nation.",cityTiny);if(GUI.Button(new Rect(x+w-104,y+4,104,22),"Forces ▸",button)){cityScreen=false;detailsScreen="Military";militaryTab=0;GUIUtility.ExitGUI();}y+=38;}
   bool building=cityBuildingTab;int current=building?c.buildingProject:c.build;var queue=building?c.buildingQueue:c.queue;int output=Math.Max(1,world.LineShare(c,building));
   int[] options=(building?World.BuildingIds:Enumerable.Range(0,World.UnitNames.Length).Select(World.UnitBuild).ToArray()).Where(p=>world.TechAllows(c,p)&&!(world.nationalForces&&!building&&ForcesRules.Formation(World.BuildUnit(p)))).ToArray();
   int[] holy=building&&world.modernRules?World.FaithBuildingIds.Where(b=>world.FaithAllows(c,b)).ToArray():new int[0];
-  const float Row=44;var list=new Rect(x-2,y,w+4,area.yMax-y-6);float inner=options.Length*Row+(holy.Length>0?28+holy.Length*Row:0);
+  const float Row=44,TwoLineExtra=15;var list=new Rect(x-2,y,w+4,area.yMax-y-6);float rw=list.width-20;
+  // Each row's second line, worked out first: a line that will not fit at a readable size takes two lines and its row grows
+  // (owner rule: no cut text; the Barracks, Harbour and gateway lines ran past the list's edge).
+  var lines=new string[options.Length];var wrapped=new bool[options.Length];var tops=new float[options.Length+1];
+  for(int i=0;i<options.Length;i++){int p=options[i];string reason=world.BuildReason(c,p);bool ordered=building&&(current==p||queue.Contains(p));string payWhy=building&&current<0?world.PayReason(c,p):"";if(reason==""&&payWhy!="")reason=payWhy;
+   lines[i]=ordered?"Ordered":reason!=""?reason:building?(world.buildingMaterials&&world.BuildingPriceText(p)!=""?world.BuildingPriceText(p)+" · ":"")+World.BuildingEffect(p):(world.UnitTimber(World.BuildUnit(p))>0?world.UnitTimber(World.BuildUnit(p))+" timber · ":"")+UnitLine(p);
+   wrapped[i]=!FitsOneLine(lines[i],cityTiny,rw-44,10);tops[i+1]=tops[i]+Row+(wrapped[i]?TwoLineExtra:0);}
+  float inner=tops[options.Length]+(holy.Length>0?28+holy.Length*Row:0);
   bool inList=list.Contains(m);
-  cityPickScroll=GUI.BeginScrollView(list,cityPickScroll,new Rect(0,0,list.width-18,inner));var lm=Event.current.mousePosition;float rw=list.width-20;
+  cityPickScroll=GUI.BeginScrollView(list,cityPickScroll,new Rect(0,0,list.width-18,inner));var lm=Event.current.mousePosition;
   for(int i=0;i<options.Length;i++){
-   int p=options[i];var r=new Rect(0,i*Row,rw,Row-3);string reason=world.BuildReason(c,p);bool ordered=building&&(current==p||queue.Contains(p));bool was=GUI.enabled;
+   int p=options[i];var r=new Rect(0,tops[i],rw,tops[i+1]-tops[i]-3);string reason=world.BuildReason(c,p);bool ordered=building&&(current==p||queue.Contains(p));bool was=GUI.enabled;
    if(ordered&&e.type==EventType.MouseDown&&e.button==1&&r.Contains(lm)&&world.result==""){world.CancelProject(c,p);world.SettleBuilding(c);status="Cancelled "+world.BuildNameFor(c.owner,p)+".";e.Use();GUIUtility.ExitGUI();}
    string payWhy=building&&current<0?world.PayReason(c,p):"";if(reason==""&&payWhy!="")reason=payWhy;GUI.enabled=was&&reason==""&&world.result==""&&!ordered;
    if(GUI.Button(r,"",button)){bool ok=world.ChooseProject(c,p,current>=0);if(ok&&building)world.SettleBuilding(c);status=ok?(current>=0?world.BuildNameFor(c.owner,p)+" added to the "+(building?"buildings":"units")+" line.":"Now making "+world.BuildNameFor(c.owner,p)+"."):"That line is full (eight items).";GUIUtility.ExitGUI();}
@@ -147,11 +154,12 @@ public partial class RealmGame {
    if(building)DrawIcon(new Rect(r.x+6,r.y+5,27,27),12+Array.IndexOf(World.BuildingIds,p));else GUI.DrawTexture(new Rect(r.x+4,r.y+3,31,31),people[World.BuildUnit(p)],ScaleMode.ScaleToFit,true);
    int cost=world.CostFor(c,p),t=Math.Max(1,(cost+output-1)/output);
    GUI.Label(new Rect(r.x+40,r.y+2,r.width-120,20),world.BuildNameFor(c.owner,p),new GUIStyle(body){wordWrap=false,clipping=TextClipping.Clip});
-   FitLabel(new Rect(r.x+40,r.y+20,r.width-44,19),ordered?"Ordered":reason!=""?reason:building?(world.buildingMaterials&&world.BuildingPriceText(p)!=""?world.BuildingPriceText(p)+" · ":"")+World.BuildingEffect(p):(world.UnitTimber(World.BuildUnit(p))>0?world.UnitTimber(World.BuildUnit(p))+" timber · ":"")+UnitLine(p),cityTiny,8);
+   if(wrapped[i])GUI.Label(new Rect(r.x+40,r.y+19,r.width-44,r.height-19),lines[i],new GUIStyle(cityTiny){fontSize=10,wordWrap=true,clipping=TextClipping.Clip});
+   else FitLabel(new Rect(r.x+40,r.y+20,r.width-44,19),lines[i],cityTiny,10);
    GUI.Label(new Rect(r.xMax-82,r.y+2,76,20),cost+" • "+t+"t",cityRight);GUI.color=keep;
    if(r.Contains(lm)&&inList){if(building)cityHoverProjectNext=p;string pv=!ordered&&reason==""?MaterialPreviewMemo(c,p):"";SetCityTip((pv!=""?pv+"\n":"")+PickTip(c,p,building,reason,ordered,cost,t));}
   }
-  if(holy.Length>0){float hy=options.Length*Row+2;FitLabel(new Rect(4,hy,rw-8,24),"Religious — from "+world.nations[0].faith+" faith (+"+world.FaithPerTurn(0)+" a turn)",heading,9);hy+=26;
+  if(holy.Length>0){float hy=tops[options.Length]+2;FitLabel(new Rect(4,hy,rw-8,24),"Religious — from "+world.nations[0].faith+" faith (+"+world.FaithPerTurn(0)+" a turn)",heading,9);hy+=26;
    for(int i=0;i<holy.Length;i++){int b=holy[i];var r=new Rect(0,hy+i*Row,rw,Row-3);string reason=world.FaithBuildReason(c,b);bool was=GUI.enabled;GUI.enabled=was&&reason==""&&world.result=="";
     if(GUI.Button(r,"",button)){status=world.BuildWithFaith(c,b)?World.FaithBuildingName(b)+" consecrated.":world.FaithBuildReason(c,b);GUIUtility.ExitGUI();}
     GUI.enabled=was;DrawIcon(PixelArt.IconFaith,new Rect(r.x+6,r.y+5,27,27));GUI.Label(new Rect(r.x+40,r.y+2,r.width-120,20),World.FaithBuildingName(b),new GUIStyle(body){wordWrap=false,clipping=TextClipping.Clip});

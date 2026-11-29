@@ -37,6 +37,8 @@ namespace ParadigmRealm
         readonly List<Rect> hudRects=new List<Rect>();
         bool moreActions,moveMode,roadMode;
         // A label whose font shrinks (down to minimum) until the whole text fits the box (owner request: nothing cut off).
+        // Whether text fits one line of the given width at the style's size or smaller, down to minimum.
+        static bool FitsOneLine(string text,GUIStyle style,float width,int minimum){var s=new GUIStyle(style){wordWrap=false,fontSize=minimum};return s.CalcSize(new GUIContent(text)).x<=width;}
         void FitLabel(Rect r,string text,GUIStyle style,int minimum=9){var s=new GUIStyle(style){wordWrap=false,clipping=TextClipping.Overflow};while(s.fontSize>minimum&&s.CalcSize(new GUIContent(text)).x>r.width)s.fontSize--;GUI.Label(r,text,s);}
         // Clicks and the mouse wheel reach the map only where no widget is drawn over it.
         bool OverHud(Vector2 p){foreach(var r in hudRects)if(r.Contains(p))return true;return false;}
@@ -249,7 +251,7 @@ namespace ParadigmRealm
         {
             GUI.Box(MiniMap,"");var inner=MiniInner;
             if(atlasTexture==null||atlasWorld!=world||Time.realtimeSinceStartup-atlasBuilt>3f)BuildAtlasTexture();
-            Fill(inner,MiniUnknown);if(miniTexture==null||miniWorld!=world||miniRealm!=viewRealm||miniLayerBuilt!=MiniLayer||miniBuilt<0||!turnRunning&&Time.realtimeSinceStartup-miniBuilt>1f&&MiniSignature()!=miniSig)BuildMiniTexture();
+            Fill(inner,MiniUnknown);MiniRepaintStep();
             float vx,vy,vw,vh;
             if(diamondView&&world.Rows){float tw=isoWidth,rowH=RowPixels(tw);vx=camI-MapW/2/tw;vw=MapW/tw;vy=camJ-MapH/2/rowH;vh=MapH/rowH;}
             else if(diamondView){// The diagonal view covers a turned square of the grid; outline the grid rectangle around it.

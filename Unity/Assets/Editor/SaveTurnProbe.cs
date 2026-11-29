@@ -14,7 +14,7 @@ public static class SaveTurnProbe {
   var args=Environment.GetCommandLineArgs();string save=Arg(args,"-probeSave",""),outPath=Arg(args,"-probeOut","save-turns.txt");int turns=int.Parse(Arg(args,"-probeTurns","5"));
   using(var log=new StreamWriter(outPath,false){AutoFlush=true}){
    try{
-    var clock=Stopwatch.StartNew();var w=JsonUtility.FromJson<World>(File.ReadAllText(save));w.UpgradeSave();w.dormantWorlds=true;w.EnableMaterials();
+    var clock=Stopwatch.StartNew();var w=SaveCompaction.FromSave(File.ReadAllText(save));w.UpgradeSave();w.dormantWorlds=true;w.EnableMaterials();
     log.WriteLine("loaded turn "+w.turn+" in "+clock.ElapsedMilliseconds+" ms; nations "+w.civCount+", cities "+w.cities.Count+", units "+w.units.Count+"; valid "+w.Valid());
     World.decisionTimes=new System.Collections.Generic.Dictionary<string,double>();
     for(int t=0;t<turns;t++){

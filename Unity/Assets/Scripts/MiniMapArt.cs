@@ -16,22 +16,38 @@ public partial class RealmGame {
  // Rows as tall as they are on the map: the share of a tile's width.
  float MiniRowShare(){return world.Hex?PixelArt.HR/(float)PixelArt.HW:world.Staggered?.25f:1f;}
  float MiniShift(int y){return world.Rows&&(y&1)!=0?.5f:0f;}
- void BuildMiniTexture(){float began=Time.realtimeSinceStartup;
+ // At once: the first picture, another world or another layer. Otherwise the repaint after a turn or a move is spread over
+ // frames (MiniRepaintStep) and the old picture stays up until the new one is whole (owner report 29 Nov 2026: each repaint
+ // was an 84-145 ms stall on a 100,000-tile map).
+ void BuildMiniTexture(){miniJob=null;var job=MiniPaintSteps();while(job.MoveNext()){}}
+ IEnumerator<int> miniJob;
+ bool MiniNeedsRebuild(){return miniTexture==null||miniWorld!=world||miniRealm!=viewRealm||miniLayerBuilt!=MiniLayer||miniBuilt<0;}
+ void MiniRepaintStep(){
+  if(MiniNeedsRebuild()){BuildMiniTexture();return;}
+  if(miniJob==null&&!turnRunning&&Time.realtimeSinceStartup-miniBuilt>1f&&MiniSignature()!=miniSig)miniJob=MiniPaintSteps();
+  if(miniJob==null||Event.current.type!=EventType.Repaint)return;
+  float until=Time.realtimeSinceStartup+.004f;while(Time.realtimeSinceStartup<until)if(!miniJob.MoveNext()){miniJob=null;break;}
+ }
+ IEnumerator<int> MiniPaintSteps(){float began=Time.realtimeSinceStartup;long sig=MiniSignature();
   int W=world.Width,H=ViewRows,top=ViewTop;float share=MiniRowShare();int scale=Mathf.Clamp(640/Math.Max(1,W),3,9);int tw=W*scale,th=Mathf.Max(8,Mathf.RoundToInt(H*scale*share));
-  if(miniTexture==null||miniTexture.width!=tw||miniTexture.height!=th){if(miniTexture!=null)Destroy(miniTexture);miniTexture=new Texture2D(tw,th,TextureFormat.RGBA32,true){filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,anisoLevel=2};miniPixels=new Color32[tw*th];miniKey=new int[tw*th];}
+  var pixels=new Color32[tw*th];var keys=new int[tw*th];
   PrepareMiniLayer();
   // What every tile shows: its kind (0 unknown, 1 water, 2 land), the group its land belongs to, and its colour on this layer.
-  var key=miniTileKey=new int[W*H];var ink=miniTileInk=new Color[W*H];
-  for(int y=0;y<H;y++)for(int x=0;x<W;x++){int at=y*W+x,cell=(y+top)*W+x;var t=world.KnownTile(world.tiles[cell]);if(!t.seen){key[at]=0;ink[at]=MiniUnknown;continue;}
-   bool water=PixelArt.IsWater(t.terrain)&&t.terrain!=7;key[at]=t.owner>=0?10+t.owner:water?1:2;ink[at]=MiniTileColour(cell,t,water);}
-  bool wrap=world.Sphere;for(int py=0;py<th;py++)PaintMiniRow(py,tw,th,scale,scale*share,0,0,miniPixels,miniKey);
-  miniPixels=EdgeMini(miniPixels,miniKey,tw,th,wrap);if(devRun)Debug.Log("PROBEINFO minimap "+tw+"x"+th+" painted in "+((Time.realtimeSinceStartup-began)*1000).ToString("0")+" ms");
-  PaintMiniOverlay(miniPixels,tw,th,scale,scale*share,top,0,0);miniSig=MiniSignature();miniRepaints++;
+  var key=new int[W*H];var ink=new Color[W*H];
+  for(int y=0;y<H;y++){for(int x=0;x<W;x++){int at=y*W+x,cell=(y+top)*W+x;var t=world.KnownTile(world.tiles[cell]);if(!t.seen){key[at]=0;ink[at]=MiniUnknown;continue;}
+    bool water=PixelArt.IsWater(t.terrain)&&t.terrain!=7;key[at]=t.owner>=0?10+t.owner:water?1:2;ink[at]=MiniTileColour(cell,t,water);}
+   if((y&7)==7)yield return 0;}
+  bool wrap=world.Sphere;for(int py=0;py<th;py++){PaintMiniRow(py,tw,th,scale,scale*share,0,0,pixels,keys,key,ink);if((py&1)==1)yield return 0;}
+  var edged=(Color32[])pixels.Clone();for(int y=0;y<th;y+=16){EdgeMiniRows(pixels,edged,keys,tw,th,wrap,y,Math.Min(th,y+16));yield return 0;}
+  miniTileKey=key;miniTileInk=ink;miniPixels=edged;miniKey=keys;
+  if(devRun)Debug.Log("PROBEINFO minimap "+tw+"x"+th+" painted in "+((Time.realtimeSinceStartup-began)*1000).ToString("0")+" ms");
+  PaintMiniOverlay(miniPixels,tw,th,scale,scale*share,top,0,0);miniSig=sig;miniRepaints++;
+  if(miniTexture==null||miniTexture.width!=tw||miniTexture.height!=th){if(miniTexture!=null)Destroy(miniTexture);miniTexture=new Texture2D(tw,th,TextureFormat.RGBA32,true){filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,anisoLevel=2};}
   miniTexture.SetPixels32(miniPixels);miniTexture.Apply(true);miniWorld=world;miniBuilt=Time.realtimeSinceStartup;miniRealm=viewRealm;miniLayerBuilt=MiniLayer;
  }
  // One row of pixels of a picture whose corner is at column x0, row y0 of the world, scale pixels a column and rowPixels a row.
- void PaintMiniRow(int py,int tw,int th,float scale,float rowPixels,float x0,float y0,Color32[] pixels,int[] keys){
-  int W=world.Width,H=ViewRows,top=ViewTop;float share=rowPixels/scale,reach=1.18f*scale;bool wrap=world.Sphere;var key=miniTileKey;var ink=miniTileInk;
+ void PaintMiniRow(int py,int tw,int th,float scale,float rowPixels,float x0,float y0,Color32[] pixels,int[] keys,int[] tileKey=null,Color[] tileInk=null){
+  int W=world.Width,H=ViewRows,top=ViewTop;float share=rowPixels/scale,reach=1.18f*scale;bool wrap=world.Sphere;var key=tileKey??miniTileKey;var ink=tileInk??miniTileInk;
   {float fy=(py+.5f)/rowPixels-.5f+y0;int r0=Mathf.FloorToInt(fy-1.2f/share*.75f),r1=Mathf.CeilToInt(fy+1.2f/share*.75f);
    for(int px=0;px<tw;px++){
     // The tiles round this pixel vote for their group; near tiles count most.
@@ -47,15 +63,17 @@ public partial class RealmGame {
  static readonly int[] voteKey=new int[12],voteAt=new int[12];static readonly float[] voteSum=new float[12],voteNear=new float[12];
  // Borders: two bright pixels inside a civilisation's land, a dark one outside it, and a fine line where known land meets water.
  Color32[] EdgeMini(Color32[] pixels,int[] keys,int tw,int th,bool wrap){
-  var made=(Color32[])pixels.Clone();
-  for(int y=0;y<th;y++)for(int x=0;x<tw;x++){int at=y*tw+x,k=keys[at];int near=0;bool otherOwner=false,land=false;
+  var made=(Color32[])pixels.Clone();EdgeMiniRows(pixels,made,keys,tw,th,wrap,0,th);return made;
+ }
+ // Rows y0 to y1 of the borders: reads pixels, writes made (a copy of pixels).
+ void EdgeMiniRows(Color32[] pixels,Color32[] made,int[] keys,int tw,int th,bool wrap,int y0,int y1){
+  for(int y=y0;y<y1;y++)for(int x=0;x<tw;x++){int at=y*tw+x,k=keys[at];int near=0;bool otherOwner=false,land=false;
    for(int d=1;d<=2&&near==0;d++)for(int q=0;q<4;q++){int nx=x+(q==0?d:q==1?-d:0),ny=y+(q==2?d:q==3?-d:0);if(ny<0||ny>=th)continue;if(nx<0||nx>=tw){if(!wrap)continue;nx=(nx+tw)%tw;}int o=keys[ny*tw+nx];if(o==k)continue;
      if(k>=10){near=d;break;}
      if(o>=10&&d==1)otherOwner=true;if(d==1&&(k==1&&o==2||k==2&&o==1))land=true;}
    if(k>=10&&near>0){var ink=BorderInk(k-10);made[at]=Color.Lerp(ink,Color.white,near==1?.38f:.12f);}
    else if(otherOwner)made[at]=Color.Lerp(pixels[at],Color.black,.7f);
    else if(land)made[at]=Color.Lerp(pixels[at],MiniCoast,.75f);}
-  return made;
  }
  // On the Diplomacy, Religion and other layers the border keeps the colour the layer gives that people.
  Color BorderInk(int owner){return MiniLayer==4?DiplomacyInk(owner):NationInk(owner);}
