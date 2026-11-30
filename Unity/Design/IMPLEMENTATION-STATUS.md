@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner request 29 Nov, night: unique unit suites designed (design only; nothing in the game)
+
+- A suite of four unique units for each of the 28 playable civilisations (fantasy kingdoms 0-16 without the Sylvan Court and Crystal Dominion, the Zarevan Crown, the twelve real-world civilisations): the existing unique unit plus three new ones, one each in the Dawn, Classical, Medieval and Industrial ages, each replacing a common unit with about two points over it and one signature rule. Research, decisions and the implementation plan in `Design/Unique-Units-2026-11-29/UNIQUE-UNITS-2026-11-29.md`. Prototype art from the Paradigm Sprite Forge ("painted" style, img2img from the game's own unit sprite at strength 0.85; animals at 0.92): `sheets/` per civilisation, `overview.png`, `sprites/` (112 at 128 x 128), `trials.png`. Not in the rules, not in the build; every number is a first guess. The 125 parallel-world peoples are left for a later pass.
+
 ## Owner request 29 Nov, night: more Settlers (no save change)
 
 - Settler limit 2 + 1 per 2 cities, at most 6 (`UnitLimitRules.Limit` case 0; was 1 + 1 per 3, at most 4). Owner: "1 settler for 1 city makes no sense". Applies to every civilisation, rivals included. Unity checks pass (including the rival pacing check in `EmpireChecks`). Not hand-played.
