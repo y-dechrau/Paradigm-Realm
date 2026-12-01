@@ -111,55 +111,7 @@ namespace ParadigmRealm
             Application.Quit();
 #endif
         }
-        void DrawMainMenu()
-        {
-            if(menuTitle==null){
-                menuTitle=new GUIStyle(title){fontSize=62,alignment=TextAnchor.MiddleCenter};
-                menuTitle.normal.textColor=UiGold;
-                menuSubtitle=new GUIStyle(body){fontSize=16,alignment=TextAnchor.MiddleCenter};
-                menuSubtitle.normal.textColor=UiText;
-                menuButton=new GUIStyle(button){fontSize=19,fontStyle=FontStyle.Bold};
-            }
-            // Original pixel landscape, drawn in integer-sized blocks.
-            var backdrop=Art("title-world");if(backdrop!=null)GUI.DrawTexture(FullCanvas,backdrop,ScaleMode.ScaleAndCrop);
-            Fill(FullCanvas,new Color(0,0,0,.18f));
-            Fill(new Rect(390,85,500,637),new Color(UiPanel.r,UiPanel.g,UiPanel.b,.93f));
-            Fill(new Rect(390,85,500,3),new Color(.68f,.57f,.35f));
-            Fill(new Rect(390,719,500,3),new Color(.68f,.57f,.35f));
-            GUI.Label(new Rect(390,110,500,78),"PARADIGM",menuTitle);
-            GUI.Label(new Rect(390,181,500,78),"REALM",menuTitle);
-            GUI.Label(new Rect(420,264,440,30),"EARTH  /  THE FIRST AGE",menuSubtitle);
-            GUI.enabled=!guide&&!confirmNew&&pendingUnit==-1&&!confirmQuit;
-            if(GUI.Button(new Rect(465,317,350,48),"NEW GAME",menuButton)){
-                if(hasSession)confirmNew=true;else nameSetup=true;GUIUtility.ExitGUI();
-            }
-            bool enabled=GUI.enabled;GUI.enabled=enabled&&(hasSession||HasSavedGame());
-            if(GUI.Button(new Rect(465,377,350,48),hasSession?"RESUME GAME":"CONTINUE SAVED GAME",menuButton)){
-                if(hasSession)mainMenu=false;else Load();GUIUtility.ExitGUI();
-            }
-            GUI.enabled=enabled;
-            if(GUI.Button(new Rect(465,437,350,42),"LOAD GAME",menuButton)){OpenLoadScreen();}
-            if(GUI.Button(new Rect(465,487,350,42),"HOW TO PLAY",menuButton)){guide=true;GUIUtility.ExitGUI();}
-            if(GUI.Button(new Rect(465,537,350,42),"QUIT",menuButton)){
-                if(hasSession)confirmQuit=true;else QuitGame();GUIUtility.ExitGUI();
-            }
-            GUI.enabled=true;
-            GUI.Label(new Rect(430,595,420,52),hasSession?"Your current game is paused. Save in-game to keep it after quitting.":HasSavedGame()?"A saved civilisation awaits your return.":"Found a settlement. Shape a civilisation.\nYour story begins on Earth.",menuSubtitle);
-            if(status.StartsWith("Could not load"))GUI.Label(new Rect(430,637,420,55),status,small);
-            if(GUI.Button(new Rect(465,663,350,36),"ARTWORK GALLERY",button)){artGallery=true;GUIUtility.ExitGUI();}
-            GUI.Label(new Rect(390,735,500,30),"EARTH  |  PIXEL REALMS EDITION",menuSubtitle);
-            if(guide)DrawGuide();
-            if(confirmNew||confirmQuit){
-                Fill(FullCanvas,UiDim);
-                GUI.Box(new Rect(390,275,500,230),"");
-                GUI.Label(new Rect(420,295,440,35),confirmQuit?"Quit Paradigm Realm?":"Start a new civilisation?",heading);
-                GUI.Label(new Rect(420,340,440,55),"Unsaved progress will be lost. Cancel and use Save in the game to keep your progress.",body);
-                if(GUI.Button(new Rect(420,422,210,44),confirmQuit?"Quit without saving":"Start new game",button)){
-                    if(confirmQuit)QuitGame();else {confirmNew=false;nameSetup=true;}GUIUtility.ExitGUI();
-                }
-                if(GUI.Button(new Rect(650,422,210,44),"Cancel",button)){confirmNew=false;confirmQuit=false;GUIUtility.ExitGUI();}
-            }
-        }
+        // DrawMainMenu is in MainMenuUI.cs (the New Game pages' look, 1 Dec 2026).
         // Stage 7: a clearer New Game screen. Two columns (your civilisation, your world), each choice explained, and a one-line
         // summary of the game about to start.
         // Two pages: choose a civilisation (12 premade or custom), then the world.

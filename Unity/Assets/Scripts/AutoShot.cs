@@ -342,6 +342,17 @@ namespace ParadigmRealm
         // The New Game world screen: pictures of it as in the owner's mockup and in other states, and every control pressed for real.
         IEnumerator SetupShots(string folder){
             int keepOn=PlayerPrefs.GetInt("RealmTutorialOn",1),keepStep=PlayerPrefs.GetInt("RealmTutorialStep",-1);
+            // The main menu in the pages' look (1 Dec 2026): as at start, its buttons pressed for real, and the "start again?" question.
+            {Func<float,float,Vector2> at=(x,y)=>{var m=SetupMatrix();return m.MultiplyPoint3x4(new Vector3(x,y,0));};
+             bool keepSession=hasSession;hasSession=false;mainMenu=true;nameSetup=false;loadScreen=false;guide=false;confirmNew=false;confirmQuit=false;yield return Frames(20);
+             yield return Shot(folder,"menu-main.bmp");
+             {var p=at(475,858);yield return ClickAt(p.x,p.y);}yield return Frames(3);Probe("New game opens the civilisation page",nameSetup&&setupPage==0);
+             nameSetup=false;mainMenu=true;yield return Frames(3);{var p=at(1364,410);yield return ClickAt(p.x,p.y);}yield return Frames(3);Probe("How to play opens the guide",guide);
+             guide=false;yield return Frames(3);{var p=at(1364,326);yield return ClickAt(p.x,p.y);}yield return Frames(3);Probe("Load a saved game opens the saved games",loadScreen);
+             loadScreen=false;mainMenu=true;hasSession=true;yield return Frames(5);yield return Shot(folder,"menu-session.bmp");
+             {var p=at(475,858);yield return ClickAt(p.x,p.y);}yield return Frames(5);Probe("New game in a session asks first",confirmNew);yield return Shot(folder,"menu-confirm.bmp");
+             {var p=at(1000,499);yield return ClickAt(p.x,p.y);}yield return Frames(3);Probe("Cancel closes the question",!confirmNew&&mainMenu);
+             hasSession=keepSession;}
             // The civilisation page (owner's picture, 27 Nov 2026): Frostpeak Realm chosen, a click on another card, Create your own, the lore.
             {mainMenu=false;nameSetup=true;setupPage=0;civGroupReal=false;int frost=Array.IndexOf(CivilisationCatalog.Names,"Frostpeak Realm");setupCiv=frost>=0?frost:0;proposedName=CivilisationCatalog.Names[setupCiv];civLoreOpen=false;yield return Frames(20);
              yield return Shot(folder,"setup-civ.bmp");
