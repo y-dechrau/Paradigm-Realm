@@ -200,8 +200,10 @@ public partial class RealmGame {
   FlushHighAir();
   if(!ambientPass||ambientLevel<1)return;var old=GUI.color;
   foreach(var g in ambientGates){
-   bool wakes=GateWakes(g.tile);float w=64*s*GateScale*g.fit,foot=g.fit>=1?g.at.y+TileHalf()*s*.5f:g.at.y+w*.16f;var open=SpriteSlot("gate-open-"+world.GateStyle(g.tile));
+   bool wakes=GateWakes(g.tile),designed=world.SiteValid(g.tile);float w=64*s*GateScale*g.fit,foot=g.fit>=1?g.at.y+TileHalf()*s*.5f:g.at.y+w*.16f;var open=designed?null:SpriteSlot("gate-open-"+world.GateStyle(g.tile));
    bool water=false;
+   // A designed gateway (GateArt.cs) shows its own opening faintly in place while your people work on it; its water is in the picture.
+   if(designed&&wakes){float tw=ambientNow%8.5f,glow=Beat(tw-.85f,.9f,1.6f,1.8f);if(glow>.01f&&DrawGateWaking(g.tile,g.at.x,g.at.y,s,.6f*glow))Count("stone");}
    if(wakes&&open!=null){float t=ambientNow%8.5f,shine=Beat(t,.9f,2.2f,1.6f),stone=Beat(t-.85f,.9f,1.6f,1.8f);
     // The reflection comes a beat before the colour, on water in sight below the gateway.
     for(int k=-1;k<6;k++){if(k>=0&&(k==4||k==5))continue;var n=k<0?g.tile:world.Step(g.tile.x,g.tile.y,World.HexDi[k],World.HexDj[k]);if(n==null||!world.Visible(n.x,n.y))continue;bool river=n.terrain==7;if(!river&&!PixelArt.IsWater(n.terrain)||k<0&&!river)continue;

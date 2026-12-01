@@ -34,7 +34,7 @@ public partial class RealmGame {
   Small("A gateway carries a number of loads a turn. One load is 3 supplies out, or one load of exports home, or one unit crossing.");
   foreach(var g in gates.Where(g=>mine.Any(c=>c.gate>=0&&world.StateOf(g).pair==c.gate)))
   {
-   GUILayout.Space(4);Line("The "+World.GateStyleNames[world.GateStyle(g)].ToLower()+" to the "+World.RealmNames[world.GateRealm(g)]+(world.GateUsable(0,g)?"":"   (shut to you: "+world.GateBlock(0,g)+")"));
+   GUILayout.Space(4);Line("The "+world.GateDisplayName(g).ToLower()+" to the "+World.RealmNames[world.GateRealm(g)]+(world.GateUsable(0,g)?"":"   (shut to you: "+world.GateBlock(0,g)+")"));
    for(int p=0;p<3;p++)Small((p==now?"Now, ":"With ")+ColonyCatalog.Priorities[p].ToLower()+": "+world.PriorityPreview(0,g,p));
   }
  }
@@ -47,7 +47,7 @@ public partial class RealmGame {
   foreach(var g in gates)
   {
    var study=world.StudyOf(0,g);bool read=study!=null&&study.known;int cond=world.ConditionOf(g);GUILayout.Space(8);
-   GUILayout.BeginHorizontal();GUILayout.Label("The "+World.GateStyleNames[world.GateStyle(g)].ToLower()+(read||world.GateSteady(g)?" to the "+World.RealmNames[world.GateRealm(g)]:" (destination not yet known)"),heading,GUILayout.Width(640));
+   GUILayout.BeginHorizontal();GUILayout.Label("The "+world.GateDisplayName(g).ToLower()+(read||world.GateSteady(g)?" to the "+World.RealmNames[world.GateRealm(g)]:" (destination not yet known)"),heading,GUILayout.Width(640));
    if(Small("Show on map",130))ShowOnMap(g.x,g.y);
    var partners=read?new List<int>():world.JointStudyPartners(0,g);if(partners.Count>0&&Small("Share "+world.NationName(partners[0])+"'s reading ("+AccordCatalog.JointGold+" gold)",330)){if(world.JointStudy(0,partners[0],g))status=world.NationName(partners[0])+" shares its reading of the seal.";}
    GUILayout.EndHorizontal();

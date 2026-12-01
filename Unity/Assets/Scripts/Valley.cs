@@ -66,7 +66,7 @@ public partial class World {
   // Both tiles below it are lake, so that it stands over its own reflection.
   if(gate!=null&&mirror(gate))foreach(int k in new[]{1,2}){var n=Step(gate.x,gate.y,HexDi[k],HexDj[k]);if(!IsWater(n.terrain)){n.terrain=6;n.farm=false;n.cleared=false;}}
   var old=tiles.FirstOrDefault(t=>t.realm==0&&t.gateLink>0);
-  if(gate!=null&&old!=null&&old!=gate){var twin=GateTwin(old);if(twin!=null){gate.gateLink=old.gateLink;old.gateLink=0;twin.gateLink=gate.y*Width+gate.x+1;gateCells=null;gate.cleared=true;gate.seen=true;gatesFound.Add(gate.y*Width+gate.x);
+  if(gate!=null&&old!=null&&old!=gate){if(MoveGateEnd(old,gate)){ResolveGateSites(false);gate.cleared=true;gate.seen=true;if(!gatesFound.Contains(gate.y*Width+gate.x))gatesFound.Add(gate.y*Width+gate.x);
     if(awaken){var s=new GateStudy{owner=0,pair=GatePair(gate),known=true,turns=GateApproach.StudyTurns,approach=GateApproach.Stabilise,ready=turn+20};gateStudies.Add(s);}}}
   valleyMill=millTile.y*Width+millTile.x;
   // ---- people to see by, and one to select ----

@@ -54,7 +54,7 @@ public partial class World {
  public bool GateOpen(Tile t){if(t==null||t.gateLink<=0)return false;if(GateSteady(t))return true;return CycleOpen(FindState(t));}
  // Open for good, as against open for this part of its cycle (DimensionGates.cs).
  public bool GateSteady(Tile t){if(t==null||t.gateLink<=0)return false;if(!gatesLocked)return true;return openedGates!=null&&openedGates.Contains(GatePair(t));}
- public bool OpenGate(Tile t,string how="",int opener=-1){if(t==null||t.gateLink<=0||GateSteady(t))return false;if(openedGates==null)openedGates=new List<int>();openedGates.Add(GatePair(t));var twin=GateTwin(t);int r=t.realm>0?t.realm:twin!=null?twin.realm:0;NoteEvent((how!=""?how+" ":"")+"An ancient gateway has opened: the "+GateStyleNames[GateStyle(t)].ToLower()+" to the "+RealmNames[r]+".",twin!=null&&!Visible(t.x,t.y)?twin:t,opener);if(GateCells().Count>0&&openedGates.Count>=GateCells().Count)gatesLocked=false;return true;}
+ public bool OpenGate(Tile t,string how="",int opener=-1){if(t==null||t.gateLink<=0||GateSteady(t))return false;if(openedGates==null)openedGates=new List<int>();openedGates.Add(GatePair(t));var twin=GateTwin(t);int r=t.realm>0?t.realm:twin!=null?twin.realm:0;NoteEvent((how!=""?how+" ":"")+"An ancient gateway has opened: the "+GateDisplayName(t).ToLower()+" to the "+RealmNames[r]+".",twin!=null&&!Visible(t.x,t.y)?twin:t,opener);if(GateCells().Count>0&&openedGates.Count>=GateCells().Count)gatesLocked=false;return true;}
  // How gateways open (owner request, 8 Nov 2026: "by both"):
  //  - Knowledge: the first home civilisation to learn a world's key technology breaks the seals of every gateway to that world.
  //  - A wonder: the Gatekeeper's Key (Mysticism), built in a city within 10 tiles of a sealed gateway, opens the nearest one.
@@ -107,12 +107,17 @@ public partial class World {
   var starts=units.Where(u=>u.type==0).ToList();var placed=new List<Tile>();
   for(int r=1;r<=RealmCount;r++){
    Tile home=tiles.Where(t=>t.realm==0&&t.terrain!=7&&t.y>=3&&t.y<mapHeight-3&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)&&!t.village&&!t.ruin&&t.resource==0
-     &&starts.All(u=>Distance(u.x,u.y,t.x,t.y)>=8)&&placed.All(p=>Distance(p.x,p.y,t.x,t.y)>=10)).OrderBy(t=>Lattice(seed+r*31,t.x,t.y,7)).FirstOrDefault();
+     &&starts.All(u=>Distance(u.x,u.y,t.x,t.y)>=8)&&placed.All(p=>Distance(p.x,p.y,t.x,t.y)>=10)&&GateSiteFits(t)).OrderBy(t=>Lattice(seed+r*31,t.x,t.y,7)).FirstOrDefault();
    var land=RealmTiles(r).Where(t=>!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)&&t.y>RealmTop(r)&&t.y<RealmBottom(r)-1).ToList();
    if(land.Count==0){int cx=Width/2,cy=RealmTop(r)+RealmHeight/2;for(int dy=-1;dy<=1;dy++)for(int dx=-2;dx<=2;dx++){var t=At(cx+dx,cy+dy);if(t!=null){t.terrain=dy==0&&dx==0?0:11;land.Add(t);}}}
    // A gateway never stands on a river (owner request, 11 Nov 2026), on either side.
-   Tile far=land.OrderBy(t=>t.terrain==7?1:0).ThenBy(t=>Lattice(seed+r*53,t.x,t.y,7)).First();
-   if(home==null)continue;home.gateLink=far.y*Width+far.x+1;far.gateLink=home.y*Width+home.x+1;far.ruin=false;placed.Add(home);
+   // Twelve designs fitted to the land (owner request, 1 Dec 2026, GateSites.cs): both ends stand only where one of them fits. A home
+   // end with none at the required spacing is a recorded shortfall (that world has no home gateway, as when land ran out before); a far
+   // end always gets one, through the world's own recovery (a jungle clearing) when nothing there fits.
+   if(home==null){gateShortfall++;continue;}
+   Tile far=land.Where(t=>t.terrain!=7&&GateSiteFits(t)).OrderBy(t=>Lattice(seed+r*53,t.x,t.y,7)).FirstOrDefault();
+   if(far==null){far=land.OrderBy(t=>t.terrain==7?1:0).ThenBy(t=>Lattice(seed+r*53,t.x,t.y,7)).First();ClearingForGate(far);}
+   home.gateLink=far.y*Width+far.x+1;far.gateLink=home.y*Width+home.x+1;far.ruin=false;placed.Add(home);SiteNow(home);SiteNow(far);
   }
  }
  // Native peoples (owner request, 31 Oct 2026): up to ten civilisations that live in the parallel worlds, two to a world,

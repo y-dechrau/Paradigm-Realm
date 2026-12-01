@@ -39,7 +39,7 @@ public static void Run(){
     ForcesChecks.Run();
     HillWoodsChecks.Run();
     DormantChecks.Run();
-    BuildingMaterialsChecks.Run();MaterialEconomyChecks.Run();SiteChecks.Run();ValleyTalksChecks.Run();OpinionBalanceChecks.Run();LimitsAndTreasuryChecks.Run();VillageLureChecks.Run();SaveCompactionChecks.Run();WorldNewsChecks.Run();
+    BuildingMaterialsChecks.Run();MaterialEconomyChecks.Run();SiteChecks.Run();ValleyTalksChecks.Run();OpinionBalanceChecks.Run();LimitsAndTreasuryChecks.Run();VillageLureChecks.Run();GateSiteChecks.Run();SaveCompactionChecks.Run();WorldNewsChecks.Run();
     NegotiationChecks.Run();LifewaysChecks.Run();StatecraftChecks.Run();NovemberRequestChecks.Run();AmbientChecks.Run();
     SiegeChecks();
     var cold=World.New(3);var settler=cold.units.First(u=>u.owner==0&&u.type==0);cold.At(settler.x,settler.y).terrain=8;cold.tech[K("fire")]=false;Check(cold.Found(settler)==null,"cold settlement needs Fire");cold.tech[K("fire")]=true;Check(cold.Found(settler)!=null,"Fire (Stone Tools) permits cold settlement");
@@ -411,7 +411,7 @@ static void GateExpeditionChecks(){
        w3.Add(0,3,r3.x,r3.y);w3.Add(0,2,r3.x,r3.y);w3.GateExpeditionTurn();w3.GateExpeditionTurn();w3.gold=1000;w3.nations[0].gold=1000;w3.nations[0].faith=500;w3.nations[0].influence=200;for(int k=0;k<w3.nations[0].tech.Length;k++)w3.nations[0].tech[k]=true;w3.tech=w3.nations[0].tech;
        Check(w3.BeginApproach(0,r3,GateApproach.Force,-1,side)&&w3.GateOpen(r3),"a rift seal opens with a side chosen");int want=side==1?10:0;
        var ring=w3.tiles.Where(t=>t.realm==far3.realm&&w3.Distance(t.x,t.y,far3.x,far3.y)<=GateApproach.RiftReach&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&t.terrain!=7).ToList();
-       Check(ring.Count>0&&ring.All(t=>t.terrain==want),"the "+GateApproach.RiftSides[side].ToLower()+" reshapes the landing");
+       /* the far gate's own setting is kept (its design must stay true, GateSites.TerrainEditAllowed, 1 Dec 2026) */Check(ring.Count>0&&ring.All(t=>t.terrain==want||!w3.TerrainEditAllowed(t,want))&&ring.Count(t=>t.terrain==want)>=ring.Count-7&&w3.SiteValid(far3),"the "+GateApproach.RiftSides[side].ToLower()+" reshapes the landing, all but the far gate's own setting");
        bool wide=w3.tiles.Where(t=>t.realm==far3.realm&&w3.Distance(t.x,t.y,far3.x,far3.y)<=GateApproach.FireSight).All(t=>t.seen);Check(wide==(side==1),"only the burning side shows the wider land");}}}
     Check(g.Valid(),"valid with gateway work recorded");
     {var old=World.New(307,natives:false);old.version=40;old.gateStudies=null;old.UpgradeSave();Check(old.version==World.SaveVersion&&old.gateStudies!=null&&old.Valid(),"version 40 saves upgrade with no seals read");}

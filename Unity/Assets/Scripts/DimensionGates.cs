@@ -69,12 +69,12 @@ public partial class World {
   if(b==InvestigateProject)
   {
    var gate=GateToInvestigate(c);if(gate==null)return;var s=StudyFor(c.owner,HomeSide(gate));s.known=true;s.turns=GateApproach.StudyTurns;s.method=InvestigationMethod(c.owner);
-   if(c.owner==0){Note(c.name+" has finished investigating the "+GateStyleNames[GateStyle(gate)].ToLower()+" by "+GateMethod.Names[s.method].ToLower()+". It leads to the "+RealmNames[GateRealm(gate)]+".");AddGateNotice(gate);}
+   if(c.owner==0){Note(c.name+" has finished investigating the "+GateDisplayName(gate).ToLower()+" by "+GateMethod.Names[s.method].ToLower()+". It leads to the "+RealmNames[GateRealm(gate)]+".");AddGateNotice(gate);}
   }
   else
   {
    var gate=GateToRepair(c);if(gate==null)return;var st=StateOf(gate);st.repair=0;st.condition=GateCondition.Dormant;
-   if(c.owner==0){Note(c.name+" has repaired the "+GateStyleNames[GateStyle(gate)].ToLower()+". It is whole again, and dormant.");AddGateNotice(gate);}
+   if(c.owner==0){Note(c.name+" has repaired the "+GateDisplayName(gate).ToLower()+". It is whole again, and dormant.");AddGateNotice(gate);}
    else if(KnowsNation(c.owner))Note(NationName(c.owner)+" has repaired a damaged gateway.");
   }
  }

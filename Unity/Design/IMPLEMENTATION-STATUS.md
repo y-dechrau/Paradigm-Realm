@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner brief 1 Dec: twelve terrain-specific gateways (save version 47)
+
+- Every gateway end now has one of twelve designs chosen from the land under it (Broken Arch, Sunken Steps, Mountain Shutter, Broken Ring, Jungle Blades, Shoreline Iris, Old Shaft, Buried Frames, Unsealed Barrow, Drowned Passage, Deep Lift, Weightless Seal), dormant and active, from the owner's archive. One rule (`World.DesignFits`, `GateSites.cs`) maps terrain IDs, hill woods, mountains, shores and river tiles to each design and is used by generation (`PlaceGateways`), the valley demo, checks, save migration and terrain edits (`TerrainEditAllowed` in worker clearing and the rift's landing). Sites (design, facing) are saved (`World.gateSites`); older saves are resolved in place or moved to the nearest fitting free tile with every reference (`MoveGateEnd`), or recorded in `unresolvedGates`. Art: `Resources/Gates` (cut by `Design/Gateways-2026-12-01/gate_cut.py`), drawn by `GateArt.cs` with an aperture-only breathing glow, both states in one rectangle, leaning designs after the mist, no glow out of sight; old nine-style art moved to `Design/Gateway-Art-Retired-2026-12-01`. Gameplay style (`GateStyle`, seals, costs) unchanged. Checks `GateSiteChecks`; `-hudShot <folder> -gateOnly` (28 probes pass; screenshots in `Documentation/Gateways-2026-12-01`). Full handover with the terrain mapping and limits: `Design/Gateways-2026-12-01/HANDOVER.md`. Not hand-played.
+
 ## Owner requests 1 Dec: new city opens its screen, explorers visit villages, animals repainted (no save change)
 
 - **A new city opens its screen:** confirming a city's name now opens that city's management screen (`OpenCity` in `TilePrompts.Found`).

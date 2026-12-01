@@ -1,0 +1,13 @@
+terrain IDs: 0 Grassland, 1 Forest, 2 Hills, 3 Desert, 4 Ocean, 5 Mountains, 6 Lake, 7 River, 8 Arctic tundra, 9 Bog, 10 Desolate wasteland, 11 Jungle, 12 Coral reef, 13 Arctic forest, 14 Ice sheet, 15 Glacier, 16 Savanna, 17 Volcanic terrain, 18 Rocky coastline, 19 Mangrove, 20 Dry steppe
+1 Broken Arch: real map tile 19,42 Forest
+2 Sunken Steps: real map tile 18,38 Hills
+3 Mountain Shutter: real map tile 19,37 Hills facing 4
+4 Broken Ring: real map tile 8,39 Dry steppe
+5 Jungle Blades: real map tile 27,28 Jungle
+6 Shoreline Iris: real map tile 17,45 Bog facing 0 (mirrored)
+7 Old Shaft: real map tile 19,42 Forest
+8 Buried Frames: real map tile 6,20 Desert
+9 Unsealed Barrow: real map tile 18,38 Hills
+10 Drowned Passage: real map tile 18,32 Hills facing 1
+11 Deep Lift: real map tile 8,37 Dry steppe
+12 Weightless Seal: real map tile 20,36 Hills facing 4

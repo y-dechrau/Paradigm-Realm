@@ -151,7 +151,7 @@ public partial class World {
   {
    if(!Investigator(u.type))continue;var t=At(u.x,u.y);if(t==null||t.gateLink<=0||GateSteady(t))continue;int pair=GatePair(t);if(!counted.Add((long)pair*100+u.owner))continue;
    var s=StudyFor(u.owner,t);if(s.known)continue;s.turns++;
-   if(s.turns>=GateApproach.StudyTurns){s.known=true;if(u.owner==0){Note("Your "+UnitName(u)+" has read the seal of the "+GateStyleNames[GateStyle(t)].ToLower()+": it leads to the "+RealmNames[GateRealm(t)]+". Choose how to open it.");AddGateNotice(t);}}
+   if(s.turns>=GateApproach.StudyTurns){s.known=true;if(u.owner==0){Note("Your "+UnitName(u)+" has read the seal of the "+GateDisplayName(t).ToLower()+": it leads to the "+RealmNames[GateRealm(t)]+". Choose how to open it.");AddGateNotice(t);}}
   }
   foreach(var s in gateStudies.ToArray())
   {
@@ -186,7 +186,7 @@ public partial class World {
  {
   if(FarStyle(gate)!=8)return;var far=GateTwin(gate);if(far==null||far.realm==0)far=gate.realm!=0?gate:far;if(far==null)return;var known=nations[s.owner].known;
   for(int k=0;k<tiles.Length;k++){var t=tiles[k];if(t.realm!=far.realm)continue;int away=Distance(t.x,t.y,far.x,far.y);
-   if(away<=GateApproach.RiftReach&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&t.terrain!=7&&!cities.Any(c=>c.x==t.x&&c.y==t.y)){t.terrain=s.side==1?10:0;if(s.side==1){t.farm=false;}}
+   if(away<=GateApproach.RiftReach&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&t.terrain!=7&&!cities.Any(c=>c.x==t.x&&c.y==t.y)&&TerrainEditAllowed(t,s.side==1?10:0)){t.terrain=s.side==1?10:0;if(s.side==1){t.farm=false;}}
    if(s.side==1&&away<=GateApproach.FireSight){if(known!=null&&k<known.Length)known[k]=true;if(s.owner==0)t.seen=true;}}
   if(s.owner==0)Note(s.side==1?"The burning side of the rift is fed: the marsh round the far gate dries to ash, and the smoke clears from the land beyond.":"The living side of the rift is fed: the marsh round the far gate grows over into meadow.");
  }
@@ -213,7 +213,7 @@ public partial class World {
   if(!GateSteady(gate))return;
   if(!HoldsGate(s.owner,gate)||EnemyAtGate(s.owner,gate)){if(s.owner==0)Note("The gateway could not be closed: "+(EnemyAtGate(s.owner,gate)?"an enemy stands beside it.":"none of your units holds it."));return;}
   openedGates.Remove(GatePair(gate));gatesLocked=true;
-  NoteEvent((s.owner==0?"Your people":NationName(s.owner))+" closed the "+GateStyleNames[GateStyle(gate)].ToLower()+" to the "+RealmNames[GateRealm(gate)]+". It is sealed again.",gate,s.owner);
+  NoteEvent((s.owner==0?"Your people":NationName(s.owner))+" closed the "+GateDisplayName(gate).ToLower()+" to the "+RealmNames[GateRealm(gate)]+". It is sealed again.",gate,s.owner);
  }
  // For the checks.
  internal bool BeyondErrandForCheck(Unit u){return BeyondErrand(u);}

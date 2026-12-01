@@ -200,7 +200,7 @@ namespace ParadigmRealm
             if(hover!=null){var h=hoverRect;var was=GUI.color;GUI.color=new Color(1,1,1,.95f);GUI.DrawTexture(h,SelectionPicture());GUI.DrawTexture(new Rect(h.x+1,h.y+1,h.width-2,h.height-2),SelectionPicture());GUI.color=was;}
             GUI.EndGroup();
             // The tile painter notes names and gateways for the main map's plates; none of them belong to this view.
-            isoCityNames.Clear();isoCityPos.Clear();isoCityInk.Clear();isoCityRefs.Clear();isoGates.Clear();isoGateStyles.Clear();isoGateLand.Clear();isoGateFit.Clear();
+            isoCityNames.Clear();isoCityPos.Clear();isoCityInk.Clear();isoCityRefs.Clear();isoGates.Clear();isoGateStyles.Clear();lateGates.Clear();isoGateLand.Clear();isoGateFit.Clear();
             GUI.Label(new Rect(area.x+12,area.y+414,area.width-24,40),hover??"Hover over the land to see what it yields. Click to lock a citizen on a tile; the city works the rest.",small);
             float lx=area.x+12,ly=area.y+466;
             DrawYieldPips(new Rect(lx,ly+6,30,10),new[]{1,0,0});GUI.Label(new Rect(lx+12,ly,60,22),"food",small);

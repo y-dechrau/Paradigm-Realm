@@ -1,0 +1,51 @@
+using System.Collections.Generic;
+using UnityEngine;
+namespace ParadigmRealm {
+// Drawing the twelve gateway designs (owner request, 1 Dec 2026; rules in GateSites.cs). Each design has three sprites cut from the
+// same box of the owner's dormant and active panels (Resources/Gates/gate-NN-dormant, -active, -glow): the box and its ground point
+// are identical in both states, so opening a gate never moves or enlarges it. The glow layer is the active picture only where it
+// differs from the dormant one, so the light breathes inside the opening and nowhere else; masonry, bars, rims and the cube stay
+// solid. The site's ground point stands at the tile's centre; the four designs that face a neighbour lean towards it (onto the
+// mountain face, out over the water, down to the river) and are mirrored when the shore or river lies on the far side. A tile out
+// of sight shows the remembered picture, dimmed, with no glow. A gate whose recorded design no longer fits its ground (only an
+// unresolved old save or a development scene can do that) is drawn as the plain fallback gateway, never as the wrong design.
+public partial class RealmGame {
+ // Panel pixels per map unit at the normal zoom: about a warrior's height for the arch, the larger sites a little over a tile.
+ static readonly float[] GateArtScale={0,.32f,.29f,.30f,.32f,.32f,.30f,.29f,.23f,.26f,.27f,.26f,.29f};
+ // The ground point of each cut (pixels from its top left), written by the cutting script (Design/Gateways-2026-12-01/gate_meta.json).
+ static readonly int[] GateAnchorX={0,95,145,90,92,87,105,138,198,168,165,155,132},GateAnchorY={0,127,155,215,167,148,70,165,225,135,180,120,220};
+ readonly Dictionary<string,Texture2D> gateArt=new Dictionary<string,Texture2D>();
+ Texture2D GateTex(int design,string part){string key=design+part;Texture2D t;if(!gateArt.TryGetValue(key,out t)){t=Resources.Load<Texture2D>("Gates/gate-"+design.ToString("00")+"-"+part);if(t!=null){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;}gateArt[key]=t;}return t;}
+ // The whole panel, for the discovery screen and the gate panels.
+ public Texture2D GatePanelArt(Tile gate,bool open){var site=world.SiteOf(gate);return site!=null&&world.DesignFits(site.design,gate,site.facing)?GateTex(site.design,open?"panel-active":"panel-dormant"):null;}
+ // Screen step to each hex neighbour at the normal zoom: E, SE, SW, W, NW, NE.
+ static readonly Vector2[] HexStepOnScreen={new Vector2(64,0),new Vector2(32,PixelArt.HR),new Vector2(-32,PixelArt.HR),new Vector2(-64,0),new Vector2(-32,-PixelArt.HR),new Vector2(32,-PixelArt.HR)};
+ // Where a gate's picture goes: its rectangle (drawn mirrored when mirror is set) for a tile centred at sx, gy.
+ bool GateSiteRect(Tile source,float sx,float gy,float s,out Rect r,out bool mirror,out GateSite site){
+  r=default(Rect);mirror=false;site=world.SiteOf(source);if(site==null||!world.DesignFits(site.design,source,site.facing)){site=null;return false;}
+  var tex=GateTex(site.design,"dormant");if(tex==null){site=null;return false;}int d=site.design;float k=GateArtScale[d]*s;
+  Vector2 lean=site.facing>=0&&world.Hex?HexStepOnScreen[site.facing]*GateDesigns.Lean(d)*s:Vector2.zero;mirror=site.facing>=0&&GateDesigns.Mirrored(d,site.facing);
+  float gx=sx+lean.x,ground=gy+lean.y+TileHalf()*s*.2f,w=tex.width*k,h=tex.height*k,ax=GateAnchorX[d]*k;
+  r=new Rect(mirror?gx-(w-ax):gx-ax,ground-GateAnchorY[d]*k,w,h);return true;}
+ void DrawGateLayer(Texture2D tex,Rect r,bool mirror){if(tex==null)return;GUI.DrawTextureWithTexCoords(r,tex,mirror?new Rect(1,0,-1,1):new Rect(0,0,1,1),true);}
+ // Draws the gate on its tile; false when there is no fitting design (the caller then draws the plain fallback gateway).
+ bool DrawGateSite(Tile source,bool open,bool visible,float sx,float gy,float s){
+  Rect r;bool mirror;GateSite site;if(!GateSiteRect(source,sx,gy,s,out r,out mirror,out site))return false;
+  var keep=GUI.color;
+  // A soft contact shade under the ground point, as under units and the old gateways.
+  GUI.color=new Color(keep.r,keep.g,keep.b,keep.a*.35f);float sw=r.width*.5f;var ground=new Vector2(mirror?r.xMax-GateAnchorX[site.design]*GateArtScale[site.design]*s:r.x+GateAnchorX[site.design]*GateArtScale[site.design]*s,r.y+GateAnchorY[site.design]*GateArtScale[site.design]*s);
+  if(!GateDesigns.Directional(site.design)||site.design==3||site.design==12)GUI.DrawTexture(new Rect(ground.x-sw/2,ground.y-sw*.14f,sw,sw*.28f),IsoPicture(4,8,0));
+  GUI.color=keep;DrawGateLayer(GateTex(site.design,open?"active":"dormant"),r,mirror);
+  // The opening breathes: brighter and dimmer over a few seconds, each gate on its own beat. Only in sight.
+  if(open&&visible){float beat=.5f+.5f*Mathf.Sin(Time.realtimeSinceStartup*1.3f+source.x*.7f+source.y*1.3f);GUI.color=new Color(keep.r,keep.g,keep.b,keep.a*(.18f+.32f*beat));DrawGateLayer(GateTex(site.design,"glow"),r,mirror);GUI.color=keep;}
+  return true;}
+ // A waking gateway (your people opening it) shows its opening faintly, in the same place.
+ bool DrawGateWaking(Tile source,float sx,float gy,float s,float alpha){Rect r;bool mirror;GateSite site;if(!GateSiteRect(source,sx,gy,s,out r,out mirror,out site))return false;
+  var keep=GUI.color;GUI.color=new Color(1,1,1,alpha);DrawGateLayer(GateTex(site.design,"glow"),r,mirror);GUI.color=keep;return true;}
+ // Designs that lean out over a neighbour drawn after it (the shore and river ones) wait until the land of the view is laid.
+ struct LateGate{public Tile tile;public bool visible;public Vector2 at;public Color tint;}
+ readonly List<LateGate> lateGates=new List<LateGate>();
+ void DrawLateGates(float s){var keep=GUI.color;foreach(var g in lateGates){GUI.color=g.tint;DrawGateSite(g.tile,world.GateOpen(g.tile),g.visible,g.at.x,g.at.y,s);}GUI.color=keep;}
+ bool GateDrawsLate(Tile source){var site=world.SiteOf(source);return site!=null&&GateDesigns.Directional(site.design);}
+}
+}
