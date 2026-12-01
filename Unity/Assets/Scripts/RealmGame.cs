@@ -82,7 +82,7 @@ namespace ParadigmRealm
         // inside OnGUI, so the screen never changes between Unity's layout and repaint passes.
         void Update()
         {
-            FreezeWatch.Beat();
+            FreezeWatch.Beat();MenuMusicStep();
             if(turnRunning||world==null||mainMenu||nameSetup||pauseMenu||guide||confirmNew||pendingUnit!=-1||cityScreen||researchScreen||detailsScreen!=""||world.result!="")return;
             if(gateScene==null&&world.gatesLocked){var found=world.NextNewGate();if(found!=null)StartGateScene(found);}
             // A seal one of your investigators has just read opens the gateway panel.

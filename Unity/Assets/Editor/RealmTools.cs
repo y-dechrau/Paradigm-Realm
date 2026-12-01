@@ -51,6 +51,7 @@ public static class RealmTools
         Require(JsonUtility.ToJson(loaded)==json,"save preserves complete state");
         var legacy=World.New(17,natives:false);legacy.version=2;legacy.tech=new bool[6];legacy.tech[TechnologyCatalog.Index("agriculture")]=true;
         legacy.UpgradeSave();Require(legacy.Valid()&&legacy.tech[TechnologyCatalog.Index("agriculture")],"legacy migration retains technology");
+        {var music=Resources.Load<AudioClip>("Audio/paradigm-reborn");if(music==null||music.length<60f)throw new Exception("Menu music Audio/paradigm-reborn did not load as a track of a minute or more.");Debug.Log("Menu music: "+music.length.ToString("0")+" s, load type "+music.loadType);}
         Debug.Log("PASS: foundation engine checks, Unity JSON round trip and legacy save migration.");
     }
 }
