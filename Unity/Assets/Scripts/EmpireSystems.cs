@@ -83,6 +83,8 @@ public int GrowthLimit(City c){return ResourceGrowth(c)+(HasBuilding(c,41)?20+(H
             if(VisibleThreat(u)){u.exploring=false;if(u.owner==0)Note(UnitNames[u.type]+" stopped exploring: enemy nearby.");return;}
             // Nearest land tile beside undiscovered ground (owner request); one the unit cannot reach is skipped, not a reason to stop.
             var skip=new HashSet<int>();Tile target=null;List<Tile> path=null;var beasts=u.type==3?AnimalsInSight(u):null;
+            // A tribal village nobody has visited, seen within reach, comes first (owner request, 1 Dec 2026); then exploring goes on.
+            target=VillageLure(u,beasts,out path);if(target!=null)exploreClaims[u.id]=target.y*Width+target.x;else
             for(int tries=0;tries<6;tries++){long tT=System.Diagnostics.Stopwatch.GetTimestamp();target=ExploreTarget(u,skip,beasts);if(decisionTimes!=null)AddProfile("explore: find target",tT);if(target==null)break;long tR=System.Diagnostics.Stopwatch.GetTimestamp();path=Route(u,target.x,target.y);if(decisionTimes!=null)AddProfile(path.Count>0?"explore: route found":"explore: route failed",tR);if(path.Count>0&&(beasts==null||!path.Take(4).Any(p=>NearBeast(p,beasts)))){exploreClaims[u.id]=target.y*Width+target.x;break;}skip.Add(target.y*Width+target.x);target=null;}
             if(target==null){if(beasts!=null&&beasts.Count>0)return;u.exploring=false;if(u.owner==0)Note(UnitNames[u.type]+" has explored everything it can reach.");return;}
             bool blocked=false;foreach(var t in path){if(!u.exploring||!units.Contains(u))return;if(VisibleThreat(u)){u.exploring=false;if(u.owner==0)Note(UnitNames[u.type]+" stopped exploring: enemy nearby.");return;}if(u.moves<StepCost(u,u.x,u.y,t))return;if(!Move(u,t.x,t.y)){blocked=true;break;}}
@@ -90,6 +92,23 @@ public int GrowthLimit(City c){return ResourceGrowth(c)+(HasBuilding(c,41)?20+(H
             return;
         }
     }
+    // Explorers detour to tribal villages (owner request, 1 Dec 2026: "when scouts or military units are exploring if they spot a
+    // village for the first time they should detour to it and then continue to explore"): the nearest village this civilisation
+    // knows of that no civilisation has visited yet, within VillageLureReach tiles and VillageLureSteps steps by road or field, on
+    // the explorer's own world, not claimed by another of its explorers, and with no beast near the first steps. Stepping onto it
+    // is the visit (VisitVillage in Move), after which it is no longer a lure and the unit explores on.
+    public const int VillageLureReach=10,VillageLureSteps=14;
+    Tile VillageLure(Unit u,List<Animal> beasts,out List<Tile> path){
+        path=null;if(IsNaval(u.type))return null;var here=At(u.x,u.y);if(here==null)return null;var known=nations[u.owner].known;
+        var others=units.Where(a=>a!=u&&a.owner==u.owner&&a.exploring).Select(ExploreClaim).ToList();
+        foreach(var t in TilesAround(u.x,u.y,VillageLureReach).Where(t=>t.village&&t.villageOwner<0&&t.realm==here.realm&&known[t.y*Width+t.x]&&!others.Contains(t.y*Width+t.x)).OrderBy(t=>Distance(u.x,u.y,t.x,t.y))){
+            if(!CanEnter(u.owner,t)||units.Any(a=>a.owner!=u.owner&&a.x==t.x&&a.y==t.y))continue;
+            var route=Route(u,t.x,t.y);if(route.Count==0||route.Count>VillageLureSteps)continue;
+            if(beasts!=null&&route.Take(4).Any(p=>NearBeast(p,beasts)))continue;
+            path=route;return t;}
+        return null;}
+    internal void AutoExploreStepForChecks(Unit u){ExploreStep(u);}
+    internal Tile VillageLureForChecks(Unit u){List<Tile> p;return VillageLure(u,null,out p);}
     // Scouts keep two clear tiles from any wild animal they can see (owner request, 6 Nov 2026).
     const int ScoutGap=2;
     List<Animal> AnimalsInSight(Unit u){var seen=new List<Animal>();if(!wildlife||animals==null)return seen;foreach(var a in animals)if(Distance(u.x,u.y,a.x,a.y)<=12&&VisibleTo(u.owner,a.x,a.y))seen.Add(a);return seen;}

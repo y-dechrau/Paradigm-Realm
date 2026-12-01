@@ -132,3 +132,20 @@ public partial class RealmGame {
  }
 }
 }
+namespace ParadigmRealm {
+// Development aid (1 Dec 2026): "-hudShot <folder> -animalOnly" lays the seven wild animals (the repainted art) out beside your units
+// round the capital and photographs them at the normal zoom and close up, to compare their look and size with the soldiers.
+public partial class RealmGame {
+ System.Collections.IEnumerator AnimalShots(string folder){
+  System.IO.Directory.CreateDirectory(folder);tutorialOn=false;tutorialStep=-1;guide=false;
+  string scenario=System.IO.Path.Combine(Application.temporaryCachePath,"animal-shot.json");System.IO.File.WriteAllText(scenario,JsonUtility.ToJson(World.ValleyTalkScenario("plenty")));LoadFile(scenario);activeSavePath=null;mainMenu=false;nameSetup=false;viewRealm=0;
+  selected=-1;cityId=-1;world.wildlife=true;if(world.animals==null)world.animals=new System.Collections.Generic.List<Animal>();world.animals.Clear();var home=world.cities.First(c=>c.owner==0);
+  var free=world.tiles.Where(t=>t.realm==0&&world.Distance(t.x,t.y,home.x,home.y)>=1&&world.Distance(t.x,t.y,home.x,home.y)<=3&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&t.gateLink==0&&!world.cities.Any(c=>c.x==t.x&&c.y==t.y)&&!world.units.Any(u=>u.x==t.x&&u.y==t.y)).OrderBy(t=>world.Distance(t.x,t.y,home.x,home.y)).ThenBy(t=>t.x).ToList();
+  for(int k=0;k<7&&k<free.Count;k++)world.animals.Add(new Animal{id=99300+k,kind=k,x=free[k].x,y=free[k].y,hp=10});
+  if(free.Count>8){world.Add(0,2,free[7].x,free[7].y);world.Add(0,8,free[8].x,free[8].y);}
+  world.Reveal();Probe("animals: seven placed in sight",world.animals.Count==7);
+  FocusTile(home.x,home.y);isoWidth=128;yield return Frames(60);yield return Shot(folder,"animals-normal.bmp",20);
+  isoWidth=192;yield return Frames(30);yield return Shot(folder,"animals-close.bmp",20);Application.Quit();
+ }
+}
+}
