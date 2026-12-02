@@ -302,7 +302,7 @@ namespace ParadigmRealm
             // Diagonal view: tiles go back to front by diagonal (i + j), so raised scenery overlaps the tiles behind it.
             // R covers every tile whose diamond can touch the view, with a margin for tall scenery below the bottom edge.
             int R=(int)Math.Ceiling(MapW/tw+MapH/th)+3,ci=(int)Math.Round(camI),cj=(int)Math.Round(camJ);
-            int pooled=0;isoUnitDraws.Clear();isoUnitCounts.Clear();isoResTiles.Clear();isoResPos.Clear();isoResSeen.Clear();isoCityNames.Clear();isoCityPos.Clear();isoCityInk.Clear();isoCityRefs.Clear();
+            int pooled=0;lateGates.Clear();isoUnitDraws.Clear();isoUnitCounts.Clear();isoResTiles.Clear();isoResPos.Clear();isoResSeen.Clear();isoCityNames.Clear();isoCityPos.Clear();isoCityInk.Clear();isoCityRefs.Clear();
             // Staggered rows: draw row by row from the back (north); every tile of a row is level, so order within it is free.
             isoCells.Clear();
             if(world.Rows)
@@ -359,7 +359,9 @@ namespace ParadigmRealm
             GUI.color=before;
             // A found gateway stands clear of the mist, so it stays on the map however far the fog closes in.
             // Gateways that lean onto a neighbour (mountain face, shore, river; GateArt.cs) are drawn here, after that neighbour and its mist.
-            DrawLateGates(s);
+            // Cleared every pass (owner report, 2 Dec 2026): the list was only cleared by the city screen, so on the map it grew with
+            // every GUI event and a shore or river gateway left a trail of copies wherever the view had been.
+            DrawLateGates(s);lateGates.Clear();
             for(int gi=0;gi<isoGates.Count;gi++){var g=isoGates[gi];if(gi<isoGateStyles.Count&&isoGateStyles[gi]>=0&&isoGateStyles[gi]<world.tiles.Length&&GateDrawsLate(world.tiles[isoGateStyles[gi]]))continue;if(gi<isoGateStyles.Count&&isoGateStyles[gi]>=0&&isoGateStyles[gi]<world.tiles.Length&&DrawGateSite(world.tiles[isoGateStyles[gi]],false,true,g.x,g.y,s))continue;Texture2D gateTex;if(!gateTextures.TryGetValue(PixelArt.SealedGate,out gateTex)){gateTex=PixelTexture(PixelArt.GatewaySprite(PixelArt.SealedGate));gateTextures[PixelArt.SealedGate]=gateTex;}GUI.DrawTexture(new Rect(g.x-PixelArt.AX*s,g.y-PixelArt.AY*s,64*s,64*s),gateTex);}isoGates.Clear();isoGateStyles.Clear();isoGateLand.Clear();isoGateFit.Clear();
             DrawAmbientGates(s);
             // Units stand in front of the cloud banks of unexplored land next to them (owner request): drawn again over the mist.
