@@ -180,7 +180,7 @@ namespace ParadigmRealm
         }
 
         // ---------- terrain pictures ----------
-        int IsoKnownTerrain(Tile n){return n==null||!n.seen?-1:world.KnownTerrain(n);}
+        int IsoKnownTerrain(Tile n){return n==null||!n.seen?-1:world.ShownTerrain(n,world.KnownTerrain(n));}/* a sea gateway's made ground shows as its water (GateSites.cs) */
         readonly int[] isoN9=new int[9];
         // Each tile's picture depends on its own position (world-space noise) and on the 3 x 3 block of terrain the player
         // knows, so the cache key is the tile plus a hash of that block, its river mask and the water animation frame.
@@ -188,7 +188,7 @@ namespace ParadigmRealm
         {
             int mask=0;bool anyWater=false;
             // Neighbours by grid step from the tile itself, so the same picture serves diagonal and staggered maps.
-            for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){int n=IsoKnownTerrain(world.Step(t.x,t.y,dx,dy));if(dx==0&&dy==0)n=t.terrain;isoN9[(dy+1)*3+dx+1]=n;if(n>=0&&PixelArt.IsWater(n))anyWater=true;}
+            for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){int n=IsoKnownTerrain(world.Step(t.x,t.y,dx,dy));if(dx==0&&dy==0)n=world.ShownTerrain(world.At(t.x,t.y),t.terrain);isoN9[(dy+1)*3+dx+1]=n;if(n>=0&&PixelArt.IsWater(n))anyWater=true;}
             mask=RiverMaskOf(t);
             int fr=anyWater||t.terrain==7&&((mask>>PixelArt.RiverDownShift)&7)!=0?frame:0;/* a river with a known outflow runs (PixelArt.FlowTint) */int sig=world.Hex?19:17;unchecked{foreach(int n in isoN9)sig=sig*31+n+1;sig=sig*31+mask;}
             // Zoomed in, the ground is drawn at twice the detail; zoomed out the plain picture looks better and costs less.
@@ -381,7 +381,7 @@ namespace ParadigmRealm
         // The city screen uses it too, so the land round a city looks the same there as on the map (owner report, 14 Nov 2026).
         void DrawTileScene(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,float s,int frame)
         {
-                int width=world.Width;bool water=PixelArt.IsWater(t.terrain);float gy=sy;
+                int width=world.Width;bool water=PixelArt.IsWater(world.ShownTerrain(source,t.terrain));float gy=sy;
                 var old=GUI.color;if(!visible)GUI.color=Remembered;
                 var ground=TileRect(sx,sy,s);
                 GUI.DrawTexture(ground,IsoGround(t,i,j,frame));
@@ -397,7 +397,7 @@ namespace ParadigmRealm
                 // The living countryside (AmbientLife.cs): marks on the current, and the demonstration valley's mill.
                 if(t.terrain==7){if(visible)DrawCurrent(t,ground,s);}
                 // Grass, sand, snow and water move on every kind of tile (AmbientTerrain.cs).
-                if(visible&&t.seen&&!viewCities.ContainsKey(t.y*width+t.x))DrawGroundLife(t,i,j,ground,sx,sy,s,t.farm||t.road);
+                if(visible&&t.seen&&world.SeaOf(source)==0&&!viewCities.ContainsKey(t.y*width+t.x))DrawGroundLife(t,i,j,ground,sx,sy,s,t.farm||t.road);
                 // Territory outline along edges that touch another owner or unknown ground.
                 if(t.owner>=0)
                 {

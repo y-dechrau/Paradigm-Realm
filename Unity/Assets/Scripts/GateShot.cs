@@ -10,7 +10,7 @@ namespace ParadigmRealm {
 // and the log says which. The gate is moved there through MoveGateEnd, as a scripted placement would be. PROBE lines check that the
 // site fits, that both states share one rectangle, and that the glow is not drawn out of sight.
 public partial class RealmGame {
- static readonly int[][] GateTemplate={null,new[]{1,1},new[]{2,0},new[]{10,10},new[]{10,10},new[]{11,11},new[]{0,0},new[]{1,1},new[]{3,3},new[]{2,0},new[]{2,2},new[]{10,10},new[]{10,10}};
+ static readonly int[][] GateTemplate={null,new[]{1,1},new[]{2,0},new[]{10,10},new[]{10,10},new[]{11,11},new[]{4,4},new[]{1,1},new[]{3,3},new[]{2,0},new[]{2,2},new[]{10,10},new[]{10,10}};
  IEnumerator GateShots(string folder){
   Directory.CreateDirectory(folder);tutorialOn=false;tutorialStep=-1;guide=false;
   string scenario=Path.Combine(Application.temporaryCachePath,"gate-shot.json");File.WriteAllText(scenario,JsonUtility.ToJson(World.ValleyTalkScenario("plenty")));LoadFile(scenario);activeSavePath=null;mainMenu=false;nameSetup=false;viewRealm=0;
@@ -24,7 +24,7 @@ public partial class RealmGame {
    foreach(var t in world.tiles.Where(free).OrderBy(t=>world.Distance(t.x,t.y,home.x,home.y))){foreach(int f in facings)if(world.DesignFits(d,t,f)){site=t;facing=f;break;}if(site!=null)break;}
    if(site==null){real=false;site=world.tiles.Where(free).Where(t=>world.Distance(t.x,t.y,home.x,home.y)>=6&&World.GateLand(t.terrain)).OrderBy(t=>world.Distance(t.x,t.y,home.x,home.y)).First();
     var tpl=GateTemplate[d];site.terrain=tpl[0];site.woods=0;site.farm=false;site.road=false;for(int k=0;k<6;k++){var n=nb(site,k);n.terrain=tpl[1];n.woods=0;n.farm=false;n.road=false;}
-    facing=d==3?4:d==12?4:d==6?2:d==10?1:-1;if(d==3||d==12)nb(site,4).terrain=5;if(d==12)nb(site,5).terrain=5;if(d==6)nb(site,2).terrain=6;if(d==10)nb(site,1).terrain=7;
+    facing=d==3?4:d==12?4:d==10?1:-1;if(d==3||d==12)nb(site,4).terrain=5;if(d==12)nb(site,5).terrain=5;if(d==6)nb(site,3).terrain=0;if(d==10)nb(site,1).terrain=7;
     world.ResetRiverLinks();}
    bool placed=world.PlaceGateForChecks(gate,site,d,facing);gate=site;Probe("design "+d+" "+GateDesigns.Names[d]+": placed on a "+(real?"real":"shaped")+" "+World.TerrainNames[site.terrain]+" tile"+(facing>=0?" facing "+facing:""),placed&&world.SiteValid(site));
    log.AppendLine(d+" "+GateDesigns.Names[d]+": "+(real?"real map tile":"shaped patch")+" "+site.x+","+site.y+" "+World.TerrainNames[site.terrain]+(facing>=0?" facing "+facing+(GateDesigns.Mirrored(d,facing)?" (mirrored)":""):""));
@@ -39,9 +39,16 @@ public partial class RealmGame {
    if(d==1||d==6||d==12){if(guard!=null)world.units.Remove(guard);guard=null;world.Reveal();isoWidth=96;yield return Frames(20);Probe("design "+d+": out of sight once the warrior leaves",!world.Visible(site.x,site.y));yield return Shot(folder,"gate-"+d.ToString("00")+"-fog.bmp",10);}
    if(guard!=null)world.units.Remove(guard);
   }
-  // A second shore: the iris on an east-facing shore, mirrored.
-  {var t=world.tiles.Where(free).Where(q=>world.Distance(q.x,q.y,home.x,home.y)>=6&&World.GateLand(q.terrain)).Skip(3).First();t.terrain=0;for(int k=0;k<6;k++)nb(t,k).terrain=0;nb(t,0).terrain=6;
-   world.openedGates.Clear();Probe("iris facing east is mirrored",world.PlaceGateForChecks(gate,t,6,0)&&GateDesigns.Mirrored(6,0));gate=t;foreach(var n in world.tiles)if(n.realm==0&&world.Distance(n.x,n.y,t.x,t.y)<=2)n.seen=true;var g2=world.Add(0,2,nb(t,3).x,nb(t,3).y);world.Reveal();FocusTile(t.x,t.y);isoWidth=96;yield return Frames(30);yield return Shot(folder,"gate-06-dormant-east.bmp",10);world.units.Remove(g2);}
+  // The Iris in the water both ways (owner request, 2 Dec 2026): a spit from the shore with a warrior stepping onto it, and out at sea.
+  {var t=world.tiles.Where(free).Where(q=>world.Distance(q.x,q.y,home.x,home.y)>=6&&World.GateLand(q.terrain)).Skip(3).First();t.terrain=4;t.woods=0;for(int k=0;k<6;k++){var n=nb(t,k);n.terrain=4;n.woods=0;n.farm=false;n.road=false;}var shore=nb(t,3);shore.terrain=0;for(int k=0;k<6;k++){var n=nb(shore,k);if(world.Distance(n.x,n.y,t.x,t.y)>=2&&n.gateLink==0&&n.realm==0){n.terrain=0;n.woods=0;}}world.ResetRiverLinks();
+   world.openedGates.Clear();Probe("iris: placed in the water as a spit from the shore",world.PlaceGateForChecks(gate,t,6,-1)&&world.SiteValid(t));gate=t;
+   Probe("iris: the tile is land underneath and drawn as the sea",World.GateLand(t.terrain)&&world.ShownTerrain(t,t.terrain)==4);
+   foreach(var n in world.tiles)if(n.realm==0&&world.Distance(n.x,n.y,t.x,t.y)<=3)n.seen=true;if(!world.gatesFound.Contains(t.y*world.Width+t.x))world.gatesFound.Add(t.y*world.Width+t.x);
+   var g2=world.Add(0,2,shore.x,shore.y);world.Reveal();FocusTile(t.x,t.y);isoWidth=96;yield return Frames(30);yield return Shot(folder,"gate-06-spit.bmp",10);
+   g2.moves=world.MaxMoves(g2);world.Move(g2,t.x,t.y);Probe("iris: a warrior on the shore steps onto it",g2.x==t.x&&g2.y==t.y);world.Reveal();yield return Frames(20);yield return Shot(folder,"gate-06-spit-warrior.bmp",10);world.units.Remove(g2);
+   // Out at sea: the shore goes back under the water.
+   shore.terrain=4;foreach(var q in world.tiles)if(q.realm==0&&world.Distance(q.x,q.y,t.x,t.y)==2&&q.gateLink==0)q.terrain=4;world.ResetRiverLinks();
+   Probe("iris: out at sea it still fits",world.SiteValid(t));var boat=world.Add(0,World.BoatUnit,shore.x,shore.y);world.Reveal();yield return Frames(30);yield return Shot(folder,"gate-06-at-sea.bmp",10);world.units.Remove(boat);}
   File.WriteAllText(Path.Combine(folder,"gate-shot-log.txt"),log.ToString());Application.Quit();
  }
 }

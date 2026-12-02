@@ -25,7 +25,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   if(terrainWorld!=world){ClearTerrainComposites();terrainWorld=world;}
   if(terrainSnapshot==null||terrainSnapshot.Length!=world.tiles.Length){terrainSnapshot=new int[world.tiles.Length];for(int i=0;i<terrainSnapshot.Length;i++)terrainSnapshot[i]=-1;}
   x0=Math.Max(0,x0);y0=Math.Max(0,y0);x1=Math.Min(world.Width-1,x1);y1=Math.Min(world.Height-1,y1);
-  for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){var t=world.tiles[y*world.Width+x];terrainSnapshot[y*world.Width+x]=t.seen?world.KnownTerrain(t):-1;}
+  for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){var t=world.tiles[y*world.Width+x];terrainSnapshot[y*world.Width+x]=t.seen?world.ShownTerrain(t,world.KnownTerrain(t)):-1;}
  }
  // Only tiles on screen are drawn, in the same row-by-row order as the full tile list.
  IEnumerable<Tile> TilesInView(){

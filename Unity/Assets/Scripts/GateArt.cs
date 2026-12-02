@@ -34,7 +34,7 @@ public partial class RealmGame {
   var keep=GUI.color;
   // A soft contact shade under the ground point, as under units and the old gateways.
   GUI.color=new Color(keep.r,keep.g,keep.b,keep.a*.35f);float sw=r.width*.5f;var ground=new Vector2(mirror?r.xMax-GateAnchorX[site.design]*GateArtScale[site.design]*s:r.x+GateAnchorX[site.design]*GateArtScale[site.design]*s,r.y+GateAnchorY[site.design]*GateArtScale[site.design]*s);
-  if(!GateDesigns.Directional(site.design)||site.design==3||site.design==12)GUI.DrawTexture(new Rect(ground.x-sw/2,ground.y-sw*.14f,sw,sw*.28f),IsoPicture(4,8,0));
+  if((!GateDesigns.Directional(site.design)||site.design==3||site.design==12)&&site.design!=6)GUI.DrawTexture(new Rect(ground.x-sw/2,ground.y-sw*.14f,sw,sw*.28f),IsoPicture(4,8,0));
   GUI.color=keep;DrawGateLayer(GateTex(site.design,open?"active":"dormant"),r,mirror);
   // The opening breathes: brighter and dimmer over a few seconds, each gate on its own beat. Only in sight.
   if(open&&visible){float beat=.5f+.5f*Mathf.Sin(Time.realtimeSinceStartup*1.3f+source.x*.7f+source.y*1.3f);GUI.color=new Color(keep.r,keep.g,keep.b,keep.a*(.18f+.32f*beat));DrawGateLayer(GateTex(site.design,"glow"),r,mirror);GUI.color=keep;}

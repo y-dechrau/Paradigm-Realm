@@ -106,8 +106,11 @@ public partial class World {
  void PlaceGateways(Random rnd){
   var starts=units.Where(u=>u.type==0).ToList();var placed=new List<Tile>();
   for(int r=1;r<=RealmCount;r++){
-   Tile home=tiles.Where(t=>t.realm==0&&t.terrain!=7&&t.y>=3&&t.y<mapHeight-3&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)&&!t.village&&!t.ruin&&t.resource==0
-     &&starts.All(u=>Distance(u.x,u.y,t.x,t.y)>=8)&&placed.All(p=>Distance(p.x,p.y,t.x,t.y)>=10)&&GateSiteFits(t)).OrderBy(t=>Lattice(seed+r*31,t.x,t.y,7)).FirstOrDefault();
+   // The Shoreline Iris stands in the water (owner request, 2 Dec 2026), so water tiles offered for it are candidates too (SeaGateCandidate).
+   // Ten tiles between home gates, or seven where ten leaves a world without one (the shore designs moved into the water and took some places with them).
+   Func<int,Tile> homeAt=gap=>tiles.Where(t=>t.realm==0&&t.terrain!=7&&t.y>=3&&t.y<mapHeight-3&&(!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)||SeaGateCandidate(t))&&!t.village&&!t.ruin&&t.resource==0
+     &&starts.All(u=>Distance(u.x,u.y,t.x,t.y)>=8)&&placed.All(p=>Distance(p.x,p.y,t.x,t.y)>=gap)&&GateSiteFits(t)).OrderBy(t=>Lattice(seed+r*31,t.x,t.y,7)).FirstOrDefault();
+   Tile home=homeAt(10)??homeAt(7);
    var land=RealmTiles(r).Where(t=>!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)&&t.y>RealmTop(r)&&t.y<RealmBottom(r)-1).ToList();
    if(land.Count==0){int cx=Width/2,cy=RealmTop(r)+RealmHeight/2;for(int dy=-1;dy<=1;dy++)for(int dx=-2;dx<=2;dx++){var t=At(cx+dx,cy+dy);if(t!=null){t.terrain=dy==0&&dx==0?0:11;land.Add(t);}}}
    // A gateway never stands on a river (owner request, 11 Nov 2026), on either side.
@@ -115,7 +118,7 @@ public partial class World {
    // end with none at the required spacing is a recorded shortfall (that world has no home gateway, as when land ran out before); a far
    // end always gets one, through the world's own recovery (a jungle clearing) when nothing there fits.
    if(home==null){gateShortfall++;continue;}
-   Tile far=land.Where(t=>t.terrain!=7&&GateSiteFits(t)).OrderBy(t=>Lattice(seed+r*53,t.x,t.y,7)).FirstOrDefault();
+   Tile far=land.Concat(RealmTiles(r).Where(t=>t.y>RealmTop(r)&&t.y<RealmBottom(r)-1&&SeaGateCandidate(t))).Where(t=>t.terrain!=7&&GateSiteFits(t)).OrderBy(t=>Lattice(seed+r*53,t.x,t.y,7)).FirstOrDefault();
    if(far==null){far=land.OrderBy(t=>t.terrain==7?1:0).ThenBy(t=>Lattice(seed+r*53,t.x,t.y,7)).First();ClearingForGate(far);}
    home.gateLink=far.y*Width+far.x+1;far.gateLink=home.y*Width+home.x+1;far.ruin=false;placed.Add(home);SiteNow(home);SiteNow(far);
   }

@@ -25,23 +25,27 @@ namespace ParadigmRealm {
 //  8 Buried Frames              sandy desert: Desert (3) with at least two Desert neighbours (wasteland 10 is stony, not sand).
 //  5 Jungle Blades              dense jungle: Jungle (11) with three or more Jungle/Mangrove (11/19) neighbours, or a Grassland (0)
 //                               clearing ringed by four or more of them.
-//  6 Shoreline Iris             shallow water beside land: a low land tile (not the cliffs of Rocky coastline 18) with a Lake (6) or
-//                               Ocean (4) neighbour that itself touches two or more land tiles (a shore, not open deep water).
+//  6 Shoreline Iris             stands in the water (owner request, 2 Dec 2026): an Ocean (4) or Lake (6) tile is made into land a
+//                               unit can stand on, drawn as the water it was (GateSite.sea, ShownTerrain). Either out at sea (all six
+//                               neighbours water) or a spit from the shore (five water neighbours and one of land a unit can stand
+//                               on). It faces no edge. Until 2 Dec it stood on a shore tile leaning over the water; such sites in a
+//                               save are chosen again (ResolveGateSites).
 // 10 Drowned Passage            a rock face against a river: Hills (2) or Rocky coastline (18) with a River (7) tile on its east,
 //                               south-east, south-west or west edge (a river behind the hill would hide the entrance). A lake is
 //                               not a river.
 // Hex edges: 0 E, 1 SE, 2 SW, 3 W, 4 NW, 5 NE (World.HexDi/HexDj).
-[Serializable] public class GateSite {public int cell,design,facing=-1;}
+// sea: for the Shoreline Iris, the water terrain (4 or 6) its tile was made from and is drawn as; 0 otherwise.
+[Serializable] public class GateSite {public int cell,design,facing=-1,sea;}
 public static class GateDesigns {
  public const int Count=12;
  public static readonly string[] Names={"","Broken Arch","Sunken Steps","Mountain Shutter","Broken Ring","Jungle Blades","Shoreline Iris","Old Shaft","Buried Frames","Unsealed Barrow","Drowned Passage","Deep Lift","Weightless Seal"};
  // Which designs lean onto a neighbour, and the edges each may face.
- public static bool Directional(int d){return d==3||d==6||d==10||d==12;}
- public static readonly int[][] Facings={null,null,null,new[]{4,5},null,null,new[]{0,1,2,3,4,5},null,null,null,new[]{0,1,2,3},null,new[]{4,5}};
- // The art is drawn mirrored when the shore or river lies on the other side from the archive's picture.
- public static bool Mirrored(int d,int facing){return d==6?facing==0||facing==1||facing==5:d==10?facing==2||facing==3:false;}
+ public static bool Directional(int d){return d==3||d==10||d==12;}
+ public static readonly int[][] Facings={null,null,null,new[]{4,5},null,null,null,null,null,null,new[]{0,1,2,3},null,new[]{4,5}};
+ // The art is drawn mirrored when the river lies on the other side from the archive's picture.
+ public static bool Mirrored(int d,int facing){return d==10&&(facing==2||facing==3);}
  // How far towards the faced edge the art leans (share of the step to that neighbour's centre).
- public static float Lean(int d){return d==6?.85f:d==10?.5f:d==3||d==12?.45f:0f;}
+ public static float Lean(int d){return d==10?.5f:d==3||d==12?.45f:0f;}
 }
 public partial class World {
  public List<GateSite> gateSites=new List<GateSite>();
@@ -54,14 +58,38 @@ public partial class World {
  void SiteGuard(){if(gateSites==null)gateSites=new List<GateSite>();if(unresolvedGates==null)unresolvedGates=new List<int>();
   if(siteIndex==null){siteIndex=new Dictionary<int,GateSite>();foreach(var s in gateSites)siteIndex[s.cell]=s;}}
  public GateSite SiteOf(Tile t){if(t==null||t.gateLink<=0)return null;SiteGuard();GateSite s;return siteIndex.TryGetValue(t.y*Width+t.x,out s)&&s.design>0?s:null;}
- void SetSite(Tile t,int design,int facing){SiteGuard();int cell=t.y*Width+t.x;GateSite s;if(!siteIndex.TryGetValue(cell,out s)){s=new GateSite{cell=cell};gateSites.Add(s);siteIndex[cell]=s;}s.design=design;s.facing=facing;}
+ void SetSite(Tile t,int design,int facing){SiteGuard();int cell=t.y*Width+t.x;GateSite s;if(!siteIndex.TryGetValue(cell,out s)){s=new GateSite{cell=cell};gateSites.Add(s);siteIndex[cell]=s;}
+  if(design!=6&&s.sea>0&&GateLand(t.terrain)){t.terrain=s.sea;t.rememberedTerrain=s.sea;}// a water gate given another design returns to the water
+  if(design!=6)s.sea=0;s.design=design;s.facing=facing;
+  // The Iris's water becomes land a unit can stand on, still drawn as that water; nothing lies on it.
+  if(design==6&&In(t.terrain,4,6)){s.sea=t.terrain;t.terrain=0;t.rememberedTerrain=0;t.resource=0;t.rememberedResource=0;t.woods=0;t.farm=false;t.road=false;}}
+ // ---- The Iris in the water: a land tile drawn as the water it was made from ----
+ public int SeaOf(Tile t){if(t==null||t.gateLink<=0)return 0;SiteGuard();GateSite s;return siteIndex.TryGetValue(t.y*Width+t.x,out s)&&s.design==6?s.sea:0;}
+ // The terrain the map shows for a tile: the water a sea gateway stands in, otherwise the terrain given.
+ public int ShownTerrain(Tile t,int terrain){int sea=SeaOf(t);return sea>0?sea:terrain;}
+ bool LooksWater(Tile q){return In(q.terrain,4,6,12)||SeaOf(q)>0;}
+ // Out at sea (six water neighbours) or a spit from the shore (five, and one of land a unit can stand on), on water or on a made one.
+ public bool SeaGateGround(Tile t){
+  if(t==null||!(In(t.terrain,4,6)||SeaOf(t)>0&&GateLand(t.terrain)))return false;
+  int land=0;Tile shore=null;
+  for(int k=0;k<6;k++){var q=Nb(t,k);if(q==null||q.realm!=t.realm)return false;if(LooksWater(q))continue;land++;shore=q;}
+  return land==0||land==1&&GateLand(shore.terrain);}
+ // New maps: a water tile offered for the Iris. Out at sea only within 3 tiles of land, and only one water tile in four, so the sea
+ // does not crowd out every land design by sheer number of tiles.
+ bool SeaGateCandidate(Tile t){if(!In(t.terrain,4,6)||t.resource!=0||!SeaGateGround(t))return false;
+  bool spit=false;for(int k=0;k<6;k++){var q=Nb(t,k);if(!LooksWater(q))spit=true;}if(spit)return true;
+  if(t.realm!=0)return false;/* beyond a gate, out at sea would strand whoever came through: no ship crosses a gateway */
+  if(SiteHash(seed+77,t.x,t.y,t.realm)%4!=0)return false;
+  for(int dy=-3;dy<=3;dy++)for(int dx=-3;dx<=3;dx++){var q=StepIn(t.x,t.y,dx,dy,3);if(q!=null&&q.realm==t.realm&&Distance(q.x,q.y,t.x,t.y)<=3&&GateLand(q.terrain))return true;}
+  return false;}
  Tile Nb(Tile t,int k){return Step(t.x,t.y,HexDi[k],HexDj[k]);}
  int CountNb(Tile t,Func<Tile,bool> ok){int n=0;for(int k=0;k<6;k++){var q=Nb(t,k);if(q!=null&&q.realm==t.realm&&ok(q))n++;}return n;}
  static bool In(int terrain,params int[] set){return Array.IndexOf(set,terrain)>=0;}
  public static bool GateLand(int terrain){return !PixelArt.IsWater(terrain)&&!IsImpassable(terrain)&&!Barren(terrain)&&terrain!=7;}
  // ---- The one authoritative rule: may this design stand here, facing this edge? ----
  public bool DesignFits(int d,Tile t,int facing=-1){
-  if(t==null||d<1||d>GateDesigns.Count||!GateLand(t.terrain))return false;
+  if(d==6)return facing<0&&SeaGateGround(t);
+  if(t==null||d<1||d>GateDesigns.Count||!GateLand(t.terrain)||SeaOf(t)>0)return false;
   if(GateDesigns.Directional(d)!=(facing>=0))return false;
   if(facing>=0&&Array.IndexOf(GateDesigns.Facings[d],facing)<0)return false;
   var face=facing>=0?Nb(t,facing):null;if(facing>=0&&(face==null||face.realm!=t.realm))return false;
@@ -76,12 +104,12 @@ public partial class World {
    case 11:return In(t.terrain,10,20)&&CountNb(t,q=>In(q.terrain,2,5,10,17))>=1;
    case 8:return t.terrain==3&&CountNb(t,q=>q.terrain==3)>=2;
    case 5:return t.terrain==11&&CountNb(t,q=>In(q.terrain,11,19))>=3||t.terrain==0&&CountNb(t,q=>In(q.terrain,11,19))>=4;
-   case 6:return t.terrain!=18&&!Wooded(t.terrain)&&In(face.terrain,4,6)&&CountNb(face,q=>!PixelArt.IsWater(q.terrain))>=2;
    case 10:return In(t.terrain,2,18)&&face.terrain==7;
   }
   return false;}
  // Every design and facing this tile could take, in a fixed order.
- public List<GateSite> GateOptions(Tile t){var list=new List<GateSite>();if(t==null||!GateLand(t.terrain))return list;
+ public List<GateSite> GateOptions(Tile t){var list=new List<GateSite>();if(t==null)return list;
+  if(SeaGateGround(t)){list.Add(new GateSite{cell=t.y*Width+t.x,design=6});return list;}if(!GateLand(t.terrain))return list;
   for(int d=1;d<=GateDesigns.Count;d++){if(!GateDesigns.Directional(d)){if(DesignFits(d,t))list.Add(new GateSite{cell=t.y*Width+t.x,design=d});continue;}
    foreach(int f in GateDesigns.Facings[d])if(DesignFits(d,t,f))list.Add(new GateSite{cell=t.y*Width+t.x,design=d,facing=f});}
   return list;}
@@ -97,6 +125,7 @@ public partial class World {
  // ---- Terrain edits near a gate (worker clearing, the rift's landing) must keep every site true ----
  public bool TerrainEditAllowed(Tile t,int terrain){if(t==null||t.terrain==terrain)return true;
   var near=new List<Tile>{t};for(int k=0;k<6;k++){var q=Nb(t,k);if(q!=null)near.Add(q);}
+  if(SeaOf(t)>0)return false;// the Iris's own tile keeps its made ground
   var sites=near.Where(q=>q.gateLink>0&&SiteOf(q)!=null).ToList();if(sites.Count==0)return true;
   int was=t.terrain;t.terrain=terrain;bool ok=sites.All(SiteValid);t.terrain=was;return ok;}
  // ---- Moving one end of a gateway: every reference that names its cell or its pair follows it ----
@@ -115,15 +144,16 @@ public partial class World {
   if(requests!=null)foreach(var r in requests)if(r.gate>=0)r.gate=cell(r.gate);
   // Units keeping watch on the gate go with it.
   foreach(var u in units)if(u.x==from.x&&u.y==from.y&&!IsNaval(u.type)){u.x=to.x;u.y=to.y;}
-  SiteGuard();GateSite moved;if(siteIndex.TryGetValue(fromCell,out moved)){siteIndex.Remove(fromCell);gateSites.Remove(moved);}
+  SiteGuard();GateSite moved;if(siteIndex.TryGetValue(fromCell,out moved)){if(moved.sea>0&&GateLand(from.terrain)){from.terrain=moved.sea;from.rememberedTerrain=moved.sea;}siteIndex.Remove(fromCell);gateSites.Remove(moved);}
   unresolvedGates.Remove(fromCell);gateCells=null;passageKeys=null;return true;}
  // ---- Making sure every gate end has a site: new maps, scripted placements and older saves ----
  // At its own coordinate first. With relocate, an end with no fitting design moves to the nearest free tile of its own world that
  // fits one (within 6 tiles, nearest first, ties by the seed hash); failing that it is recorded as unresolved, not guessed.
  public void ResolveGateSites(bool relocate){
   SiteGuard();
-  // Sites whose gate has gone (or moved without MoveGateEnd) are dropped.
-  gateSites.RemoveAll(s=>s.cell<0||s.cell>=tiles.Length||tiles[s.cell].gateLink<=0);siteIndex=null;SiteGuard();
+  // Sites whose gate has gone (or moved without MoveGateEnd) are dropped, and so is an Iris from before 2 Dec 2026 (on a shore tile,
+  // leaning over the water): its end is given a design again here, at its place or on the nearest fitting tile, water included.
+  gateSites.RemoveAll(s=>s.cell<0||s.cell>=tiles.Length||tiles[s.cell].gateLink<=0||s.design==6&&s.sea==0);siteIndex=null;SiteGuard();
   unresolvedGates.RemoveAll(c=>c<0||c>=tiles.Length||tiles[c].gateLink<=0);
   foreach(var t in tiles.Where(x=>x.gateLink>0).ToList()){
    if(t.gateLink<=0||SiteOf(t)!=null)continue;if(SiteNow(t)){unresolvedGates.Remove(t.y*Width+t.x);continue;}

@@ -35,7 +35,7 @@ public partial class RealmGame {
   // What every tile shows: its kind (0 unknown, 1 water, 2 land), the group its land belongs to, and its colour on this layer.
   var key=new int[W*H];var ink=new Color[W*H];
   for(int y=0;y<H;y++){for(int x=0;x<W;x++){int at=y*W+x,cell=(y+top)*W+x;var t=world.KnownTile(world.tiles[cell]);if(!t.seen){key[at]=0;ink[at]=MiniUnknown;continue;}
-    bool water=PixelArt.IsWater(t.terrain)&&t.terrain!=7;key[at]=t.owner>=0?10+t.owner:water?1:2;ink[at]=MiniTileColour(cell,t,water);}
+    int shown=world.ShownTerrain(world.tiles[cell],t.terrain);bool water=PixelArt.IsWater(shown)&&shown!=7;key[at]=t.owner>=0?10+t.owner:water?1:2;ink[at]=MiniTileColour(cell,t,water);}
    if((y&7)==7)yield return 0;}
   bool wrap=world.Sphere;for(int py=0;py<th;py++){PaintMiniRow(py,tw,th,scale,scale*share,0,0,pixels,keys,key,ink);if((py&1)==1)yield return 0;}
   var edged=(Color32[])pixels.Clone();for(int y=0;y<th;y+=16){EdgeMiniRows(pixels,edged,keys,tw,th,wrap,y,Math.Min(th,y+16));yield return 0;}
@@ -78,8 +78,8 @@ public partial class RealmGame {
  // On the Diplomacy, Religion and other layers the border keeps the colour the layer gives that people.
  Color BorderInk(int owner){return MiniLayer==4?DiplomacyInk(owner):NationInk(owner);}
  Color MiniTileColour(int cell,Tile t,bool water){
-  Color c;
-  if(MiniLayer==0){c=water?Color.Lerp(AtlasColour(t.terrain),MiniSea,.45f):Color.Lerp(AtlasColour(t.terrain),Color.black,.06f);if(t.owner>=0)c=Color.Lerp(c,NationInk(t.owner),.3f);c.a=1;return c;}
+  Color c;int shown=world.ShownTerrain(world.tiles[cell],t.terrain);
+  if(MiniLayer==0){c=water?Color.Lerp(AtlasColour(shown),MiniSea,.45f):Color.Lerp(AtlasColour(t.terrain),Color.black,.06f);if(t.owner>=0)c=Color.Lerp(c,NationInk(t.owner),.3f);c.a=1;return c;}
   if(MiniLayer==1){if(t.owner>=0){c=Color.Lerp(MiniUnknown,NationInk(t.owner),.66f);c.a=1;return c;}if(water)return MiniSea;
    // Unclaimed land is one quiet field; only polar ice stands out a little.
    c=t.terrain==14||t.terrain==15?Color.Lerp(MiniLand,new Color(.5f,.62f,.72f),.3f):MiniLand;c.a=1;return c;}

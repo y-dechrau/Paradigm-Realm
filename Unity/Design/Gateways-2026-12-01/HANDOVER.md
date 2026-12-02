@@ -40,7 +40,7 @@ Owner brief: `Claude-Gateway-Prompt.md` in this folder (with the archive's panel
 | 11 Deep Lift | Wasteland or Dry steppe with a rocky neighbour (2, 5, 10 or 17). |
 | 08 Buried Frames | Desert (3) with at least 2 Desert neighbours. |
 | 05 Jungle Blades | Jungle (11) with at least 3 jungle or mangrove (11, 19) neighbours, or a Grassland clearing ringed by at least 4. |
-| 06 Shoreline Iris | Low land (not Rocky coastline 18, not wooded) with a Lake (6) or Ocean (4) neighbour that itself touches 2 or more land tiles, so it is a shore and not open deep water. Any edge; mirrored when the water lies east (E, SE, NE). |
+| 06 Shoreline Iris | Changed 2 Dec 2026 (owner request): it stands in the water. An Ocean (4) or Lake (6) tile becomes land a unit can stand on, drawn as that water (`GateSite.sea`, `World.ShownTerrain`, save version 48). Either out at sea (six water neighbours) or a spit (five water neighbours and one of land a unit can stand on). No facing. New maps offer out-at-sea sites only on the home world, within 3 tiles of land, one water tile in four; beyond a gate only spits, since no ship crosses a gateway. Rivals do not ferry units to a gate out at sea. An Iris from an older save (on a shore tile) is sited again on loading. |
 | 10 Drowned Passage | Hills (2) or Rocky coastline (18) with a River (7) tile on the E, SE, SW or W edge. Mirrored for SW and W. A lake does not count. |
 
 Plain Grassland, Savanna, Bog, Tundra, Arctic forest, Mangrove, Volcanic terrain and the Coral reef host no design of their own. Bog and grassland can still host the Iris beside a lake or sea, and grassland the Jungle clearing.

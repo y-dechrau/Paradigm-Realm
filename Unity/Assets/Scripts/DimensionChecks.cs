@@ -8,7 +8,11 @@ namespace ParadigmRealm {
 // losing a unit or a colony. It is run with an early civilisation and an advanced one.
 public static class DimensionChecks {
  static void Check(bool ok,string what){if(!ok)throw new Exception("Dimensions: "+what);}
- static World Fresh(){var w=World.New(306,"Keys",0,1,1,0,1,2,4,hex:true,rations:true);/* the scenarios were laid out on parallel worlds without the catalogue's dimensional resources (16 Nov 2026), which move colony sites */foreach(var t in w.tiles)if(t.realm>0&&t.resource>=20)t.resource=0;w.Found(w.units.First(u=>u.owner==0&&u.type==0));var other=w.units.FirstOrDefault(u=>u.owner==1&&u.type==0);if(other!=null)w.Found(other);w.EnableDimensions();return w;}
+ static World Fresh(){var w=World.New(306,"Keys",0,1,1,0,1,2,4,hex:true,rations:true);/* the scenarios were laid out on parallel worlds without the catalogue's dimensional resources (16 Nov 2026), which move colony sites */foreach(var t in w.tiles)if(t.realm>0&&t.resource>=20)t.resource=0;w.Found(w.units.First(u=>u.owner==0&&u.type==0));var other=w.units.FirstOrDefault(u=>u.owner==1&&u.type==0);if(other!=null)w.Found(other);ShoreGates(w);w.EnableDimensions();return w;}
+ // Rivals do not ferry units to a gateway out at sea (not built, 2 Dec 2026), so these scenarios, written for gateways reached on foot,
+ // move any such gateway to the nearest water with a shore beside it (the Iris's other form).
+ static void ShoreGates(World w){Func<Tile,int> landNb=t=>Enumerable.Range(0,6).Count(k=>{var n=w.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);return n!=null&&World.GateLand(n.terrain)&&w.SeaOf(n)==0;});
+  foreach(var g in w.HomeGates().ToList()){if(w.SeaOf(g)==0||landNb(g)>0)continue;var to=w.tiles.Where(t=>t.realm==0&&t.gateLink==0&&t.resource==0&&w.DesignFits(6,t)&&landNb(t)==1&&!w.units.Any(u=>u.x==t.x&&u.y==t.y)).OrderBy(t=>w.Distance(t.x,t.y,g.x,g.y)).FirstOrDefault();if(to!=null)w.PlaceGateForChecks(g,to,6,-1);}}
  static void Learn(World w,int owner,params string[] ids){foreach(string id in ids){int k=TechnologyCatalog.Index(id);if(k>=0)w.nations[owner].tech[k]=true;}if(owner==0)w.tech=w.nations[0].tech;}
  static void Rich(World w,int owner){w.nations[owner].gold=2000;if(owner==0)w.gold=2000;w.nations[owner].faith=500;w.nations[owner].influence=300;}
  static Tile Gate(World w,int condition,int family=-1){return w.HomeGates().FirstOrDefault(g=>w.ConditionOf(g)==condition&&(family<0||DimensionFamily.OfRealm(w.GateRealm(g))==family));}
@@ -217,7 +221,7 @@ public static class DimensionChecks {
   var raider=w.Add(1,2,near.x,near.y);foreach(var u in w.units.Where(u=>u.x==gate.x&&u.y==gate.y).ToList())w.units.Remove(u);
   // It walks to the gateway that feeds the colony, goes through (an open gateway carries whoever steps on it), and marches on the colony.
   bool crossed=false,blocked=false;for(int k=0;k<40&&!(raider.x==mine.x&&raider.y==mine.y);k++){raider.moves=4;if(!w.BeyondErrandForCheck(raider))break;if(w.At(raider.x,raider.y).realm==far.realm)crossed=true;if(crossed&&!w.GateUsable(0,gate))blocked=true;}
-  Check(crossed&&raider.x==mine.x&&raider.y==mine.y,"at war, a rival soldier goes through the gateway and marches on your colony ("+raider.x+","+raider.y+")");
+  Check(crossed&&raider.x==mine.x&&raider.y==mine.y,"at war, a rival soldier goes through the gateway and marches on your colony ("+raider.x+","+raider.y+"; gate "+gate.x+","+gate.y+" design "+(w.SiteOf(gate)!=null?w.SiteOf(gate).design:0)+" sea "+w.SeaOf(gate)+"; far "+far.x+","+far.y+" design "+(w.SiteOf(far)!=null?w.SiteOf(far).design:0)+"; colony "+mine.x+","+mine.y+"; crossed "+crossed+")");
   int held=0;while(mine.owner==0&&held<12){w.DimensionsTurnForCheck(0);held++;}Check(mine.owner==1&&w.colonies.Contains(mine),"an ungarrisoned colony falls to it after "+held+" turns; a garrison would have stopped it");
   // Word of a gateway travels between civilisations on terms.
   var w2=Fresh();w2.met[1]=true;w2.AddOpinion(0,1,OpinionMods.KeptWord,20);w2.AddOpinion(1,0,OpinionMods.KeptWord,20);var g2=w2.HomeGates().First();w2.gatesFound=new List<int>{g2.y*w2.Width+g2.x};w2.nations[0].known[g2.y*w2.Width+g2.x]=true;

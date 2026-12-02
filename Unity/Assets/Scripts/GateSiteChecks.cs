@@ -28,17 +28,33 @@ public static class GateSiteChecks {
    Paint(w,t,10,10);N(w,t,4).terrain=5;Check(w.DesignFits(3,t,4)&&!w.DesignFits(12,t,4)&&!w.DesignFits(10,t,4)&&!w.DesignFits(10,t,0),"inland rock under one mountain takes the Mountain Shutter, not the sheer seal or the river passage");
    N(w,t,5).terrain=5;Check(w.DesignFits(12,t,4)&&w.DesignFits(12,t,5)&&w.DesignFits(3,t,5),"rock under two mountains takes the Weightless Seal too");
    Check(!w.DesignFits(3,N(w,t,4),-1)&&!World.GateLand(5),"the mountain itself is never a gate tile");
-   // Shallow water beside land in several directions, and open water.
-   Paint(w,t,0,0);var lake=N(w,t,3);lake.terrain=6;Check(w.DesignFits(6,t,3)&&!GateDesigns.Mirrored(6,3),"a lake on the west edge takes the Shoreline Iris facing west");
-   lake.terrain=0;var east=N(w,t,0);east.terrain=6;Check(w.DesignFits(6,t,0)&&GateDesigns.Mirrored(6,0),"a lake on the east edge takes it mirrored");
-   east.terrain=0;var south=N(w,t,2);south.terrain=4;Check(w.DesignFits(6,t,2),"sea on the south-west edge takes it too");
-   for(int k=0;k<6;k++){var q=N(w,south,k);if(q!=t&&q!=null&&q.realm==0)q.terrain=4;}Check(!w.DesignFits(6,t,2),"deep open water touching the land at one point is not a shore");
-   Paint(w,t,18,18);N(w,t,2).terrain=4;Check(!w.DesignFits(6,t,2),"the cliffs of a rocky coastline are not a shallow shore");
-   Check(!w.DesignFits(6,N(w,t,2),-1),"the water is never the gate tile");
+   // The Shoreline Iris stands in the water (owner request, 2 Dec 2026): out at sea, or a spit with land on one side only.
+   Paint(w,t,4,4);Check(w.DesignFits(6,t)&&w.GateOptions(t).Count==1&&w.GateOptions(t)[0].design==6,"water with water all round takes the Shoreline Iris out at sea, and nothing else");
+   Check(!w.DesignFits(6,t,3),"the Iris faces no edge");
+   N(w,t,3).terrain=0;Check(w.DesignFits(6,t),"water with land on one side only takes it as a spit from the shore");
+   N(w,t,0).terrain=0;Check(!w.DesignFits(6,t),"water with land on two sides does not");
+   N(w,t,0).terrain=4;N(w,t,3).terrain=5;Check(!w.DesignFits(6,t),"water whose one neighbour is a mountain is not beside a shore");
+   Paint(w,t,6,6);Check(w.DesignFits(6,t),"a lake takes it too");
+   Paint(w,t,0,0);N(w,t,3).terrain=6;Check(!w.DesignFits(6,t)&&w.GateOptions(t).Count==0,"a land tile on the shore no longer takes it");
    // A terrain edit that would spoil a site is refused; one that leaves it true is allowed.
    Paint(w,t,1,1);foreach(int k in new[]{1,2,3,4})N(w,t,k).terrain=0;var g=w.HomeGates().First();Check(w.PlaceGateForChecks(g,t,1,-1),"a gate can be put on a forest tile with two forest neighbours");
    Check(!w.TerrainEditAllowed(N(w,t,0),0)&&w.TerrainEditAllowed(N(w,t,1),20),"clearing one of the two forest neighbours is refused; changing open land is not");
    for(int i=0;i<w.nations[0].tech.Length;i++)w.nations[0].tech[i]=true;N(w,t,0).owner=0;var worker=w.Add(0,1,N(w,t,0).x,N(w,t,0).y);worker.moves=3;Check(w.JobReason(worker,5).Contains("gateway"),"a worker is told why it may not clear those trees ("+w.JobReason(worker,5)+")");}
+  // ---- The Iris placed: land a unit can stand on, drawn as the water; kept by a save; an Iris from before is sited again ----
+  {var w=Hex(5102);var t=Inland(w,10);Paint(w,t,4,4);var shore=N(w,t,3);shore.terrain=0;var g=w.HomeGates().First();
+   Check(w.PlaceGateForChecks(g,t,6,-1)&&w.SiteValid(t),"a gate can be put on the water as a spit from the shore");
+   Check(World.GateLand(t.terrain)&&w.SeaOf(t)==4&&w.ShownTerrain(t,t.terrain)==4,"its tile is land underneath and is drawn as the sea it was");
+   Check(w.GateOptions(t).Count==1&&!w.TerrainEditAllowed(t,1),"the made tile takes only the Iris and cannot be changed");
+   for(int i=0;i<w.nations[0].tech.Length;i++)w.nations[0].tech[i]=true;
+   var walker=w.Add(0,2,shore.x,shore.y);walker.moves=w.MaxMoves(walker);w.Move(walker,t.x,t.y);
+   Check(walker.x==t.x&&walker.y==t.y||w.RealmOf(walker.x,walker.y)!=0,"a warrior on the shore steps onto it");
+   t.owner=0;var worker=w.Add(0,1,t.x,t.y);worker.moves=3;Check(w.JobReason(worker,2).Contains("water"),"nothing can be built on it ("+w.JobReason(worker,2)+")");
+   var a=SaveCompaction.FromSave(JsonUtility.ToJson(w));a.UpgradeSave();var at=a.tiles[t.y*a.Width+t.x];
+   Check(a.Valid()&&a.SeaOf(at)==4&&a.SiteValid(at)&&Sites(a)==Sites(w),"a save keeps it in the water");
+   // A version-47 save whose Iris stood on a shore tile leaning over the water.
+   var b=Hex(2207);var end=b.tiles.First(q=>q.gateLink>0&&q.realm==0);var s=b.SiteOf(end);s.design=6;s.facing=3;s.sea=0;b.version=47;
+   var old=SaveCompaction.FromSave(JsonUtility.ToJson(b));old.UpgradeSave();
+   Check(old.version==World.SaveVersion&&old.Valid()&&old.gateSites.All(q=>q.design!=6||q.sea>0)&&old.tiles.Where(q=>q.gateLink>0).All(q=>old.SiteValid(q)||old.unresolvedGates.Contains(q.y*old.Width+q.x)),"an Iris from before 2 Dec is sited again");}
   // ---- Seeded maps: every committed gate fits its design; the same seed gives the same sites ----
   foreach(int seed in new[]{811,2207,4413}){
    var w=Hex(seed);var ends=w.tiles.Where(t=>t.gateLink>0).ToList();
