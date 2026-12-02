@@ -11,7 +11,7 @@ public static void Run(){
     var researched=new HashSet<int>{TechnologyCatalog.Start};while(researched.Count<TechnologyCatalog.ActiveCount){var available=w.AvailableTech();Check(available.Count>0,"no cycle or unreachable research");foreach(int i in available){Check(World.Requirements[i].All(p=>researched.Contains(p)),"prerequisites already complete");researched.Add(i);w.tech[i]=true;}}
     Check(researched.Count==101&&TechnologyCatalog.ActiveCount==101&&TechnologyCatalog.IsActive(World.BridgeTechIndex)&&TechnologyCatalog.IsActive(TechnologyCatalog.Index("m_herding"))&&Enumerable.Range(0,6).All(e=>Enumerable.Range(0,180).Count(t=>TechnologyCatalog.Active[t]&&TechnologyCatalog.Eras[t]==e)==TechnologyCatalog.EraSize[e])&&TechnologyCatalog.KeystoneCount==36&&TechnologyCatalog.EraNames.Length==6&&Enumerable.Range(0,6).All(e=>Enumerable.Range(0,180).Count(t=>TechnologyCatalog.Eras[t]==e)==30),"180 technologies, 36 keystones, 30 per era");
     Check(Enumerable.Range(36,144).All(t=>World.Requirements[t].Length>0&&World.Requirements[t].All(p=>TechnologyCatalog.Eras[p]==TechnologyCatalog.Eras[t])&&World.ActiveTechBenefits(t).Length==(t==World.BridgeTechIndex?2:1)),"each minor technology needs only its own era and has one listed effect (Bridge Building two)");w.CheckVictory();Check(w.result=="","researching every keystone no longer wins by itself (Stage 6: Transcendence is a project)");
-    StageFive();
+    StageFive();TutorialChecks.Run();
     PlayerRequestChecks();
     SecondRequestChecks();
     ThirdRequestChecks();

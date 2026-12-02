@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 namespace ParadigmRealm {
 // Worker orders (owner request, 31 Oct 2026): a road route builds a road on every tile of the cheapest way to a destination
-// (R, then right-drag), and auto develop hands the worker to the same planner the rival workers use (ImproveAI).
+// (R, then click; Shift-click bends), and auto develop hands the worker to the same planner the rival workers use (ImproveAI).
 public partial class World {
  // A worker on a city's own tile has nothing to develop there (owner request, 8 Nov 2026): the interface greys out its jobs.
  // A unit with nothing to do: no route, exploring, sentry, fortification, job, road route, auto develop or flight.

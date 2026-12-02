@@ -384,7 +384,7 @@ namespace ParadigmRealm
                 // Auto develop: the worker picks its own jobs each turn (roads, farms, mines, clearing) until told otherwise.
                 if(u.type==1&&Button(u.autoWork?"Stop auto develop":"Auto develop")){bool on=!u.autoWork;world.SetAutoWork(u,on);status=on?"Worker set to auto develop.":"Auto develop stopped.";}
                 if(world.WorkerInCity(u))GUI.enabled=false;
-                if(u.type==1&&Button("Road to a destination [R, then right-drag]"))RoadKey(u);
+                if(u.type==1&&Button("Road to a destination [R, then click; Shift-click bends]"))RoadKey(u);
                 // Every worker activity stays listed; those needing an unknown technology are greyed out and say which (owner request).
                 if(u.type==1){GUILayout.Label("Worker activities",body);int team=world.WorkerTeam(u).Count;foreach(int job in new[]{1,2,3,5,4,World.CampJob}){if(job==5&&!World.Wooded(world.At(u.x,u.y)))continue;if(job==World.CampJob&&(world.At(u.x,u.y).owner==u.owner||world.CampKind(u.owner,world.At(u.x,u.y))<0&&!World.Wooded(world.At(u.x,u.y))))continue;string missing=world.JobTechMissing(u.owner,job);bool was=GUI.enabled;GUI.enabled=was&&missing=="";bool clearFirst=missing==""&&world.ClearsFirst(u,job);string label=World.JobNames[job]+(missing!=""?" — "+missing:clearFirst?" (clears the trees first: "+((world.JobWork(u,5)+team-1)/team)+" + "+((world.JobWork(u,job)+team-1)/team)+" turns)":" ("+((world.JobWork(u,job)+team-1)/team)+" turns)");if(Button(label)){string reason=world.WorkerTeam(u).Select(a=>world.JobReason(a,job)).FirstOrDefault(r=>r!="")??"";if(!world.StartJob(u,job))status=reason;}GUI.enabled=was;}}
                 GUI.enabled=enabled&&world.result=="";
