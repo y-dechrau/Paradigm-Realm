@@ -69,7 +69,7 @@ public partial class World {
  // The strongest defender on the tile takes the blow, as in any battle. A unit in a city is safe, and so is one on water.
  Unit AnimalPrey(int x,int y){var t=At(x,y);if(t==null||IsWater(t.terrain)||t.owner>=0||cities.Any(c=>c.x==x&&c.y==y))return null;return units.Where(u=>u.x==x&&u.y==y).OrderByDescending(u=>Power[u.type]>0).ThenByDescending(u=>Strength(u,null,true)).ThenByDescending(u=>u.hp).ThenBy(u=>u.id).FirstOrDefault();}
  void AnimalAttacks(Animal a,Unit prey){
-  int atk=AnimalCatalog.Attack[a.kind],def=Strength(prey,null,true)+(Power[prey.type]>0?AnimalCatalog.HuntBonus:0);prey.hp-=Damage(atk,def);if(Power[prey.type]>0)a.hp-=Damage(def,atk);string name=AnimalCatalog.Names[a.kind];
+  LogAnimalStrike(a,prey.x,prey.y);int atk=AnimalCatalog.Attack[a.kind],def=Strength(prey,null,true)+(Power[prey.type]>0?AnimalCatalog.HuntBonus:0);prey.hp-=Damage(atk,def);if(Power[prey.type]>0)a.hp-=Damage(def,atk);string name=AnimalCatalog.Names[a.kind];
   // A unit under orders keeps going after the warning (owner request, 8 Nov 2026): one on a route carries on along it unless the
   // player orders otherwise, and an explorer gets away from the beast, heals if hurt, then explores on (ExploreStep). Only
   // sentries and fortified or working units are shaken out of what they were doing.
@@ -118,13 +118,14 @@ public partial class World {
  bool RivalHunterNear(Animal a,int x,int y){foreach(var o in animals)if(o!=a&&o.hp>0&&o.kind!=a.kind&&AnimalCatalog.Carnivore[o.kind]&&Distance(o.x,o.y,x,y)<=1)return true;return false;}
  void HuntersClash(Animal a){
   var foe=animals.FirstOrDefault(o=>o!=a&&o.hp>0&&o.kind!=a.kind&&AnimalCatalog.Carnivore[o.kind]&&Distance(o.x,o.y,a.x,a.y)<=1);if(foe==null)return;
+  LogAnimalStrike(a,foe.x,foe.y);LogAnimalStrike(foe,a.x,a.y);
   foe.hp-=Damage(AnimalCatalog.Attack[a.kind],AnimalCatalog.Defence[foe.kind]);a.hp-=Damage(AnimalCatalog.Attack[foe.kind],AnimalCatalog.Defence[a.kind]);
   if(VisibleTo(0,a.x,a.y))Note("A "+AnimalCatalog.Names[a.kind]+" and a "+AnimalCatalog.Names[foe.kind]+" fight over hunting ground.");
  }
  Animal NearestGrazer(Animal a,int range){Animal best=null;int least=range+1;foreach(var o in animals){if(o.hp<=0||AnimalCatalog.Carnivore[o.kind])continue;int d=Distance(a.x,a.y,o.x,o.y);if(d<least){least=d;best=o;}}return best;}
  // A grazer fights back with its weight; a hunter that kills one feeds and heals.
  void HuntGrazer(Animal a,Animal g){
-  g.hp-=Damage(AnimalCatalog.Attack[a.kind],AnimalCatalog.Defence[g.kind]);a.hp-=Damage(AnimalCatalog.Attack[g.kind],AnimalCatalog.Defence[a.kind]);
+  LogAnimalStrike(a,g.x,g.y);g.hp-=Damage(AnimalCatalog.Attack[a.kind],AnimalCatalog.Defence[g.kind]);a.hp-=Damage(AnimalCatalog.Attack[g.kind],AnimalCatalog.Defence[a.kind]);
   if(g.hp<=0){animals.Remove(g);if(a.hp>0)a.hp=Math.Min(10,a.hp+4);}
  }
  // A unit attacks an animal by moving onto it. Civilians cannot. Combat has no dice, so the result can be known in advance.

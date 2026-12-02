@@ -1,0 +1,52 @@
+Mono path[0] = 'C:/Users/Matth/Desktop/Paradigm Realm Work File/.Versions/Version 0.20 - 0.40/Paradigm-Realm-main-0.28/BUILDS/0.28/ParadigmRealm_Data/Managed'
+Mono config path = 'C:/Users/Matth/Desktop/Paradigm Realm Work File/.Versions/Version 0.20 - 0.40/Paradigm-Realm-main-0.28/BUILDS/0.28/MonoBleedingEdge/etc'
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.3.25f1 (e1dba0a9aba4)
+[Subsystems] Discovering subsystems at path C:/Users/Matth/Desktop/Paradigm Realm Work File/.Versions/Version 0.20 - 0.40/Paradigm-Realm-main-0.28/BUILDS/0.28/ParadigmRealm_Data/UnitySubsystems
+[D3D12 Device Filter] Vendor Name: NVIDIA
+[D3D12 Device Filter] Device Name: NVIDIA GeForce RTX 5060 Laptop GPU
+[D3D12 Device Filter] Driver Version: 32.0.16.1676
+[D3D12 Device Filter] Feature Level: 12.2
+[D3D12 Device Filter] Graphics Memory: 7899 MB
+[D3D12 Device Filter] Processor Count: 16
+[D3D12 Device Filter] Device Type: Discrete
+GfxDevice: creating device client; kGfxThreadingModeSplitJobs
+d3d12: failed to query info queue interface (0x80004002).
+Direct3D:
+    Version:         Direct3D 12 [level 12.2]
+    Renderer:        NVIDIA GeForce RTX 5060 Laptop GPU (ID=0x2d19)
+    Vendor:          NVIDIA
+    VRAM:            7899 MB
+    App VRAM Budget: 7131 MB
+    Driver:          32.0.16.1676
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.088 seconds
+- Finished resetting the current domain, in  0.002 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+<RI> Initializing input.
+<RI> Input initialized.
+Direct3D: detected that vsync is broken (it does not limit frame rate properly). Delta time will now be calculated using cpu-side time stampling until the game window is moved.
+UnloadTime: 0.897200 ms
+PROBE pass: animals: seven placed in sight
+PROBEINFO minimap 486x240 painted in 66 ms
+PROBE pass: animals: Cave lion has its picture, walk and attack
+PROBE pass: animals: Smilodon has its picture, walk and attack
+PROBE pass: animals: Cave bear has its picture, walk and attack
+PROBE pass: animals: Dire wolf has its picture, walk and attack
+PROBE pass: animals: Megatherium has its picture, walk and attack
+PROBE pass: animals: Woolly mammoth has its picture, walk and attack
+PROBE pass: animals: Woolly rhinoceros has its picture, walk and attack
+PROBE pass: animals: walking after a move
+PROBE pass: animals: striking
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.

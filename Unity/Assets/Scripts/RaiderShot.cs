@@ -145,7 +145,18 @@ public partial class RealmGame {
   if(free.Count>8){world.Add(0,2,free[7].x,free[7].y);world.Add(0,8,free[8].x,free[8].y);}
   world.Reveal();Probe("animals: seven placed in sight",world.animals.Count==7);
   FocusTile(home.x,home.y);isoWidth=128;yield return Frames(60);yield return Shot(folder,"animals-normal.bmp",20);
-  isoWidth=192;yield return Frames(30);yield return Shot(folder,"animals-close.bmp",20);Application.Quit();
+  isoWidth=192;yield return Frames(30);yield return Shot(folder,"animals-close.bmp",20);
+  // Every kind's art loads and is matched (2 Dec 2026), then all seven walk one tile at once and are photographed mid-stride,
+  // then all strike at once and are photographed mid-blow.
+  for(int k=0;k<7;k++){string why;Probe("animals: "+AnimalCatalog.Names[k]+" has its picture, walk and attack",AnimalArtComplete(k,out why));if(why!="")Debug.Log("PROBE detail: "+why);}
+  isoWidth=128;yield return Frames(10);
+  foreach(var a in world.animals){for(int d=0;d<6;d++){var n=world.Step(a.x,a.y,World.HexDi[d],World.HexDj[d]);if(n!=null&&!PixelArt.IsWater(n.terrain)&&!World.IsImpassable(n.terrain)&&!world.cities.Any(c=>c.x==n.x&&c.y==n.y)&&!world.animals.Any(b=>b!=a&&b.x==n.x&&b.y==n.y)){a.x=n.x;a.y=n.y;break;}}}
+  yield return null;yield return null;Probe("animals: walking after a move",world.animals.Any(a=>AnimalGliding(a.id)));yield return Shot(folder,"animals-walking.bmp",0);
+  yield return Frames(90);
+  if(world.animalStrikeLog==null)world.animalStrikeLog=new System.Collections.Generic.List<int[]>();
+  foreach(var a in world.animals){var to=world.Step(a.x,a.y,World.HexDi[3],World.HexDj[3])??world.Step(a.x,a.y,1,0);if(to!=null)world.animalStrikeLog.Add(new[]{a.id,to.x,to.y});}
+  yield return null;Probe("animals: striking",animalStrikes.Count>0);yield return Frames(8);yield return Shot(folder,"animals-striking.bmp",0);
+  yield return Frames(90);yield return Shot(folder,"animals-after.bmp",10);Application.Quit();
  }
 }
 }

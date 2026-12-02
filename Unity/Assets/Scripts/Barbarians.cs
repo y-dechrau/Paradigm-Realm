@@ -115,6 +115,7 @@ public partial class World {
  // Wild animals deal with barbarians as they do with anyone: a hunter attacks a raider in reach, a grazer one standing beside it.
  Raider RaiderNearAnimal(Animal a,int range){if(!barbarians||raiders==null)return null;Raider best=null;int least=range+1;foreach(var x in raiders){if(x.hp<=0)continue;int d=Distance(a.x,a.y,x.x,x.y);if(d<least){least=d;best=x;}}return best;}
  void AnimalAttacksRaider(Animal a,Raider raider){
+  LogAnimalStrike(a,raider.x,raider.y);
   raider.hp-=Damage(AnimalCatalog.Attack[a.kind],RaiderDefence(raider));a.hp-=Damage(RaiderAttack(raider),AnimalCatalog.Defence[a.kind]);
   if(VisibleTo(0,raider.x,raider.y))Note("A "+AnimalCatalog.Names[a.kind]+" fell on a barbarian raider.");
   if(raider.hp<=0)raiders.Remove(raider);

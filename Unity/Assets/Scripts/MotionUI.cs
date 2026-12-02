@@ -66,7 +66,7 @@ public partial class RealmGame {
     if(animalLast.TryGetValue(a.id,out was)&&was!=now2&&(world.Visible(a.x,a.y)||world.Visible(was.x,was.y))&&world.Distance(was.x,was.y,a.x,a.y)<=4){var g=new Glide();g.path.Add(was);g.path.Add(now2);animalGlides[a.id]=g;}
     animalLast[a.id]=now2;}
   }
-  Advance(unitGlides,dt);Advance(animalGlides,dt);UpdateRaiderGlides(dt);UpdateStrikes(dt);
+  Advance(unitGlides,dt);Advance(animalGlides,dt);UpdateRaiderGlides(dt);UpdateStrikes(dt);UpdateAnimalStrikes(dt);
  }
  static void Advance(Dictionary<int,Glide> glides,float dt){
   List<int> done=null;
@@ -97,6 +97,7 @@ public partial class RealmGame {
    {var g=kv.Value;if(g.path.Count>=2){float dx=TileScreen(g.path[1].x,g.path[1].y,tw).x-TileScreen(g.path[0].x,g.path[0].y,tw).x;if(dx<-1&&Mathf.Abs(dx)<tw*3)unitFacingLeft.Add(u.id);else if(dx>1&&Mathf.Abs(dx)<tw*3)unitFacingLeft.Remove(u.id);}}
    DrawUnitArt(u,new Rect(at.x-20*s,at.y-36*s,40*s,40*s),1,SpeciesSprite(u)!=null?null:WalkFrame(u.type,kv.Value.walk));}
   if(world.animals!=null)foreach(var a in world.animals){Glide g;if(!animalGlides.TryGetValue(a.id,out g))continue;Vector2 at;if(!GlidePoint(g,tw,s,out at))continue;
+   if(DrawAnimalWalking(a,g,at,tw,s))continue;
    bool painted=SpriteSlot("animal-"+a.kind)!=null;float size=painted?(AnimalCatalog.Carnivore[a.kind]?34:44):64;
    GUI.DrawTexture(painted?new Rect(at.x-size/2*s,at.y-(size-6)*s,size*s,size*s):new Rect(at.x-32*s,at.y-42*s,64*s,64*s),IsoPicture(12,a.kind,0),ScaleMode.ScaleToFit,true);}
  }

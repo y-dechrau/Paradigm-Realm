@@ -24,9 +24,10 @@ public partial class RealmGame {
  // unit at rest). The clips come at another size, and their figure fills more of the frame, so each frame is first rescaled
  // until the figure in frame 0 stands exactly as tall, as wide-centred and on the same foot row as the figure in the unit's
  // own picture; then it goes through the same finishing as that picture (UnitSprite: contrast, rim light, outline; SoftTexture).
- Texture2D[] MatchStanding(int type,List<Texture2D> raw){
+ Texture2D[] MatchStanding(int type,List<Texture2D> raw){return MatchStill(people!=null&&type>=0&&type<people.Length?people[type]:null,raw);}
+ // The same for any standing picture (wild animals use it too: AnimalMotion.cs).
+ Texture2D[] MatchStill(Texture2D still,List<Texture2D> raw){
   var made=new Texture2D[raw.Count];if(raw.Count==0)return made;
-  Texture2D still=people!=null&&type>=0&&type<people.Length?people[type]:null;
   try{
    int S=still!=null?still.width:128;int sx0,sy0,sx1,sy1;
    if(still==null||!Box(ReadArtPixels(still),still.width,still.height,out sx0,out sy0,out sx1,out sy1)){sx0=0;sy0=0;sx1=S-1;sy1=S-1;}
