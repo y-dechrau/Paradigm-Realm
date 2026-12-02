@@ -9,6 +9,9 @@ namespace ParadigmRealm {
 // 4 Modern, which the Dimensional Age also uses. A farm is drawn in its owner's age, so a people's farms change as it advances;
 // unowned farms use your age. Picture only: the farm's yield, cost and rules are unchanged. Farms on river tiles keep the
 // patchwork cut round the river (RiverQuilt). Without the pictures the earlier field pictures are drawn.
+// Owner request 2 Dec 2026: all 36 redrawn again in the map's own front-facing view (not the 45-degree diamond), on flat hexagonal
+// ground, from the same designs; raw pictures, picks and the cutter in Design/Improvement-Art-2026-12-02/SpriteCook/farms, the
+// 26 Nov pictures in its originals folder.
 public partial class RealmGame {
  public static readonly int[] FarmDesigns={6,6,12,6,6};
  int farmEraFrame=-1;readonly Dictionary<int,int> farmEraMemo=new Dictionary<int,int>();

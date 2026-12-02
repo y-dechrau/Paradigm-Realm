@@ -441,9 +441,9 @@ namespace ParadigmRealm
                 // On a river tile they are drawn smaller and to the drier side, so the river still runs past them (owner request, 10 Nov 2026).
                 // On a river tile the picture's footing (about two thirds of the way down it) is set on the dry spot.
                 bool riverTile=t.terrain==7;if(riverTile)improvement=new Rect(improvement.x+dry.x,improvement.y+dry.y+8*s,improvement.width,improvement.height);
-                if(t.mine){var art=SpriteSlot("improve-mine");float size=42*s*dryScale;if(art!=null)GUI.DrawTexture(riverTile?new Rect(sx+dry.x-size/2,gy+dry.y-size*.7f,size,size):new Rect(sx-21*s,gy+TileHalf()*s-44*s,42*s,42*s),art,ScaleMode.ScaleToFit,true);else DrawArt("mine",improvement);}
+                if(t.mine){var art=SpriteSlot("improve-mine");if(art!=null)DrawImprovementArt(art,sx,gy,s,dry,dryScale,riverTile,MineFit);else DrawArt("mine",improvement);}
                 if(visible||t.seen){var camp=world.OutpostAt(t.x,t.y);if(camp!=null)DrawOutpost(camp,sx,gy+TileHalf()*s,s);}
-                if(t.fort){var art=SpriteSlot("improve-fort");float size=46*s*dryScale;if(art!=null)GUI.DrawTexture(riverTile?new Rect(sx+dry.x-size/2,gy+dry.y-size*.7f,size,size):new Rect(sx-23*s,gy+TileHalf()*s-48*s,46*s,46*s),art,ScaleMode.ScaleToFit,true);else DrawArt("fort",improvement);}
+                if(t.fort){var art=SpriteSlot("improve-fort");if(art!=null)DrawImprovementArt(art,sx,gy,s,dry,dryScale,riverTile,FortFit);else DrawArt("fort",improvement);}
                 if(source.ruin){var ruinArt=SpriteSlot("ruin-"+RuinStyle(t));float size=RuinSize*s*Mathf.Max(.7f,dryScale);if(ruinArt!=null)GUI.DrawTexture(riverTile?new Rect(sx+dry.x-size/2,gy+dry.y-size*.7f,size,size):new Rect(sx-size/2,gy+TileHalf()*s*.55f-size*.86f,size,size),ruinArt,ScaleMode.ScaleToFit,true);else{if(ruinTexture==null)ruinTexture=PixelTexture(PixelArt.Ruins());GUI.DrawTexture(new Rect(sx-PixelArt.AX*s,gy-PixelArt.AY*s,64*s,64*s),ruinTexture);}}
                 // A sealed gateway the player has found keeps its name on the map (owner request).
                 {var story=world.livingWorld?world.StoryAt(source.x,source.y):null;if(story!=null&&story.deaths>=LivingCatalog.GraveyardAt){isoCityNames.Add("Graveyard");isoCityPos.Add(new Vector2(sx,gy));isoCityInk.Add(new Color(.7f,.7f,.75f));isoCityRefs.Add(null);}}

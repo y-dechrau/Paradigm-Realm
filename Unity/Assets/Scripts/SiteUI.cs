@@ -36,7 +36,12 @@ public partial class RealmGame {
 namespace ParadigmRealm {
 public partial class RealmGame {
  // A camp on the map, drawn in code: a log pile or cut stone, a lean-to and a pennant in the owner's colour.
+ // Since 2 Dec 2026 a camp is a picture in the map's view (improve-camp-timber, improve-camp-stone; ImprovementArt.cs) with the pennant
+ // over it; the drawn version is kept for when the picture is missing.
  void DrawOutpost(Outpost p,float sx,float foot,float s){
+  var art=SpriteSlot(p.kind==0?"improve-camp-timber":"improve-camp-stone");
+  if(art!=null){float w=64*s*CampFit,h=w*art.height/Mathf.Max(1,art.width),f=foot-TileHalf()*s*.08f;GUI.DrawTexture(new Rect(sx-w/2,f-h,w,h),art,ScaleMode.StretchToFill,true);
+   var pennant=p.owner<nations.Length?nations[p.owner]:Color.white;Fill(new Rect(sx+w*.36f,f-h-6*s,1.2f*s,h*.5f+6*s),new Color(.3f,.22f,.14f));Fill(new Rect(sx+w*.36f+1.2f*s,f-h-6*s,7*s,4*s),pennant);return;}
   float bx=sx+8*s,by=foot-12*s;var flag=p.owner<nations.Length?nations[p.owner]:Color.white;
   if(p.kind==0){Color bark=new Color(.42f,.27f,.14f),cut=new Color(.86f,.7f,.45f);for(int r=0;r<3;r++)for(int k=0;k<3-r;k++){var log=new Rect(bx+k*5*s+r*2.5f*s,by-r*3.4f*s,5*s,3.4f*s);Fill(log,bark);Fill(new Rect(log.xMax-1.6f*s,log.y+.6f*s,1.4f*s,2.2f*s),cut);}}
   else{Color grey=new Color(.62f,.6f,.56f),dark=new Color(.38f,.36f,.34f);for(int r=0;r<2;r++)for(int k=0;k<3-r;k++){var block=new Rect(bx+k*5.4f*s+r*2.7f*s,by-r*4f*s,5*s,3.8f*s);Fill(block,grey);Fill(new Rect(block.x,block.yMax-.8f*s,block.width,.8f*s),dark);}}

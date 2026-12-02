@@ -2,6 +2,17 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner request 2 Dec: tile improvements redrawn for the map's angle (no save change)
+
+"Lets rework all the city tile improvements they need to be scaled and the perspective needs to be changed to suit the angle of the game." The old pictures were 45-degree isometric diamonds, larger than a tile. Every improvement is now redrawn in SpriteCook in the map's front-facing three-quarter view (camera to the north, buildings square to the viewer) on flat hexagonal ground, and drawn to a share of the tile's width with its foot on the tile, so it stays on its own tile at every zoom.
+
+- **Mine, fort:** `Sprites/improve-mine`, `improve-fort` replaced (same .meta); drawn by `DrawImprovementArt` (`ImprovementArt.cs`, `MineFit` .78, `FortFit` .9); smaller on the dry spot of a river tile as before.
+- **Timber and stone camps:** new `Sprites/improve-camp-timber`, `improve-camp-stone`; `DrawOutpost` (SiteUI.cs) draws them at `CampFit` .8 with a pennant in the owner's colour; the code-drawn camp stays as the fallback.
+- **Farms:** all 36 `Sprites/farm-<age>-<n>` redrawn from the same designs (two drawings each, the better one picked; Classical one each). The 1024-pixel pictures were cut from their dark backgrounds locally (`farmcut.ps1`, 256 wide). `DrawFarmPicture` is unchanged.
+- **Kept:** the old pictures in `Design/Improvement-Art-2026-12-02/originals`; every drawing, the picks, sheets and scripts in its `SpriteCook` folder. About 2,400 SpriteCook credits in all; 3,588 left.
+- **Shots:** `-hudShot <folder> -improveOnly` (`ImprovementShot.cs`) builds farms, roads, mines, forts and both camps round a city and photographs them at three zooms and the farms of every age.
+- Checked: RealmTools.Checks passes; build screenshots at every zoom and age. Not hand-played.
+
 ## Owner request 2 Dec: a full tutorial (no save change)
 
 - **23 lessons from Divus Maximus (`Tutorial.cs`):** looking around, units, founding, the city, production, research, the ages, moving, ending the turn, Workers, reading the land, growth, order, gold, timber and stone, raising soldiers, fighting, beasts and barbarians, more cities, faith, neighbours, the gateways, and winning and saving. Lessons that ask for an action finish by themselves when it is done (or with Skip this step); the others have Next. Gold, order, the wild, faith, neighbours and the gateways are brought forward, once the first city stands, when their moment comes early. A lesson book (Lessons button on the panel, or Settings > Tutorial lessons) reads any lesson again, marks the finished ones, and can start them over.
