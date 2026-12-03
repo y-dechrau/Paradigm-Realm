@@ -47,5 +47,30 @@ public partial class RealmGame {
  readonly List<LateGate> lateGates=new List<LateGate>();
  void DrawLateGates(float s){var keep=GUI.color;foreach(var g in lateGates){GUI.color=g.tint;DrawGateSite(g.tile,world.GateOpen(g.tile),g.visible,g.at.x,g.at.y,s);}GUI.color=keep;}
  bool GateDrawsLate(Tile source){var site=world.SiteOf(source);return site!=null&&GateDesigns.Directional(site.design);}
+ // A gateway in woodland stands among the tile's own trees (owner report, 2 Dec 2026: "gates must blend into the map, not be at odds
+ // with the environment"; a jungle gate stood on a bare round lawn). The tile keeps its woodland picture with only a small, ragged
+ // clearing cut round the gate's foot: trees behind and beside it stay, and the trees whose roots stood in the clearing go with
+ // their crowns. Forest, jungle, snowy forest and mangrove; other land keeps its own ground as before. The same day the painted
+ // grass, sand and gravel round eight designs (1, 2, 4, 5, 7, 8, 9, 11) were cut out of their pictures, so the map's own land shows
+ // round the stonework (Design/Gateways-2026-12-01/gate_ground_cut.ps1; the earlier cuts in its before-ground-cut folder). The
+ // mountain, shore, river and cave designs (3, 6, 10, 12) keep their ground, which is the rock face, water or pit they stand in.
+ public static bool GateWoodland(int terrain){return terrain==1||terrain==11||terrain==13||terrain==19;}
+ readonly Dictionary<Texture2D,Texture2D> gateWoods=new Dictionary<Texture2D,Texture2D>();
+ Texture2D GateWoods(Texture2D trees){
+  Texture2D cut;if(gateWoods.TryGetValue(trees,out cut))return cut;
+  try{
+   int w=trees.width,h=trees.height;var cv=new PixelCanvas(w,h);var px=ReadArtPixels(trees);float k=w/64f;
+   // The gate's ground point in the picture's 64-unit frame (GateSiteRect: the tile's centre, a fifth of half a tile lower).
+   float gx=PixelArt.AX,gy=PixelArt.AY+TileHalf()*.2f;int seed=w*7+h;
+   for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+    uint c=px[y*w+x];float u=x/k,v=y/k;
+    // Wide and low on the ground, narrowing upward so the crowns of the cleared trees go too.
+    float up=Mathf.Clamp01((gy-v)/16f),rx=Mathf.Lerp(12f,6f,up),dx=(u-gx)/rx,dy=v>=gy?(v-gy)/5f:(gy-v)/16f;
+    float d=Mathf.Sqrt(dx*dx+dy*dy)+(Mathf.PerlinNoise(u*.22f+seed,v*.22f)-.5f)*.45f;
+    float keep=Mathf.Clamp01((d-.8f)/.3f);keep=keep*keep*(3-2*keep);
+    uint a=(uint)Mathf.RoundToInt((c>>24)*keep);if(a<24)a=0;cv.p[y*w+x]=(a<<24)|(c&0xFFFFFFu);}
+   cut=SoftTexture(cv);
+  }catch(System.Exception){cut=null;}
+  gateWoods[trees]=cut;return cut;}
 }
 }

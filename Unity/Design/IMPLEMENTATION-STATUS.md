@@ -2,6 +2,14 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner report 2 Dec: gateways blend into their land (no save change)
+
+"gates must blend into the map, not be at odds with the environment": a jungle gateway stood on a bare round lawn among the trees. Two causes, both fixed:
+
+- **Painted ground in the pictures:** each design was cut from its painting with a rounded patch of the painting's own grass, sand or gravel, which covered the tile's land. `Design/Gateways-2026-12-01/gate_ground_cut.ps1` recuts the same boxes from the original paintings and removes that ground (green for the grass designs, warm sand for the Buried Frames, the edge's main colours for the gravel ones), with a short fade beside the stonework. One mask serves dormant, active and glow, so size and ground point are unchanged. Done for designs 1, 2, 4, 5, 7, 8, 9, 11; the earlier cuts are in `before-ground-cut`. The Mountain Shutter, Shoreline Iris, Drowned Passage and Weightless Seal keep theirs (rock face, water, pit).
+- **No trees on the tile:** a gateway tile drew no scenery. In forest, jungle, snowy forest and mangrove it now keeps its trees with a small ragged clearing at the gate's foot (`GateArt.cs`: `GateWoodland`, `GateWoods`).
+- Checked: RealmTools.Checks passes; `-hudShot <folder> -gateOnly` (31 probes pass) photographed every design. Not hand-played.
+
 ## Owner request 2 Dec: tile improvements redrawn for the map's angle (no save change)
 
 "Lets rework all the city tile improvements they need to be scaled and the perspective needs to be changed to suit the angle of the game." The old pictures were 45-degree isometric diamonds, larger than a tile. Every improvement is now redrawn in SpriteCook in the map's front-facing three-quarter view (camera to the north, buildings square to the viewer) on flat hexagonal ground, and drawn to a share of the tile's width with its foot on the tile, so it stays on its own tile at every zoom.
