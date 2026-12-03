@@ -19,7 +19,7 @@ public partial class RealmGame {
   // ---- Your faith ----
   var a=new Rect(8,72,624,372);GoldFrame(a);{float x=a.x+44,w=a.width-88,y=a.y+26;
    CourtHeading(new Rect(x,y,w,22),"Your faith");y+=30;
-   int state=world.StateReligion(0);
+   int state=world.StateReligion(0);bool god=world.GodsOn(0);float godTop=a.yMax-14-GodBandHeight;if(god)DrawGodBand(new Rect(x,godTop,w,GodBandHeight));float bottom=god?godTop-6:a.yMax-12;
    WayLabel(new Rect(x,y,w,22),"Faith "+me.faith+"  (+"+world.FaithPerTurn(0)+" a turn)"+(state>=0?"   ·   Your people follow "+world.FaithName(state):me.pantheon>=0?"   ·   Pantheon: "+ReligionCatalog.PantheonNames[me.pantheon]:""),courtText,15,11);y+=28;
    var step=new Rect(x,y,w,52);Fill(step,new Color(.03f,.05f,.1f,.92f));Fill(new Rect(step.x,step.y,3,step.height),CourtGold);
    WayLabel(new Rect(step.x+12,step.y+6,step.width-20,step.height-10),"Next: "+world.FaithNextStep(0),courtItalic,15,11);y+=62;
@@ -30,11 +30,11 @@ public partial class RealmGame {
      WayLabel(new Rect(row.x+200,row.y+2,row.width-200,28),ReligionCatalog.PantheonText[p],courtText,12,9);y+=32;}}
    else if(me.founded<0&&state<0){
     var open=Enumerable.Range(0,ReligionCatalog.FoundableCount).Where(r=>world.FoundingReason(0,r)=="").ToList();
-    if(open.Count==0){WayLabel(new Rect(x,y,w,60),"Pantheon: "+ReligionCatalog.PantheonNames[me.pantheon]+" — "+ReligionCatalog.PantheonText[me.pantheon],courtText,13,10);}
+    if(open.Count==0){WayLabel(new Rect(x,y,w,Math.Min(60,bottom-y)),"Pantheon: "+ReligionCatalog.PantheonNames[me.pantheon]+" — "+ReligionCatalog.PantheonText[me.pantheon],courtText,13,10);}
     else{WayLabel(new Rect(x,y,w,20),"Found a faith for "+world.FoundingCost()+" faith (its holy city will be your best temple city):",courtText,14,11);y+=24;
-     float bw=(w-16)/3;for(int k=0;k<open.Count&&k<9;k++){int r=open[k];if(WayButton(new Rect(x+(k%3)*(bw+8),y+(k/3)*34,bw,28),ReligionCatalog.Name(r))){if(world.FoundReligion(0,r))status=ReligionCatalog.Name(r)+" founded.";}}}}
+     float bw=(w-16)/3;for(int k=0;k<open.Count&&k<(god?6:9);k++){int r=open[k];if(WayButton(new Rect(x+(k%3)*(bw+8),y+(k/3)*(god?30:34),bw,god?26:28),ReligionCatalog.Name(r))){if(world.FoundReligion(0,r))status=ReligionCatalog.Name(r)+" founded.";}}}}
    else{
-    WayLabel(new Rect(x,y,w,a.yMax-12-y),(me.pantheon>=0?"Pantheon: "+ReligionCatalog.PantheonNames[me.pantheon]+" — "+ReligionCatalog.PantheonText[me.pantheon]+"\n":"")+
+    WayLabel(new Rect(x,y,w,bottom-y),(me.pantheon>=0?"Pantheon: "+ReligionCatalog.PantheonNames[me.pantheon]+" — "+ReligionCatalog.PantheonText[me.pantheon]+"\n":"")+
      "Doctrines are learned for you as faith comes in ("+world.DoctrineCount(0)+" so far). Temples raise faith and spread it to nearby cities; Missionaries carry it further.",courtText,14,10);}
   }
   // ---- Your cities ----

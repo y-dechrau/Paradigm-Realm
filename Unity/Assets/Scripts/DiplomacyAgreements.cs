@@ -177,7 +177,7 @@ public partial class World {
   if(!HasPassageTerms(o))return;EnsureAgreements();int until=turn+o.duration;
   foreach(bool give in new[]{true,false}){int host=give?o.from:o.to,guest=give?o.to:o.from;bool passage=give?o.givePassage:o.askPassage;int gate=give?o.giveGate:o.askGate;if(!passage&&gate==0)continue;
    var g=new DiplomaticAgreement{id=nextDiplomaticId++,guest=guest,host=host,start=turn,end=until,gate=passage?0:gate,price=give?o.askGold:o.giveGold};agreements.Add(g);
-   Record(RecordKinds.Signed,guest,host,AgreementText(g)+(g.price>0?" Paid: "+g.price+" gold at signing.":""));}
+   GodSigned(guest);GodSigned(host);Record(RecordKinds.Signed,guest,host,AgreementText(g)+(g.price>0?" Paid: "+g.price+" gold at signing.":""));}
   ResetPassage();
  }
  // ---- ending ----
@@ -185,6 +185,7 @@ public partial class World {
   if(g.status!=0)return;g.status=status;g.endedTurn=turn;ResetPassage();
   string what=(g.gate>0?"Gate transit":"Passage")+" for "+NationName(g.guest)+" through "+NationName(g.host)+"'s land";
   int kind=status==1?RecordKinds.Fulfilled:status==2?RecordKinds.Cancelled:status==6?RecordKinds.Other:RecordKinds.Breach;
+  if(status==3)GodBrokeWord(g.guest,g.host);else if(status==4)GodBrokeWord(g.host,g.guest);
   Record(kind,g.guest,g.host,what+" "+EndWord(g)+(why!=""?": "+why:"")+".");
   if(g.guest==0||g.host==0)Note(what+" "+EndWord(g)+(why!=""?": "+why:"")+".");
   if(status==1&&g.end-g.start>=DiplomacyTuning.KeptMinTurns){AddOpinion(g.host,g.guest,OpinionMods.KeptWord,DiplomacyTuning.KeptMark);AddOpinion(g.guest,g.host,OpinionMods.KeptWord,DiplomacyTuning.KeptMark);SetTrust(g.host,g.guest,Trust(g.host,g.guest)+DiplomacyTuning.KeptTrust);SetTrust(g.guest,g.host,Trust(g.guest,g.host)+DiplomacyTuning.KeptTrust);}

@@ -84,7 +84,7 @@ public partial class World {
  public void AddGrudge(int holder,int against,int reason,string text){if(!livingWorld||holder<0||against<0||holder==against)return;if(grudges==null)grudges=new List<Grudge>();grudges.Add(new Grudge{holder=holder,against=against,reason=reason,turn=turn,text=text});}
  // Grudges never fade: each costs 10 opinion, up to 40.
  public int GrudgePenalty(int observer,int other){if(!livingWorld||grudges==null)return 0;int n=0;foreach(var g in grudges)if(g.holder==observer&&g.against==other)n++;return Math.Min(40,n*10)+GraveLeverage(observer,other);}
- internal void CityCaptured(City c,int from,int to){if(!livingWorld)return;AddScar(c,LivingCatalog.ScarConquest);AddGrudge(from,to,1,"captured "+c.name);StealArtifacts(c,to);}
+ internal void CityCaptured(City c,int from,int to){GodCityLost(from,c);if(!livingWorld)return;AddScar(c,LivingCatalog.ScarConquest);AddGrudge(from,to,1,"captured "+c.name);StealArtifacts(c,to);}
  // Before the first turn: a few ancient wrongs between the home civilisations, remembered in the Chronicle and in every later dealing.
  static readonly string[] AncientWrongs={"burned the ancestral city of {0}","broke the sacred oath sworn at {0}","carried off the treasure of {0}","murdered the envoys of {0}","drowned the harvest of {0}"};
  void WriteAncientHistory(){

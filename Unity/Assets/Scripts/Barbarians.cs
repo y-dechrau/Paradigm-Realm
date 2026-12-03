@@ -104,7 +104,7 @@ public partial class World {
   var home=camps.FirstOrDefault(x=>x.id==raider.camp);if(home!=null){for(int k=0;k<6;k++){var nb=Step(raider.x,raider.y,HexOr(k,true),HexOr(k,false));if(nb!=null&&OpenToRaider(nb)&&Distance(nb.x,nb.y,home.x,home.y)<Distance(raider.x,raider.y,home.x,home.y)){raider.x=nb.x;raider.y=nb.y;break;}}}
  }
  void Pillage(Raider raider,Tile t){
-  string what=t.farm?"farm":t.mine?"mine":"road";if(t.farm)t.farm=false;else if(t.mine)t.mine=false;else t.road=false;raider.pillaged=turn;networks=null;
+  string what=t.farm?"farm":t.mine?"mine":"road";GodPillaged(t);if(t.farm)t.farm=false;else if(t.mine)t.mine=false;else t.road=false;raider.pillaged=turn;networks=null;
   if(t.owner==0)Note("Barbarians wrecked a "+what+" on your land. Workers can rebuild it.");
   else{var paid=Contract(CampOf(raider));if(paid!=null&&paid.payer==0&&t.owner==paid.target)Note("Your hired barbarians wrecked a "+what+" of "+NationName(t.owner)+".");}
  }

@@ -115,11 +115,11 @@ namespace ParadigmRealm {
    if(modernRules)Epidemic(c);
    int oldPop=c.pop,previous=c.food,threshold=FoodNeeded(c);c.food+=net;
    if(c.food>=threshold&&c.pop<GrowthLimit(c)&&Happiness(c)>=0){
-    c.food=c.granary?threshold/2:0;c.pop++;
+    c.food=c.granary?threshold/2:0;c.pop++;GodCityGrew(c);
     if(c.owner==0)Note(c.name+" grew to population "+c.pop+".");
    }
    if(c.food<0&&WayReserve(c))c.food=0;
-   if(c.food<0){WayStarved(c);if(livingWorld&&c.pop>1){AddScar(c,LivingCatalog.ScarFamine);if(c.owner==0)Note(c.name+" will remember this famine.");}c.pop=Math.Max(1,c.pop-1);c.food=0;NormaliseSpecialists(c);if(c.owner==0)Note(c.name+(c.pop<oldPop?" lost a citizen to starvation.":" has no food reserves.")+" Reduce specialists or improve food tiles.");}
+   if(c.food<0){WayStarved(c);GodCityStarved(c);if(livingWorld&&c.pop>1){AddScar(c,LivingCatalog.ScarFamine);if(c.owner==0)Note(c.name+" will remember this famine.");}c.pop=Math.Max(1,c.pop-1);c.food=0;NormaliseSpecialists(c);if(c.owner==0)Note(c.name+(c.pop<oldPop?" lost a citizen to starvation.":" has no food reserves.")+" Reduce specialists or improve food tiles.");}
    // Blocked cities cannot bank centuries of food and grow every turn later.
    c.food=Math.Min(c.food,FoodNeeded(c));
    if(c.owner==0&&previous<threshold&&c.food>=threshold&&c.pop==oldPop)Note(c.name+": "+GrowthStatus(c));
