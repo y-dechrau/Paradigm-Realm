@@ -261,19 +261,30 @@ namespace ParadigmRealm
             vy-=ViewTop;if(Event.current.type==EventType.Repaint)MiniFollow(new Rect(vx/world.Width,vy/ViewRows,vw/world.Width,vh/ViewRows));
             var drawn=MiniDrawn();float sx=drawn.width/world.Width,sy=drawn.height/ViewRows;MiniDetailStep(drawn);
             // Everything on the mini-map is clipped to its frame, whatever its own zoom (MiniMapZoom.cs).
-            GUI.BeginGroup(inner);var flat=new Rect(drawn.x-inner.x,drawn.y-inner.y,drawn.width,drawn.height);
-            GUI.DrawTexture(flat,miniTexture??atlasTexture,ScaleMode.StretchToFill);DrawMiniDetail(flat);DrawMiniTrade(flat);
-            {var seen=Rect.MinMaxRect(Mathf.Max(0,flat.x),Mathf.Max(0,flat.y),Mathf.Min(inner.width,flat.xMax),Mathf.Min(inner.height,flat.yMax));DrawMiniMarks(flat,seen);}
+            // A round world wraps east-west (owner request, 4 Dec 2026: "you should just be able to keep panning and it'll take you back
+            // to the start"): the world is drawn again beside itself, so the window and the view frame carry on past either edge.
+            bool wrap=world.Sphere;int[] copies=wrap?new[]{-1,0,1}:new[]{0};
+            GUI.BeginGroup(inner);
+            foreach(int k in copies){var flat=new Rect(drawn.x-inner.x+k*drawn.width,drawn.y-inner.y,drawn.width,drawn.height);if(flat.xMax<0||flat.x>inner.width)continue;
+                // The copies overlap by a pixel, so no hairline shows where the world meets itself.
+                GUI.DrawTexture(wrap?new Rect(flat.x-.5f,flat.y,flat.width+1,flat.height):flat,miniTexture??atlasTexture,ScaleMode.StretchToFill);DrawMiniDetail(flat);DrawMiniTrade(flat);
+                var seen=Rect.MinMaxRect(Mathf.Max(0,flat.x),Mathf.Max(0,flat.y),Mathf.Min(inner.width,flat.xMax),Mathf.Min(inner.height,flat.yMax));DrawMiniMarks(flat,seen);}
             GUI.EndGroup();DrawMiniLayerControls();
-            var part=Rect.MinMaxRect(Mathf.Max(inner.x,drawn.x),Mathf.Max(inner.y,drawn.y),Mathf.Min(inner.xMax,drawn.xMax),Mathf.Min(inner.yMax,drawn.yMax));
-            GUI.BeginGroup(part);var local=new Rect(drawn.x+vx*sx-part.x,drawn.y+vy*sy-part.y,vw*sx,vh*sy);var edge=new Color(1,1,1,.95f);
+            // Zoomed in on a round world the copies fill the panel from side to side.
+            bool fills=wrap&&drawn.width>inner.width;
+            var part=Rect.MinMaxRect(fills?inner.x:Mathf.Max(inner.x,drawn.x),Mathf.Max(inner.y,drawn.y),fills?inner.xMax:Mathf.Min(inner.xMax,drawn.xMax),Mathf.Min(inner.yMax,drawn.yMax));
+            GUI.BeginGroup(part);var edge=new Color(1,1,1,.95f);
+            foreach(int k in copies){var local=new Rect(drawn.x+(vx+k*world.Width)*sx-part.x,drawn.y+vy*sy-part.y,vw*sx,vh*sy);if(local.xMax<0||local.x>part.width)continue;
             // What the map shows: a faint pane with bright corners, so the land inside it can still be read.
             Fill(local,new Color(1,1,1,.07f));var faint=new Color(1,1,1,.45f);Fill(new Rect(local.x,local.y,local.width,1),faint);Fill(new Rect(local.x,local.yMax-1,local.width,1),faint);Fill(new Rect(local.x,local.y,1,local.height),faint);Fill(new Rect(local.xMax-1,local.y,1,local.height),faint);
-            {float cl=Mathf.Min(8,Mathf.Min(local.width,local.height)/3);foreach(int q in new[]{0,1,2,3}){float cx=(q&1)==0?local.x:local.xMax-cl,cy=q<2?local.y:local.yMax-2;Fill(new Rect(cx,cy,cl,2),edge);Fill(new Rect((q&1)==0?local.x:local.xMax-2,q<2?local.y:local.yMax-cl,2,cl),edge);}}
-            GUI.EndGroup();DrawMiniTip(drawn);
+            {float cl=Mathf.Min(8,Mathf.Min(local.width,local.height)/3);foreach(int q in new[]{0,1,2,3}){float cx=(q&1)==0?local.x:local.xMax-cl,cy=q<2?local.y:local.yMax-2;Fill(new Rect(cx,cy,cl,2),edge);Fill(new Rect((q&1)==0?local.x:local.xMax-2,q<2?local.y:local.yMax-cl,2,cl),edge);}}}
+            GUI.EndGroup();
             var e=Event.current;
+            // On a round world the copy under the pointer answers for it.
+            var under=drawn;if(wrap){float shift=Mathf.Floor((e.mousePosition.x-drawn.x)/drawn.width);under.x+=shift*drawn.width;}
+            DrawMiniTip(under);
             if((e.type==EventType.MouseDown||e.type==EventType.MouseDrag)&&e.button==0&&part.Contains(e.mousePosition)&&GUI.enabled)
-            {int tx=Mathf.Clamp((int)((e.mousePosition.x-drawn.x)/sx),0,world.Width-1),ty=ViewTop+Mathf.Clamp((int)((e.mousePosition.y-drawn.y)/sy),0,ViewRows-1);globeZoom=false;FocusTile(tx,ty);e.Use();}
+            {int tx=Mathf.Clamp((int)((e.mousePosition.x-under.x)/sx),0,world.Width-1),ty=ViewTop+Mathf.Clamp((int)((e.mousePosition.y-drawn.y)/sy),0,ViewRows-1);globeZoom=false;FocusTile(tx,ty);e.Use();}
             float bh=(MiniButtons.height-8)/3;
             if(GUI.Button(new Rect(MiniButtons.x,MiniButtons.y,MiniButtons.width,bh),"")){if(diamondView)IsoZoom(1);else ClassicZoom(8);}DrawIcon(PixelArt.IconZoomIn,new Rect(MiniButtons.x+4,MiniButtons.y+bh/2-12,24,24));
             if(GUI.Button(new Rect(MiniButtons.x,MiniButtons.y+bh+4,MiniButtons.width,bh),"")){if(diamondView)IsoZoom(-1);else ClassicZoom(-8);}DrawIcon(PixelArt.IconZoomOut,new Rect(MiniButtons.x+4,MiniButtons.y+bh*1.5f+4-12,24,24));

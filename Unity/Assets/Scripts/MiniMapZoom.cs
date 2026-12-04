@@ -13,7 +13,9 @@ public partial class RealmGame {
  Rect MiniDrawn(){
   if(miniZoomWorld!=world||miniZoomRealm!=viewRealm){miniZoomWorld=world;miniZoomRealm=viewRealm;miniZoom=1;miniU=miniV=.5f;}
   var inner=MiniInner;float w,h;MiniBase(out w,out h);w*=miniZoom;h*=miniZoom;
-  float x=w<=inner.width?inner.center.x-w/2:Mathf.Clamp(inner.center.x-miniU*w,inner.xMax-w,inner.x),y=h<=inner.height?inner.center.y-h/2:Mathf.Clamp(inner.center.y-miniV*h,inner.yMax-h,inner.y);
+  // A round world has no east or west edge (owner request, 4 Dec 2026): the window goes on round it instead of stopping.
+  if(world.Sphere&&w>inner.width)miniU=Mathf.Repeat(miniU,1f);
+  float x=w<=inner.width?inner.center.x-w/2:world.Sphere?inner.center.x-miniU*w:Mathf.Clamp(inner.center.x-miniU*w,inner.xMax-w,inner.x),y=h<=inner.height?inner.center.y-h/2:Mathf.Clamp(inner.center.y-miniV*h,inner.yMax-h,inner.y);
   miniU=(inner.center.x-x)/w;miniV=(inner.center.y-y)/h;return new Rect(x,y,w,h);}
  // Staggered rows are a quarter of a tile width apart (16 of 64 pixels), so a row is a quarter as tall as a column is wide.
  void MiniBase(out float w,out float h){var inner=MiniInner;float aspect=world.Width/(world.Hex?ViewRows*PixelArt.HR/(float)PixelArt.HW:world.Staggered?ViewRows*.25f:(float)ViewRows);w=inner.width;h=w/aspect;if(h>inner.height){h=inner.height;w=h*aspect;}}
@@ -34,7 +36,10 @@ public partial class RealmGame {
  // The map's view has moved: keep its middle inside the window.
  void MiniFollow(Rect view){
   var c=view.center;if((c-miniCamera).sqrMagnitude<.0000001f)return;miniCamera=c;if(miniZoom<=1)return;
-  var d=MiniDrawn();var inner=MiniInner;var p=new Vector2(d.x+c.x*d.width,d.y+c.y*d.height);if(inner.Contains(p))return;
+  var d=MiniDrawn();var inner=MiniInner;var p=new Vector2(d.x+c.x*d.width,d.y+c.y*d.height);
+  // On a round world the view is followed the short way round, to whichever copy of it is nearest.
+  if(world.Sphere)p.x+=Mathf.Round((inner.center.x-p.x)/d.width)*d.width;
+  if(inner.Contains(p))return;
   miniU+=(p.x<inner.x?p.x-inner.x-inner.width*.25f:p.x>inner.xMax?p.x-inner.xMax+inner.width*.25f:0)/d.width;miniV+=(p.y<inner.y?p.y-inner.y-inner.height*.25f:p.y>inner.yMax?p.y-inner.yMax+inner.height*.25f:0)/d.height;MiniDrawn();}
  // ---------- the sharp picture of the window ----------
  Texture2D miniDetail;Rect miniDetailAt;int miniDetailFrom=-1,miniDetailLayer=-1;World miniDetailWorld;int miniDetailRealm=-1;float miniDetailScale;

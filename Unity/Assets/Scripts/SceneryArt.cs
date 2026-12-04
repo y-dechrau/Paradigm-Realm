@@ -139,8 +139,14 @@ public static class SceneryArt
     // settlement has no edge: trodden ground thins into the fields. Here the dark line is removed, and the GROUND of the base is
     // cut to an uneven rounded patch that fades out raggedly. Only ground-coloured pixels fade; houses, fences, fires and animals
     // keep every pixel, so a building near the edge of the old diamond simply stands on the land of the tile.
-    public static uint[] SettledFoot(uint[] src,int w,int h)
+    // Towns (owner report, 4 Dec 2026: "the remnants of a squared off base" under a jungle town; "make the city more naturally
+    // blended into the environment"): the painted lawn was only rounded off, so a bright patch of meadow green still sat on dark
+    // jungle, forest or sand. A town's lawn now fades out much closer to its houses (edge .38, not .72); the ground round it is the
+    // tile's own land, with a clearing in the land's colours drawn under the town (IsoRenderer, DrawTownGround). Farmsteads keep the wider lawn. "-oldCityLand" draws towns as before, for comparison.
+    public static bool OldCityFoot=Array.IndexOf(Environment.GetCommandLineArgs(),"-oldCityLand")>=0;
+    public static uint[] SettledFoot(uint[] src,int w,int h,bool town=false)
     {
+        double lawn=town&&!OldCityFoot?.38:.72;
         var px=(uint[])src.Clone();float cx,cy,hw,hh;if(!FindBase(px,w,h,out cx,out cy,out hw,out hh))return px;
         Func<uint,bool> green=p=>A(p)>=40&&Bright(p)>=90&&G(p)>B(p)+14&&G(p)>=R(p)-10;
         Func<uint,bool> earth=p=>A(p)>=40&&Bright(p)>=230&&Bright(p)<=560&&R(p)>G(p)&&G(p)>B(p)+18;
@@ -168,7 +174,17 @@ public static class SceneryArt
         for(int y=0;y<h;y++)for(int x=0;x<w;x++)
         {
             int k=y*w+x;uint p=px[k];if(A(p)==0||!open[k])continue;
-            double u=(x-cx)/hw,v=(y-cy)/hh,angle=Math.Atan2(v,u),edge=.72+.085*Math.Sin(3*angle+p1)+.06*Math.Sin(5*angle+p2)+.04*Math.Sin(8*angle+p3);
+            double u=(x-cx)/hw,v=(y-cy)/hh,angle=Math.Atan2(v,u),edge=lawn+.085*Math.Sin(3*angle+p1)+.06*Math.Sin(5*angle+p2)+.04*Math.Sin(8*angle+p3);
+            float jitter=(((x*73856093)^(y*19349663))&15)/15f*2f-1f;
+            double inside=(edge-Math.Sqrt(u*u+v*v))*reach+jitter*2.6;if(inside>=band)continue;
+            double f=Math.Max(0,inside)/band;f=f*f*(3-2*f);px[k]=((uint)(A(p)*f)<<24)|(p&0xFFFFFFu);
+        }
+        // A town's lawn boxed in between its houses (the flood above cannot reach it) fades the same way, so no patch of meadow
+        // green is left at a hut's foot on sand or jungle. Only below the roofs: the trees behind the houses are green too.
+        if(town&&!OldCityFoot)for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+        {
+            int k=y*w+x;uint p=px[k];if(open[k]||!green(p)||y<cy-hh*.3f)continue;
+            double u=(x-cx)/hw,v=(y-cy)/hh,angle=Math.Atan2(v,u),edge=lawn+.085*Math.Sin(3*angle+p1)+.06*Math.Sin(5*angle+p2)+.04*Math.Sin(8*angle+p3);
             float jitter=(((x*73856093)^(y*19349663))&15)/15f*2f-1f;
             double inside=(edge-Math.Sqrt(u*u+v*v))*reach+jitter*2.6;if(inside>=band)continue;
             double f=Math.Max(0,inside)/band;f=f*f*(3-2*f);px[k]=((uint)(A(p)*f)<<24)|(p&0xFFFFFFu);
@@ -208,7 +224,7 @@ public static class SceneryArt
     // farmsteads keep their ground, faded softly at the edge, because their trees and walls share colours with it (9 Nov 2026).
     public static bool IsLandform(string slot){return !(slot.StartsWith("terrain-00")||slot.StartsWith("terrain-16")||slot.StartsWith("terrain-09"));}
     public static bool IsScenery(string slot){return slot.StartsWith("field-")||slot.StartsWith("improve-")||slot.StartsWith("terrain-")||slot.StartsWith("hills")||slot.StartsWith("hamlet-")||slot.StartsWith("city-");}
-    public static uint[] Prepare(string slot,uint[] px,int w,int h){return slot.StartsWith("hills")?RoundFoot(px,w,h):slot.StartsWith("city-")||slot.StartsWith("hamlet-")?SettledFoot(px,w,h):IsLandform(slot)?FeatherRim(px,w,h):StripGround(px,w,h,slot.StartsWith("terrain-00"));}
+    public static uint[] Prepare(string slot,uint[] px,int w,int h){return slot.StartsWith("hills")?RoundFoot(px,w,h):slot.StartsWith("city-")||slot.StartsWith("hamlet-")?SettledFoot(px,w,h,slot.StartsWith("city-")):IsLandform(slot)?FeatherRim(px,w,h):StripGround(px,w,h,slot.StartsWith("terrain-00"));}
     // Thin dark lines left from the old base (1-2 pixels wide) go; outlines of solid shapes stay, having more of themselves around.
     static void ThinLines(uint[] px,int w,int h)
     {

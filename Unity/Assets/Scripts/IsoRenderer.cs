@@ -270,6 +270,15 @@ namespace ParadigmRealm
         static int RuinStyle(Tile t){if(t.terrain==3||t.terrain==10||t.terrain==20)return 1;if(t.terrain==11||t.terrain==19)return 2;int[] rest={0,3};return rest[((t.x*37+t.y*11)&0x7fffffff)%2];}// the eastern temple (ruin-4) was removed at the owner's request, 10 Nov 2026; the file is kept
         // A settlement fits inside its own tile (owner request, 9 Nov 2026: no overlap onto the next tile): 54 pixels, its lower tip on the tile's.
         Rect SettlementRect(float sx,float gy,float s){float size=54*s;return new Rect(sx-size/2,gy+TileHalf()*s-size,size,size);}
+        // A town set into its land (owner request, 4 Dec 2026), as gateways and camps are: under it a soft clearing of trodden ground
+        // in the land's own colours. The base of the town's picture is the lower part of its square; the clearing is centred there.
+        // The gateways' growth over the foot is NOT drawn: its clumps follow a platform's two front edges, and round a town they
+        // made a V-shaped hedge, a straight line again. Not under fog (it would light it), not on a river tile (the town stands on
+        // the bank there), and not with "-oldCityLand".
+        void DrawTownGround(int land,Rect town,bool visible,bool over){
+            if(over||!visible||land==7||SceneryArt.OldCityFoot)return;if(land<0||land>20||PixelArt.IsWater(land))land=0;
+            float w=town.width,cx=town.center.x,cy=town.y+town.height*.74f;
+            GUI.DrawTexture(new Rect(cx-w*.68f,cy-w*.3f,w*1.36f,w*.66f),IsoPicture(13,land,0));}
         // Ruins are 40% smaller than they were (owner request, 11 Nov 2026: too large for their tile): 29 pixels, not 48.
         const float RuinSize=48*.6f;
         Texture2D ruinTexture;
@@ -279,7 +288,10 @@ namespace ParadigmRealm
         // Dark mist colours: the void and unexplored ground, the cloud banks over it, the veil over remembered land and its tint.
         // Unexplored land is black mist (owner request, 6 Nov 2026): soft black banks with faint grey wisps moving through them.
         static readonly Color ResourceRemembered=new Color(.36f,.39f,.47f,.72f);readonly List<bool> isoResSeen=new List<bool>();
-        static readonly Color MistDeep=new Color(.006f,.006f,.01f),MistWisp=new Color(1,1,1,.8f),MistThin=new Color(.14f,.16f,.21f,.3f),Remembered=new Color(.58f,.61f,.68f,1);
+        // Land you remember but do not watch (owner report, 4 Dec 2026: "i dont want to see distinct lines between tiles"): each such
+        // tile used to be darkened whole (.58), so where it met land in view the hexagon's edges showed as a stepped line. The tile
+        // is now only lightly dimmed and the soft mist drawn over it, which spills over its edges, does most of the darkening.
+        static readonly Color MistDeep=new Color(.006f,.006f,.01f),MistWisp=new Color(1,1,1,.8f),MistThin=new Color(.1f,.12f,.17f,.46f),Remembered=new Color(.82f,.84f,.9f,1);
         Texture2D mistBank,mistWisp;
         // Glass-smooth texture for mist: bilinear, unlike the crisp pixel art.
         Texture2D SoftPicture(PixelCanvas cv){var tex=PixelTexture(cv);tex.filterMode=FilterMode.Bilinear;themeTextures.Add(tex);return tex;}
@@ -420,6 +432,8 @@ namespace ParadigmRealm
                 var sprite=water||bare||meadow&&built||t.terrain==20||source.gateLink>0&&!GateWoodland(t.terrain)||CampShown(source,visible)?null:IsoPicture(1,t.terrain,meadow?GroveVariant(t.x,t.y):IsoVariant(t.x,t.y));
                 // A gateway in woodland keeps the tile's trees round a small clearing (GateArt.cs, GateWoods).
                 if(sprite!=null&&source.gateLink>0)sprite=GateWoods(sprite);
+                // A town in woodland keeps the trees round it, in a clearing for its houses (GateArt.cs, TownWoods).
+                if(sprite!=null&&source.gateLink==0&&t.terrain!=7&&GateWoodland(t.terrain)&&!SceneryArt.OldCityFoot&&viewCities.ContainsKey(t.y*width+t.x))sprite=TownWoods(sprite);
                 City suburbOf;bool hamlet=false;if(!water&&!(t.farm&&t.terrain!=7&&FarmPicture(t)!=null)&&suburbCells.TryGetValue(t.y*width+t.x,out suburbOf)&&(visible||suburbOf.owner==0)){sprite=HamletTexture(suburbOf,t.x,t.y);hamlet=true;}
                 City portOf=null;if(!water&&portCells.TryGetValue(t.y*width+t.x,out portOf)&&(visible||portOf.owner==0))sprite=IsoPicture(7,0,0);else portOf=null;
                 // Savanna acacias are drawn at 60% so they read as scattered trees on grassland, not woodland (owner request).
@@ -467,7 +481,7 @@ namespace ParadigmRealm
                     double bfx,bfy,broom;PixelArt.FarBank(world.Hex,RiverMaskOf(t),(t.x*7+t.y*3)%3,out bfx,out bfy,out broom);
                     if(broom>=4){float q=64*s*Mathf.Clamp((float)broom/22f,.24f,.4f),qx=sx+(float)(bfx-.5)*ground.width,qy=gy+(float)(bfy-.5)*ground.height;GUI.DrawTexture(new Rect(qx-q/2,qy-q*.7f,q,q),HamletTexture(c,t.x,t.y),ScaleMode.ScaleToFit,true);}
                     isoCityNames.Add(c.name);isoCityPos.Add(new Vector2(sx,gy));isoCityInk.Add(nations[c.owner]);isoCityRefs.Add(c);}
-                else if(c!=null){DrawCityArt(c,SettlementRect(sx,gy,s));if(visible)DrawHearths(c,SettlementRect(sx,gy,s),s,i,j);isoCityNames.Add(c.name);isoCityPos.Add(new Vector2(sx,gy));isoCityInk.Add(nations[c.owner]);isoCityRefs.Add(c);}
+                else if(c!=null){DrawTownGround(t.terrain,SettlementRect(sx,gy,s),visible,false);DrawCityArt(c,SettlementRect(sx,gy,s));DrawTownGround(t.terrain,SettlementRect(sx,gy,s),visible,true);if(visible)DrawHearths(c,SettlementRect(sx,gy,s),s,i,j);isoCityNames.Add(c.name);isoCityPos.Add(new Vector2(sx,gy));isoCityInk.Add(nations[c.owner]);isoCityRefs.Add(c);}
                 // A colony beyond a gateway: a few houses, larger as it grows, under its owner's flag (Colonies.cs).
                 {Colony col;if(viewColonies.TryGetValue(cell,out col)&&(col.owner==0||visible)){float cs=64*s*(col.level<=0?.34f:col.level==1?.46f:.56f);GUI.DrawTexture(new Rect(sx-cs/2,gy+TileHalf()*s*.5f-cs*.8f,cs,cs),IsoPicture(6,CityVisualEra(col.owner),col.id&7),ScaleMode.ScaleToFit,true);
                     var pole=new Rect(sx+9*s,gy-24*s,Mathf.Max(1,1.5f*s),13*s);Fill(pole,new Color(.3f,.22f,.14f));Fill(new Rect(pole.xMax,pole.y,8*s,5*s),nations[col.owner]);isoCityNames.Add(col.name);isoCityPos.Add(new Vector2(sx,gy));isoCityInk.Add(nations[col.owner]);isoCityRefs.Add(null);}}

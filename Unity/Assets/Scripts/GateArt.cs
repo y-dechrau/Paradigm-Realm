@@ -72,5 +72,23 @@ public partial class RealmGame {
    cut=SoftTexture(cv);
   }catch(System.Exception){cut=null;}
   gateWoods[trees]=cut;return cut;}
+ // A town in woodland stands in a clearing among the tile's own trees (owner request, 4 Dec 2026), as a gateway does, but the
+ // clearing is wider for the houses: trees whose roots stood where the town is go, the trees behind and to the sides stay.
+ readonly Dictionary<Texture2D,Texture2D> townWoods=new Dictionary<Texture2D,Texture2D>();
+ Texture2D TownWoods(Texture2D trees){
+  Texture2D cut;if(townWoods.TryGetValue(trees,out cut))return cut;
+  try{
+   int w=trees.width,h=trees.height;var cv=new PixelCanvas(w,h);var px=ReadArtPixels(trees);float k=w/64f;
+   // The town's ground point in the picture's 64-unit frame: the middle of the base of its picture (SettlementRect).
+   float gx=PixelArt.AX,gy=PixelArt.AY+TileHalf()-54f*.27f;int seed=w*11+h;
+   for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+    uint c=px[y*w+x];float u=x/k,v=y/k;
+    float up=Mathf.Clamp01((gy-v)/20f),rx=Mathf.Lerp(20f,11f,up),dx=(u-gx)/rx,dy=v>=gy?(v-gy)/8f:(gy-v)/19f;
+    float d=Mathf.Sqrt(dx*dx+dy*dy)+(Mathf.PerlinNoise(u*.2f+seed,v*.2f)-.5f)*.5f;
+    float keep=Mathf.Clamp01((d-.8f)/.32f);keep=keep*keep*(3-2*keep);
+    uint a=(uint)Mathf.RoundToInt((c>>24)*keep);if(a<24)a=0;cv.p[y*w+x]=(a<<24)|(c&0xFFFFFFu);}
+   cut=SoftTexture(cv);
+  }catch(System.Exception){cut=null;}
+  townWoods[trees]=cut;return cut;}
 }
 }
