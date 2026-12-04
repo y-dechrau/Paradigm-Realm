@@ -77,58 +77,10 @@ public partial class RealmGame {
  Texture2D StarFieldCached(){Texture2D t;return chronicleArt.TryGetValue("stars",out t)&&t!=null?t:StarField();}
  // A painted frame drawn in nine slices (border in pixels of the picture).
  void Framed(Rect r,string art,int border){var tex=UiTex(art);if(tex==null){GUI.Box(r,"");return;}var s=new GUIStyle{border=new RectOffset(border,border,border,border)};s.normal.background=tex;if(Event.current.type==EventType.Repaint)s.Draw(r,false,false,false,false);}
- // The gold frame (UI/frame, 512 x 287) drawn piece by piece, one picture pixel to one screen unit (owner report 14 Nov:
- // the trim was blurred and stretched). A nine-slice cut at 26 pixels sliced through the 46-pixel corner scrolls and the
- // edge jewels and stretched those pieces along every edge. Now the corners and the four jewels keep their own size,
- // the rails are a single column or row of plain rail stretched along their length (identical all the way, so nothing
- // smears), and only the even navy middle is stretched.
- const int FrameCorner=46,FrameRail=16,FrameJewelLong=44,FrameJewelDeep=24,FrameSideLong=56;
- // A sharper copy of the frame (owner report, 16 Nov 2026: the trim looked blurred): each picture pixel made 3 x 3, then
- // smoothed only across the new pixels' edges, so the gold stays crisp at any screen size. Made once.
- Texture2D crispFrame;
- Texture2D CrispFrame(Texture2D src){
-  if(crispFrame!=null)return crispFrame;if(src==null)return null;const int k=3;
-  var rt=RenderTexture.GetTemporary(src.width*k,src.height*k,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);var was=src.filterMode;src.filterMode=FilterMode.Point;var prev=RenderTexture.active;
-  Graphics.Blit(src,rt);RenderTexture.active=rt;var big=new Texture2D(rt.width,rt.height,TextureFormat.RGBA32,false){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
-  big.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);big.Apply(false);RenderTexture.active=prev;RenderTexture.ReleaseTemporary(rt);src.filterMode=was;crispFrame=big;return big;
- }
- // edgesOnly: just the rails, corners and jewels, drawn again over a picture so nothing covers the trim.
- void GoldFrame(Rect r,bool edgesOnly=false){
-  var src=UiTex("frame");if(src==null){if(!edgesOnly)GUI.Box(r,"");return;}var t=CrispFrame(src)??src;
-  if(Event.current.type!=EventType.Repaint)return;
-  float W=src.width,H=src.height;// picture units of the original; the crisp copy has the same proportions
-  Func<float,float,float,float,Rect> px=(x,y,w,h)=>new Rect(x/W,1-(y+h)/H,w/W,h/H);
-  float c=Mathf.Min(FrameCorner,Mathf.Floor(r.width/2),Mathf.Floor(r.height/2)),rail=Mathf.Min(FrameRail,c);
-  // Pieces overlap by a couple of units: at the screen's fractional scale, edges that only meet left hairline gaps.
-  const float lap=2;
-  if(!edgesOnly)GUI.DrawTextureWithTexCoords(new Rect(r.x+rail-lap,r.y+rail-lap,r.width-2*rail+2*lap,r.height-2*rail+2*lap),t,px(FrameCorner,FrameCorner,W-2*FrameCorner,H-2*FrameCorner));
-  float run=r.width-2*c,rise=r.height-2*c;
-  if(run>0){
-   GUI.DrawTextureWithTexCoords(new Rect(r.x+c-lap,r.y,run+2*lap,rail),t,px(128,0,1,rail));
-   GUI.DrawTextureWithTexCoords(new Rect(r.x+c-lap,r.yMax-rail,run+2*lap,rail),t,px(128,H-rail,1,rail));
-  }
-  if(rise>0){
-   GUI.DrawTextureWithTexCoords(new Rect(r.x,r.y+c-lap,rail,rise+2*lap),t,px(0,80,rail,1));
-   GUI.DrawTextureWithTexCoords(new Rect(r.xMax-rail,r.y+c-lap,rail,rise+2*lap),t,px(W-rail,80,rail,1));
-  }
-  GUI.DrawTextureWithTexCoords(new Rect(r.x,r.y,c,c),t,px(0,0,c,c));
-  GUI.DrawTextureWithTexCoords(new Rect(r.xMax-c,r.y,c,c),t,px(W-c,0,c,c));
-  GUI.DrawTextureWithTexCoords(new Rect(r.x,r.yMax-c,c,c),t,px(0,H-c,c,c));
-  GUI.DrawTextureWithTexCoords(new Rect(r.xMax-c,r.yMax-c,c,c),t,px(W-c,H-c,c,c));
-  // Jewels at the middle of each edge, only where the rail between the corners has room for one.
-  float L=FrameJewelLong,D=FrameJewelDeep;
-  if(run>=L+16){
-   float jx=Mathf.Round(r.center.x-L/2);
-   GUI.DrawTextureWithTexCoords(new Rect(jx,r.y,L,D),t,px(W/2-L/2,0,L,D));
-   GUI.DrawTextureWithTexCoords(new Rect(jx,r.yMax-D,L,D),t,px(W/2-L/2,H-D,L,D));
-  }
-  L=FrameSideLong;
-  if(rise>=L+16){
-   float jy=Mathf.Round(r.center.y-L/2);
-   GUI.DrawTextureWithTexCoords(new Rect(r.x,jy,D,L),t,px(0,Mathf.Round(H/2-L/2),D,L));
-   GUI.DrawTextureWithTexCoords(new Rect(r.xMax-D,jy,D,L),t,px(W-D,Mathf.Round(H/2-L/2),D,L));
-  }
- }
+ // The research screen's gold frames (header, detail panel, queue bar) now use the game's one border, cut from Military > Forces
+ // (owner request, 4 Dec 2026; RealmFrame.cs). Before, they were the ornate UI/frame picture with corner scrolls and jewels.
+ // edgesOnly: just the border, drawn again over a picture so nothing covers the trim.
+ void GoldFrame(Rect r,bool edgesOnly=false){RealmFrame(r,1f,false,edgesOnly,true);}
  bool GoldButton(Rect r,string text,bool enabled=true,GUIStyle style=null){var was=GUI.color;if(!enabled)GUI.color=new Color(.75f,.75f,.75f,.75f);GUI.DrawTexture(r,RoundBox("gold",256,48,9,true));GUI.color=was;ShadowLabel(r,text,style??chGoldButton);return enabled&&GUI.Button(r,GUIContent.none,GUIStyle.none);}
  bool NavyButton(Rect r,string text,bool enabled=true){var was=GUI.color;if(!enabled)GUI.color=new Color(.7f,.7f,.7f,.6f);GUI.DrawTexture(r,RoundBox("navy",256,48,6,false));GUI.Label(r,text,chNavyButton);GUI.color=was;return enabled&&GUI.Button(r,GUIContent.none,GUIStyle.none);}
  void GoldRule(float x,float y,float w,bool diamond=true){Fill(new Rect(x,y,w,1),new Color(.78f,.62f,.32f,.8f));if(diamond)GUI.DrawTexture(new Rect(x+w/2-6,y-5,12,12),Diamond());}

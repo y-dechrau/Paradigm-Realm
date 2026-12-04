@@ -97,6 +97,8 @@ namespace ParadigmRealm {
     visualSkin.box.normal.background=panel;visualSkin.box.border=new RectOffset(5,5,5,5);visualSkin.box.normal.textColor=UiText;
     // Painted gold-cornered frame (Resources/UI/panel, owner request 8 Nov 2026) for every panel when present.
     {var framed=UiTex("panel");if(framed!=null){framed.wrapMode=TextureWrapMode.Clamp;visualSkin.box.normal.background=framed;visualSkin.box.border=new RectOffset(12,12,12,12);}}
+    // From 4 Dec 2026 the game's one border, cut from Military > Forces (frame-panel, RealmFrame.cs), replaces it.
+    {var framed=UiTex("frame-panel");if(framed!=null){framed.wrapMode=TextureWrapMode.Clamp;framed.filterMode=FilterMode.Bilinear;visualSkin.box.normal.background=framed;visualSkin.box.border=new RectOffset(RealmFrameBorder,RealmFrameBorder,RealmFrameBorder,RealmFrameBorder);}}
     foreach(var s in new[]{visualSkin.button,visualSkin.textField,visualSkin.textArea}){
      s.normal.background=normal;s.hover.background=hover;s.active.background=active;s.focused.background=hover;
      s.onNormal.background=active;s.onHover.background=hover;s.onActive.background=active;

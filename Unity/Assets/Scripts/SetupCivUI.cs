@@ -21,9 +21,8 @@ public partial class RealmGame {
  void SetupCapsFit(float x,float y,string text,int size,float width){var s=new GUIStyle(setCap){fontSize=size};while(s.fontSize>12&&s.CalcSize(new GUIContent(text.ToUpperInvariant())).x>width)s.fontSize--;SetupCaps(x,y+(size-s.fontSize)*.5f,text,s.fontSize);}
  void Line(Rect r,Color c){if(Event.current.type==EventType.Repaint)GUI.DrawTexture(r,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,c,0,0);}
  void CivCardFrame(Rect r,bool chosen,bool hover){
-  var gold=new Color(.72f,.56f,.3f);
   if(chosen){Line(new Rect(r.x-6,r.y-6,r.width+12,r.height+12),new Color(.25f,.75f,.7f,.18f));Line(new Rect(r.x-4,r.y-4,r.width+8,r.height+8),new Color(.36f,.85f,.78f,.55f));Line(new Rect(r.x-2,r.y-2,r.width+4,r.height+4),new Color(.55f,.95f,.88f));}
-  Line(r,hover&&!chosen?new Color(.9f,.74f,.42f):gold);Line(new Rect(r.x+1.5f,r.y+1.5f,r.width-3,r.height-3),new Color(.05f,.08f,.14f));
+  RealmFrame(r,1f,hover&&!chosen);// the game's one border (RealmFrame.cs, owner request 4 Dec 2026)
  }
  void DrawCivSetup(){
   CivSetupStyles();Wide();Fill(FullCanvas,new Color(.035f,.06f,.12f));

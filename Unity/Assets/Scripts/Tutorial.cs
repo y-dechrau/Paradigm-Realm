@@ -174,7 +174,7 @@ public partial class RealmGame {
  }
  bool TutorialShown(){return (lessonBook||tutorialReading>=0||tutorialOn&&tutorialStep>0)&&world!=null&&world.result==""&&!guide;}
  Rect TutorialRect(){if(lessonBook)return new Rect(-4000,-4000,9000,9000);return tutorialMinimised&&tutorialReading<0?new Rect(612,44,56,56):new Rect(384,44,PanelW,tutorialPanelH);}
- void DrawGuideFrame(Rect r){Fill(r,new Color(.05f,.08f,.15f,.96f));var g=new Color(.86f,.7f,.39f);Fill(new Rect(r.x,r.y,r.width,2),g);Fill(new Rect(r.x,r.yMax-2,r.width,2),g);Fill(new Rect(r.x,r.y,2,r.height),g);Fill(new Rect(r.xMax-2,r.y,2,r.height),g);}
+ void DrawGuideFrame(Rect r){RealmFrame(r,.96f);}// the game's one border (RealmFrame.cs, owner request 4 Dec 2026)
  // For the checks: the lesson texts, ids and order.
  public static int LessonCount{get{return Lessons.Length;}}
  public static string LessonId(int i){return Lessons[i].id;}

@@ -20,7 +20,7 @@ public partial class RealmGame {
   milRight=new GUIStyle(milSmall){alignment=TextAnchor.UpperRight};
   milTri=new Texture2D(7,9,TextureFormat.RGBA32,false){filterMode=FilterMode.Bilinear};for(int y=0;y<9;y++)for(int x=0;x<7;x++)milTri.SetPixel(x,y,x<=(4-Mathf.Abs(y-4))*1.5f?Color.white:new Color(1,1,1,0));milTri.Apply();
  }
- void MilFrame(Rect r,bool picked=false){Line(r,picked?new Color(.9f,.74f,.42f):new Color(.62f,.48f,.27f));Line(new Rect(r.x+1.5f,r.y+1.5f,r.width-3,r.height-3),picked?new Color(.1f,.13f,.2f):new Color(.04f,.07f,.13f));}
+ void MilFrame(Rect r,bool picked=false){RealmFrame(r,1f,picked);}// the game's one border (RealmFrame.cs, owner request 4 Dec 2026)
  // A button from the picture: navy with a gold edge, teal when it is the one to press; a small right-pointing triangle after its word.
  bool MilButton(Rect r,string text,bool teal,bool arrow=false){
   bool hit=SetupOption(r,arrow?text+"    ":text,teal);

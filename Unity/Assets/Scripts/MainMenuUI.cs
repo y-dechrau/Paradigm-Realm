@@ -8,11 +8,8 @@ namespace ParadigmRealm {
 // panel on the right. Laid out in the picture's own 1672 x 941 pixels (SetupMatrix), like both pages.
 public partial class RealmGame {
  // A panel as on the world page: a gold rule, a dark line inside it, and a fainter gold rule inside that.
- void MenuPanel(Rect r){
-  void Edge(Rect b,float t,Color c){Line(new Rect(b.x,b.y,b.width,t),c);Line(new Rect(b.x,b.yMax-t,b.width,t),c);Line(new Rect(b.x,b.y,t,b.height),c);Line(new Rect(b.xMax-t,b.y,t,b.height),c);}
-  Edge(r,1.5f,new Color(.72f,.56f,.3f));Edge(new Rect(r.x+1.5f,r.y+1.5f,r.width-3,r.height-3),2.5f,new Color(.03f,.05f,.1f,.85f));
-  Edge(new Rect(r.x+5,r.y+5,r.width-10,r.height-10),1,new Color(.55f,.43f,.24f));
- }
+ void MenuPanel(Rect r){RealmFrame(r,1f,false,true);}// the game's one border (RealmFrame.cs, owner request 4 Dec 2026)
+
  // A large button from the pages' own art: the ends keep their shape, the middle stretches.
  bool MenuBig(Rect r,string art,string text,bool enabled){
   SetupBar(r,art,34);bool was=GUI.enabled;GUI.enabled=was&&enabled;
