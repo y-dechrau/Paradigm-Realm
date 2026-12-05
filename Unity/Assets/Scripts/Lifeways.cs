@@ -262,7 +262,7 @@ public partial class World {
    if(o>0&&(turn+o*7)%20==0&&cities.Any(c=>c.owner==o)){int best=-1,high=10;for(int k=0;k<civCount;k++)if(k!=o&&!IsNativeNation(k)&&HasContact(o,k)&&!AtWar(o,k)&&Opinion(o,k)>high&&cities.Any(c=>c.owner==k)){high=Opinion(o,k);best=k;}if(best>=0)DeclareVow(o,1,-1,best,20);}}
   VowsTurn();}
  // A scenario for trying the First Granary at once: a capital that cannot feed itself and a second city with full stores.
- public static World GranaryScenario(int seed=2311){var w=World.New(seed,"Granary",0,1,1,0,1,2,3,hex:true,natives:false,rations:true);w.lifeways=true;var cap=w.Found(w.units.First(u=>u.owner==0&&u.type==0));
+ public static World GranaryScenario(int seed=2311){var w=World.WithOldResources(()=>World.New(seed,"Granary",0,1,1,0,1,2,3,hex:true,natives:false,rations:true));w.lifeways=true;var cap=w.Found(w.units.First(u=>u.owner==0&&u.type==0));
   var spot=w.tiles.Where(t=>t.realm==0&&!PixelArt.IsWater(t.terrain)&&!IsImpassable(t.terrain)&&t.owner<=0&&w.Distance(t.x,t.y,cap.x,cap.y)>=4&&w.Distance(t.x,t.y,cap.x,cap.y)<=6&&!w.cities.Any(c=>c.id!=cap.id&&w.Distance(c.x,c.y,t.x,t.y)<4)).OrderBy(t=>w.Distance(t.x,t.y,cap.x,cap.y)).ThenBy(t=>t.y*w.Width+t.x).ToList();
   foreach(var t in spot){var s=w.Add(0,0,t.x,t.y);var second=w.Found(s);if(second!=null){second.food=40;break;}w.units.Remove(s);}
   cap.pop=6;cap.entertainers=5;cap.food=3;w.nations[0].gold=300;w.gold=300;var nw=w.NationWayOf(0);nw.opening=3;nw.openingDone=true;return w;}

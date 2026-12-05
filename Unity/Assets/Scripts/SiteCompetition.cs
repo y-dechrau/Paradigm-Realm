@@ -140,7 +140,7 @@ public partial class World {
  // is farming at home. A woodland lies unclaimed between you, with the way home crossing a river (Bridge Building unknown).
  // The neighbour (who also knows Bronze Working) is building a Workshop, also short of timber, and has a Worker of its own. Neither of you knows Sailing.
  public static World WoodlandScenario(int seed=2612){
-  for(int attempt=0;attempt<12;attempt++){var w=World.New(seed+attempt,"Woodland",0,1,1,0,1,2,2,hex:true,natives:false,rations:true);w.EnableMaterials();
+  for(int attempt=0;attempt<12;attempt++){int at=seed+attempt;var w=World.WithOldResources(()=>World.New(at,"Woodland",0,1,1,0,1,2,2,hex:true,natives:false,rations:true));w.EnableMaterials();
    var cap=w.Found(w.units.First(u=>u.owner==0&&u.type==0));if(cap==null)continue;
    Tile wood=null,rivalSpot=null;
    foreach(var t in w.tiles.Where(t=>t.realm==0&&Wooded(t)&&t.owner<0&&w.Distance(t.x,t.y,cap.x,cap.y)>=4&&w.Distance(t.x,t.y,cap.x,cap.y)<=5).OrderBy(t=>t.y*w.Width+t.x)){

@@ -59,7 +59,7 @@ namespace ParadigmRealm {
     // Existing cities get first claim on tiles at the same distance (older id).
     bool shared=cities.Any(c=>c.owner==owner&&Distance(c.x,c.y,t.x,t.y)<=Distance(x,y,t.x,t.y));
     if(shared||dx==0&&dy==0)continue;
-    yields.Add(TileYield(t));if(t.resource>0&&ResourceKnown(owner,t.resource))resources.Add(t.resource);
+    yields.Add(TileYield(t));if(t.resource>0&&ResourceSeen(owner,t.resource))resources.Add(t.resource);
    }
    var best=yields.OrderByDescending(v=>v[0]*3+v[1]*2+v[2]).Take(3).ToList();
    report.food=central[0]+best.Sum(v=>v[0])-6;report.production=central[1]+best.Sum(v=>v[1]);report.gold=best.Sum(v=>v[2]);
@@ -69,7 +69,7 @@ namespace ParadigmRealm {
    // Land two of your cities would both want (owner request, 25 Nov 2026): counted for the player's suggestions, against your own
    // cities and the places your other Settlers are walking to.
    if(owner==0)report.shared=SharedLand(x,y,out report.sharedWith);
-   report.score=-report.shared*SharedCost-(report.shared>0?0:SharedLandWide(owner,x,y)/2)+report.food*4+report.production*2+report.gold*2+(modernRules?report.resources.Sum(r=>ResourceSiteValue(r))+DistinctKinds(report.resources)*4:report.resources.Count*4)+(report.freshWater?8:0)+(report.coastal?2:0)-report.upkeep*3-report.distance*2-(report.threat?60:0)-(report.diplomacyWarning!=""?100:0);
+   report.score=-report.shared*SharedCost-(report.shared>0?0:SharedLandWide(owner,x,y)/2)+report.food*4+report.production*2+report.gold*2+(modernRules?report.resources.Sum(r=>ResourceNeedValue(owner,r))+DistinctKinds(report.resources)*4:report.resources.Count*4)+(report.freshWater?8:0)+(report.coastal?2:0)-report.upkeep*3-report.distance*2-(report.threat?60:0)-(report.diplomacyWarning!=""?100:0);
    return report;
   }
   public const int SharedCost=2,SharedReach=3,SharedWideReach=4;

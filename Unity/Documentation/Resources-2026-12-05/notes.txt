@@ -1,0 +1,433 @@
+== Standard: round world, Small, 3 civilisations, continents
+seed 1: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 1: capital 2: its land did not suit the planned types, so it has Horses and Copper
+seed 2: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 2: frontier 1-2: capitals far apart, Iron prize 15 and 11 turns away
+seed 3: capital 2: its land did not suit the planned types, so it has Copper and Horses
+seed 3: frontier 1-2: capitals far apart, Copper prize 13 and 19 turns away
+seed 3: frontier 0-2: capitals far apart, Iron prize 17 and 24 turns away
+seed 5: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 6: Copper beside capital 0's likely second city: no suitable ground, so Grassland at (38,42) became Hills
+seed 6: frontier 1-2: capitals far apart, Copper prize 12 and 16 turns away
+seed 7: frontier 1-2: capitals far apart, Horses prize 12 and 15 turns away
+seed 7: frontier 0-2: capitals far apart, Iron prize 20 and 15 turns away
+seed 8: frontier 0-1: capitals far apart, Copper prize 14 and 19 turns away
+seed 9: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 9: frontier 0-2: capitals far apart, Copper prize 20 and 21 turns away
+seed 9: frontier 1-2: capitals far apart, Iron prize 26 and 20 turns away
+seed 10: Iron beside capital 0's likely second city: no suitable ground, so Bog at (20,11) became Hills
+seed 10: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 10: frontier 0-2: capitals far apart, Iron prize 18 and 14 turns away
+seed 11: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 11: Copper beside capital 2's likely second city: no suitable ground, so Savanna at (10,28) became Hills
+seed 11: capital 2: its land did not suit the planned types, so it has Horses and Copper
+seed 12: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 12: frontier 0-1: capitals far apart, Copper prize 14 and 17 turns away
+seed 12: Rubber: no suitable ground
+seed 13: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 15: Copper beside capital 0's likely second city: no suitable ground, so Jungle at (4,32) became Hills
+seed 15: frontier 1-2: capitals far apart, Horses prize 17 and 10 turns away
+seed 17: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 21: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 21: frontier 0-2: capitals far apart, Iron prize 22 and 13 turns away
+seed 22: frontier 0-2: capitals far apart, Copper prize 17 and 15 turns away
+seed 24: Iron beside capital 2's likely second city: no suitable ground, so Dry steppe at (7,39) became Hills
+seed 24: frontier 1-2: capitals far apart, Iron prize 10 and 15 turns away
+seed 25: Copper beside capital 1's likely second city: no suitable ground, so Jungle at (28,26) became Hills
+seed 25: Iron beside capital 2's likely second city: no suitable ground, so Jungle at (29,26) became Hills
+seed 25: frontier 0-2: capitals far apart, Copper prize 17 and 12 turns away
+seed 26: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 26: frontier 0-2: capitals far apart, Iron prize 11 and 15 turns away
+seed 27: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 29: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 30: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 32: Iron beside capital 0's likely second city: no suitable ground, so Mangrove at (31,27) became Hills
+seed 32: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 32: frontier 0-1: capitals far apart, Copper prize 12 and 16 turns away
+seed 32: frontier 0-2: capitals far apart, Iron prize 19 and 15 turns away
+seed 33: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 33: Copper beside capital 2's likely second city: no suitable ground, so Jungle at (1,29) became Hills
+seed 33: frontier 0-1: capitals far apart, Copper prize 13 and 18 turns away
+seed 34: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 34: capital 2: its land did not suit the planned types, so it has Horses and Copper
+seed 34: frontier 1-2: capitals far apart, Iron prize 8 and 16 turns away
+seed 37: frontier 0-2: capitals far apart, Copper prize 21 and 19 turns away
+seed 37: frontier 1-2: capitals far apart, Iron prize 18 and 24 turns away
+seed 39: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 39: frontier 1-2: capitals far apart, Copper prize 12 and 16 turns away
+seed 40: frontier 1-2: capitals far apart, Horses prize 15 and 16 turns away
+seed 41: Iron beside capital 1's likely second city: no suitable ground, so Forest at (16,14) became Hills
+seed 41: frontier 1-2: capitals far apart, Copper prize 14 and 19 turns away
+seed 42: frontier 0-1: capitals far apart, Copper prize 13 and 18 turns away
+seed 42: frontier 0-2: capitals far apart, Iron prize 20 and 15 turns away
+seed 43: Iron beside capital 1's likely second city: no suitable ground, so Dry steppe at (23,40) became Hills
+seed 43: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 43: frontier 1-2: capitals far apart, Iron prize 17 and 11 turns away
+seed 45: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 46: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 46: frontier 1-2: capitals far apart, Iron prize 15 and 18 turns away
+seed 46: frontier 0-1: capitals far apart, Copper prize 15 and 20 turns away
+seed 47: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 48: Copper beside capital 1's likely second city: no suitable ground, so Forest at (28,12) became Hills
+seed 49: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 49: frontier 0-2: capitals far apart, Copper prize 12 and 16 turns away
+seed 50: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 51: Copper beside capital 0's likely second city: no suitable ground, so Grassland at (22,13) became Hills
+seed 51: Horses beside capital 2's likely second city: no suitable ground, so Hills at (26,28) became Grassland
+seed 51: capital 2: its land did not suit the planned types, so it has Copper and Horses
+seed 52: capital 2: its land did not suit the planned types, so it has Iron and Horses
+seed 53: Iron beside capital 0's likely second city: no suitable ground, so Jungle at (15,32) became Hills
+seed 53: Iron beside capital 1's likely second city: no suitable ground, so Jungle at (15,25) became Hills
+seed 53: frontier 1-2: capitals far apart, Horses prize 18 and 21 turns away
+seed 53: frontier 0-2: capitals far apart, Iron prize 24 and 18 turns away
+seed 55: Iron beside capital 1's likely second city: no suitable ground, so Jungle at (49,26) became Hills
+seed 55: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 55: frontier 0-1: capitals far apart, Copper prize 16 and 22 turns away
+seed 55: frontier 1-2: capitals far apart, Iron prize 29 and 19 turns away
+seed 56: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 56: frontier 1-2: capitals far apart, Copper prize 9 and 15 turns away
+seed 56: frontier 0-1: capitals far apart, Copper prize 13 and 17 turns away
+seed 57: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 57: frontier 1-2: capitals far apart, Iron prize 13 and 18 turns away
+seed 57: frontier 0-1: capitals far apart, Copper prize 17 and 23 turns away
+seed 58: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 59: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 60: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 61: frontier 1-2: capitals far apart, Copper prize 10 and 17 turns away
+seed 61: frontier 0-2: capitals far apart, Horses prize 31 and 33 turns away
+seed 62: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 63: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 63: frontier 1-2: capitals far apart, Copper prize 12 and 15 turns away
+seed 65: capital 2: no early strategic resource fits beside a second city
+seed 66: Iron beside capital 2's likely second city: no suitable ground, so Forest at (22,12) became Hills
+seed 66: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 67: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 68: capital 1: its land did not suit the planned types, so it has Copper and Horses
+seed 68: frontier 0-1: capitals far apart, Copper prize 13 and 18 turns away
+seed 69: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 70: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 70: Copper beside capital 1's likely second city: no suitable ground, so Dry steppe at (12,39) became Hills
+seed 70: Copper beside capital 2's likely second city: no suitable ground, so Dry steppe at (52,37) became Hills
+seed 70: capital 2: its land did not suit the planned types, so it has Horses and Copper
+seed 70: frontier 1-2: capitals far apart, Iron prize 8 and 17 turns away
+seed 71: Iron beside capital 0's likely second city: no suitable ground, so Jungle at (11,28) became Hills
+seed 71: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 71: Copper beside capital 1's likely second city: no suitable ground, so Forest at (20,15) became Hills
+seed 71: capital 2: its land did not suit the planned types, so it has Horses and Copper
+seed 72: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 73: Iron beside capital 1's likely second city: no suitable ground, so Bog at (19,27) became Hills
+seed 73: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 75: Iron beside capital 1's likely second city: no suitable ground, so Jungle at (32,27) became Hills
+seed 75: frontier 0-2: capitals far apart, Horses prize 15 and 11 turns away
+seed 75: frontier 1-2: capitals far apart, Copper prize 12 and 15 turns away
+seed 76: frontier 0-1: capitals far apart, Iron prize 18 and 23 turns away
+seed 77: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 77: frontier 0-2: capitals far apart, Iron prize 18 and 14 turns away
+seed 78: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 78: frontier 0-1: capitals far apart, Copper prize 18 and 22 turns away
+seed 78: frontier 0-2: capitals far apart, Iron prize 24 and 20 turns away
+seed 79: capital 0: its land did not suit the planned types, so it has Horses and Copper
+seed 80: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 80: frontier 0-2: capitals far apart, Iron prize 16 and 12 turns away
+seed 81: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 81: frontier 0-1: capitals far apart, Copper prize 13 and 17 turns away
+seed 82: capital 0: its land did not suit the planned types, so it has Horses and Copper
+seed 82: frontier 1-2: capitals far apart, Iron prize 15 and 18 turns away
+seed 82: frontier 0-1: capitals far apart, Iron prize 20 and 29 turns away
+seed 83: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 83: capital 1: its land did not suit the planned types, so it has Copper and Iron
+seed 84: frontier 0-1: capitals far apart, Copper prize 21 and 18 turns away
+seed 84: frontier 1-2: capitals far apart, Horses prize 23 and 20 turns away
+seed 84: Sugar Cane: 3 of 4 copies placed
+seed 85: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 86: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 87: frontier 0-2: capitals far apart, Horses prize 17 and 11 turns away
+seed 88: Iron beside capital 0's likely second city: no suitable ground, so Grassland at (26,14) became Hills
+seed 88: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 88: frontier 0-2: capitals far apart, Iron prize 21 and 15 turns away
+seed 89: Iron beside capital 1's likely second city: no suitable ground, so Dry steppe at (46,39) became Hills
+seed 89: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 90: capital 1: its land did not suit the planned types, so it has Copper and Horses
+seed 90: frontier 0-1: capitals far apart, Iron prize 17 and 6 turns away
+seed 90: frontier 0-2: capitals far apart, Copper prize 15 and 9 turns away
+seed 91: capital 0: its land did not suit the planned types, so it has Horses and Copper
+seed 91: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 92: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 92: Iron beside capital 2's likely second city: no suitable ground, so Grassland at (44,17) became Hills
+seed 93: Iron beside capital 0's likely second city: no suitable ground, so Forest at (16,13) became Hills
+seed 93: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 93: frontier 0-2: capitals far apart, Copper prize 13 and 17 turns away
+seed 93: frontier 0-1: capitals far apart, Copper prize 17 and 21 turns away
+seed 94: Copper beside capital 1's likely second city: no suitable ground, so Jungle at (22,26) became Hills
+seed 94: Iron beside capital 2's likely second city: no suitable ground, so Forest at (53,12) became Hills
+seed 95: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 95: Iron beside capital 2's likely second city: no suitable ground, so Forest at (51,12) became Hills
+seed 95: frontier 0-1: capitals far apart, Copper prize 16 and 19 turns away
+seed 96: frontier 1-2: capitals far apart, Horses prize 19 and 12 turns away
+seed 97: capital 2: no early strategic resource fits beside a second city
+seed 97: capital 2: its land did not suit the planned types, so it has Iron
+seed 98: Copper capital 2's own land: no suitable ground, so Forest at (35,13) became Hills
+seed 98: Iron beside capital 2's likely second city: no suitable ground, so Desert at (30,20) became Hills
+seed 99: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 99: frontier 1-2: capitals far apart, Copper prize 22 and 30 turns away
+seed 99: frontier 0-2: capitals far apart, Iron prize 24 and 31 turns away
+== Islands: round world, Small, 3 civilisations, archipelago
+seed 1: frontier 1-2: capitals far apart, Iron prize 10 and 15 turns away
+seed 1: Rubber: no suitable ground
+seed 2: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 2: capital 1: no early strategic resource fits beside a second city
+seed 2: capital 1: its land did not suit the planned types, so it has Copper
+seed 2: capital 2: no early strategic resource fits its own land
+seed 2: capital 2: no early strategic resource fits beside a second city
+seed 2: frontier 0-1: no legal tile for any early strategic resource
+seed 2: Rubber: no suitable ground
+seed 3: frontier 0-1: capitals far apart, Iron prize 15 and 19 turns away
+seed 4: frontier 0-1: capitals far apart, Iron prize 4 and 23 turns away
+seed 5: Iron capital 1's own land: no suitable ground, so Grassland at (25,12) became Hills
+seed 5: capital 1: no early strategic resource fits beside a second city
+seed 5: capital 1: its land did not suit the planned types, so it has Iron
+seed 5: capital 2: its land did not suit the planned types, so it has Iron and Horses
+seed 5: frontier 0-1: no legal tile for any early strategic resource
+seed 6: Iron beside capital 2's likely second city: no suitable ground, so Rocky coastline at (26,38) became Hills
+seed 6: Rubber: no suitable ground
+seed 7: Copper capital 2's own land: no suitable ground, so Grassland at (22,23) became Hills
+seed 7: capital 2: its land did not suit the planned types, so it has Copper and Iron
+seed 8: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 8: frontier 0-2: capitals far apart, Iron prize 17 and 12 turns away
+seed 9: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 9: frontier 1-2: capitals far apart, Horses prize 15 and 9 turns away
+seed 9: frontier 0-1: capitals far apart, Copper prize 7 and 17 turns away
+seed 10: Iron beside capital 0's likely second city: no suitable ground, so Mangrove at (46,31) became Hills
+seed 10: frontier 0-1: capitals far apart, Copper prize 8 and 19 turns away
+seed 11: capital 0: its land did not suit the planned types, so it has Horses and Copper
+seed 11: Rubber: no suitable ground
+seed 12: Iron capital 2's own land: no suitable ground, so Arctic tundra at (15,11) became Hills
+seed 12: capital 2: no early strategic resource fits beside a second city
+seed 12: capital 2: its land did not suit the planned types, so it has Iron
+seed 13: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 13: capital 2: its land did not suit the planned types, so it has Horses and Copper
+seed 14: frontier 1-2: no legal tile for any early strategic resource
+seed 14: Rubber: no suitable ground
+seed 15: capital 2: no early strategic resource fits beside a second city
+seed 15: capital 2: its land did not suit the planned types, so it has Iron
+seed 15: frontier 1-2: capitals far apart, Copper prize 7 and 16 turns away
+seed 16: capital 1: no early strategic resource fits beside a second city
+seed 16: capital 1: its land did not suit the planned types, so it has Iron
+seed 16: Rubber: no suitable ground
+seed 20: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 20: frontier 1-2: capitals far apart, Iron prize 14 and 15 turns away
+seed 20: Sulphur: no suitable ground
+seed 21: capital 2: no early strategic resource fits beside a second city
+seed 22: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 22: frontier 0-2: no legal tile for any early strategic resource
+seed 23: capital 1: no early strategic resource fits beside a second city
+seed 23: capital 2: no early strategic resource fits beside a second city
+seed 24: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 24: capital 2: no early strategic resource fits beside a second city
+seed 24: capital 2: its land did not suit the planned types, so it has Copper
+seed 24: Sulphur: no suitable ground
+seed 25: Sulphur: no suitable ground
+seed 26: frontier 1-2: capitals far apart, Copper prize 12 and 16 turns away
+seed 26: Rubber: no suitable ground
+seed 27: capital 2: no early strategic resource fits beside a second city
+seed 27: capital 2: its land did not suit the planned types, so it has Horses
+seed 28: Iron beside capital 1's likely second city: no suitable ground, so Savanna at (34,23) became Hills
+seed 28: Horses beside capital 2's likely second city: no suitable ground, so Hills at (46,25) became Grassland
+seed 28: capital 2: its land did not suit the planned types, so it has Iron and Horses
+seed 30: frontier 0-2: no legal tile for any early strategic resource
+seed 31: Copper capital 1's own land: no suitable ground, so Grassland at (44,41) became Hills
+seed 31: Copper capital 2's own land: no suitable ground, so Grassland at (39,35) became Hills
+seed 31: capital 2: no early strategic resource fits beside a second city
+seed 31: capital 2: its land did not suit the planned types, so it has Copper
+seed 32: Iron beside capital 0's likely second city: no suitable ground, so Rocky coastline at (20,39) became Hills
+seed 33: capital 2: no early strategic resource fits beside a second city
+seed 33: capital 2: its land did not suit the planned types, so it has Copper
+seed 34: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 34: Copper capital 2's own land: no suitable ground, so Grassland at (23,30) became Hills
+seed 34: capital 2: no early strategic resource fits beside a second city
+seed 34: capital 2: its land did not suit the planned types, so it has Copper
+seed 35: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 35: capital 2: no early strategic resource fits beside a second city
+seed 35: frontier 0-2: no legal tile for any early strategic resource
+seed 35: frontier 0-1: no legal tile for any early strategic resource
+seed 35: frontier 1-2: no legal tile for any early strategic resource
+seed 35: Rubber: no suitable ground
+seed 36: Copper capital 2's own land: no suitable ground, so Grassland at (27,32) became Hills
+seed 36: capital 2: no early strategic resource fits beside a second city
+seed 36: capital 2: its land did not suit the planned types, so it has Copper
+seed 36: Rubber: no suitable ground
+seed 37: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 37: Iron beside capital 2's likely second city: no suitable ground, so Rocky coastline at (6,31) became Hills
+seed 38: capital 2: no early strategic resource fits beside a second city
+seed 38: Rubber: no suitable ground
+seed 40: Copper beside capital 0's likely second city: no suitable ground, so Mangrove at (0,24) became Hills
+seed 40: capital 1: no early strategic resource fits beside a second city
+seed 40: capital 1: its land did not suit the planned types, so it has Iron
+== Low land: round world, Small, 3 civilisations, small continents
+seed 1: capital 0: its land did not suit the planned types, so it has Copper and Horses
+seed 1: Iron capital 2's own land: no suitable ground, so Savanna at (4,34) became Hills
+seed 1: capital 2: its land did not suit the planned types, so it has Iron and Copper
+seed 2: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 2: frontier 0-2: capitals far apart, Copper prize 17 and 16 turns away
+seed 4: Copper beside capital 0's likely second city: no suitable ground, so Dry steppe at (38,39) became Hills
+seed 4: frontier 1-2: capitals far apart, Copper prize 11 and 15 turns away
+seed 4: frontier 0-2: capitals far apart, Horses prize 26 and 22 turns away
+seed 6: frontier 0-2: capitals far apart, Iron prize 11 and 15 turns away
+seed 6: frontier 1-2: capitals far apart, Copper prize 16 and 15 turns away
+seed 6: frontier 0-1: capitals far apart, Iron prize 23 and 29 turns away
+seed 7: capital 1: its land did not suit the planned types, so it has Copper and Horses
+seed 7: Copper beside capital 2's likely second city: no suitable ground, so Grassland at (0,41) became Hills
+seed 8: Iron beside capital 0's likely second city: no suitable ground, so Mangrove at (32,27) became Hills
+seed 8: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 8: frontier 0-2: capitals far apart, Iron prize 15 and 12 turns away
+seed 9: frontier 0-1: capitals far apart, Copper prize 9 and 18 turns away
+seed 10: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 10: Copper capital 2's own land: no suitable ground, so Grassland at (3,19) became Hills
+seed 10: Iron beside capital 2's likely second city: no suitable ground, so Forest at (0,13) became Hills
+seed 10: capital 2: its land did not suit the planned types, so it has Copper and Iron
+seed 11: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 11: Copper beside capital 1's likely second city: no suitable ground, so Dry steppe at (16,40) became Hills
+seed 12: frontier 0-2: capitals far apart, Copper prize 22 and 18 turns away
+seed 12: frontier 1-2: capitals far apart, Iron prize 22 and 29 turns away
+seed 13: frontier 0-1: capitals far apart, Iron prize 16 and 15 turns away
+seed 13: frontier 1-2: capitals far apart, Copper prize 28 and 25 turns away
+seed 14: Iron beside capital 0's likely second city: no suitable ground, so Savanna at (20,33) became Hills
+seed 14: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 15: frontier 0-2: capitals far apart, Horses prize 20 and 14 turns away
+seed 16: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 17: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 18: Copper beside capital 0's likely second city: no suitable ground, so Jungle at (3,26) became Hills
+seed 18: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 19: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 19: Copper beside capital 2's likely second city: no suitable ground, so Grassland at (33,40) became Hills
+seed 19: frontier 1-2: capitals far apart, Iron prize 18 and 14 turns away
+seed 20: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 20: frontier 0-1: capitals far apart, Copper prize 16 and 23 turns away
+seed 20: frontier 1-2: capitals far apart, Copper prize 9 and 18 turns away
+seed 20: frontier 0-2: capitals far apart, Iron prize 28 and 23 turns away
+seed 21: frontier 0-1: capitals far apart, Horses prize 15 and 9 turns away
+seed 21: frontier 1-2: capitals far apart, Iron prize 16 and 12 turns away
+seed 22: frontier 1-2: capitals far apart, Iron prize 14 and 18 turns away
+seed 22: frontier 0-2: capitals far apart, Copper prize 20 and 16 turns away
+seed 23: frontier 1-2: capitals far apart, Copper prize 15 and 12 turns away
+seed 24: Copper beside capital 1's likely second city: no suitable ground, so Arctic forest at (46,9) became Hills
+seed 24: Sugar Cane: 2 of 4 copies placed
+seed 25: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 25: frontier 0-2: capitals far apart, Copper prize 14 and 18 turns away
+seed 25: frontier 0-1: capitals far apart, Copper prize 18 and 18 turns away
+seed 26: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 26: frontier 0-2: capitals far apart, Iron prize 11 and 15 turns away
+seed 27: capital 2: no early strategic resource fits beside a second city
+seed 27: capital 2: its land did not suit the planned types, so it has Iron
+seed 29: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 30: frontier 0-1: capitals far apart, Horses prize 13 and 17 turns away
+seed 30: frontier 1-2: capitals far apart, Iron prize 18 and 12 turns away
+seed 31: Iron beside capital 0's likely second city: no suitable ground, so Bog at (17,11) became Hills
+seed 32: Iron beside capital 0's likely second city: no suitable ground, so Mangrove at (35,30) became Hills
+seed 32: capital 1: no early strategic resource fits beside a second city
+seed 32: Copper beside capital 2's likely second city: no suitable ground, so Mangrove at (33,26) became Hills
+seed 33: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 33: frontier 0-2: capitals far apart, Copper prize 19 and 24 turns away
+seed 33: frontier 0-1: capitals far apart, Copper prize 22 and 25 turns away
+seed 35: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 35: capital 2: its land did not suit the planned types, so it has Iron and Copper
+seed 35: frontier 0-1: capitals far apart, Iron prize 15 and 11 turns away
+seed 35: frontier 1-2: capitals far apart, Horses prize 15 and 11 turns away
+seed 36: Iron beside capital 2's likely second city: no suitable ground, so Forest at (38,11) became Hills
+seed 36: frontier 0-1: capitals far apart, Horses prize 16 and 14 turns away
+seed 37: Copper beside capital 1's likely second city: no suitable ground, so Mangrove at (45,32) became Hills
+seed 37: Iron beside capital 2's likely second city: no suitable ground, so Jungle at (31,29) became Hills
+seed 37: frontier 1-2: capitals far apart, Iron prize 16 and 18 turns away
+seed 37: frontier 0-1: capitals far apart, Horses prize 20 and 21 turns away
+seed 38: frontier 0-2: capitals far apart, Horses prize 15 and 10 turns away
+seed 39: capital 2: its land did not suit the planned types, so it has Horses and Copper
+seed 40: capital 2: its land did not suit the planned types, so it has Horses and Iron
+== More players: round world, Medium, 6 civilisations, continents
+seed 1: Iron beside capital 3's likely second city: no suitable ground, so Jungle at (32,32) became Hills
+seed 1: capital 3: its land did not suit the planned types, so it has Horses and Iron
+seed 2: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 2: capital 3: its land did not suit the planned types, so it has Horses and Iron
+seed 2: Copper beside capital 4's likely second city: no suitable ground, so Jungle at (21,33) became Hills
+seed 2: capital 5: its land did not suit the planned types, so it has Horses and Copper
+seed 3: Iron beside capital 1's likely second city: no suitable ground, so Savanna at (50,29) became Hills
+seed 3: Iron beside capital 2's likely second city: no suitable ground, so Grassland at (34,54) became Hills
+seed 3: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 4: Copper beside capital 0's likely second city: no suitable ground, so Jungle at (52,36) became Hills
+seed 4: Iron beside capital 2's likely second city: no suitable ground, so Mangrove at (35,44) became Hills
+seed 4: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 4: Copper beside capital 3's likely second city: no suitable ground, so Jungle at (5,42) became Hills
+seed 4: capital 5: its land did not suit the planned types, so it has Copper and Horses
+seed 5: Iron beside capital 1's likely second city: no suitable ground, so Arctic forest at (54,61) became Hills
+seed 5: Copper beside capital 3's likely second city: no suitable ground, so Forest at (11,18) became Hills
+seed 5: Iron beside capital 4's likely second city: no suitable ground, so Jungle at (15,33) became Hills
+seed 5: Horses beside capital 5's likely second city: no suitable ground, so Arctic forest at (12,16) became Grassland
+seed 5: capital 5: its land did not suit the planned types, so it has Iron and Horses
+seed 6: Copper beside capital 0's likely second city: no suitable ground, so Jungle at (69,38) became Hills
+seed 6: Iron beside capital 1's likely second city: no suitable ground, so Grassland at (50,56) became Hills
+seed 6: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 6: capital 5: its land did not suit the planned types, so it has Horses and Iron
+seed 6: frontier 2-3: capitals far apart, Copper prize 19 and 20 turns away
+seed 7: Iron beside capital 0's likely second city: no suitable ground, so Savanna at (31,44) became Hills
+seed 7: Copper beside capital 2's likely second city: no suitable ground, so Forest at (14,17) became Hills
+seed 7: Iron beside capital 3's likely second city: no suitable ground, so Dry steppe at (3,54) became Hills
+seed 7: capital 4: its land did not suit the planned types, so it has Horses and Iron
+seed 8: capital 4: its land did not suit the planned types, so it has Horses and Iron
+seed 9: capital 1: its land did not suit the planned types, so it has Copper and Horses
+seed 9: Iron beside capital 3's likely second city: no suitable ground, so Dry steppe at (6,53) became Hills
+seed 9: capital 4: its land did not suit the planned types, so it has Horses and Iron
+seed 10: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 10: capital 4: its land did not suit the planned types, so it has Iron and Horses
+seed 11: Iron beside capital 0's likely second city: no suitable ground, so Jungle at (9,40) became Hills
+seed 11: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 11: Copper beside capital 1's likely second city: no suitable ground, so Forest at (6,55) became Hills
+seed 11: Iron beside capital 2's likely second city: no suitable ground, so Jungle at (9,32) became Hills
+seed 11: capital 3: its land did not suit the planned types, so it has Horses and Iron
+seed 11: Iron beside capital 5's likely second city: no suitable ground, so Jungle at (61,34) became Hills
+seed 12: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 12: Copper capital 3's own land: no suitable ground, so Forest at (2,17) became Hills
+seed 12: capital 3: no early strategic resource fits beside a second city
+seed 12: frontier 3-4: capitals far apart, Iron prize 7 and 17 turns away
+seed 13: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 14: capital 3: its land did not suit the planned types, so it has Horses and Iron
+seed 14: Copper beside capital 4's likely second city: no suitable ground, so Jungle at (18,32) became Hills
+seed 15: Iron beside capital 1's likely second city: no suitable ground, so Mangrove at (6,33) became Hills
+seed 15: capital 2: its land did not suit the planned types, so it has Copper and Horses
+seed 15: Copper beside capital 3's likely second city: no suitable ground, so Forest at (68,17) became Hills
+seed 15: capital 5: its land did not suit the planned types, so it has Horses and Iron
+seed 16: Copper beside capital 1's likely second city: no suitable ground, so Dry steppe at (61,51) became Hills
+seed 16: capital 1: its land did not suit the planned types, so it has Iron and Copper
+seed 16: Iron beside capital 2's likely second city: no suitable ground, so Jungle at (33,41) became Hills
+seed 16: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 16: Copper beside capital 3's likely second city: no suitable ground, so Forest at (46,18) became Hills
+seed 16: Iron beside capital 4's likely second city: no suitable ground, so Jungle at (19,37) became Hills
+seed 16: Iron capital 5's own land: no suitable ground, so Forest at (40,18) became Hills
+seed 16: capital 5: no early strategic resource fits beside a second city
+seed 16: capital 5: its land did not suit the planned types, so it has Iron
+seed 17: Copper beside capital 0's likely second city: no suitable ground, so Savanna at (61,31) became Hills
+seed 17: Copper beside capital 3's likely second city: no suitable ground, so Forest at (70,17) became Hills
+seed 17: capital 5: its land did not suit the planned types, so it has Horses and Iron
+seed 17: frontier 0-1: capitals far apart, Copper prize 16 and 13 turns away
+seed 17: frontier 3-5: capitals far apart, Iron prize 28 and 12 turns away
+seed 18: Copper beside capital 0's likely second city: no suitable ground, so Jungle at (40,40) became Hills
+seed 18: capital 2: its land did not suit the planned types, so it has Horses and Iron
+seed 19: Iron beside capital 1's likely second city: no suitable ground, so Jungle at (35,39) became Hills
+seed 19: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 19: capital 4: its land did not suit the planned types, so it has Horses and Iron
+seed 19: Copper beside capital 5's likely second city: no suitable ground, so Jungle at (70,41) became Hills
+seed 20: Iron beside capital 0's likely second city: no suitable ground, so Grassland at (70,19) became Hills
+seed 20: Iron beside capital 1's likely second city: no suitable ground, so Jungle at (71,32) became Hills
+seed 20: capital 1: its land did not suit the planned types, so it has Horses and Iron
+seed 20: capital 4: its land did not suit the planned types, so it has Horses and Iron
+seed 20: frontier 0-4: capitals far apart, Copper prize 11 and 15 turns away
+seed 22: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 22: capital 3: its land did not suit the planned types, so it has Horses and Iron
+seed 22: Iron beside capital 5's likely second city: no suitable ground, so Forest at (62,18) became Hills
+seed 23: capital 0: its land did not suit the planned types, so it has Horses and Iron
+seed 23: capital 3: its land did not suit the planned types, so it has Horses and Iron
+seed 23: Copper beside capital 4's likely second city: no suitable ground, so Forest at (68,18) became Hills
+seed 24: Copper beside capital 1's likely second city: no suitable ground, so Dry steppe at (9,50) became Hills
+seed 24: Copper beside capital 4's likely second city: no suitable ground, so Dry steppe at (2,53) became Hills
+seed 25: capital 0: its land did not suit the planned types, so it has Copper and Horses
+seed 25: Copper beside capital 1's likely second city: no suitable ground, so Jungle at (37,33) became Hills
+seed 25: capital 3: its land did not suit the planned types, so it has Iron and Horses
+seed 25: Iron beside capital 5's likely second city: no suitable ground, so Jungle at (47,32) became Hills

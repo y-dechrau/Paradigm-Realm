@@ -721,7 +721,14 @@ static void ResourceCatalogueChecks(){
     w.nations[0].tech[TechnologyCatalog.Index("bronze")]=true;w.tech=w.nations[0].tech;
     Check(World.UnitResource[Array.IndexOf(World.UnitNames,"Spearman")]==copper,"Spearmen need copper");
     for(int seed=0;seed<6;seed++){var map=World.New(seed);for(int o=0;o<map.civCount;o++){if(map.IsNativeNation(o))continue;var home=map.cities.Where(c=>c.owner==o).Select(c=>new[]{c.x,c.y}).Concat(map.units.Where(u=>u.owner==o&&u.type==0).Select(u=>new[]{u.x,u.y})).FirstOrDefault();if(home==null)continue;
-     Check(map.ResourceNear(home[0],home[1],copper,World.StartNearRange)&&map.ResourceNear(home[0],home[1],MaterialRules.StoneResource,World.StartNearRange)&&map.ResourceNear(home[0],home[1],World.IronResource,World.StartIronRange),"seed "+seed+" nation "+o+" starts with copper and stone within "+World.StartNearRange+" and iron within "+World.StartIronRange);}}
+     // Balanced placement (5 Dec 2026, later): an early strategic resource and a usable food in the capital's own land, a second
+     // early type beside a likely second city, and never all three at home.
+     int own=ResourceTuning.EarlyStrategic.Count(r=>map.ResourceNear(home[0],home[1],r,ResourceTuning.Catchment)),wider=ResourceTuning.EarlyStrategic.Count(r=>map.ResourceNear(home[0],home[1],r,ResourceTuning.SecondSiteMax+ResourceTuning.Catchment));
+     Check(own>=1&&wider>=2,"seed "+seed+" nation "+o+" has an early strategic resource in its own land and another within reach of a second city ("+own+", "+wider+")");
+     Check(map.Disk(home[0],home[1],ResourceTuning.Catchment).Any(t=>t.resource>0&&World.GroupOf(t.resource)==World.ResourceGroup.Food&&World.ResourceEra(t.resource)==0),"seed "+seed+" nation "+o+" has an early food in its own land");}
+     Check(ResourceAudit.DuplicateSites(map,ResourceTuning.Catchment,false).Count==0,"seed "+seed+": no city site reaches two copies of one strategic resource or luxury");
+     Check(ResourceTuning.EarlyStrategic.All(r=>map.tiles.Count(t=>t.realm==0&&t.resource==r)>=ResourceTuning.EarlyCopiesMin),"seed "+seed+": at least "+ResourceTuning.EarlyCopiesMin+" copies of copper, iron and horses");}
+    {bool was=World.LegacyResources;World.LegacyResources=true;var legacy=World.New(3);World.LegacyResources=was;Check(legacy.tiles.Count(t=>t.resource==World.IronResource)>ResourceTuning.EarlyCopiesMax,"-oldResources keeps the old placement");}
     var ring=w.Workable(city).Where(t=>!PixelArt.IsWater(t.terrain)&&t.terrain!=2&&!World.Wooded(t)).ToList();Check(ring.Count>0,"open land near the city");var site=ring[0];
     site.resource=oil;site.mine=false;site.farm=false;site.owner=0;var worker=w.Add(0,1,site.x,site.y);worker.moves=4;
     bool oilKnown=w.ResourceKnown(0,oil);Check(oilKnown==(w.JobReason(worker,3)==""||w.JobReason(worker,3).StartsWith("Requires Mining")),"a known mineral deposit allows a mine off the hills, an unknown one does not");

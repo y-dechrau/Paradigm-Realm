@@ -1,0 +1,94 @@
+Standard: round world, Small, 3 civilisations, continents (100 seeds, 54 x 57 hexes)
+  OLD placement (100 maps, 300 starts, 0.07 s a map)
+    viable start (early food and production in the capital's land): 100% (food 100%, production 100%)
+    maps where one city site reaches two copies of a strategic or luxury type: reach 2 100% (459.8 sites a map), reach 3 100% (700.7 sites a map)
+    of which copper, iron or horses, reach 2: 100% of maps (369.3 sites a map)
+    capital + best second city hold copper, iron and horses: 21% (with any of the 3 likely second sites 28%); two copies of one of them: 81%
+    neighbour pairs with a contested deposit (both within 14 Settler turns, gap <= 4): 85% of 300 (copper, iron or horses: 81%)
+    luxury types a map: 11.0, copies a type: 8.6 (min 1, max 46)
+    copies a map: Copper 3.7, Iron 89.9, Horses 5.9
+    density of eligible land and workable coast: 10.0% visible at turn 1, 24.6% in all
+    maps with a placement exception: 0% (0 notes)
+
+  NEW placement (100 maps, 300 starts, 0.13 s a map)
+    viable start (early food and production in the capital's land): 100% (food 100%, production 100%)
+    maps where one city site reaches two copies of a strategic or luxury type: reach 2 0% (0.0 sites a map), reach 3 29% (1.6 sites a map)
+    of which copper, iron or horses, reach 2: 0% of maps (0.0 sites a map)
+    capital + best second city hold copper, iron and horses: 6% (with any of the 3 likely second sites 11%); two copies of one of them: 1%
+    neighbour pairs with a contested deposit (both within 14 Settler turns, gap <= 4): 82% of 300 (copper, iron or horses: 80%)
+    luxury types a map: 5.0, copies a type: 4.0 (min 3, max 4)
+    copies a map: Copper 4.0, Iron 4.0, Horses 4.0
+    density of eligible land and workable coast: 7.8% visible at turn 1, 19.9% in all
+    maps with a placement exception: 83% (172 notes)
+
+Overlay seeds: representative 4, 14; awkward 70
+
+Islands: round world, Small, 3 civilisations, archipelago (40 seeds, 54 x 57 hexes)
+  OLD placement (40 maps, 120 starts, 0.13 s a map)
+    viable start (early food and production in the capital's land): 100% (food 100%, production 100%)
+    maps where one city site reaches two copies of a strategic or luxury type: reach 2 100% (132.0 sites a map), reach 3 100% (267.3 sites a map)
+    of which copper, iron or horses, reach 2: 100% of maps (86.8 sites a map)
+    capital + best second city hold copper, iron and horses: 26% (with any of the 3 likely second sites 34%); two copies of one of them: 90%
+    neighbour pairs with a contested deposit (both within 14 Settler turns, gap <= 4): 99% of 120 (copper, iron or horses: 96%)
+    luxury types a map: 9.2, copies a type: 10.6 (min 1, max 36)
+    copies a map: Copper 3.2, Iron 36.6, Horses 3.7
+    density of eligible land and workable coast: 9.5% visible at turn 1, 22.0% in all
+    maps with a placement exception: 0% (0 notes)
+
+  NEW placement (40 maps, 120 starts, 0.16 s a map)
+    viable start (early food and production in the capital's land): 100% (food 100%, production 100%)
+    maps where one city site reaches two copies of a strategic or luxury type: reach 2 0% (0.0 sites a map), reach 3 55% (2.6 sites a map)
+    of which copper, iron or horses, reach 2: 0% of maps (0.0 sites a map)
+    capital + best second city hold copper, iron and horses: 18% (with any of the 3 likely second sites 29%); two copies of one of them: 4%
+    neighbour pairs with a contested deposit (both within 14 Settler turns, gap <= 4): 98% of 120 (copper, iron or horses: 95%)
+    luxury types a map: 5.0, copies a type: 4.0 (min 4, max 4)
+    copies a map: Copper 4.0, Iron 4.0, Horses 4.0
+    density of eligible land and workable coast: 8.6% visible at turn 1, 19.8% in all
+    maps with a placement exception: 88% (91 notes)
+
+Low land: round world, Small, 3 civilisations, small continents (40 seeds, 54 x 57 hexes)
+  OLD placement (40 maps, 120 starts, 0.07 s a map)
+    viable start (early food and production in the capital's land): 100% (food 100%, production 100%)
+    maps where one city site reaches two copies of a strategic or luxury type: reach 2 100% (382.0 sites a map), reach 3 100% (610.5 sites a map)
+    of which copper, iron or horses, reach 2: 100% of maps (299.1 sites a map)
+    capital + best second city hold copper, iron and horses: 23% (with any of the 3 likely second sites 33%); two copies of one of them: 78%
+    neighbour pairs with a contested deposit (both within 14 Settler turns, gap <= 4): 83% of 120 (copper, iron or horses: 78%)
+    luxury types a map: 10.6, copies a type: 9.2 (min 1, max 38)
+    copies a map: Copper 3.6, Iron 78.9, Horses 4.8
+    density of eligible land and workable coast: 9.9% visible at turn 1, 23.0% in all
+    maps with a placement exception: 0% (0 notes)
+
+  NEW placement (40 maps, 120 starts, 0.12 s a map)
+    viable start (early food and production in the capital's land): 100% (food 100%, production 100%)
+    maps where one city site reaches two copies of a strategic or luxury type: reach 2 0% (0.0 sites a map), reach 3 48% (2.4 sites a map)
+    of which copper, iron or horses, reach 2: 0% of maps (0.0 sites a map)
+    capital + best second city hold copper, iron and horses: 5% (with any of the 3 likely second sites 9%); two copies of one of them: 2%
+    neighbour pairs with a contested deposit (both within 14 Settler turns, gap <= 4): 76% of 120 (copper, iron or horses: 73%)
+    luxury types a map: 5.0, copies a type: 4.0 (min 2, max 4)
+    copies a map: Copper 4.0, Iron 4.0, Horses 4.0
+    density of eligible land and workable coast: 8.0% visible at turn 1, 19.9% in all
+    maps with a placement exception: 90% (78 notes)
+
+More players: round world, Medium, 6 civilisations, continents (25 seeds, 72 x 76 hexes)
+  OLD placement (25 maps, 150 starts, 0.13 s a map)
+    viable start (early food and production in the capital's land): 100% (food 100%, production 100%)
+    maps where one city site reaches two copies of a strategic or luxury type: reach 2 100% (780.4 sites a map), reach 3 100% (1220.2 sites a map)
+    of which copper, iron or horses, reach 2: 100% of maps (560.3 sites a map)
+    capital + best second city hold copper, iron and horses: 23% (with any of the 3 likely second sites 31%); two copies of one of them: 71%
+    neighbour pairs with a contested deposit (both within 14 Settler turns, gap <= 4): 97% of 104 (copper, iron or horses: 95%)
+    luxury types a map: 14.0, copies a type: 12.0 (min 1, max 67)
+    copies a map: Copper 7.0, Iron 132.6, Horses 12.2
+    density of eligible land and workable coast: 9.2% visible at turn 1, 25.2% in all
+    maps with a placement exception: 0% (0 notes)
+
+  NEW placement (25 maps, 150 starts, 0.30 s a map)
+    viable start (early food and production in the capital's land): 100% (food 100%, production 100%)
+    maps where one city site reaches two copies of a strategic or luxury type: reach 2 0% (0.0 sites a map), reach 3 56% (3.9 sites a map)
+    of which copper, iron or horses, reach 2: 0% of maps (0.0 sites a map)
+    capital + best second city hold copper, iron and horses: 8% (with any of the 3 likely second sites 11%); two copies of one of them: 1%
+    neighbour pairs with a contested deposit (both within 14 Settler turns, gap <= 4): 96% of 104 (copper, iron or horses: 95%)
+    luxury types a map: 6.0, copies a type: 5.0 (min 5, max 5)
+    copies a map: Copper 7.0, Iron 7.0, Horses 7.0
+    density of eligible land and workable coast: 7.3% visible at turn 1, 19.9% in all
+    maps with a placement exception: 96% (88 notes)
+

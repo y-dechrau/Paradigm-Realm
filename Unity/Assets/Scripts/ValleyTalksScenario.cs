@@ -14,7 +14,7 @@ public static class ValleyVariants{public static readonly string[] Names={"plent
 public partial class World {
  public static World ValleyTalkScenario(string variant="lasting",int seed=2701){
   for(int attempt=0;attempt<16;attempt++){
-   var w=World.New(seed+attempt,"Riverfold",0,1,1,0,1,2,2,hex:true,natives:false,rations:true);w.EnableMaterials();
+   int at=seed+attempt;var w=World.WithOldResources(()=>World.New(at,"Riverfold",0,1,1,0,1,2,2,hex:true,natives:false,rations:true));w.EnableMaterials();
    var cap=w.Found(w.units.First(u=>u.owner==0&&u.type==0));if(cap==null)continue;
    // The ford: woods by a river, unclaimed, 4-6 tiles from your capital.
    Tile site=w.tiles.Where(t=>t.realm==0&&t.owner<0&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&t.terrain!=7&&w.Distance(t.x,t.y,cap.x,cap.y)>=4&&w.Distance(t.x,t.y,cap.x,cap.y)<=6&&w.TilesAround(t.x,t.y,1).Count(Wooded)>=3)
@@ -36,7 +36,7 @@ public partial class World {
    foreach(var t in w.tiles)if(w.Distance(t.x,t.y,rival.x,rival.y)<=8||w.Distance(t.x,t.y,cap.x,cap.y)<=3)w.nations[1].known[t.y*w.Width+t.x]=true;
    foreach(var t in w.TilesAround(cap.x,cap.y,2).Where(t=>t.owner==0).Take(4))if(!Wooded(t)&&!IsWater(t.terrain)&&t.terrain!=2&&!(t.x==cap.x&&t.y==cap.y)){t.terrain=1;t.cleared=false;}
    ApplyValleyVariant(w,variant,rival,site,cap);w.Reveal();return w;}
-  return World.New(seed,"Riverfold",0,1,1,0,1,2,2,hex:true,natives:false,rations:true);
+  return World.WithOldResources(()=>World.New(seed,"Riverfold",0,1,1,0,1,2,2,hex:true,natives:false,rations:true));
  }
  static void ApplyValleyVariant(World w,string v,City rival,Tile site,City cap){
   Action<int> clearWoods=r=>{foreach(var t in w.TilesAround(rival.x,rival.y,r)){if(w.Distance(t.x,t.y,site.x,site.y)<=1)continue;if(Forested(t.terrain))t.terrain=Cleared(t.terrain);if(Wooded(t))t.cleared=true;if(t.resource==MaterialRules.TimberResource)t.resource=0;}};
@@ -51,6 +51,9 @@ public partial class World {
   if(v=="farmland"){n.timber=40;
    foreach(var t in w.TilesAround(site.x,site.y,2))if(!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&t.terrain!=7&&!(t.x==site.x&&t.y==site.y)){t.terrain=0;t.cleared=true;if(t.resource==0&&(t.x+t.y)%3==0)t.resource=1;}
    foreach(var t in w.TilesAround(rival.x,rival.y,8))if(w.Distance(t.x,t.y,site.x,site.y)>3&&w.Distance(t.x,t.y,rival.x,rival.y)>2&&t.owner<0&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)){t.terrain=3;t.resource=0;}
+   // The neighbour already mines copper at home (5 Dec 2026: a first copper source would otherwise draw its settler more than
+   // the farmland), so this case is about land alone.
+   {var mine=w.TilesAround(rival.x,rival.y,1).FirstOrDefault(t=>t.owner==1&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!(t.x==rival.x&&t.y==rival.y));if(mine!=null){mine.resource=World.CopperResource;mine.mine=true;mine.road=true;}}
    return;}
  }
 }

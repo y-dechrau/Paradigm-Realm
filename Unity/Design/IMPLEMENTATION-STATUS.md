@@ -2,6 +2,42 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner brief 5 Dec: balanced resource placement (no save version change; new worlds only)
+
+- **Brief:** stop local oversupply. Every capital gets a fair start, the early strategic resources (copper, iron, horses) are few and spread out with gaps, luxuries are regional, later strategic resources are placed at generation and revealed by technology, and no city site reaches two copies of one guarded resource.
+- **Where:** `ResourceBalance.cs` (`ResourceTuning` holds every number; `World.PlaceBalancedResources` runs after the old passes in `World.New`, so terrain and the random stream are unchanged; `PlaceThemedRealmResources` for realms). The old placement stays behind `-oldResources` (`World.LegacyResources`). The fixed demonstration scenarios (woodland, valley, valley talks, granary) are built with `World.WithOldResources` so their hand-checked numbers hold.
+- **Rules:**
+  - Each capital gets one early food in its own land (radius 2), chosen from what suits its ground, plus stone where it has no hills to quarry, otherwise a second food.
+  - Each capital gets a home pattern of copper, iron and horses: one in its own land, one beside its likely second city (4 to 6 tiles out), and one it lacks.
+  - The lacking type is placed as a frontier prize between neighbouring capitals (judged in Settler turns over land, at most 14 turns, gap at most 4). Further copies go far from every capital.
+  - Early copies of each type: civilisations + 1, at least 3.
+  - Luxuries: 4 + (civs - 1)/2 types (4 to 8), each with civs + 1 copies (3 to 5), in a region of radius 12.
+  - Later strategic resources: civs - 1 copies (2 to 4). The rest is filled to about 20% of eligible land plus workable coast.
+  - Guarded deposits (strategic and luxury) are at least 5 apart, 7 preferred. Ties go by tile order, so the same seed gives the same map.
+  - Where no suitable ground exists, a free tile is turned to hills and a note is kept (`World.resourceNotes`).
+- **Supersedes** the 5 Dec "copper and stone within 3, iron within 6" guarantee: `PlaceStartMetals` still runs, then the balanced pass clears and re-places home resources. Copper, iron and stone stay visible from turn 1.
+- **AI:** `SettlementStrategy.AssessSettlement` scores resources with `World.ResourceNeedValue`:
+  - A first source of a strategic resource needed soon is worth +30; a second copy is worth its normal value, a third and more a third.
+  - For luxuries, a first copy is worth +8.
+  - A deposit seen but not yet known counts half.
+  - The rules are the same for human and AI; the human gets no hidden help.
+- **Audit:** `ResourceAuditTool.Run` (`-executeMethod ResourceAuditTool.Run -auditOut <folder> -auditScale 1`) runs the old and the new placement on the same seeds and writes `report.txt`, `notes.txt` and overlay data. The results and three overlay pictures are in `Unity/Documentation/Resources-2026-12-05`.
+  - On 100 standard seeds, city sites reaching two copies of one guarded resource fell from 460 a map to 0.
+  - Iron went from 90 deposits a map to 4.
+  - Contested neighbour pairs went from 85% to 82%.
+  - Density went from 24.6% to 19.9%.
+- **Not solved by placement:**
+  - Strategic use is yes/no: one connected deposit supplies all units, and iron's arms bonus is yes/no.
+  - Exports through contracts do not use up the exporter's copy.
+  - The production bonus from worked strategic deposits is capped at 40% a city.
+  - So a second deposit matters only for horses (per source), the city bonus and trade.
+- **Known gaps:**
+  - Capital plus best second city holding all three early types is now 6 to 18% (old 21 to 26%). This is by design: each home lacks one type.
+  - Low land maps sometimes get only 2 copies of a luxury.
+  - Frontiers between far-apart capitals can be 13 to 20 turns away.
+  - Terrain is sometimes turned to hills.
+  - Not hand-played; how the AI actually races for prizes is not measured in play.
+
 ## Owner art 5 Dec: all 104 resource pictures replaced (no save version change)
 
 - The owner supplied a new set of all 104 resource pictures (`Paradigm-Realm-All-104-Resource-Sprites.zip`, named "NNN Name.png"); each replaces `Sprites/res-NN.png` at the same pixel size with a transparent background, `.meta` files kept. The 23 resources with no picture are unchanged and still not placed. Checked: contact sheet of all 104, a fresh start photographed with `-startMetalsOnly`, engine checks pass. Not hand-played.

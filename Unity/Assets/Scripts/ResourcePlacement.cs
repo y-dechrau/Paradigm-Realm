@@ -62,6 +62,7 @@ public partial class World {
   pick.resource=res;}
  // A parallel world's land: dimensional resources, a late-game prize behind the gateways.
  void PlaceRealmResources(int realm){if(Environment.GetCommandLineArgs().Contains("-noCatalogue"))return;
+  if(!LegacyResources){PlaceThemedRealmResources(realm);return;}
   BuildPicks();if(realmPicks.Count==0)return;var r=new Random(unchecked(seed*131+realm*7919+0xD1));
   foreach(var t in tiles){if(t.realm!=realm||t.resource!=0||t.gateLink>0||IsWater(t.terrain)||Barren(t.terrain)||IsImpassable(t.terrain))continue;
    if(r.NextDouble()>=CatalogueRealmShare)continue;var pick=Weighted(realmPicks,r);if(pick!=null)t.resource=pick.number;}

@@ -12,11 +12,11 @@ namespace ParadigmRealm {
 public partial class World {
  public static World ValleyScenario(bool awaken=false){
   // Seeds whose river makes the best valley first (measured with ValleyScore, 26 Nov 2026).
-  foreach(int seed in ValleySeeds){var w=New(seed,"Rivervale",0,1,1,0,1,2,3,hex:true,natives:false,rations:true);if(w.DressValley(awaken))return w;}
+  foreach(int seed in ValleySeeds){int sd=seed;var w=WithOldResources(()=>New(sd,"Rivervale",0,1,1,0,1,2,3,hex:true,natives:false,rations:true));if(w.DressValley(awaken))return w;}
   return New(26011,"Rivervale",0,1,1,0,1,2,3,hex:true,natives:false,rations:true);}
  static readonly int[] ValleySeeds={26026,26035,26033,26032,26060,26020};
  // How good the best valley of a seed would be, for choosing (-1 none).
- public static int ValleyScore(int seed){var w=New(seed,"Rivervale",0,1,1,0,1,2,3,hex:true,natives:false,rations:true);Tile b;int arm,score;return w.FindValley(out b,out arm,out score)?score:-1;}
+ public static int ValleyScore(int seed){int sd=seed;var w=WithOldResources(()=>New(sd,"Rivervale",0,1,1,0,1,2,3,hex:true,natives:false,rations:true));Tile b;int arm,score;return w.FindValley(out b,out arm,out score)?score:-1;}
  static int FieldLook(int x,int y){unchecked{int h=x*73856093^y*19349663;return (h&0x7fffffff)%3;}}
  bool DressValley(bool awaken){
   Func<Tile,bool> dry=t=>t!=null&&t.realm==0&&t.terrain!=7&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain);
