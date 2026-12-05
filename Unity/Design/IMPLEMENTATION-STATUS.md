@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner art 5 Dec: all 104 resource pictures replaced (no save version change)
+
+- The owner supplied a new set of all 104 resource pictures (`Paradigm-Realm-All-104-Resource-Sprites.zip`, named "NNN Name.png"); each replaces `Sprites/res-NN.png` at the same pixel size with a transparent background, `.meta` files kept. The 23 resources with no picture are unchanged and still not placed. Checked: contact sheet of all 104, a fresh start photographed with `-startMetalsOnly`, engine checks pass. Not hand-played.
+
 ## Owner request 5 Dec: copper, iron and stone matter from the start (no save version change)
 
 - **Report:** "need to look at copper, iron, stone to be a critical resource at the start of the game. none of these resources even appear". Iron was placed (hills, volcanic ground, one hill two tiles from each start) but stayed hidden until Mathematics, where `iron` is folded; copper and stone stayed hidden until Bronze Working (`mining`).
