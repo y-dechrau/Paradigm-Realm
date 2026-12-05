@@ -201,7 +201,7 @@ namespace ParadigmRealm
         static readonly string[] ResourceArtNames={"resource-00","resource-01","resource-02","resource-03","resource-04","resource-05"};
         void DrawResource(Tile t,Rect rect)
         {
-            if(t.resource<=0||!world.ResourceKnown(0,t.resource))return;
+            if(t.resource<=0||!world.ResourceSeen(0,t.resource))return;
             // Miniature sprites (owner request, 9 Nov 2026): no badge; each sits at its own spot on the tile, front half, so it reads
             // as part of the land. The old icons are the fallback for the first resources; a catalogue resource without its picture
             // is simply not drawn (never a wrong icon or an error).
@@ -224,6 +224,7 @@ namespace ParadigmRealm
                 text+="\n"+(t.owner<0?"Unclaimed":world.met[t.owner]?world.NationName(t.owner):"Unknown territory");text+="\n"+(World.IsImpassable(t.terrain)?"Impassable to land units":"Movement: "+(World.RoughTerrain(t.terrain)?3:2));if(World.TerrainDefence(t.terrain)>0)text+="\nDefence: +"+World.TerrainDefence(t.terrain)+" for units standing here";
                 text+="\nFood "+v[0]+" | Production "+v[1]+" | Trade "+v[2];
                 if(t.resource>0&&world.ResourceKnown(0,t.resource))text+="\nResource: "+World.ResourceNames[t.resource]+" (+"+World.ResourceFood[t.resource]+" food, +"+World.ResourceShields[t.resource]+" shields, +"+World.ResourceTrade[t.resource]+" trade when worked"+(t.resource==15?"; +3 shields more with Chemistry":"")+")";
+                else if(t.resource>0&&world.ResourceSeen(0,t.resource)){int k=TechnologyCatalog.Index(World.ResourceTech[t.resource]);text+="\nResource: "+World.ResourceNames[t.resource]+" (yields and use need "+(k>=0?World.TechNames[k]:"its technology")+")";}
                 if(t.road)text+="\nRoad: 1 movement between connected roads"+(t.terrain==7?world.HasBridges(0)?"; a bridge crosses the river":"; the river must be forded until Bridge Building":"")+(World.RoadTrade(t.terrain)?"; +1 trade":"");if(t.farm)text+="\nFarm / pasture: +2 food";if(t.mine)text+="\nMine: +2 production";if(t.fort)text+="\nFort: +2 defence";
                 if(world.Visible(x,y)){var city=world.cities.Find(c=>c.x==x&&c.y==y);if(city!=null)text+="\n"+city.name+" - "+world.NationName(city.owner);var units=world.units.Where(u=>u.x==x&&u.y==y);foreach(var unit in units.OrderByDescending(a=>a.id==selected).Take(3))text+="\n\n"+world.NationName(unit.owner)+": "+World.UnitNames[unit.type]+" — "+UnitDescription(unit)+"\nAttack "+(World.Attack[unit.type]+unit.promotion)+" / Defence "+(World.Defence[unit.type]+unit.promotion)+" ("+World.RankNames[Math.Max(0,Math.Min(2,unit.promotion))]+") | Health "+unit.hp+"/10 | Movement "+unit.moves+"/"+World.Moves[unit.type]+"\n"+world.Activity(unit)+" | "+world.Remaining(unit);if(units.Count()>3)text+="\n+ "+(units.Count()-3)+" more units; select to inspect.";}
                 else text+="\nOutside current sight; last-known information"+(string.IsNullOrEmpty(t.rememberedCity)?"":"\nLast seen city: "+t.rememberedCity);

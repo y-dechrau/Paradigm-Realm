@@ -1,0 +1,5 @@
+Iron at distance 6 on Hills (not yet explored)
+Iron at distance 5 on Hills (not yet explored)
+Iron at distance 2 on Hills (seen)
+Stone at distance 2 on Grassland (seen)
+Copper at distance 3 on Hills (seen)

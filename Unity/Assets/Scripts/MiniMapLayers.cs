@@ -17,7 +17,7 @@ public partial class RealmGame {
  static readonly string[] MiniLayerNames={"Terrain","Political","Religion","Trade routes","Diplomacy","Military","Traditions","Resources"};
  // Resources (owner request, 28 Nov 2026): every resource you know of, by kind, on dimmed land; brighter where it is developed.
  static readonly Color InkFood=new Color(.4f,.9f,.35f),InkLuxury=new Color(.95f,.45f,.9f),InkStrategic=new Color(1f,.62f,.2f),InkSea=new Color(.35f,.85f,1f);
- Color ResourceInk(Tile t){int r=t.resource;if(r<=0||r>=ResourceRegistry.Count||!world.ResourceKnown(0,r))return Color.clear;
+ Color ResourceInk(Tile t){int r=t.resource;if(r<=0||r>=ResourceRegistry.Count||!world.ResourceSeen(0,r))return Color.clear;
   var ink=ResourceRegistry.Sea[r]?InkSea:ResourceRegistry.Kind[r]==ResourceRegistry.Luxury?InkLuxury:ResourceRegistry.Kind[r]==ResourceRegistry.Strategic?InkStrategic:InkFood;
   bool developed=t.farm||t.mine||ResourceRegistry.Sea[r]&&t.owner>=0;return developed?ink:Dim(ink,.72f);}
  int miniLayer=-1,miniLayerBuilt=-1;bool miniLayerOpen,miniKeyAlways;// miniKeyAlways: -hudShot shows the key without a pointer

@@ -30,5 +30,21 @@ public partial class RealmGame {
   System.IO.File.AppendAllText(System.IO.Path.Combine(folder,"positions.txt"),"sphere "+(world.Sphere?1:0)+" mini "+Mathf.RoundToInt(MiniMap.x)+" "+Mathf.RoundToInt(MiniMap.y)+" "+Mathf.RoundToInt(MiniMap.width)+" "+Mathf.RoundToInt(MiniMap.height)+"\n");
   Application.Quit();
  }
+ // Development aid (5 Dec 2026): "-hudShot <folder> -startMetalsOnly" photographs a fresh start (no technology researched) to show
+ // that copper, iron and stone are on the map from the first turn, and lists where they lie.
+ System.Collections.IEnumerator StartMetalShots(string folder){
+  System.IO.Directory.CreateDirectory(folder);
+  foreach(string seed in new[]{"421","77"}){
+   seedText=seed;setupSize=1;mainMenu=false;nameSetup=false;guide=false;tutorialOn=false;tutorialStep=-1;StartGame();hasSession=true;guide=false;tutorialOn=false;tutorialStep=-1;yield return Frames(10);
+   var home=world.units.First(u=>u.owner==0);selected=-1;
+   if(world.gatesFound==null)world.gatesFound=new System.Collections.Generic.List<int>();
+   foreach(var n in world.tiles)if(n.gateLink>0&&!world.gatesFound.Contains(n.y*world.Width+n.x))world.gatesFound.Add(n.y*world.Width+n.x);
+   var lines=new System.Collections.Generic.List<string>();
+   foreach(var n in world.tiles)if(n.realm==0&&World.SeenFromStart(n.resource)&&world.Distance(n.x,n.y,home.x,home.y)<=6)lines.Add(World.ResourceNames[n.resource]+" at distance "+world.Distance(n.x,n.y,home.x,home.y)+" on "+World.TerrainNames[n.terrain]+(n.seen?" (seen)":" (not yet explored)"));
+   System.IO.File.WriteAllLines(System.IO.Path.Combine(folder,"start-"+seed+".txt"),lines.ToArray());
+   cityId=-1;isoWidth=128;FocusTile(home.x,home.y);gateScene=null;yield return Frames(40);gateScene=null;yield return Frames(10);yield return Shot(folder,"start-"+seed+".bmp",20);
+   foreach(var n in world.tiles)if(n.realm==0&&world.Distance(n.x,n.y,home.x,home.y)<=6)n.seen=true;world.Reveal();gateScene=null;yield return Frames(30);gateScene=null;yield return Frames(10);yield return Shot(folder,"start-"+seed+"-revealed.bmp",20);}
+  Application.Quit();
+ }
 }
 }

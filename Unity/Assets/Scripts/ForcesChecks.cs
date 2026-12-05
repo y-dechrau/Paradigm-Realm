@@ -28,7 +28,7 @@ public static class ForcesChecks {
    t.farm=false;w.ResetNetworksForChecks();Check(w.HorseSupport(0)==0&&w.units.Contains(a)&&w.units.Contains(b),"losing the horses keeps the mounted formations");Check(w.RaiseReason(0,2,c)=="","and infantry can still be raised");}
   // 3. Enough people, little industry: delivery is slow and says so; a refit put first delays the new formation.
   {var w=Fresh(303);var c=Home(w);w.nations[0].tech[TechnologyCatalog.Index("bronze")]=true;var old=w.units.First(u=>u.owner==0&&u.type==2);old.x=c.x;old.y=c.y;
-   Check(w.Raise(0,7,c)=="","a Spearman can be ordered");int alone=w.OrderTurns(0)[0];Check(alone>1,"with base output a Spearman takes "+alone+" turns");
+   w.MineBesideCapitalForChecks(0,World.CopperResource);Check(w.Raise(0,7,c)=="","a Spearman can be ordered");int alone=w.OrderTurns(0)[0];Check(alone>1,"with base output a Spearman takes "+alone+" turns");
    Check(w.Refit(0,old)=="","the Warrior can be refitted ("+w.RefitReason(0,old)+")");Check(w.MoveForceOrder(0,1,-1),"the refit can be put first");
    int after=w.OrderTurns(0)[1];Check(after>alone,"putting the refit first delays the Spearman ("+alone+" to "+after+" turns)");}
   // 4. Mobilisation allows an order peacetime refused, costs shields, and demobilising over capacity is a shortfall, not a loss.
@@ -48,7 +48,7 @@ public static class ForcesChecks {
    c.owner=0;var other=w.cities.First(x=>x.owner==0);Check(w.Redeploy(0,o.id,other)=="","it can be sent to another city");Turn(w);Turn(w);
    Check(w.units.Count(u=>u.owner==0&&u.type==2)==mine+1&&w.ForceOrders(0).Count==0,"it deploys exactly once");}
   // 6. A save in the middle of an order and a refit resumes with the same cost, reservations and outcome.
-  {var w=Fresh(306);var c=Home(w);w.nations[0].tech[TechnologyCatalog.Index("bronze")]=true;var old=w.units.First(u=>u.owner==0&&u.type==2);old.x=c.x;old.y=c.y;w.Raise(0,2,c);w.Refit(0,old);Turn(w,2);
+  {var w=Fresh(306);var c=Home(w);w.nations[0].tech[TechnologyCatalog.Index("bronze")]=true;w.MineBesideCapitalForChecks(0,World.CopperResource);var old=w.units.First(u=>u.owner==0&&u.type==2);old.x=c.x;old.y=c.y;w.Raise(0,2,c);w.Refit(0,old);Turn(w,2);
    var copy=UnityEngine.JsonUtility.FromJson<World>(UnityEngine.JsonUtility.ToJson(w));Check(copy.Valid(),"a save with orders is valid");
    Check(copy.ForceOrders(0).Count==w.ForceOrders(0).Count&&copy.ForceOrders(0).Select(x=>x.paid+"/"+x.cost+"/"+x.service).SequenceEqual(w.ForceOrders(0).Select(x=>x.paid+"/"+x.cost+"/"+x.service)),"orders survive a save");
    Check(copy.units.First(u=>u.id==old.id).refitting,"a refit survives a save");Turn(w,30);Turn(copy,30);

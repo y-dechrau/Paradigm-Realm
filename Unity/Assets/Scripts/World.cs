@@ -122,6 +122,11 @@ namespace ParadigmRealm
         // Sheep, cattle and pigs with Agriculture (animal husbandry), camels with The Wheel (riding).
         public static readonly string[] ResourceTech=ResourceRegistry.Techs;
         public bool ResourceKnown(int owner,int r){return r<=0||r>=ResourceTech.Length||ResourceTech[r]==""||owner<0||HasTech(owner,ResourceTech[r]);}
+        // Copper, iron and stone are shown on the map from the first turn (owner request, 5 Dec 2026), so a nation can settle
+        // around them; their yields and use still wait for their technology (ResourceKnown).
+        public const int IronResource=2,CopperResource=79;
+        public static bool SeenFromStart(int r){return r==IronResource||r==CopperResource||r==MaterialRules.StoneResource;}
+        public bool ResourceSeen(int owner,int r){return SeenFromStart(r)||ResourceKnown(owner,r);}
         public static readonly string[] UnitNames={"Settler","Worker","Warrior","Scout","Archer","Knight","Rifleman","Spearman","Horseman","Catapult","Medic","Caravan","Boat","Galley","War Galley","Priest"};
         // Stage 4 combat (CORE-DESIGN-16BIT.md): Attack and Defence per unit, health 10. Power is the attack value and doubles as
         // the "can fight" flag used across the code. Spearman, Horseman and Archer follow the design table; the rest are scaled to it.
@@ -141,7 +146,8 @@ namespace ParadigmRealm
         public static readonly int[] UnitCosts={90,20,30,20,50,110,150,50,65,100,30,40,20,40,110,40};
         // Settlers come with Stone Tools, so a new city can queue Warriors then Settlers on turn 1 (design).
         public static readonly int[] UnitTech={TechnologyCatalog.Index("toolmaking"),-1,TechnologyCatalog.Index("toolmaking"),TechnologyCatalog.Index("toolmaking"),TechnologyCatalog.Index("archery"),TechnologyCatalog.Index("chivalry"),TechnologyCatalog.Index("rifling"),TechnologyCatalog.Index("bronze"),TechnologyCatalog.Index("horseback"),TechnologyCatalog.Index("maths"),TechnologyCatalog.Index("medicine"),TechnologyCatalog.Index("currency"),TechnologyCatalog.Index("sailing"),TechnologyCatalog.Index("engineering"),TechnologyCatalog.Index("engineering"),TechnologyCatalog.Index("mysticism")};
-        public static readonly int[] UnitResource={0,0,0,0,0,4,2,0,4,2,0,0,0,0,0,0};
+        // Spearmen need copper (owner request, 5 Dec 2026: bronze-age soldiers need copper, iron-age ones iron).
+        public static readonly int[] UnitResource={0,0,0,0,0,4,2,CopperResource,4,2,0,0,0,0,0,0};
         // Every unit beyond the free support (3 per city plus government) costs 1 gold.
         public static readonly int[] Upkeep={1,1,2,1,2,4,4,2,3,3,1,1,1,1,3,1};
         // Units standing in their own territory cost half (owner request, 7 Nov 2026).
@@ -306,7 +312,7 @@ namespace ParadigmRealm
             w.PlaceLandResources(r);
             for(int i=0;i<civs;i++){w.Step(sx[i],sy[i],-1,0).resource=1;w.Step(sx[i],sy[i],2,0).resource=new[]{17,16,18,4}[(sx[i]*7+sy[i]*3)&3];/* a herd beside each start: cattle, sheep, pigs, now and then horses (owner request, 14 Nov 2026) */var hill=w.Step(sx[i],sy[i],0,-2);hill.terrain=2;hill.resource=2;}
             w.HarmoniseBiomes();w.SeedSeaResources();
-            if(w.mapShape==0&&w.climate>0)w.RemapFlatClimate();w.PlaceHillWoods();w.PlaceCatalogueResources();/* after the climate is final, so each resource sits on its own terrain */if(rations)w.StartLivingWorld();w.EnsureFlags();w.SeedVillages();w.SeedRuins();w.AddRealms();if(natives)w.AddNatives(peoplesPerWorld);w.ApplyDifficultyStart();w.RebuildTerritory();w.Reveal();w.Note("Found a city, choose production and research. F1 opens the guide.");return w;
+            if(w.mapShape==0&&w.climate>0)w.RemapFlatClimate();w.PlaceHillWoods();w.PlaceCatalogueResources();/* after the climate is final, so each resource sits on its own terrain */w.PlaceStartMetals(sx,sy,civs);if(rations)w.StartLivingWorld();w.EnsureFlags();w.SeedVillages();w.SeedRuins();w.AddRealms();if(natives)w.AddNatives(peoplesPerWorld);w.ApplyDifficultyStart();w.RebuildTerritory();w.Reveal();w.Note("Found a city, choose production and research. F1 opens the guide.");return w;
         }
         [NonSerialized] bool[] visibleMask; [NonSerialized] bool visibleMaskOn;
         // The screen asks "is this tile visible to the player?" thousands of times per frame. For the length of one
@@ -396,7 +402,11 @@ namespace ParadigmRealm
             while(q.Count>0){var t=q.Dequeue();for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var n=Step(t.x,t.y,dx,dy);if(n==null||!n.road||n.owner!=owner||units.Any(u=>u.x==n.x&&u.y==n.y&&AtWar(owner,u.owner)))continue;if(set.Add(n.y*Width+n.x))q.Enqueue(n);}}
             networks[owner]=set;return set;
         }
-        public bool HasDomesticResource(int owner,int resource){if(resource==0)return true;foreach(int index in Network(owner)){var t=tiles[index];if(t.owner==owner&&t.resource==resource&&(resource==2||resource==3?t.mine:t.farm))return true;}return false;}
+        // An improved source (mined if it is a mineral, otherwise farmed) joined to the capital by road. Copper (5 Dec 2026) is mined.
+        bool Improved(Tile t,int resource){return t.resource==resource&&(resource>0&&resource<ResourceRegistry.Count&&ResourceRegistry.Mined[resource]?t.mine:t.farm);}
+        public bool HasDomesticResource(int owner,int resource){if(resource==0)return true;foreach(int index in Network(owner)){var t=tiles[index];if(t.owner==owner&&Improved(t,resource))return true;}return false;}
+        // Checks only: a mined, road-joined deposit of resource beside the owner's capital.
+        public void MineBesideCapitalForChecks(int owner,int resource){var cap=cities.Where(c=>c.owner==owner).OrderBy(c=>c.id).First();var t=TilesAround(cap.x,cap.y,1).First(n=>!IsWater(n.terrain)&&!cities.Any(c=>c.x==n.x&&c.y==n.y));t.resource=resource;t.mine=true;t.road=true;t.owner=owner;networks=null;}
         public bool HasResource(int owner,int resource){return HasDomesticResource(owner,resource)||ImportedResource(owner,resource);}
         public bool Connected(City c){return Network(c.owner).Contains(c.y*Width+c.x);}
         public Tile KnownTile(Tile t){if(t==null||!t.seen||Visible(t.x,t.y))return t;return new Tile{x=t.x,y=t.y,seen=true,terrain=t.rememberedTerrain,resource=t.rememberedResource,owner=t.rememberedOwner,road=t.rememberedRoad,farm=t.rememberedFarm,mine=t.rememberedMine,fort=t.rememberedFort,rememberedCity=t.rememberedCity};}
@@ -469,7 +479,7 @@ namespace ParadigmRealm
         public static int BaseCost(int b){int u=BuildUnit(b);int i=Array.IndexOf(BuildingIds,b);return u>=0?UnitCosts[u]:i<0?0:IsWonder(b)?100+50*WonderEra(b):BuildingCosts[i];}
         public static int BuildingUpkeep(int b){return IsWonder(b)||IsProject(b)?0:BaseCost(b)>40?1:0;}
         public int Cost(int b){return BaseCost(b)*(speed==0?1:speed==2?3:2)/2;}
-        public string BuildReason(City c,int b){if(b==-1)return "";int u=BuildUnit(b);if(u>=0){if(nationalForces&&ForcesRules.Formation(u))return "Raised by the nation: Military > Forces";if(u==0&&c.pop<2)return "Requires city size 2 (a Settler costs 1 population)";if(u==PriestUnit){string why=PriestReason(c);if(why!="")return why;}if(UnitTech[u]>=0&&!nations[c.owner].tech[UnitTech[u]])return "Requires "+TechNames[UnitTech[u]];if(!HasResource(c.owner,UnitResource[u]))return "Requires improved, road-connected "+ResourceNames[UnitResource[u]];{string lim=UnitLimitReason(c,u);if(lim!="")return lim;}return IsNaval(u)?NavalReason(c,u):"";}int i=Array.IndexOf(BuildingIds,b);if(modernRules&&IsFaithBuilding(b))return HasBuilding(c,b)?"Already built":"Bought with your civilisation's faith";if(i<0)return "Unknown project";if(IsWonder(b)&&cities.Any(a=>HasBuilding(a,b)))return "Wonder already completed";if(HasBuilding(c,b))return "Already built";if(b==43&&!AdjacentWater(c))return "Requires a coastal city";if(b==PortBuilding&&PortSite(c)==null)return "Requires a body of water of at least "+BigWater+" tiles within the city's borders";if(IsGateProject(b)){string whyGate=GateProjectReason(c,b);if(whyGate!="")return whyGate;}if(IsProject(b)){string why=ProjectReason(c,b);if(why!="")return why;}return !nations[c.owner].tech[BuildingTech[i]]?"Requires "+TechNames[BuildingTech[i]]:"";}
+        public string BuildReason(City c,int b){if(b==-1)return "";int u=BuildUnit(b);if(u>=0){if(nationalForces&&ForcesRules.Formation(u))return "Raised by the nation: Military > Forces";if(u==0&&c.pop<2)return "Requires city size 2 (a Settler costs 1 population)";if(u==PriestUnit){string why=PriestReason(c);if(why!="")return why;}if(UnitTech[u]>=0&&!nations[c.owner].tech[UnitTech[u]])return "Requires "+TechNames[UnitTech[u]];if(!HasResource(c.owner,UnitResource[u]))return "Requires a "+(ResourceRegistry.Mined[UnitResource[u]]?"mine":"pasture")+" on "+ResourceNames[UnitResource[u]]+" joined to your capital by road";{string lim=UnitLimitReason(c,u);if(lim!="")return lim;}return IsNaval(u)?NavalReason(c,u):"";}int i=Array.IndexOf(BuildingIds,b);if(modernRules&&IsFaithBuilding(b))return HasBuilding(c,b)?"Already built":"Bought with your civilisation's faith";if(i<0)return "Unknown project";if(IsWonder(b)&&cities.Any(a=>HasBuilding(a,b)))return "Wonder already completed";if(HasBuilding(c,b))return "Already built";if(b==43&&!AdjacentWater(c))return "Requires a coastal city";if(b==PortBuilding&&PortSite(c)==null)return "Requires a body of water of at least "+BigWater+" tiles within the city's borders";if(IsGateProject(b)){string whyGate=GateProjectReason(c,b);if(whyGate!="")return whyGate;}if(IsProject(b)){string why=ProjectReason(c,b);if(why!="")return why;}return !nations[c.owner].tech[BuildingTech[i]]?"Requires "+TechNames[BuildingTech[i]]:"";}
         // True when the city's owner knows the technology for this unit or building, it is not already built here, and (for a
         // wonder) nobody has finished it. Other limits such as size or resources still show as reasons in the list.
         public bool TechAllows(City c,int b){int u=BuildUnit(b);if(u>=0)return (UnitTech[u]<0||nations[c.owner].tech[UnitTech[u]])&&!IsObsolete(c.owner,u)&&PlaceAllows(c,b);int i=Array.IndexOf(BuildingIds,b);if(i<0||HasBuilding(c,b)||!PlaceAllows(c,b)||modernRules&&IsFaithBuilding(b))return false;if(IsWonder(b)&&cities.Any(a=>HasBuilding(a,b)))return false;if(IsProject(b)&&ProjectStageOf(b)<=nations[c.owner].projectStage)return false;return nations[c.owner].tech[BuildingTech[i]];}

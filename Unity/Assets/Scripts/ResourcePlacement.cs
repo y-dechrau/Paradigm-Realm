@@ -45,6 +45,21 @@ public partial class World {
    var chosen=Weighted(fit,r);if(chosen!=null)t.resource=chosen.number;
   }
  }
+ // Copper, stone and iron near every start (owner request, 5 Dec 2026: "copper, iron, stone to be a critical resource at the
+ // start of the game"). Each start gets copper and stone within StartNearRange tiles and iron within StartIronRange, on ground
+ // that suits it where there is any (iron on hills or volcanic ground, the others on their registry terrains), otherwise on a
+ // free tile turned to hills. Distance 2 or more, so the capital's own neighbours keep their food. Seeded from the world seed.
+ public const int StartNearRange=3,StartIronRange=6;
+ public void PlaceStartMetals(int[] sx,int[] sy,int civs){var r=new Random(unchecked(seed*17+0x3E7A1));
+  for(int i=0;i<civs;i++){EnsureNear(sx[i],sy[i],CopperResource,StartNearRange,r);EnsureNear(sx[i],sy[i],MaterialRules.StoneResource,StartNearRange,r);EnsureNear(sx[i],sy[i],IronResource,StartIronRange,r);}}
+ // True when resource res lies within range of (x,y) on the home world.
+ public bool ResourceNear(int x,int y,int res,int range){foreach(var t in TilesAround(x,y,range))if(t.realm==0&&t.resource==res)return true;return false;}
+ void EnsureNear(int x,int y,int res,int range,Random r){
+  if(ResourceNear(x,y,res,range))return;var def=ResourceRegistry.Of(res);
+  var open=TilesAround(x,y,range).Where(t=>t.realm==0&&t.resource==0&&t.gateLink<=0&&!IsWater(t.terrain)&&!Barren(t.terrain)&&Distance(t.x,t.y,x,y)>=2).ToList();
+  var fit=open.Where(t=>res==IronResource?t.terrain==2||t.terrain==17:def!=null&&Array.IndexOf(def.terrains,t.terrain)>=0).ToList();
+  Tile pick;if(fit.Count>0)pick=fit[r.Next(fit.Count)];else{if(open.Count==0)return;pick=open[r.Next(open.Count)];pick.terrain=2;}
+  pick.resource=res;}
  // A parallel world's land: dimensional resources, a late-game prize behind the gateways.
  void PlaceRealmResources(int realm){if(Environment.GetCommandLineArgs().Contains("-noCatalogue"))return;
   BuildPicks();if(realmPicks.Count==0)return;var r=new Random(unchecked(seed*131+realm*7919+0xD1));

@@ -157,7 +157,7 @@ public static class EmpireChecks {
   int soldiers=w.SoldierCount(1);for(int i=0;i<5;i++)w.Add(1,1,rc.x,rc.y);Check(w.SoldierCount(1)==soldiers&&w.SoldierLimit(1)==3+2*w.cities.Count(c=>c.owner==1),"workers do not count against a rival's soldier limit");
   // Upgrades cost what they cost the player, and need the money.
   w.nations[1].tech[World.UnitTech[7]]=true;var old=w.Add(1,2,rc.x,rc.y);old.moves=4;w.nations[1].gold=10;Check(!w.AIUpgrade(old)&&old.type==2,"a poor rival keeps its Warrior");
-  w.nations[1].gold=500;Check(w.AIUpgrade(old)&&old.type==7&&w.nations[1].gold==460,"a rich rival upgrades at the player's price");
+  w.MineBesideCapitalForChecks(1,World.CopperResource);w.nations[1].gold=500;Check(w.AIUpgrade(old)&&old.type==7&&w.nations[1].gold==460,"a rich rival upgrades at the player's price");
   // Rush buying.
   w.nations[1].gold=2000;rc.build=World.UnitBuild(2);rc.production=0;int price=w.RushPrice(rc,false);w.AIRush(rc);Check(rc.production==w.CostFor(rc,rc.build)&&w.nations[1].gold==2000-price,"a rival with spare gold buys what its city is making");
   w.nations[1].gold=50;rc.production=0;w.AIRush(rc);Check(rc.production==0,"a rival keeps a reserve");
