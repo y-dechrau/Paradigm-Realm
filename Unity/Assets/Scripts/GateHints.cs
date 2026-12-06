@@ -22,7 +22,7 @@ public partial class World {
   var capital=cities.Find(c=>c.id==nations[0].capital&&c.owner==0)??cities.FirstOrDefault(c=>c.owner==0&&At(c.x,c.y).realm==0);if(capital==null)return false;
   int d=Distance(capital.x,capital.y,g.x,g.y);var h=new GateHint{cell=g.y*Width+g.x,turn=turn,direction=Compass(capital.x,capital.y,g.x,g.y),far=d<=12?0:d<=28?1:2,from=from,place=capital.name};gateHints.Add(h);
   Note(HintText(h));return true;}
- public string HintText(GateHint h){return (h.from==""?"Your people's oldest stories tell":"Travellers from "+h.from+" speak")+" of an ancient, ruined gateway "+FarNames[Math.Max(0,Math.Min(2,h.far))]+" to the "+CompassNames[((h.direction%8)+8)%8]+" of "+h.place+". Nobody can say just where; it must be looked for.";}
+ public string HintText(GateHint h){return (h.from==""?"Your people's oldest stories tell":"Travellers from "+h.from+" speak")+" of a strange ruin of ancient stone "+FarNames[Math.Max(0,Math.Min(2,h.far))]+" to the "+CompassNames[((h.direction%8)+8)%8]+" of "+h.place+". Nobody can say just where; it must be looked for.";}
  // Hints of gateways not yet found, for the gateways list and the mini-map.
  public List<GateHint> OpenHints(){var list=new List<GateHint>();if(gateHints==null)return list;foreach(var h in gateHints)if(h.cell>=0&&h.cell<tiles.Length&&!tiles[h.cell].seen)list.Add(h);return list;}
  // Saves from before 25 Nov 2026: a gateway marked only by rumour (none of the land round it has been seen) is unmarked and becomes

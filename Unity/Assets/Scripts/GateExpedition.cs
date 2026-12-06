@@ -151,7 +151,7 @@ public partial class World {
   {
    if(!Investigator(u.type))continue;var t=At(u.x,u.y);if(t==null||t.gateLink<=0||GateSteady(t))continue;int pair=GatePair(t);if(!counted.Add((long)pair*100+u.owner))continue;
    var s=StudyFor(u.owner,t);if(s.known)continue;s.turns++;
-   if(s.turns>=GateApproach.StudyTurns){s.known=true;if(u.owner==0){Note("Your "+UnitName(u)+" has read the seal of the "+GateDisplayName(t).ToLower()+": it leads to the "+RealmNames[GateRealm(t)]+". Choose how to open it.");AddGateNotice(t);}}
+   if(s.turns>=GateApproach.StudyTurns){s.known=true;if(u.owner==0){Note("Your "+UnitName(u)+" has read the seal of the "+LandmarkName(t)+": it leads to the "+RealmNames[GateRealm(t)]+". Choose how to open it.");AddGateNotice(t);}}
   }
   foreach(var s in gateStudies.ToArray())
   {
@@ -213,7 +213,7 @@ public partial class World {
   if(!GateSteady(gate))return;
   if(!HoldsGate(s.owner,gate)||EnemyAtGate(s.owner,gate)){if(s.owner==0)Note("The gateway could not be closed: "+(EnemyAtGate(s.owner,gate)?"an enemy stands beside it.":"none of your units holds it."));return;}
   openedGates.Remove(GatePair(gate));gatesLocked=true;
-  NoteEvent((s.owner==0?"Your people":NationName(s.owner))+" closed the "+GateDisplayName(gate).ToLower()+" to the "+RealmNames[GateRealm(gate)]+". It is sealed again.",gate,s.owner);
+  NoteEvent((s.owner==0?"Your people":NationName(s.owner))+" closed the "+LandmarkName(gate)+" to the "+RealmNames[GateRealm(gate)]+". It is sealed again.",gate,s.owner);
  }
  // For the checks.
  internal bool BeyondErrandForCheck(Unit u){return BeyondErrand(u);}

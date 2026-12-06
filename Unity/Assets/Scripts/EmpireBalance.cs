@@ -292,11 +292,12 @@ public partial class World {
  }
  // ---------- the sealed worlds as your civilisation knows them ----------
  [NonSerialized] bool[] worldsKnown;[NonSerialized] int worldsKnownTurn=-1;
- // A world is known once a home civilisation has found a gateway to it or set eyes on any part of it.
+ // A world is known once a home civilisation has set eyes on any part of it, or found a gateway to it and learned what it is (its seal
+ // read, or the gate open). A gateway merely found is a landmark and tells nothing of the world beyond (owner decision, 6 Dec 2026).
  public bool WorldKnownAtHome(int r){
   if(r<=0||r>RealmsHere||!HasRealms)return r==0;
   if(worldsKnown==null||worldsKnownTurn!=turn){worldsKnown=new bool[RealmCount+1];worldsKnownTurn=turn;var home=Enumerable.Range(0,civCount).Where(o=>!IsNativeNation(o)).ToList();
-   for(int i=0;i<tiles.Length;i++){var t=tiles[i];int world=t.realm>0?t.realm:0;if(t.realm==0&&t.gateLink>0){var twin=GateTwin(t);if(twin!=null)world=twin.realm;}if(world<=0||worldsKnown[world])continue;foreach(int o in home)if(o==0?t.seen:nations[o].known[i]){worldsKnown[world]=true;break;}}}
+   for(int i=0;i<tiles.Length;i++){var t=tiles[i];int world=t.realm>0?t.realm:0;bool gate=t.realm==0&&t.gateLink>0;if(gate){var twin=GateTwin(t);if(twin!=null)world=twin.realm;}if(world<=0||worldsKnown[world])continue;foreach(int o in home)if((o==0?t.seen:nations[o].known[i])&&(!gate||GateExplained(o,t))){worldsKnown[world]=true;break;}}}
   return worldsKnown[r];
  }
  public int NationOfPeople(int civ){for(int o=1;o<civCount;o++)if(nations[o].civ==civ&&IsNativeNation(o))return o;return -1;}

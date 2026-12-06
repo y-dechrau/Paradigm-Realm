@@ -54,7 +54,7 @@ public partial class World {
  public bool GateOpen(Tile t){if(t==null||t.gateLink<=0)return false;if(GateSteady(t))return true;return CycleOpen(FindState(t));}
  // Open for good, as against open for this part of its cycle (DimensionGates.cs).
  public bool GateSteady(Tile t){if(t==null||t.gateLink<=0)return false;if(!gatesLocked)return true;return openedGates!=null&&openedGates.Contains(GatePair(t));}
- public bool OpenGate(Tile t,string how="",int opener=-1){if(t==null||t.gateLink<=0||GateSteady(t))return false;if(openedGates==null)openedGates=new List<int>();openedGates.Add(GatePair(t));var twin=GateTwin(t);int r=t.realm>0?t.realm:twin!=null?twin.realm:0;NoteEvent((how!=""?how+" ":"")+"An ancient gateway has opened: the "+GateDisplayName(t).ToLower()+" to the "+RealmNames[r]+".",twin!=null&&!Visible(t.x,t.y)?twin:t,opener);if(GateCells().Count>0&&openedGates.Count>=GateCells().Count)gatesLocked=false;return true;}
+ public bool OpenGate(Tile t,string how="",int opener=-1){if(t==null||t.gateLink<=0||GateSteady(t))return false;if(openedGates==null)openedGates=new List<int>();openedGates.Add(GatePair(t));var twin=GateTwin(t);int r=t.realm>0?t.realm:twin!=null?twin.realm:0;NoteEvent((how!=""?how+" ":"")+"An ancient gateway has opened: the "+LandmarkName(t)+" to the "+RealmNames[r]+".",twin!=null&&!Visible(t.x,t.y)?twin:t,opener);if(GateCells().Count>0&&openedGates.Count>=GateCells().Count)gatesLocked=false;return true;}
  // How gateways open (owner request, 8 Nov 2026: "by both"):
  //  - Knowledge: the first home civilisation to learn a world's key technology breaks the seals of every gateway to that world.
  //  - A wonder: the Gatekeeper's Key (Mysticism), built in a city within 10 tiles of a sealed gateway, opens the nearest one.
@@ -164,7 +164,7 @@ public partial class World {
  // A land unit that enters a gateway it knows of is carried to the twin gateway (or the nearest free tile beside it).
  void GatewayTravel(Unit u){
   var here=At(u.x,u.y);var twin=GateTwin(here);if(twin==null||IsNaval(u.type))return;
-  if(!GateOpen(here)){if(u.owner==0&&!u.exploring)Note(ConditionOf(here)==GateCondition.Cycling?"The gateway is shut for now. "+GateSchedule(here)+" Your "+UnitName(u)+" can wait on it.":"The ancient gateway is sealed. Your "+UnitName(u)+" cannot open it.");return;}
+  if(!GateOpen(here)){if(u.owner==0&&!u.exploring)Note(ConditionOf(here)==GateCondition.Cycling?"The gateway is shut for now. "+GateSchedule(here)+" Your "+UnitName(u)+" can wait on it.":(GateExplained(0,here)?"The "+LandmarkName(here)+" is sealed. Your "+UnitName(u)+" cannot open it.":"Your "+UnitName(u)+" stands at the "+LandmarkName(here)+". Nothing happens."));return;}
   {string hold=GateTroopHold(u,here);if(hold!=""){if(u.owner==0)Note(hold);return;}}
   Tile landing=GateLanding(u,twin);
   if(landing==null){if(u.owner==0)Note("The gateway flickers but will not open: the far side is blocked.");return;}

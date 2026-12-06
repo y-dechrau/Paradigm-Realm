@@ -86,7 +86,7 @@ public partial class World {
   return host+"'s borders are closed to you: there is no open borders pact or passage agreement."+was;
  }
  static string EndWord(DiplomaticAgreement g){return g.status==1?"expired":g.status==2?"was cancelled by agreement":g.status==3||g.status==4?"was broken":g.status==5?"ended in war":"lapsed";}
- public string GateLabel(int gatePlusOne){if(gatePlusOne<=0||gatePlusOne>tiles.Length)return "the gateway";var t=tiles[gatePlusOne-1];return "the "+GateDisplayName(t).ToLower()+" at "+NearestCityName(t);}
+ public string GateLabel(int gatePlusOne){if(gatePlusOne<=0||gatePlusOne>tiles.Length)return "the gateway";var t=tiles[gatePlusOne-1];return "the "+LandmarkName(t)+" at "+NearestCityName(t);}
  string NearestCityName(Tile t){City best=null;int least=int.MaxValue;foreach(var c in cities){if(At(c.x,c.y).realm!=t.realm)continue;int d=Distance(c.x,c.y,t.x,t.y);if(d<least){least=d;best=c;}}return best==null?"the frontier":least==0?best.name:"near "+best.name;}
  // Gateways in a host's land that a guest knows of (never one it has not found).
  public List<Tile> KnownGatesOf(int host,int guest){var list=new List<Tile>();foreach(int cell in GateCells()){var t=tiles[cell];if(t.owner!=host)continue;bool known=guest==0?t.seen:nations[guest].known!=null&&cell<nations[guest].known.Length&&nations[guest].known[cell];if(known)list.Add(t);}return list;}

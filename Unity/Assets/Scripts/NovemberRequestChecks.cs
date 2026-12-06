@@ -15,7 +15,7 @@ public static class NovemberRequestChecks {
    var gate=w.HomeGates().OrderByDescending(g=>w.Distance(g.x,g.y,city.x,city.y)).First();int cell=gate.y*w.Width+gate.x;
    Check(w.HearOfGateForChecks(gate,"Sahel Empire")&&!w.HearOfGateForChecks(gate,"Sahel Empire"),"word of a gateway is news once");
    Check(!gate.seen&&!w.gatesFound.Contains(cell)&&w.OpenHints().Count==1&&w.NextNewGate()==null,"and marks nothing on the map");
-   string text=w.HintText(w.OpenHints()[0]);Check(text.Contains(World.CompassNames[w.Compass(city.x,city.y,gate.x,gate.y)])&&text.Contains(city.name)&&!text.Contains(gate.x+", "+gate.y)&&w.log[0].Contains("gateway"),"it says only which way ("+text+")");
+   string text=w.HintText(w.OpenHints()[0]);Check(text.Contains(World.CompassNames[w.Compass(city.x,city.y,gate.x,gate.y)])&&text.Contains(city.name)&&!text.Contains(gate.x+", "+gate.y)&&w.log[0].Contains("ancient stone"),"it says only which way ("+text+")");
    gate.seen=true;Check(w.NextNewGate()==gate&&w.NextNewGate()==null&&w.OpenHints().Count==0,"seeing it discovers it, once");
    // Through the turn's own rules: nothing is marked by legend or rumour.
    foreach(var g in w.HomeGates())g.seen=false;w.gatesFound.Clear();w.gateHints.Clear();w.turn=DimensionSettings.LegendTurn;while(w.turn%10!=0)w.turn++;w.LegendsForChecks(0);Check(w.gatesFound.Count==0&&w.HomeGates().All(g=>!g.seen),"a legend marks no gateway");

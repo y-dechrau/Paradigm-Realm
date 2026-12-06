@@ -93,7 +93,7 @@ namespace ParadigmRealm
         }
         void MapKeyboardInput(){
             if(turnRunning||cityScreen||researchScreen||detailsScreen!=""||pauseMenu||mainMenu||loadScreen)return;
-            var ev=Event.current;if(!PromptOpen()&&GUI.GetNameOfFocusedControl()!="rename"&&GUI.GetNameOfFocusedControl()!="cityrename"&&ev.type==EventType.KeyDown&&!ev.control&&!ev.alt&&!ev.command&&world.result==""&&!guide&&!confirmNew&&pendingUnit==-1){var u=Selected();if(ev.keyCode==KeyCode.X&&u!=null){world.CancelActivity(u);ResetMapGesture();status="Activity and route cancelled.";ev.Use();}else if(ev.keyCode==KeyCode.Tab){NextUnit();ev.Use();}else if(ev.keyCode==KeyCode.Space){if(u!=null){world.SkipTurn(u);status=world.UnitName(u)+" skips this turn.";}ev.Use();}else if(ev.keyCode==KeyCode.Return||ev.keyCode==KeyCode.KeypadEnter){EndTurn();ev.Use();}else if(ev.keyCode==KeyCode.B){Found();ev.Use();}else if(ev.keyCode==KeyCode.R){RoadKey(u);ev.Use();}else if(ev.keyCode==KeyCode.G&&u!=null){if(u.stack!=0){world.LeaveStack(u);status="Stack broken up.";}else status=world.JoinStack(u)?"These units now move together. Soldiers protect any civilians with them.":"There is nothing here to stack with.";ev.Use();}else if(u!=null){int dx=ev.keyCode==KeyCode.LeftArrow?-1:ev.keyCode==KeyCode.RightArrow?1:0,dy=ev.keyCode==KeyCode.UpArrow?-1:ev.keyCode==KeyCode.DownArrow?1:0;if(dx!=0||dy!=0){var to=ArrowTarget(u,dx,dy);if(to!=null)IssueOrder(u,to.x,to.y);ev.Use();}}}
+            var ev=Event.current;if(!PromptOpen()&&GUI.GetNameOfFocusedControl()!="rename"&&GUI.GetNameOfFocusedControl()!="cityrename"&&ev.type==EventType.KeyDown&&!ev.control&&!ev.alt&&!ev.command&&world.result==""&&!guide&&!confirmNew&&pendingUnit==-1){var u=Selected();if(ev.keyCode==KeyCode.X&&u!=null){world.CancelActivity(u);ResetMapGesture();status="Activity and route cancelled.";ev.Use();}else if(ev.keyCode==KeyCode.Tab){NextUnit();ev.Use();}else if(ev.keyCode==KeyCode.Space){if(u!=null){world.SkipTurn(u);status=world.UnitName(u)+" skips this turn.";}ev.Use();}else if(ev.keyCode==KeyCode.Return||ev.keyCode==KeyCode.KeypadEnter){RequestEndTurn();ev.Use();}else if(ev.keyCode==KeyCode.B){Found();ev.Use();}else if(ev.keyCode==KeyCode.R){RoadKey(u);ev.Use();}else if(ev.keyCode==KeyCode.G&&u!=null){if(u.stack!=0){world.LeaveStack(u);status="Stack broken up.";}else status=world.JoinStack(u)?"These units now move together. Soldiers protect any civilians with them.":"There is nothing here to stack with.";ev.Use();}else if(u!=null){int dx=ev.keyCode==KeyCode.LeftArrow?-1:ev.keyCode==KeyCode.RightArrow?1:0,dy=ev.keyCode==KeyCode.UpArrow?-1:ev.keyCode==KeyCode.DownArrow?1:0;if(dx!=0||dy!=0){var to=ArrowTarget(u,dx,dy);if(to!=null)IssueOrder(u,to.x,to.y);ev.Use();}}}
         }
 
         void StartGame()
@@ -299,7 +299,7 @@ namespace ParadigmRealm
             DrawUnitLabels();
             foreach(var city in world.cities){if(!(city.owner==0||world.Visible(city.x,city.y)))continue;var plateAt=ClassicRect(city.x,city.y);float cx=plateAt.center.x,cy=plateAt.y+plateAt.height*.82f;
                 if(cx<mapScroll.x-80||cx>right+80||cy<mapScroll.y-20||cy>bottom)continue;DrawCityPlate(city,city.name,new Vector2(cx,cy),nations[city.owner]);}
-            var chosen=Selected();if(chosen!=null){DrawSiteSuggestion(chosen,tilePixels/64f);DrawRouteLine(chosen,tilePixels/64f);}if(chosen!=null&&chosen.hasOrder){
+            var chosen=Selected();if(chosen!=null){DrawSiteSuggestion(chosen,tilePixels/64f);DrawRouteLine(chosen,tilePixels/64f);DrawRoutePreview(chosen,tilePixels/64f);}if(chosen!=null&&chosen.hasOrder){
                 var destRect=ClassicRect(chosen.destinationX,chosen.destinationY);var marker=new Rect(destRect.center.x-10,destRect.center.y-10,20,20);
                 Fill(marker,new Color(1,.8f,0,.55f));GUI.Label(marker,"X",small);
             }
@@ -308,7 +308,7 @@ namespace ParadigmRealm
         void HandleMapInput()
         {
             var e=Event.current;if(RealmMenuBlocks(e))return;bool inside=InMap(e.mousePosition);
-            int x,y;if(!MapTileAt(e.mousePosition,out x,out y)){x=-1;y=-1;inside=false;}
+            int x,y;if(!MapTileAt(e.mousePosition,out x,out y)){x=-1;y=-1;inside=false;}SetRoutePreviewTarget(inside?x:-1,y);
             // A double click on your city opens it, whatever stands on the tile; the first click may have opened the chooser (owner request).
             if(e.type==EventType.MouseDown&&e.button==0&&e.clickCount==2&&inside&&!guide&&!confirmNew&&pendingUnit==-1&&foundStage==0&&world.result==""&&!GuidePromptOpen()){var twice=world.cities.Find(c=>c.owner==0&&c.x==x&&c.y==y);if(twice!=null){tilePicker=false;e.Use();OpenCity(twice);return;}}
             if(!GUI.enabled||world.result!=""){dragUnit=-1;dragging=false;mapPointerDown=false;return;}

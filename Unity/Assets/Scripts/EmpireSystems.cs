@@ -75,23 +75,60 @@ public int GrowthLimit(City c){return ResourceGrowth(c)+(HasBuilding(c,41)?20+(H
     public bool AutoExplore(Unit u){if(u==null||u.owner!=0||!units.Contains(u)||!CanExplore(u.type)||result!="")return false;CancelActivity(u);u.exploring=true;ExploreStep(u);return true;}
     // Auto-explore: a breadth-first search over known, enterable land finds the nearest tile beside unexplored ground, and the
     // unit follows a proper route there, so it no longer gets stuck in dead ends (owner request).
-    void ExploreStep(Unit u){
-        if(u.recover&&!Recover(u))return;
-        // The route to the target is plotted once and walked step by step; it is re-plotted only when a step is blocked or the
-        // target is reached (owner report, 21 Nov 2026: re-plotting it before every step made explorers 140 ms of each turn).
-        for(int guard=0;guard<4&&u.exploring&&u.moves>0&&units.Contains(u);guard++){
-            if(VisibleThreat(u)){u.exploring=false;if(u.owner==0)Note(UnitNames[u.type]+" stopped exploring: enemy nearby.");return;}
-            // Nearest land tile beside undiscovered ground (owner request); one the unit cannot reach is skipped, not a reason to stop.
-            var skip=new HashSet<int>();Tile target=null;List<Tile> path=null;var beasts=u.type==3?AnimalsInSight(u):null;
-            // A tribal village nobody has visited, seen within reach, comes first (owner request, 1 Dec 2026); then exploring goes on.
-            target=VillageLure(u,beasts,out path);if(target!=null)exploreClaims[u.id]=target.y*Width+target.x;else
-            for(int tries=0;tries<6;tries++){long tT=System.Diagnostics.Stopwatch.GetTimestamp();target=ExploreTarget(u,skip,beasts);if(decisionTimes!=null)AddProfile("explore: find target",tT);if(target==null)break;long tR=System.Diagnostics.Stopwatch.GetTimestamp();path=Route(u,target.x,target.y);if(decisionTimes!=null)AddProfile(path.Count>0?"explore: route found":"explore: route failed",tR);if(path.Count>0&&(beasts==null||!path.Take(4).Any(p=>NearBeast(p,beasts)))){exploreClaims[u.id]=target.y*Width+target.x;break;}skip.Add(target.y*Width+target.x);target=null;}
-            if(target==null){if(beasts!=null&&beasts.Count>0)return;u.exploring=false;if(u.owner==0)Note(UnitNames[u.type]+" has explored everything it can reach.");return;}
-            bool blocked=false;foreach(var t in path){if(!u.exploring||!units.Contains(u))return;if(VisibleThreat(u)){u.exploring=false;if(u.owner==0)Note(UnitNames[u.type]+" stopped exploring: enemy nearby.");return;}if(u.moves<StepCost(u,u.x,u.y,t))return;if(!Move(u,t.x,t.y)){blocked=true;break;}}
-            if(!blocked)continue;
-            return;
+        // An explorer never waits in silence (owner report, 6 Dec 2026: "a warrior became stuck while automatically exploring"; measured
+        // with Editor/ExploreProbe.cs: explorers stood still for many turns while recovering from a beast, or held by beasts they
+        // would not pass). Every wait now has an end and a reason the player is told:
+        //  - recovering: a healed unit explores on at once, even with a hunter near; a hurt one that cannot get clear and heal within
+        //    RecoverLimit turns stops exploring;
+        //  - a Scout with no way past the animals it keeps clear of stops after HeldLimit turns;
+        //  - a target whose route turned out blocked is left alone for FailedTurns turns and another is chosen in the same turn;
+        //  - whatever the cause, an explorer that has not moved for StuckLimit turns stops exploring.
+        // Stopping only clears the order: nothing is moved or revealed, and the unit then counts as idle, so the player is asked.
+        public const int RecoverLimit=12,HeldLimit=3,FailedTurns=3,StuckLimit=5;
+        [NonSerialized] Dictionary<int,int> recoverSince,heldSince,exploreCell,exploreCellTurn,exploreWait;[NonSerialized] Dictionary<int,Dictionary<int,int>> exploreFailed;
+        void ExploreGuard(){if(recoverSince==null){recoverSince=new Dictionary<int,int>();heldSince=new Dictionary<int,int>();exploreCell=new Dictionary<int,int>();exploreCellTurn=new Dictionary<int,int>();exploreWait=new Dictionary<int,int>();exploreFailed=new Dictionary<int,Dictionary<int,int>>();}if(exploreClaims==null)exploreClaims=new Dictionary<int,int>();}
+        void ForgetExplorer(Unit u){ExploreGuard();recoverSince.Remove(u.id);heldSince.Remove(u.id);exploreCell.Remove(u.id);exploreCellTurn.Remove(u.id);exploreWait.Remove(u.id);exploreFailed.Remove(u.id);exploreClaims.Remove(u.id);}
+        void StopExploring(Unit u,string why){u.exploring=false;u.recover=false;ForgetExplorer(u);if(u.owner==0&&why!="")Note(UnitNames[u.type]+" "+why);}
+        // What an exploring unit is doing, for its card: 0 exploring, 1 recovering from a beast, 2 held by wild animals.
+        public int ExploreWait(Unit u){int k;return u!=null&&u.exploring&&exploreWait!=null&&exploreWait.TryGetValue(u.id,out k)?k:u!=null&&u.exploring&&u.recover?1:0;}
+        public string ExploreActivity(Unit u){int k=ExploreWait(u);return k==1?"Recovering ("+u.hp+"/10), then exploring on":k==2?"Waiting: wild animals block the way":"Auto-exploring";}
+        void ExploreStep(Unit u){
+            ExploreGuard();
+            // The watchdog: where the unit stood when it last moved, and since which turn.
+            {int cell=u.y*Width+u.x,was;if(!exploreCell.TryGetValue(u.id,out was)||was!=cell){exploreCell[u.id]=cell;exploreCellTurn[u.id]=turn;}}
+            if(u.recover){
+                if(!Recover(u)){
+                    if(!units.Contains(u))return;exploreWait[u.id]=1;int since;if(!recoverSince.TryGetValue(u.id,out since)){since=turn;recoverSince[u.id]=turn;}
+                    if(turn-since>=RecoverLimit)StopExploring(u,"cannot get clear of the wild animals to heal, and has stopped exploring.");
+                    return;}
+                recoverSince.Remove(u.id);exploreCell[u.id]=u.y*Width+u.x;exploreCellTurn[u.id]=turn;}
+            exploreWait.Remove(u.id);
+            if(turn-exploreCellTurn[u.id]>=StuckLimit){StopExploring(u,"has found no way onward for "+StuckLimit+" turns, and has stopped exploring.");return;}
+            // Targets that failed lately are left alone until their turn comes round again.
+            Dictionary<int,int> failed;if(exploreFailed.TryGetValue(u.id,out failed)){foreach(int cell in failed.Where(p=>p.Value<=turn).Select(p=>p.Key).ToList())failed.Remove(cell);}
+            // The route to the target is plotted once and walked step by step; it is re-plotted only when a step is blocked or the
+            // target is reached (owner report, 21 Nov 2026: re-plotting it before every step made explorers 140 ms of each turn).
+            for(int guard=0;guard<4&&u.exploring&&u.moves>0&&units.Contains(u);guard++){
+                if(VisibleThreat(u)){StopExploring(u,"stopped exploring: enemy nearby.");return;}
+                // Nearest land tile beside undiscovered ground (owner request); one the unit cannot reach is skipped, not a reason to stop.
+                var skip=failed!=null?new HashSet<int>(failed.Keys):new HashSet<int>();Tile target=null;List<Tile> path=null;var beasts=u.type==3?AnimalsInSight(u):null;
+                // A tribal village nobody has visited, seen within reach, comes first (owner request, 1 Dec 2026); then exploring goes on.
+                target=VillageLure(u,beasts,out path);if(target!=null&&skip.Contains(target.y*Width+target.x)){target=null;path=null;}if(target!=null)exploreClaims[u.id]=target.y*Width+target.x;else
+                for(int tries=0;tries<6;tries++){long tT=System.Diagnostics.Stopwatch.GetTimestamp();target=ExploreTarget(u,skip,beasts);if(decisionTimes!=null)AddProfile("explore: find target",tT);if(target==null)break;long tR=System.Diagnostics.Stopwatch.GetTimestamp();path=Route(u,target.x,target.y);if(decisionTimes!=null)AddProfile(path.Count>0?"explore: route found":"explore: route failed",tR);if(path.Count>0&&(beasts==null||!path.Take(4).Any(p=>NearBeast(p,beasts)))){exploreClaims[u.id]=target.y*Width+target.x;break;}skip.Add(target.y*Width+target.x);target=null;}
+                if(target==null){
+                    // Animals in the way: a Scout waits for them to move on, but not for ever.
+                    if(beasts!=null&&beasts.Count>0){exploreWait[u.id]=2;int since;if(!heldSince.TryGetValue(u.id,out since)){since=turn;heldSince[u.id]=turn;}if(turn-since>=HeldLimit)StopExploring(u,"is hemmed in by wild animals, and has stopped exploring.");return;}
+                    // Only blocked for now (a unit in the way, a full tile): wait for the way to clear; the watchdog ends a wait that does not.
+                    if(failed!=null&&failed.Count>0)return;
+                    StopExploring(u,"has explored everything it can reach.");return;}
+                heldSince.Remove(u.id);
+                bool blocked=false;foreach(var t in path){if(!u.exploring||!units.Contains(u))return;if(VisibleThreat(u)){StopExploring(u,"stopped exploring: enemy nearby.");return;}if(u.moves<StepCost(u,u.x,u.y,t))return;if(!Move(u,t.x,t.y)){blocked=true;break;}exploreCell[u.id]=u.y*Width+u.x;exploreCellTurn[u.id]=turn;}
+                if(!blocked)continue;
+                // The way was shut (another people's unit, a full tile, a border): leave this target for a few turns and choose again now.
+                if(!units.Contains(u)||!u.exploring)return;
+                if(failed==null){failed=new Dictionary<int,int>();exploreFailed[u.id]=failed;}failed[target.y*Width+target.x]=turn+FailedTurns;exploreClaims.Remove(u.id);
+            }
         }
-    }
     // Explorers detour to tribal villages (owner request, 1 Dec 2026: "when scouts or military units are exploring if they spot a
     // village for the first time they should detour to it and then continue to explore"): the nearest village this civilisation
     // knows of that no civilisation has visited yet, within VillageLureReach tiles and VillageLureSteps steps by road or field, on
@@ -128,7 +165,7 @@ public int GrowthLimit(City c){return ResourceGrowth(c)+(HasBuilding(c,41)?20+(H
             if(best==null||!Move(u,best.x,best.y))break;
         }
         if(!units.Contains(u))return false;
-        if(gap(At(u.x,u.y))<RecoverGap)return false;
+        // A healed unit explores on even with a hunter still near (6 Dec 2026: hunters stalk, so waiting for them to leave never ended).
         if(u.hp<10)return false;
         u.recover=false;if(u.owner==0)Note(UnitNames[u.type]+" has recovered and explores on.");return true;
     }

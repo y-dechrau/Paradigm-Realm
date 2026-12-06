@@ -20,7 +20,7 @@ public partial class RealmGame {
     if(drawn!=null){file="drawn-portrait-"+p.ToString("000");File.WriteAllBytes(Path.Combine(folder,file+".png"),Png(drawn));}else file="";}
    string art=SpeciesPeoples.ArtOf(c);var arts=new StringBuilder();
    if(art!=null)foreach(int type in new[]{0,1,2,3,4,8,9}){string f=SpeciesPeoples.ArtFile(art,type);if(f!=null&&Resources.Load<Texture2D>("Visuals/Species/"+f)!=null&&arts.ToString().IndexOf(f+".png",StringComparison.Ordinal)<0)arts.Append((arts.Length>0?" ":"")+f+".png");}
-   string title=CivilisationCatalog.PortraitTitles!=null&&c<CivilisationCatalog.PortraitTitles.Length?CivilisationCatalog.PortraitTitles[c]:"";
+   int portrait=CivilisationCatalog.Portraits[c];string title=CivilisationCatalog.PortraitTitles!=null&&portrait<CivilisationCatalog.PortraitTitles.Length?CivilisationCatalog.PortraitTitles[portrait]:"";
    csv.Append(c+","+Q(CivilisationCatalog.Names[c])+","+Q(CivilisationCatalog.Leaders[c])+","+Q(title)+","+p+","+(file==""?"":file+".png")+","+Q(arts.ToString())+"\n");
   }
   File.WriteAllText(Path.Combine(folder,"civilisations.csv"),csv.ToString());

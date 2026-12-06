@@ -246,7 +246,7 @@ public partial class World {
    if(ColonyHome(c)==null)list.Add(c.name+": no home city to send its exports to.");
   }
   foreach(var g in HomeGates()){if(!GateKnownTo(owner,g))continue;var st=FindState(g);var study=StudyOf(owner,g);
-   if(st!=null&&st.condition==GateCondition.Damaged&&study!=null&&study.known)list.Add("The "+GateDisplayName(g).ToLower()+" is damaged: a city within "+DimensionSettings.InvestigateRange+" tiles can repair it.");}
+   if(st!=null&&st.condition==GateCondition.Damaged&&study!=null&&study.known)list.Add("The "+LandmarkName(g)+" is damaged: a city within "+DimensionSettings.InvestigateRange+" tiles can repair it.");}
   return list;
  }
  // What the three priorities would do at one gateway this turn, in loads, so the trade-off can be seen before choosing.

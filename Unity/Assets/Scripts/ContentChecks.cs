@@ -39,7 +39,7 @@ public static void Run(){
     ForcesChecks.Run();
     HillWoodsChecks.Run();
     DormantChecks.Run();
-    BuildingMaterialsChecks.Run();MaterialEconomyChecks.Run();SiteChecks.Run();ValleyTalksChecks.Run();OpinionBalanceChecks.Run();LimitsAndTreasuryChecks.Run();VillageLureChecks.Run();GateSiteChecks.Run();SaveCompactionChecks.Run();WorldNewsChecks.Run();
+    BuildingMaterialsChecks.Run();MaterialEconomyChecks.Run();SiteChecks.Run();ValleyTalksChecks.Run();OpinionBalanceChecks.Run();LimitsAndTreasuryChecks.Run();VillageLureChecks.Run();StageOneChecks.Run();GateSiteChecks.Run();SaveCompactionChecks.Run();WorldNewsChecks.Run();
     NegotiationChecks.Run();LifewaysChecks.Run();GodsChecks.Run();StatecraftChecks.Run();NovemberRequestChecks.Run();AmbientChecks.Run();
     SiegeChecks();
     var cold=World.New(3);var settler=cold.units.First(u=>u.owner==0&&u.type==0);cold.At(settler.x,settler.y).terrain=8;cold.tech[K("fire")]=false;Check(cold.Found(settler)==null,"cold settlement needs Fire");cold.tech[K("fire")]=true;Check(cold.Found(settler)!=null,"Fire (Stone Tools) permits cold settlement");
@@ -946,7 +946,7 @@ static void SecondRequestChecks(){
     // Other worlds: nothing shows until found; more comes with agents.
     {var g=World.New(225,"Legends",0,1,1,0,1,2,4,hex:true);g.Found(g.units.First(u=>u.owner==0&&u.type==0));foreach(var t in g.tiles)t.seen=false;for(int o=0;o<g.civCount;o++)for(int i=0;i<g.tiles.Length;i++)if(!g.IsNativeNation(o))g.nations[o].known[i]=false;g.turn++;
      Check(!g.WorldKnownAtHome(1),"no world is known before a gateway is found");int people=Enumerable.Range(1,g.civCount-1).First(o=>g.IsNativeNation(o)&&CivilisationCatalog.NativeRealm(g.nations[o].civ)==1);Check(g.PeopleDetail(people)==0&&g.SpyReason(people)!="","its peoples are unknown and out of reach");
-     var gate=g.tiles.First(t=>t.realm==0&&t.gateLink>0&&g.GateTwin(t).realm==1);gate.seen=true;g.turn++;Check(g.WorldKnownAtHome(1)&&!g.WorldKnownAtHome(g.GateTwin(g.tiles.First(t=>t.realm==0&&t.gateLink>0&&g.GateTwin(t).realm!=1)).realm),"finding a gateway reveals that world alone");
+     var gate=g.tiles.First(t=>t.realm==0&&t.gateLink>0&&g.GateTwin(t).realm==1);gate.seen=true;g.turn++;Check(!g.WorldKnownAtHome(1),"a gateway merely found keeps its world unknown");var twinOf=g.GateTwin(gate);g.gateStudies.Add(new GateStudy{owner=0,pair=Math.Min(gate.y*g.Width+gate.x,twinOf.y*g.Width+twinOf.x),known=true});g.turn++;Check(g.GateExplained(0,gate)&&g.WorldKnownAtHome(1)&&!g.WorldKnownAtHome(g.GateTwin(g.tiles.First(t=>t.realm==0&&t.gateLink>0&&g.GateTwin(t).realm!=1)).realm),"reading a gateway's seal reveals that world alone");
      g.gold=500;g.nations[0].gold=500;Check(g.SpyPrice(people)==50&&g.SendAgents(people)&&g.PeopleDetail(people)==1&&g.gold==450,"agents buy the first news");Check(g.SendAgents(people)&&g.SendAgents(people)&&g.PeopleDetail(people)==3&&g.SpyReason(people)!="","then more, up to everything");
      int friend=Enumerable.Range(1,g.civCount-1).First(o=>g.IsNativeNation(o)&&o!=people);g.met[friend]=true;Check(g.PeopleDetail(friend)>=1,"meeting a people shows who they are");g.Relation(0,friend).pacts|=1<<Pacts.NonAggression;Check(g.PeopleDetail(friend)==3,"friendship tells all");}
     Check(!CivilisationCatalog.Names.Contains("Open Register"),"the Open Register has a new name");
