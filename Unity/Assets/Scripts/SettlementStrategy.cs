@@ -70,6 +70,8 @@ namespace ParadigmRealm {
    // cities and the places your other Settlers are walking to.
    if(owner==0)report.shared=SharedLand(x,y,out report.sharedWith);
    report.score=-report.shared*SharedCost-(report.shared>0?0:SharedLandWide(owner,x,y)/2)+report.food*4+report.production*2+report.gold*2+(modernRules?report.resources.Sum(r=>ResourceNeedValue(owner,r))+DistinctKinds(report.resources)*4:report.resources.Count*4)+(report.freshWater?8:0)+(report.coastal?2:0)-report.upkeep*3-report.distance*2-(report.threat?60:0)-(report.diplomacyWarning!=""?100:0);
+   // A rival kingdom's strategic ambition tips the choice between similar places (StrategicAmbitions.cs; off unless switched on).
+   if(owner!=0&&ambitionsOn)report.score+=AmbitionSiteBonus(owner,x,y,report);
    return report;
   }
   public const int SharedCost=2,SharedReach=3,SharedWideReach=4;

@@ -76,7 +76,7 @@ public partial class RealmGame {
  }
  // A banner on the map while you look at a parallel world.
  void DrawRealmBanner(){
-  if(world==null||viewRealm==0)return;var r=new Rect(472+MidShift,708-tileCardGrow,336,30);
+  if(world==null||viewRealm==0)return;var r=new Rect(472+MidShift,708+BottomShift-tileCardGrow,336,30);
   Fill(r,new Color(.18f,.06f,.2f,.92f));Fill(new Rect(r.x,r.y,r.width,2),UiAccent);
   GUI.Label(new Rect(r.x+8,r.y+4,200,22),"In the "+World.RealmNames[viewRealm],hudLabel);
   if(GUI.Button(new Rect(r.xMax-118,r.y+3,112,24),"Home world",button)){ShowRealm(0);}

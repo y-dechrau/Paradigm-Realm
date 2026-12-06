@@ -46,10 +46,12 @@ namespace ParadigmRealm
             ApplyVisualSkin();Styles();HudStyles();
             // The whole display is used (owner request, 15 Nov 2026): wider than 16:10, the canvas widens instead of leaving bars at the
             // sides. A narrower display keeps the 1280 x 800 canvas, fitted and centred as before.
-            float scale=Mathf.Min(Screen.width/1280f,Screen.height/800f),wideW=Screen.width/(Screen.height/800f);
-            if(wideW>1280.5f){scale=Screen.height/800f;MapW=Mathf.Floor(wideW);wideMatrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(scale,scale,1));}
-            else{MapW=1280;wideMatrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)/2,(Screen.height-800*scale)/2,0),Quaternion.identity,new Vector3(scale,scale,1));}
-            centredMatrix=wideMatrix*Matrix4x4.Translate(new Vector3(MidShift,0,0));Wide();
+            // Interface size (UiScale.cs): on the playing screen the canvas is 800 / size units tall, so everything on it is smaller.
+            float canvasH=PlayViewNow()?800f/EffectiveUiScale():800f;
+            float scale=Mathf.Min(Screen.width/1280f,Screen.height/800f),wideW=Screen.width/(Screen.height/canvasH);
+            if(wideW>1280.5f){scale=Screen.height/canvasH;MapW=Mathf.Floor(wideW);MapH=canvasH;wideMatrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(scale,scale,1));}
+            else{MapW=1280;MapH=800;wideMatrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)/2,(Screen.height-800*scale)/2,0),Quaternion.identity,new Vector3(scale,scale,1));}
+            centredMatrix=wideMatrix*Matrix4x4.Translate(new Vector3(MidShift,VShift,0));Wide();
             if(probeEvent!=null&&Event.current.type==EventType.Repaint){var injected=probeEvent;probeEvent=null;var at=injected.mousePosition;Event.current=injected;injected.mousePosition=at;}
             GUI.DrawTexture(FullCanvas,Texture2D.whiteTexture,ScaleMode.StretchToFill,false,0,UiBackground,0,0);
             Centred();

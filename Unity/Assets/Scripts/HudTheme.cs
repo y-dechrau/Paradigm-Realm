@@ -15,19 +15,25 @@ namespace ParadigmRealm
         // The playing screen fills the whole display (owner request, 15 Nov 2026). The canvas is 800 units tall; on a display wider
         // than 16:10 it is wider than 1280 (MapW), the map fills it, and the HUD keeps to the edges: panels on the right move right
         // by RightShift, centred ones by MidShift. Full-page screens and prompts keep their 1280 design, centred (Centred()).
-        public const float MapX=0,MapY=0,MapH=800;
+        public const float MapX=0,MapY=0;
+        // Interface size (owner brief, 6 Dec 2026; UiScale.cs): on the playing screen the canvas may be taller than 800 units, which
+        // makes everything on it smaller. Panels at the bottom move down by BottomShift; the centred 1280 x 800 frame of prompts
+        // moves down by VShift so it stays in the middle. On every full-page screen MapH is 800 and both are nothing.
+        public static float MapH=800;
+        static float BottomShift{get{return MapH-800;}}
+        static float VShift{get{return (MapH-800)/2;}}
         public static float MapW=1280;static bool centredNow;
         static float RightShift{get{return MapW-1280;}}
         static float MidShift{get{return (MapW-1280)/2;}}
         // The whole display, in whichever frame is current.
-        static Rect FullCanvas{get{return centredNow?new Rect(-MidShift,0,MapW,800):new Rect(0,0,MapW,800);}}
+        static Rect FullCanvas{get{return centredNow?new Rect(-MidShift,-VShift,MapW,MapH):new Rect(0,0,MapW,MapH);}}
         static Rect MapView{get{return new Rect(MapX,MapY,MapW,MapH);}}
         static Rect TopBar{get{return new Rect(0,0,MapW,38);}}
-        static readonly Rect ResearchCard=new Rect(174,46,300,52),UnitCard=new Rect(8,592,410,200),MorePanel=new Rect(8,246,410,340);
-        static Rect TileCard{get{return new Rect(571+MidShift,740,336,52);}}
-        static Rect MiniMap{get{return new Rect(934+RightShift,574,304,156);}}
-        static Rect MiniButtons{get{return new Rect(1242+RightShift,574,32,156);}}
-        static Rect EndTurnRect{get{return new Rect(1060+RightShift,738,214,54);}}
+        static readonly Rect ResearchCard=new Rect(174,46,300,52);static Rect UnitCard{get{return new Rect(8,592+BottomShift,410,200);}}static Rect MorePanel{get{return new Rect(8,246+BottomShift,410,340);}}
+        static Rect TileCard{get{return new Rect(571+MidShift,740+BottomShift,336,52);}}
+        static Rect MiniMap{get{return new Rect(934+RightShift,574+BottomShift,304,156);}}
+        static Rect MiniButtons{get{return new Rect(1242+RightShift,574+BottomShift,32,156);}}
+        static Rect EndTurnRect{get{return new Rect(1060+RightShift,738+BottomShift,214,54);}}
         static readonly string[] RailScreens={"Economy","Civics","Military","Research","Diplomacy","Religion","Cities","Atlas","Victory","Chronicle"};
         // Military sits below Civics and holds Forces and the old Units screen (owner request, 21 Nov 2026).
         static readonly string[] RailLabels={"Empire","Civics","Military","Research","Diplomacy","Religion","Cities","Realms","Victory","Chronicle"};
@@ -46,7 +52,7 @@ namespace ParadigmRealm
         bool UnderFrontPanel(Vector2 p){
             if(CardShown()){if(UnitCard.Contains(p)||moreActions&&MorePanel.Contains(p))return true;Rect site;if(SiteCard(Selected(),out site,out _,out _)&&site.Contains(p))return true;}
             if(NoticeShown()&&NoticeRect.Contains(p)||CallShown()&&CallRect.Contains(p))return true;
-            if(TutorialShown()){var t=TutorialRect();t.x+=MidShift;if(t.Contains(p))return true;}
+            if(TutorialShown()){var t=TutorialRect();t.x+=MidShift;t.y+=VShift;if(t.Contains(p))return true;}
             if(materialsPanel&&world.buildingMaterials&&MaterialsPanelRect.Contains(p))return true;
             if(realmMenuOpen&&RealmMenuRect.Contains(p))return true;if(EndTurnListShown()&&EndTurnListRect.Contains(p))return true;
             return false;}
@@ -80,9 +86,9 @@ namespace ParadigmRealm
             {Rect site;if(CardShown()&&SiteCard(Selected(),out site,out _,out _))hudRects.Add(site);}
             // The tutorial panel takes its own clicks (its Next, Hide and End buttons), not the map underneath.
             // The tutorial panel is drawn in the centred frame, so its box is moved into the map's frame here.
-            if(TutorialShown()){var tr=TutorialRect();tr.x+=MidShift;hudRects.Add(tr);}
+            if(TutorialShown()){var tr=TutorialRect();tr.x+=MidShift;tr.y+=VShift;hudRects.Add(tr);}
             if(NoticeShown())hudRects.Add(NoticeRect);if(CallShown())hudRects.Add(CallRect);
-            if(viewRealm>0)hudRects.Add(new Rect(472+MidShift,708,336,30));
+            if(viewRealm>0)hudRects.Add(new Rect(472+MidShift,708+BottomShift,336,30));
 
         }
 
@@ -209,7 +215,9 @@ namespace ParadigmRealm
             else
             {
                 int cost=world.ResearchCost(world.research,0),done=world.science;RefreshHudNumbers();int turns=hudResearchTurns;
-                GUI.Label(new Rect(r.x+56,r.y+6,170,22),World.TechNames[world.research],hudCaption);GUI.Label(new Rect(r.xMax-82,r.y+7,72,20),turns<0?"no science":turns+(turns==1?" turn":" turns"),hudNumber);
+                // Science and turns together, always (owner brief, 6 Dec 2026): "12 / 60  ·  5 turns".
+                string figures=done+" / "+cost+"  ·  "+(turns<0?"no science":turns+(turns==1?" turn":" turns"));float fw=Mathf.Min(r.width-56-70,hudNumber.CalcSize(new GUIContent(figures)).x+4);
+                FitLabel(new Rect(r.x+56,r.y+6,r.width-56-fw-16,22),World.TechNames[world.research],hudCaption);FitLabel(new Rect(r.xMax-10-fw,r.y+7,fw,20),figures,hudNumber);
                 EraBar(new Rect(r.x+56,r.y+32,r.width-68,8),done/(float)Math.Max(1,cost));
             }
             if(clicked){researchScreen=true;detailsScreen="";ResetMapGesture();GUI.FocusControl(null);GUIUtility.ExitGUI();}

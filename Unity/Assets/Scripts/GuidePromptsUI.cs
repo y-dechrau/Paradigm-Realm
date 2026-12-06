@@ -76,8 +76,8 @@ public partial class RealmGame {
    string[] gains=World.ActiveTechBenefits(t);string gain=gains.Length>0?"  —  "+gains[0]:"";
    if(GUI.Button(new Rect(box.x+14,y,box.width-28,30),"",button)){world.ChooseNextResearch(t);status="Researching "+World.TechNames[t]+".";world.researchPrompts.RemoveAt(0);GUIUtility.ExitGUI();}
    var was=new GUIStyle(hudSmall){wordWrap=false,alignment=TextAnchor.MiddleLeft};was.normal.textColor=t==world.research?UiGold:UiText;
-   FitLabel(new Rect(box.x+24,y,box.width-120,30),World.TechNames[t]+gain,was,9);
-   GUI.Label(new Rect(box.xMax-96,y,72,30),turns<0?"no science":turns+(turns==1?" turn":" turns"),hudNumber);
+   FitLabel(new Rect(box.x+24,y,box.width-196,30),World.TechNames[t]+gain,was,9);
+   GUI.Label(new Rect(box.xMax-172,y,148,30),world.ResearchCost(t,0)+" Science  ·  "+(turns<0?"no science":turns+(turns==1?" turn":" turns")),hudNumber);
    y+=34;
   }
   y+=6;

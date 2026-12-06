@@ -92,7 +92,16 @@ public partial class RealmGame {
  Rect ExpandedTechRect(int i){if(techColumnCount==null)ChronicleLayout();int d=techDepth[i];float y=TreeTop+(techMaxRows-techColumnCount[d])*RowPitch/2+techRow[i]*RowPitch;bool done=world.tech[i];return new Rect(TreeLeft+d*ColPitch,y+(done?(CardH-CardDoneH)/2:0),CardW,done?CardDoneH:CardH);}
  Vector2 TreeSize(){int cols=EraTechs(researchEra).Select(i=>techDepth[i]).DefaultIfEmpty(0).Max()+1;return new Vector2(TreeLeft*2+(cols-1)*ColPitch+CardW,TreeTop*2+(techMaxRows-1)*RowPitch+CardH);}
  int TechProgress(int i){return i==world.research?world.science:world.nations[0].progress[i];}
- int TurnsLeft(int i){int per=Math.Max(1,SciencePerTurn());return Math.Max(1,(Math.Max(0,world.ResearchCost(i)-TechProgress(i))+per-1)/per);}
+ // Turns to finish a technology by the game's own rule (World.ResearchTurns: the per-turn cap and all), or -1 with no science
+ // coming in. One figure everywhere: the tree, the panel, the queue and the HUD card (owner brief, 6 Dec 2026). Worked out a few
+ // times a second at most.
+ readonly Dictionary<int,int> techTurnsMemo=new Dictionary<int,int>();int techTurnsFrame=-1,techTurnsTurn=-1,techTurnsResearch=-2,techTurnsScience=-1;World techTurnsWorld;
+ int TurnsLeft(int i){
+  if(techTurnsWorld!=world||techTurnsTurn!=world.turn||techTurnsResearch!=world.research||techTurnsScience!=world.science||Time.frameCount<techTurnsFrame||Time.frameCount-techTurnsFrame>=30){techTurnsMemo.Clear();techTurnsWorld=world;techTurnsTurn=world.turn;techTurnsResearch=world.research;techTurnsScience=world.science;techTurnsFrame=Time.frameCount;}
+  int t;if(!techTurnsMemo.TryGetValue(i,out t)){t=world.ResearchTurns(i,0);techTurnsMemo[i]=t;}return t;}
+ string TurnsWords(int i){int t=TurnsLeft(i);return t<0?"no science coming in":t==1?"1 turn":t+" turns";}
+ // Cost and time together, the same words on every technology card: "60 Science · 5 turns".
+ string CostAndTurns(int i){return world.ResearchCost(i)+" Science  ·  "+TurnsWords(i);}
  string Requires(int i){var missing=World.Requirements[i].Where(p=>!world.tech[p]).Select(p=>World.TechNames[p]).ToArray();return missing.Length==0?"":"Requires "+string.Join(", ",missing);}
  // ---------- the screen ----------
  void DrawExpandedResearch(){
@@ -169,9 +178,9 @@ public partial class RealmGame {
    var benefits=World.ActiveTechBenefits(i);string lines=benefits.Length>0?string.Join("\n",benefits.Take(2).Select(v=>"• "+v).ToArray()):"• Opens the next steps of research";
    GUI.Label(new Rect(tx,r.y+66*z,tw,44*z),lines,sBullet);
    var low=new Rect(r.x+12*z,r.y+114*z,r.width-24*z,30*z);
-   if(now)ProgressBar(new Rect(low.x,low.y+3*z,low.width,24*z),TechProgress(i)/(float)Math.Max(1,world.ResearchCost(i)),TechProgress(i)+" / "+world.ResearchCost(i)+" Science");
-   else if(open&&world.result==""){if(GoldButton(low,"Research  ·  "+TurnsLeft(i)+" turns",true,sButton)){world.SelectResearch(i);inspectedTech=i;GUIUtility.ExitGUI();}}
-   else{Fill(new Rect(low.x,low.y,low.width,1),new Color(.78f,.62f,.32f,.5f));int q=world.ResearchQueue().IndexOf(i);GUI.Label(new Rect(low.x,low.y+3*z,low.width,low.height-3*z),q>=0?"In the queue ("+(q+1)+")":Requires(i),sItalic);}
+   if(now)ProgressBar(new Rect(low.x,low.y+3*z,low.width,24*z),TechProgress(i)/(float)Math.Max(1,world.ResearchCost(i)),TechProgress(i)+" / "+world.ResearchCost(i)+" Science  ·  "+TurnsWords(i));
+   else if(open&&world.result==""){if(GoldButton(low,CostAndTurns(i),true,sButton)){world.SelectResearch(i);inspectedTech=i;GUIUtility.ExitGUI();}}
+   else{Fill(new Rect(low.x,low.y,low.width,1),new Color(.78f,.62f,.32f,.5f));int q=world.ResearchQueue().IndexOf(i);FitLabel(new Rect(low.x,low.y+3*z,low.width,low.height-3*z),world.ResearchCost(i)+" Science  ·  "+(q>=0?"in the queue ("+(q+1)+")":Requires(i)),sItalic,Math.Max(6,(int)(8*z)));}
   }
   // The whole card chooses the technology for the panel on the right (after the buttons, which take the click first).
   if(GUI.Button(r,GUIContent.none,GUIStyle.none)){inspectedTech=i;techUnlocksView=false;techDetailScroll=Vector2.zero;}
@@ -193,13 +202,13 @@ public partial class RealmGame {
   y=Math.Max(y+6,panel.y+412);GoldRule(x,y,w);y+=10;
   GUI.Label(new Rect(x,y,w,20),"RESEARCH PROGRESS",chHead);Fill(new Rect(x,y+22,w,1),new Color(.78f,.62f,.32f,.35f));y+=28;
   bool known=world.tech[i],now=world.research==i,open=available.Contains(i);int cost=world.ResearchCost(i),have=known?cost:TechProgress(i);
-  GUI.Label(new Rect(x,y,w/2,22),have+" / "+cost+" Science",chBody);GUI.Label(new Rect(x+w/2,y,w/2,22),known?"Discovered":TurnsLeft(i)+" turns "+(now?"remaining":"at your rate"),new GUIStyle(chItalic){alignment=TextAnchor.MiddleRight});y+=28;
+  GUI.Label(new Rect(x,y,w/2,22),have+" / "+cost+" Science",chBody);GUI.Label(new Rect(x+w/2,y,w/2,22),known?"Discovered":TurnsLeft(i)<0?"No science coming in":TurnsWords(i)+(now?" remaining":" at your rate"),new GUIStyle(chItalic){alignment=TextAnchor.MiddleRight});y+=28;
   ProgressBar(new Rect(x,y,w,16),have/(float)Math.Max(1,cost),null);y+=30;
   var main=new Rect(x,panel.yMax-104,w,42);var q=world.ResearchQueue();int at=q.IndexOf(i);
   var italic=new GUIStyle(chGoldButton){font=garamondItalic??chGoldButton.font,fontSize=19};
   if(known)GoldButton(main,"Discovered",false,italic);
   else if(now)GoldButton(main,"Currently researching",false,italic);
-  else if(open&&world.result==""){if(GoldButton(main,"Research  ·  "+TurnsLeft(i)+" turns",true,italic)){world.SelectResearch(i);GUIUtility.ExitGUI();}}
+  else if(open&&world.result==""){if(GoldButton(main,"Research  ·  "+TurnsWords(i),true,italic)){world.SelectResearch(i);GUIUtility.ExitGUI();}}
   else if(at>=0){if(GoldButton(main,"In the queue ("+(at+1)+")  ·  remove",true,italic))world.Unqueue(i);}
   else if(GoldButton(main,"Add to the research queue",world.QueueReason(i)=="",italic))world.QueueTechnology(i);
   if(NavyButton(new Rect(x,panel.yMax-54,w,36),"View unlocks")){techUnlocksView=true;techUnlockScroll=Vector2.zero;}
@@ -227,7 +236,7 @@ public partial class RealmGame {
   GUI.Label(new Rect(94,y+6,180,40),"Research queue",new GUIStyle(chName){fontSize=22,font=garamond});
   Fill(new Rect(282,y+8,1,36),new Color(.78f,.62f,.32f,.6f));
   int r=world.research;
-  if(r>=0){DrawTechnologyGlyph(new Rect(298,y,52,52),r);GUI.Label(new Rect(360,y+2,200,26),World.TechNames[r],new GUIStyle(chName){fontSize=20});GUI.Label(new Rect(360,y+28,220,22),world.science+" / "+world.ResearchCost(r)+" Science ("+TurnsLeft(r)+" turns)",new GUIStyle(chItalic){alignment=TextAnchor.MiddleLeft,fontSize=15});
+  if(r>=0){DrawTechnologyGlyph(new Rect(298,y,52,52),r);GUI.Label(new Rect(360,y+2,200,26),World.TechNames[r],new GUIStyle(chName){fontSize=20});GUI.Label(new Rect(360,y+28,220,22),world.science+" / "+world.ResearchCost(r)+" Science ("+TurnsWords(r)+")",new GUIStyle(chItalic){alignment=TextAnchor.MiddleLeft,fontSize=15});
    if(GUI.Button(new Rect(298,y,262,52),GUIContent.none,GUIStyle.none))FocusTechnology(r);}
   else GUI.Label(new Rect(298,y+8,260,36),"Nothing being researched",new GUIStyle(chItalic){alignment=TextAnchor.MiddleLeft,fontSize=16});
   // The queued technologies after it, smallest first in line; a click shows one, the panel can remove it.
