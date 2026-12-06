@@ -126,7 +126,7 @@ if(System.Environment.GetCommandLineArgs().Contains("-improveOnly")){yield retur
   detailsScreen="";
   // Minimap layers (20 Nov 2026): the home world explored, ten turns played, then each layer with its key.
   // 25 Nov 2026: idle units are shown one after another (logged), and a gateway coming into view opens its screen.
-  {devRun=false;bool keepPrompt=IdlePrompt;IdlePrompt=true;selected=-1;cityId=-1;detailsScreen="";researchScreen=false;cityScreen=false;world.newContacts.Clear();world.researchPrompts.Clear();world.buildPrompts.Clear();foreach(var u in world.units)if(u.owner==0){u.fortified=true;}
+  {while(world.NextNewGate()!=null){}gateScene=null;gateScenePicture=null;/* gateways already in view are not news here: their screen would hold the idle prompt back */devRun=false;bool keepPrompt=IdlePrompt;IdlePrompt=true;selected=-1;cityId=-1;detailsScreen="";researchScreen=false;cityScreen=false;world.newContacts.Clear();world.researchPrompts.Clear();world.buildPrompts.Clear();foreach(var u in world.units)if(u.owner==0){u.fortified=true;}
    var spots=world.units.Where(u=>u.owner==0).Take(1).ToList();var made=new System.Collections.Generic.List<Unit>();if(spots.Count>0)for(int k=0;k<3;k++){var a=world.Add(0,2,spots[0].x,spots[0].y);a.moves=4;made.Add(a);}
    IdleTurnBegan();yield return new WaitForSecondsRealtime(1.2f);bool first=made.Any(a=>a.id==selected);int one=selected;Debug.Log("PROBE "+(first?"pass":"FAIL")+": the turn begins with an idle unit selected ("+status+")");yield return Shot(folder,"hud-idle-unit.bmp");
    var sel=Selected();if(sel!=null)sel.fortified=true;yield return new WaitForSecondsRealtime(1.2f);Debug.Log("PROBE "+(selected!=one&&made.Any(a=>a.id==selected)?"pass":"FAIL")+": an order brings up the next idle unit");
