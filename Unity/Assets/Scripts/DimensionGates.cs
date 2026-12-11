@@ -57,7 +57,7 @@ public partial class World {
  public string GateProjectReason(City c,int b)
  {
   if(!HasRealms)return "This world has no gateways.";
-  if(b==InvestigateProject){if(GateToInvestigate(c)==null)return "No unread gateway your people know of lies within "+DimensionSettings.InvestigateRange+" tiles.";}
+  if(b==InvestigateProject){if(GateToInvestigate(c)==null)return "No unexplained place your people know of lies within "+DimensionSettings.InvestigateRange+" tiles.";}
   else{if(GateToRepair(c)==null)return "No damaged gateway whose seal you have read lies within "+DimensionSettings.InvestigateRange+" tiles.";if(!HasTech(c.owner,"bronze"))return "Requires Bronze Working: its works are metal.";}
   if(cities.Any(o=>o!=c&&o.owner==c.owner&&o.buildingProject==b&&(b==InvestigateProject?GateToInvestigate(o)==GateToInvestigate(c):GateToRepair(o)==GateToRepair(c))))return "Another of your cities is already doing this.";
   return GateInvestWanted(c.owner)?"":"Home comes first.";

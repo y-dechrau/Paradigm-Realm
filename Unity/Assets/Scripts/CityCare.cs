@@ -22,7 +22,7 @@ public partial class World {
   add("Soldiers fighting abroad under this government",n.government==3&&units.Any(u=>u.owner==c.owner&&Power[u.type]>0&&At(u.x,u.y).owner>=0&&At(u.x,u.y).owner!=c.owner&&AtWar(c.owner,At(u.x,u.y).owner))?-2:0);
   add("War exhaustion",-WarUnhappiness(c.owner));add(n.tax==0?"Low taxes (60% science)":n.tax==2?"High taxes (30% science or less)":"Taxes",1-n.tax);
   add("Longevity",HasTech(c.owner,"longevity")?2:0);add("A luxury resource",HasResource(c.owner,5)?2:0);add("Resources this city uses",ResourceContent(c));
-  add("Occupied after capture",c.occupation>0?-3:0);add("Unpaid upkeep (treasury empty)",n.arrears>0?-1:0);
+  add("Occupied after capture",c.occupation>0?-3:0);add("Soldiers hold the captured city",OccupationRelief(c));add("No soldiers guard a city this large",FearContent(c));add("Kept quiet by the garrison ("+Math.Min(GarrisonSoldiers(c),MartialLimit(c.owner))+" of "+MartialLimit(c.owner)+" soldiers count)",MartialContent(c));add("Unpaid upkeep (treasury empty)",n.arrears>0?-1:0);
   return list;
  }
  // Plain advice: only what the player can actually do now (a building appears once its technology is known).
@@ -35,6 +35,9 @@ public partial class World {
   if(!HasBuilding(c,33)&&KnowsBuildingTech(c.owner,33))tips.Add("Build Gardens (+2).");
   if(n.tax>0)tips.Add("Lower taxes: a science rate of 60% adds a content place in every city.");
   if(n.luxury<2&&n.gold>20)tips.Add("Spend on luxuries (Economy) for +2 per level.");
+  if(garrisonRules&&FearContent(c)<0)tips.Add("Bring a soldier into the city or within "+GarrisonRules.GuardReach+" tiles: a city this large is uneasy without one ("+(-FearContent(c))+").");
+  if(garrisonRules&&MartialLimit(c.owner)>GarrisonSoldiers(c)&&MartialContent(c)<(c.pop+1)/2)tips.Add("Station soldiers in the city: under "+Governments[n.government].ToLower()+" each of the first "+MartialLimit(c.owner)+" keeps one citizen content.");
+  if(garrisonRules&&MartialLimit(c.owner)==0)tips.Add("Under "+Governments[n.government].ToLower()+" a garrison does not keep citizens quiet.");
   if(WarUnhappiness(c.owner)>0)tips.Add("Make peace: the war costs "+WarUnhappiness(c.owner)+" content places.");
   if(n.arrears>0)tips.Add("Pay your upkeep: an empty treasury costs a content place.");
   if(modernRules&&CutOff(c))tips.Add("Join the city to your others by road.");

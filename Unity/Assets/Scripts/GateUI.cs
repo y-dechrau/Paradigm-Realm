@@ -41,7 +41,7 @@ public partial class RealmGame {
    DipHeading(new Rect(x,y,w,22),"Investigate");y+=28;
    GUI.Label(new Rect(x,y,w,90),"Keep a Scout, Medic or Priest on the gateway for "+GateApproach.StudyTurns+" turns. They will learn where it leads, what lies there, what the seal asks for and roughly how dangerous the far side is.",text);y+=92;
    GUI.Label(new Rect(x,y,w,24),"Read so far: "+done+" of "+GateApproach.StudyTurns+" turns."+(here?"  An investigator is at work.":"  No investigator is on the gateway."),new GUIStyle(text){normal={textColor=here?DipGood:DipPlain}});y+=40;
-   {var unknown=new GUIContent(string.Join(" ",world.CompatibilityReport(0,gate).ToArray())+"  A city within "+DimensionSettings.InvestigateRange+" tiles can also investigate it with its production (Investigate Gateway).");GUI.Label(new Rect(x,y,w,48),unknown,small2);y+=52;}
+   {var unknown=new GUIContent(string.Join(" ",world.CompatibilityReport(0,gate).ToArray())+"  A city within "+DimensionSettings.InvestigateRange+" tiles can also investigate it with its production (the Study project in the city).");GUI.Label(new Rect(x,y,w,48),unknown,small2);y+=52;}
    GUI.Label(new Rect(x,y,w,60),"It can still open in the older ways: the first civilisation to learn its world's key technology, the Gatekeeper's Key wonder, or a priest's rite of unsealing.",small2);
   }
   else

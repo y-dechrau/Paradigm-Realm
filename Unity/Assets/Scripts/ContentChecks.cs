@@ -39,7 +39,7 @@ public static void Run(){
     ForcesChecks.Run();
     HillWoodsChecks.Run();
     DormantChecks.Run();
-    BuildingMaterialsChecks.Run();MaterialEconomyChecks.Run();SiteChecks.Run();ValleyTalksChecks.Run();OpinionBalanceChecks.Run();LimitsAndTreasuryChecks.Run();VillageLureChecks.Run();StageOneChecks.Run();GateSiteChecks.Run();SaveCompactionChecks.Run();WorldNewsChecks.Run();
+    BuildingMaterialsChecks.Run();MaterialEconomyChecks.Run();SiteChecks.Run();ValleyTalksChecks.Run();OpinionBalanceChecks.Run();LimitsAndTreasuryChecks.Run();VillageLureChecks.Run();GarrisonChecks.Run();AnimalRosterChecks.Run();StageOneChecks.Run();GateSiteChecks.Run();SaveCompactionChecks.Run();WorldNewsChecks.Run();
     NegotiationChecks.Run();LifewaysChecks.Run();GodsChecks.Run();StatecraftChecks.Run();NovemberRequestChecks.Run();AmbientChecks.Run();
     SiegeChecks();
     var cold=World.New(3);var settler=cold.units.First(u=>u.owner==0&&u.type==0);cold.At(settler.x,settler.y).terrain=8;cold.tech[K("fire")]=false;Check(cold.Found(settler)==null,"cold settlement needs Fire");cold.tech[K("fire")]=true;Check(cold.Found(settler)!=null,"Fire (Stone Tools) permits cold settlement");
@@ -206,7 +206,7 @@ static void CivilisationAndAgeChecks(){
 }
 // Owner request 6 Nov: wild animals and larger maps.
 static void AnimalChecks(){
-    Check(AnimalCatalog.Names.Length==7&&AnimalCatalog.Attack.Length==7&&AnimalCatalog.Defence.Length==7&&AnimalCatalog.Steps.Length==7&&AnimalCatalog.Carnivore.Length==7&&AnimalCatalog.Homes.Length==7,"seven animals, every table complete");
+    Check(AnimalCatalog.Names.Length==13&&AnimalCatalog.Attack.Length==13&&AnimalCatalog.Defence.Length==13&&AnimalCatalog.Steps.Length==13&&AnimalCatalog.Carnivore.Length==13&&AnimalCatalog.Homes.Length==13&&AnimalCatalog.Waterside.Length==13&&AnimalCatalog.Timid.Length==13&&RealmGame.AnimalKinds==13,"thirteen animals, every table complete");
     Check(new[]{"Cave lion","Smilodon","Cave bear","Dire wolf"}.All(n=>AnimalCatalog.Carnivore[Array.IndexOf(AnimalCatalog.Names,n)])&&new[]{"Megatherium","Woolly mammoth","Woolly rhinoceros"}.All(n=>!AnimalCatalog.Carnivore[Array.IndexOf(AnimalCatalog.Names,n)]),"four hunters and three grazers");
     for(int k=0;k<7;k++){var art=PixelArt.AnimalSprite(k);Check(art.w==64&&art.p.Count(c=>(c>>24)!=0)>150,AnimalCatalog.Names[k]+" has a picture");}
     // Larger maps: a fifth more tiles than the square tables, on every size and both shapes.
@@ -220,7 +220,7 @@ var side=w.Step(open.x,open.y,World.HexDi[0],World.HexDj[0]);var far=w.Step(side
     {clear();var wolf=new Animal{id=9001,kind=0,x=open.x,y=open.y};w.animals.Add(wolf);var prey=w.Add(0,2,far.x,far.y);for(int k=0;k<6;k++){w.TickAnimalsForChecks(false);if(prey.hp<10||!w.units.Contains(prey))break;}Check(!w.units.Contains(prey)||prey.hp<10,"a carnivore hunts down a unit");}
     {clear();var lion=new Animal{id=9002,kind=1,x=open.x,y=open.y};w.animals.Add(lion);var rival=w.Add(1,2,far.x,far.y);for(int k=0;k<6;k++){w.TickAnimalsForChecks(false);if(rival.hp<10||!w.units.Contains(rival))break;}Check(!w.units.Contains(rival)||rival.hp<10,"carnivores hunt rivals' units too");}
     // A herbivore does not attack across one clear tile, and does attack alongside.
-    foreach(int kind in new[]{4,5,6}){clear();var grazer=new Animal{id=9003,kind=kind,x=open.x,y=open.y};w.animals.Add(grazer);var safe=w.Add(0,2,far.x,far.y);
+    foreach(int kind in new[]{4,5,6,10,11}){clear();var grazer=new Animal{id=9003,kind=kind,x=open.x,y=open.y};w.animals.Add(grazer);var safe=w.Add(0,2,far.x,far.y);
      for(int k=0;k<30;k++){w.TickAnimalsForChecks(false);Check(safe.hp==10&&w.units.Contains(safe),AnimalCatalog.Names[kind]+" leaves alone a unit with a clear tile between");Check(w.Distance(grazer.x,grazer.y,safe.x,safe.y)>=2,AnimalCatalog.Names[kind]+" does not wander next to a unit");}
      clear();var g2=new Animal{id=9004,kind=kind,x=open.x,y=open.y};w.animals.Add(g2);var near=w.Add(0,2,side.x,side.y);w.TickAnimalsForChecks(false);Check(near.hp<10||!w.units.Contains(near),AnimalCatalog.Names[kind]+" attacks a unit right beside it");}
     // A unit in a city is safe; an animal never enters one.

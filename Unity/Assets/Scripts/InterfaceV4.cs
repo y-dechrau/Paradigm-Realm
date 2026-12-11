@@ -203,9 +203,9 @@ namespace ParadigmRealm
             isoCityNames.Clear();isoCityPos.Clear();isoCityInk.Clear();isoCityRefs.Clear();isoGates.Clear();isoGateStyles.Clear();lateGates.Clear();isoGateLand.Clear();isoGateFit.Clear();
             GUI.Label(new Rect(area.x+12,area.y+414,area.width-24,40),hover??"Hover over the land to see what it yields. Click to lock a citizen on a tile; the city works the rest.",small);
             float lx=area.x+12,ly=area.y+466;
-            DrawYieldPips(new Rect(lx,ly+6,30,10),new[]{1,0,0});GUI.Label(new Rect(lx+12,ly,60,22),"food",small);
-            DrawYieldPips(new Rect(lx+70,ly+6,30,10),new[]{0,1,0});GUI.Label(new Rect(lx+82,ly,70,22),"shields",small);
-            DrawYieldPips(new Rect(lx+150,ly+6,30,10),new[]{0,0,1});GUI.Label(new Rect(lx+162,ly,60,22),"trade",small);
+            DrawYieldPips(new Rect(lx,ly+6,30,10),new[]{1,0,0});GUI.Label(new Rect(lx+16,ly,60,22),"food",small);
+            DrawYieldPips(new Rect(lx+70,ly+6,30,10),new[]{0,1,0});GUI.Label(new Rect(lx+86,ly,70,22),"shields",small);
+            DrawYieldPips(new Rect(lx+150,ly+6,30,10),new[]{0,0,1});GUI.Label(new Rect(lx+166,ly,60,22),"trade",small);
             Fill(new Rect(lx+222,ly+6,9,9),UiAccent);GUI.Label(new Rect(lx+236,ly,140,22),"locked citizen",small);
             // How far until the city's influence next spreads (owner request): a bar with the numbers on it.
             {var g=world.NextBorderGrowth(c);var bar=new Rect(lx,area.y+503,area.width-24,14);
@@ -222,10 +222,16 @@ namespace ParadigmRealm
             cityVignette.Apply();themeTextures.Add(cityVignette);return cityVignette;
         }
         // Small square pips in a row: green food, orange shields, gold trade (at most six of each).
+        Texture2D[] yieldPips;
         void DrawYieldPips(Rect r,int[] v)
         {
-            Color[] colours={new Color(.42f,.8f,.32f),new Color(.93f,.55f,.22f),new Color(1f,.83f,.25f)};float x=r.x;
-            for(int k=0;k<3;k++){for(int n=0;n<Math.Min(6,v[k]);n++){Fill(new Rect(x,r.y,8,8),new Color(.1f,.1f,.1f,.85f));Fill(new Rect(x+1,r.y+1,6,6),colours[k]);x+=8;}if(v[k]>0)x+=4;}
+            // Owner request, 7 Dec 2026: a wheat ear, a hammer and a coin (SpriteCook, Resources/UI/Pips) in place of coloured squares.
+            // Icons overlap a little, and close up further when a rich tile would run past its own width.
+            if(yieldPips==null){yieldPips=new Texture2D[3];string[] names={"food","shields","trade"};for(int k=0;k<3;k++){yieldPips[k]=Resources.Load<Texture2D>("UI/Pips/pip-"+names[k]);if(yieldPips[k]!=null){yieldPips[k].filterMode=FilterMode.Point;yieldPips[k].wrapMode=TextureWrapMode.Clamp;}}}
+            Color[] colours={new Color(.42f,.8f,.32f),new Color(.93f,.55f,.22f),new Color(1f,.83f,.25f)};float x=r.x;const float size=13;
+            int count=0,kinds=0;for(int k=0;k<3;k++){count+=Math.Min(6,v[k]);if(v[k]>0)kinds++;}if(count==0)return;
+            float step=Mathf.Clamp((r.width-size-(kinds-1)*3)/Math.Max(1,count-1),4,9),y=r.y+r.height/2-size/2;
+            for(int k=0;k<3;k++){for(int n=0;n<Math.Min(6,v[k]);n++){if(yieldPips[k]!=null)GUI.DrawTexture(new Rect(x,y,size,size),yieldPips[k]);else{Fill(new Rect(x,r.y,8,8),new Color(.1f,.1f,.1f,.85f));Fill(new Rect(x+1,r.y+1,6,6),colours[k]);}x+=step;}if(v[k]>0)x+=3;}
         }        void DrawBar(Rect r,float fraction,Color colour){Fill(r,UiTrough);Fill(new Rect(r.x,r.y,r.width*Mathf.Clamp01(fraction),r.height),colour);}
         // Why citizens are content or unhappy, and what can be done (owner request, 8 Nov 2026). Drawn over the land view.
         bool moodPanel,resourcePanel;int cityOrigin=-1;Vector2 moodScroll;
@@ -296,8 +302,8 @@ namespace ParadigmRealm
             // The next three items with their cost and turns left (turns count up through the queue).
             int output=world.LineShare(c,building),turns=0;var lines=new System.Collections.Generic.List<string>();
             if(current<0)lines.Add("Idle — choose below");
-            else{turns=Math.Max(1,(world.CostFor(c,current)-progress+output-1)/output);lines.Add("1. "+world.BuildNameFor(c.owner,current)+"  "+progress+" / "+world.CostFor(c,current)+" — "+turns+" turns");var reason=world.BuildReason(c,current);if(reason!="")lines.Add("   Paused: "+reason);}
-            for(int i=0;i<queue.Count;i++){turns+=Math.Max(1,(world.CostFor(c,queue[i])+output-1)/output);lines.Add((i+2)+". "+world.BuildNameFor(c.owner,queue[i])+"  "+world.CostFor(c,queue[i])+" — "+turns+" turns");}
+            else{turns=Math.Max(1,(world.CostFor(c,current)-progress+output-1)/output);lines.Add("1. "+world.BuildNameFor(c,current)+"  "+progress+" / "+world.CostFor(c,current)+" — "+turns+" turns");var reason=world.BuildReason(c,current);if(reason!="")lines.Add("   Paused: "+reason);}
+            for(int i=0;i<queue.Count;i++){turns+=Math.Max(1,(world.CostFor(c,queue[i])+output-1)/output);lines.Add((i+2)+". "+world.BuildNameFor(c,queue[i])+"  "+world.CostFor(c,queue[i])+" — "+turns+" turns");}
             // The list stays in the space above Rush; a longer one gets a scroll bar there (owner request).
             {var listRect=new Rect(area.x+10,area.y+32,area.width-20,70);string listText=string.Join("\n",lines.ToArray());float listH=small.CalcHeight(new GUIContent(listText),listRect.width-18);
              if(listH<=listRect.height)GUI.Label(listRect,listText,small);
@@ -316,9 +322,9 @@ namespace ParadigmRealm
                 if(!building)GUI.DrawTexture(new Rect(4,y+5,26,26),people[World.BuildUnit(project)]);
                 var r=new Rect(37,y,area.width-78,32);string reason=world.BuildReason(c,project);bool enabled=GUI.enabled;bool ordered=building&&(current==project||queue.Contains(project));
                 // A building already chosen is greyed out until it is built; right-clicking it still cancels it (owner request).
-                if(ordered&&e.type==EventType.MouseDown&&e.button==1&&!e.control&&r.Contains(e.mousePosition)&&world.result==""){world.CancelProject(c,project);status="Cancelled "+world.BuildNameFor(c.owner,project)+".";e.Use();GUIUtility.ExitGUI();}
+                if(ordered&&e.type==EventType.MouseDown&&e.button==1&&!e.control&&r.Contains(e.mousePosition)&&world.result==""){world.CancelProject(c,project);status="Cancelled "+world.BuildNameFor(c,project)+".";e.Use();GUIUtility.ExitGUI();}
                 GUI.enabled=enabled&&reason==""&&world.result==""&&!ordered;
-                bool append=e.control;if(GUI.Button(r,world.BuildNameFor(c.owner,project),button)){bool ok=world.ChooseProject(c,project,append);status=ok?(append?"Added to queue.":"Selected one "+world.BuildNameFor(c.owner,project)+"."):"Already built/queued or queue full.";GUIUtility.ExitGUI();}
+                bool append=e.control;if(GUI.Button(r,world.BuildNameFor(c,project),button)){bool ok=world.ChooseProject(c,project,append);status=ok?(append?"Added to queue.":"Selected one "+world.BuildNameFor(c,project)+"."):"Already built/queued or queue full.";GUIUtility.ExitGUI();}
                 GUI.enabled=enabled;GUI.Label(new Rect(37,y+34,area.width-78,31),reason!=""?reason:world.CostFor(c,project)+" production"+(building&&world.BuildingGold(project)>0?" + "+world.BuildingGold(project)+" gold":"")+(building?" | "+World.BuildingEffect(project):"")+(ordered?" | Ordered: right-click to cancel":""),small);
             }
             if(holy.Length>0){float hy=options.Length*67+4;GUI.Label(new Rect(4,hy,area.width-40,24),"Religious buildings — paid from your "+world.nations[0].faith+" faith (+"+world.FaithPerTurn(0)+" a turn)",heading);hy+=30;

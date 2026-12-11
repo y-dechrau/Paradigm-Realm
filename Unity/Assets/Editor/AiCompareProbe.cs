@@ -12,12 +12,13 @@ namespace ParadigmRealm {
 // Unity -batchmode -executeMethod ParadigmRealm.AiCompareProbe.Run -probeOut <file.md> [-probeTurns 150] [-probeSeeds 6100,6137,6174,6211]
 // The four prototype kingdoms are given the rival seats in a different order on each seed, so no kingdom always has the same land.
 public static class AiCompareProbe {
- static void Switch(World w,bool on){w.ambitionsOn=on;}
+ static bool garrisonSwitch;// -probeSwitch garrison: compare the garrison rules instead of ambitions
+ static void Switch(World w,bool on){if(garrisonSwitch){w.garrisonRules=on;}else w.ambitionsOn=on;}
  static readonly int[] Kingdoms={0,7,1,11};// Azure Crown, Frostpeak Realm, Oasis Sultanate, Steppe Horde
  static string Arg(string[] a,string k,string d){int i=Array.IndexOf(a,k);return i>=0&&i+1<a.Length?a[i+1]:d;}
- sealed class Tally{public int cities,coastal,water,citizens,techs,gold,minedRes,seaRes,mounts,tradeRes,high,open,warTurns,wars,pacts,routes,soldiers,firstCityTurn=-1,thirdCityTurn=-1;public bool alive;public List<string> sites=new List<string>();}
- static readonly string[] Cols={"cities","by the coast","by fresh water","hills/mountains beside (avg)","open ground beside (avg)","mined resources held","sea resources held","mounts held","trade-rich resources held","citizens","technologies","gold","soldiers","pacts held","trade routes","wars begun","turns at war","third city by turn"};
- static double[] Row(Tally t){double c=Math.Max(1,t.cities);return new double[]{t.cities,t.coastal,t.water,t.high/c,t.open/c,t.minedRes,t.seaRes,t.mounts,t.tradeRes,t.citizens,t.techs,t.gold,t.soldiers,t.pacts,t.routes,t.wars,t.warTurns,t.thirdCityTurn<0?double.NaN:t.thirdCityTurn};}
+ sealed class Tally{public int cities,coastal,water,citizens,techs,gold,minedRes,seaRes,mounts,tradeRes,high,open,warTurns,wars,pacts,routes,soldiers,disorder,bare,firstCityTurn=-1,thirdCityTurn=-1;public bool alive;public List<string> sites=new List<string>();}
+ static readonly string[] Cols={"cities","by the coast","by fresh water","hills/mountains beside (avg)","open ground beside (avg)","mined resources held","sea resources held","mounts held","trade-rich resources held","citizens","technologies","gold","soldiers","pacts held","trade routes","wars begun","turns at war","third city by turn","city-turns in disorder","city-turns size 6+ with no soldier near"};
+ static double[] Row(Tally t){double c=Math.Max(1,t.cities);return new double[]{t.cities,t.coastal,t.water,t.high/c,t.open/c,t.minedRes,t.seaRes,t.mounts,t.tradeRes,t.citizens,t.techs,t.gold,t.soldiers,t.pacts,t.routes,t.wars,t.warTurns,t.thirdCityTurn<0?double.NaN:t.thirdCityTurn,t.disorder,t.bare};}
  static Dictionary<int,Tally> Play(int seed,int turns,bool on,int rotate,StringBuilder log){
   var w=World.New(seed,"Probe",0,1,1,0,2,2,5,hex:true,natives:false,level:DifficultyTable.Steward,wild:true,rations:true,animalShare:100);
   w.nationalForces=true;w.EnableMaterials();w.lifeways=true;w.barbarians=true;w.EnableStatecraft();Switch(w,on);
@@ -35,6 +36,7 @@ public static class AiCompareProbe {
     for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){if(dx==0&&dy==0)continue;var q=w.StepIn(c.x,c.y,dx,dy,1);if(q==null)continue;if(q.terrain==4||q.terrain==12)coast=true;if(q.terrain==6||q.terrain==7)fresh=true;if(q.terrain==2||q.terrain==5)high++;else if(!PixelArt.IsWater(q.terrain)&&!World.RoughTerrain(q.terrain)&&!World.IsImpassable(q.terrain))open++;}
     if(coast)ty.coastal++;if(fresh)ty.water++;ty.high+=high;ty.open+=open;
     ty.sites.Add("turn "+w.turn+" "+c.name+" on "+World.TerrainNames[w.At(c.x,c.y).terrain]+(coast?", coast":"")+(fresh?", fresh water":"")+", high "+high+", open "+open);}
+   foreach(var c in w.cities){if(c.owner<=0||c.owner>=w.civCount)continue;Tally ty;if(!tally.TryGetValue(w.nations[c.owner].civ,out ty))continue;if(w.Disorder(c))ty.disorder++;if(c.pop>=GarrisonRules.FearSize&&!w.Guarded(c))ty.bare++;}
    for(int a=1;a<w.civCount;a++)for(int b=a+1;b<w.civCount;b++){int key=a*100+b;bool war=w.AtWar(a,b);if(war){foreach(int o in new[]{a,b}){Tally ty;if(tally.TryGetValue(w.nations[o].civ,out ty)){ty.warTurns++;if(!wasWar.Contains(key))ty.wars++;}}wasWar.Add(key);}else wasWar.Remove(key);}
   }
   for(int o=1;o<w.civCount;o++){Tally ty;if(!tally.TryGetValue(w.nations[o].civ,out ty))continue;ty.alive=w.Survives(o);ty.cities=w.cities.Count(c=>c.owner==o);ty.citizens=w.Citizens(o);ty.techs=w.nations[o].tech.Count(x=>x);ty.gold=w.nations[o].gold;
@@ -44,7 +46,7 @@ public static class AiCompareProbe {
    log.AppendLine("seed "+seed+(on?" ON  ":" off ")+CivilisationCatalog.Names[w.nations[o].civ]+" (seat "+o+"): "+string.Join("; ",ty.sites.ToArray()));}
   return tally;}
  public static void Run(){
-  var args=Environment.GetCommandLineArgs();string outPath=Arg(args,"-probeOut","ai-compare.md");int turns=int.Parse(Arg(args,"-probeTurns","150"));
+  var args=Environment.GetCommandLineArgs();string outPath=Arg(args,"-probeOut","ai-compare.md");garrisonSwitch=Arg(args,"-probeSwitch","")=="garrison";int turns=int.Parse(Arg(args,"-probeTurns","150"));
   var seeds=Arg(args,"-probeSeeds","6100,6137,6174,6211").Split(',').Select(int.Parse).ToArray();
   var sb=new StringBuilder();var log=new StringBuilder();var sum=new Dictionary<string,double[]>();var count=new Dictionary<string,int[]>();int games=0;
   try{

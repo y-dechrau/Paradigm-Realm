@@ -2,6 +2,19 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner requests 11 Dec: six pictures, garrisons, new animals (no save version change)
+
+- **Discovery picture has no square edge** (`PlayNotes.cs` `OrganicPicture`, used by `DrawGateScene`): the painting fades out in an uneven, ragged outline.
+- **A found gateway no longer shows through the mist** (`IsoRenderer.cs`): the pass that redrew found gateways over the fog is gone and shore and river gateways are drawn before the mist, so the part on unexplored land is hidden like everything else.
+- **The gateway study is named after the place** (`World.BuildNameFor(City,int)`): project 65 reads "Study the Broken Ring"; its list name is "Study a Strange Place"; no text names a gateway or a technology the people have not learned (`StudyMethodLine` says only how it is being done now).
+- **Yield icons** (`InterfaceV4.DrawYieldPips`, `Resources/UI/Pips/pip-food|shields|trade`, SpriteCook 16 x 16; originals in `Design/Yield-Icons-2026-12-11`): a wheat ear, a hammer and a coin replace the green, orange and yellow squares on the city screen's land; squares remain as the fallback.
+- **City plate hover gives the turns of each line** (`PlateTurnsLine`): "Settler: 5 turns  •  Granary: 6 turns", from `World.LineTurns`. Compiled; not photographed.
+- **Shorter route plate** (`RoutePreview.RoutePlateText`): arrival, then "14 movement · 2 of 4 left"; the per-step line is gone and the drag hint is hidden while the plate shows.
+- **Garrisons** (`Garrison.cs`, `GarrisonRules`, on through `EnableGarrisons` in StartGame and LoadFile, off in `World.New`; research and sources in `Design/Garrisons-2026-12-11/GARRISONS-RESEARCH.md`): a city of size 6+ with no soldier within 2 tiles loses 1 content place (2 at size 13+); each soldier in the city keeps 1 citizen content up to a limit by government (Tribal 2, Monarchy 3, Collectivism 3, Republic and Democracy 0; never more than half the city); soldiers in a captured city give back up to 2 of its 3 lost places. Shown in the "Why?" panel. Measured with `AiCompareProbe -probeSwitch garrison` (4 games, 150 turns): rivals are not hurt, so it applies to everyone (`GARRISON-COMPARISON-RESULTS.md`).
+- **Hunters keep apart** (`Wildlife.ShunRival`): a hunter that finds another kind exactly two tiles away spends its first step moving off; side by side they fight as before.
+- **Six new animals** (`Wildlife.cs` kinds 7-12: spotted hyena, tiger, crocodile, aurochs, bison, red deer; `AnimalCatalog.Waterside`, `Timid`; art `Sprites/animal-7..12`, `Visuals/Animals`; table and costs in `Design/Animals-2026-12-11/ANIMALS-REWORK-PROPOSAL.md`). Hunting rewards, dying-out and dens are not built.
+- Checks: `GarrisonChecks`, `AnimalRosterChecks`, `GraphicsChecks` (13 animals). `-hudShot` with `-landmarkOnly`, `-stageOneOnly`, `-animalOnly`. Not hand-played; every number is a first guess.
+
 ## Owner plan 6 Dec, second part: technology cards, interface size, ambitions prototype (no save version change)
 
 - **Technology cards say how long** (`TechTreeScreen.cs`, `HudTheme.cs`, `GuidePromptsUI.cs`). Every card that can be researched shows its cost and the turns at the present rate ("60 Science  ·  5 turns"; "no science coming in" when there is none), the one under study shows "done / cost  ·  N turns", locked cards show the cost and what they wait for. The turns are `World.ResearchTurns`, the figure the rules use. Also on the map's research card, the detail panel, the queue and the guide's research prompt.

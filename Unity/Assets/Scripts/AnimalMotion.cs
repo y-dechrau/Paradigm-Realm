@@ -15,9 +15,9 @@ public partial class World {
 // footing as the units' clips are (MatchStill). Animals face the way they last walked or struck. Drawing only; the rules are
 // unchanged. With the clips missing an animal slides its standing picture; with no picture it is drawn by the pixel-art generator.
 public partial class RealmGame {
- public const int AnimalKinds=7,AnimalAttackFrames=8;
+ public const int AnimalKinds=13,AnimalAttackFrames=8;
  // Size against a unit's box: the hunters about a man's length, the mammoth and the rhinoceros clearly bigger.
- static readonly float[] AnimalScale={1.0f,1.0f,1.02f,.92f,1.02f,1.2f,1.08f};
+ static readonly float[] AnimalScale={1.0f,1.0f,1.02f,.92f,1.02f,1.2f,1.08f,.9f,1.0f,1.0f,1.08f,1.1f,1.0f};
  readonly Texture2D[] animalStills=new Texture2D[AnimalKinds];
  readonly bool[] animalStillTried=new bool[AnimalKinds],animalStillMade=new bool[AnimalKinds];
  readonly float[] animalTopRow=new float[AnimalKinds];

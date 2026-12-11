@@ -239,7 +239,7 @@ namespace ParadigmRealm
             GUI.EndGroup();
             world.EndVisibilityCache();
             HandleMapInput();
-            if(dragging){var m=Event.current.mousePosition;var u=world.units.Find(a=>a.id==dragUnit);if(u!=null){float sx,sy;IsoScreen(u.x,u.y,out sx,out sy);DrawOrderLine(new Vector2(MapX+sx,MapY+sy-6*isoWidth/64f),m);}GUI.Label(new Rect(m.x+15,m.y+12,220,30),roadMode?"Release to build a road there":"Release to send the unit here",body);}
+            if(dragging){var m=Event.current.mousePosition;var u=world.units.Find(a=>a.id==dragUnit);if(u!=null){float sx,sy;IsoScreen(u.x,u.y,out sx,out sy);DrawOrderLine(new Vector2(MapX+sx,MapY+sy-6*isoWidth/64f),m);}if(roadMode||!RoutePreviewOn(u))GUI.Label(new Rect(m.x+15,m.y+12,220,30),roadMode?"Release to build a road there":"Release to send the unit here",body);}
         }
         readonly Dictionary<int,Colony> viewColonies=new Dictionary<int,Colony>();
         readonly Dictionary<int,Animal> viewAnimals=new Dictionary<int,Animal>();readonly List<Vector2> isoGates=new List<Vector2>();readonly List<int> isoGateStyles=new List<int>(),isoGateLand=new List<int>();readonly List<float> isoGateFit=new List<float>();
@@ -361,6 +361,7 @@ namespace ParadigmRealm
             if(ambientRow!=int.MinValue)FlushAmbientRow(ambientRow);
             // Fog of war as dark mist (owner request): a thin drifting veil over land seen before but not watched now, and
             // thick dark banks (the cloud puffs, darkened) over unexplored land, spilling a little over the known world's edge.
+            DrawLateGates(s);lateGates.Clear();// before the mist, so unexplored land hides what stands on it
             DrawGlides(tw,s);DrawNewsPings(s);
             DrawCloudShadows(s);
             float clock=Time.realtimeSinceStartup;var before=GUI.color;
@@ -373,8 +374,9 @@ namespace ParadigmRealm
             // Gateways that lean onto a neighbour (mountain face, shore, river; GateArt.cs) are drawn here, after that neighbour and its mist.
             // Cleared every pass (owner report, 2 Dec 2026): the list was only cleared by the city screen, so on the map it grew with
             // every GUI event and a shore or river gateway left a trail of copies wherever the view had been.
-            DrawLateGates(s);lateGates.Clear();
-            for(int gi=0;gi<isoGates.Count;gi++){var g=isoGates[gi];if(gi<isoGateStyles.Count&&isoGateStyles[gi]>=0&&isoGateStyles[gi]<world.tiles.Length&&GateDrawsLate(world.tiles[isoGateStyles[gi]]))continue;if(gi<isoGateStyles.Count&&isoGateStyles[gi]>=0&&isoGateStyles[gi]<world.tiles.Length&&DrawGateSite(world.tiles[isoGateStyles[gi]],false,true,g.x,g.y,s))continue;Texture2D gateTex;if(!gateTextures.TryGetValue(PixelArt.SealedGate,out gateTex)){gateTex=PixelTexture(PixelArt.GatewaySprite(PixelArt.SealedGate));gateTextures[PixelArt.SealedGate]=gateTex;}GUI.DrawTexture(new Rect(g.x-PixelArt.AX*s,g.y-PixelArt.AY*s,64*s,64*s),gateTex);}isoGates.Clear();isoGateStyles.Clear();isoGateLand.Clear();isoGateFit.Clear();
+            // Owner report, 7 Dec 2026: a found gateway is no longer drawn again over the mist, so the part of it that stands on
+            // undiscovered land stays hidden until that land is explored. Its name plate stays.
+            isoGates.Clear();isoGateStyles.Clear();isoGateLand.Clear();isoGateFit.Clear();
             DrawAmbientGates(s);
             // Units stand in front of the cloud banks of unexplored land next to them (owner request): drawn again over the mist.
             DrawBarbarianBars();for(int n=0;n<isoUnitDraws.Count;n++)DrawUnitArt(isoUnitDraws[n].Key,isoUnitDraws[n].Value,isoUnitCounts[n]);

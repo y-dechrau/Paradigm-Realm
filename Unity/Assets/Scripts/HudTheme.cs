@@ -331,7 +331,7 @@ namespace ParadigmRealm
                 DrawIcon(PixelArt.IconShields,new Rect(tx+70,r.y+60,20,20));GUI.Label(new Rect(tx+94,r.y+60,40,22),y[1].ToString(),hudLabel);
                 DrawIcon(PixelArt.IconScience,new Rect(tx+140,r.y+60,20,20));GUI.Label(new Rect(tx+164,r.y+60,40,22),y[2].ToString(),hudLabel);
                 int b=c.buildingProject>=0?c.buildingProject:c.build;int progress=c.buildingProject>=0?c.buildingProduction:c.production;
-                GUI.Label(new Rect(tx,r.y+86,tw,22),b>=0?world.BuildNameFor(c.owner,b):"Nothing in production",hudSmall);if(b>=0)Bar(new Rect(tx,r.y+108,tw-6,6),progress/(float)Math.Max(1,world.CostFor(c,b)),UiAccent);
+                GUI.Label(new Rect(tx,r.y+86,tw,22),b>=0?world.BuildNameFor(c,b):"Nothing in production",hudSmall);if(b>=0)Bar(new Rect(tx,r.y+108,tw-6,6),progress/(float)Math.Max(1,world.CostFor(c,b)),UiAccent);
                 var row=new Rect(r.x+10,r.y+136,r.width-20,56);
                 if(HudButton(new Rect(row.x,row.y,row.width/2-4,row.height),PixelArt.IconCities,"Open city"))OpenCity(c);
                 if(HudButton(new Rect(row.x+row.width/2+4,row.y,row.width/2-4,row.height),PixelArt.IconNext,"Next unit"))NextUnit();
@@ -451,7 +451,7 @@ namespace ParadigmRealm
         // City name plates on the map: framed navy plate, crown for a capital, name and size; your own cities also show what
         // they are building and how far it has come.
         GUIStyle plateLine,plateMaking;
-        string CityMakingLine(City c){bool u=c.build>=0,b=c.buildingProject>=0;return !u&&!b?"Nothing in production":(u?world.BuildNameFor(c.owner,c.build):"")+(u&&b?"  •  ":"")+(b?world.BuildNameFor(c.owner,c.buildingProject):"");}
+        string CityMakingLine(City c){bool u=c.build>=0,b=c.buildingProject>=0;return !u&&!b?"Nothing in production":(u?world.BuildNameFor(c,c.build):"")+(u&&b?"  •  ":"")+(b?world.BuildNameFor(c,c.buildingProject):"");}
         void DrawCityPlate(City c,string name,Vector2 top,Color ink)
         {
             // Owner request (31 Oct): a small see-through plate, name and size on one line plus a thin production bar for
@@ -475,7 +475,7 @@ namespace ParadigmRealm
                 FitLabel(new Rect(r.x+6,r.y+18,w-10,14),making,plateMaking,7);
                 int b=c.buildingProject>=0?c.buildingProject:c.build;int progress=c.buildingProject>=0?c.buildingProduction:c.production;
                 if(b>=0)Bar(new Rect(r.x+4,r.yMax-3,w-8,2),progress/(float)Math.Max(1,world.CostFor(c,b)),UiAccent);
-                if(plateHoverProbe||r.Contains(Event.current.mousePosition)){int perTurn=b>=0?world.LineOutput(c,b):1;string line=b<0?"Nothing in production":world.BuildNameFor(c.owner,b)+" ("+Math.Max(1,(world.CostFor(c,b)-progress+perTurn-1)/perTurn)+" turns)";// The note is as tall as its own text needs, so nothing is cut off at the bottom (owner report, 10 Nov 2026).
+                if(plateHoverProbe||r.Contains(Event.current.mousePosition)){string line=PlateTurnsLine(c);// The note is as tall as its own text needs, so nothing is cut off at the bottom (owner report, 10 Nov 2026).
                     var tipStyle=new GUIStyle(hudSmall){wordWrap=false,clipping=TextClipping.Overflow,alignment=TextAnchor.MiddleLeft,padding=new RectOffset(0,0,0,0)};var need=tipStyle.CalcSize(new GUIContent(line));float tipH=Mathf.Max(22,Mathf.Ceil(need.y)+8);
                     var tip=new Rect(r.x,r.yMax+2,Mathf.Max(w,need.x+14),tipH);Fill(tip,new Color(.04f,.06f,.12f,.94f));GUI.Label(new Rect(tip.x+7,tip.y,tip.width-10,tip.height),line,tipStyle);}
             }

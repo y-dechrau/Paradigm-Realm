@@ -98,7 +98,7 @@ public partial class RealmGame {
   GUI.enabled=true;ChronicleStyles();float t=Time.realtimeSinceStartup-gateSceneStart,show=Mathf.Clamp01(t/1.2f),bar=120*show;
   var all=FullCanvas;Fill(all,new Color(0,0,0,.94f*show));Fill(new Rect(all.x,0,all.width,bar),Color.black);Fill(new Rect(all.x,800-bar,all.width,bar),Color.black);
   // The gateway's own sealed picture (or, once open, the owner's painting of it); the drawn door when the art is missing.
-  if(gateScenePicture==null){bool open=world.GateOpen(gateScene);var painted=GatePanelArt(gateScene,open);if(painted!=null)gateScenePicture=painted;else{gateScenePicture=SoftTexture(PixelArt.Scale2x(PixelArt.GatewaySprite(PixelArt.SealedGate)));themeTextures.Add(gateScenePicture);}}
+  if(gateScenePicture==null){bool open=world.GateOpen(gateScene);var painted=GatePanelArt(gateScene,open);if(painted!=null)gateScenePicture=OrganicPicture(painted);else{gateScenePicture=SoftTexture(PixelArt.Scale2x(PixelArt.GatewaySprite(PixelArt.SealedGate)));themeTextures.Add(gateScenePicture);}}
   float breath=1+.015f*Mathf.Sin(t*1.2f),size=(300+Mathf.Min(t,10)*6)*breath;var old=GUI.color;GUI.color=new Color(1,1,1,Mathf.Clamp01((t-.3f)/1.2f));var at=new Rect(330-size/2,410-size/2,size,size);
   GUI.color=new Color(1f,.8f,.3f,.12f*Mathf.Clamp01(t/1.5f)*(1+.4f*Mathf.Sin(t*1.8f)));GUI.DrawTexture(new Rect(at.x-30,at.y-30,at.width+60,at.height+60),gateScenePicture,ScaleMode.ScaleToFit,true);GUI.color=new Color(1,1,1,Mathf.Clamp01((t-.3f)/1.2f));GUI.DrawTexture(at,gateScenePicture,ScaleMode.ScaleToFit,true);
   GUI.color=new Color(1,1,1,Mathf.Clamp01((t-.8f)/1f));GUI.Label(new Rect(560,150,660,60),world.LandmarkTitle(0,gateScene),chronicleTitle);

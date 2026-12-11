@@ -48,10 +48,9 @@ public partial class RealmGame {
   if(p.problem!="")return new[]{"Cannot go there",p.problem};
   if(p.legs.Count==0)return new string[0];
   string first=p.unknown?(p.Turns==0?"Probably this turn":p.Turns==1?"Probably next turn":"About "+p.Turns+" turns"):"Arrives "+TurnsText(p.Turns);
-  string second=p.unknown?"Part of the way is unexplored: an estimate.":"Movement: "+p.Cost+" in all, "+p.Left+" of "+maxMoves+" left on arrival.";
-  var kinds=new List<string>();foreach(var l in p.legs){string k=World.LegText(l.kind,l.cost);if(!kinds.Contains(k))kinds.Add(k);}
-  string third="Each step: "+string.Join(", ",kinds.ToArray())+".";
-  return p.note!=""?new[]{first,second,third,p.note}:new[]{first,second,third};}
+  string second=p.unknown?"Part unexplored: an estimate.":p.Cost+" movement  ·  "+p.Left+" of "+maxMoves+" left";
+  // Owner report, 7 Dec 2026: two short lines; each step's cost is already written on its tile.
+  return p.note!=""?new[]{first,second,p.note}:new[]{first,second};}
  GUIStyle previewSmall,previewHead,previewNumber;
  void DrawRoutePreview(Unit u,float s)
  {
@@ -77,7 +76,7 @@ public partial class RealmGame {
   else{RouteAnchor(previewX,previewY,out ax,out ay);var cross=new Rect(ax-11,ay-11,22,22);Fill(cross,edge);Fill(new Rect(cross.x+2,cross.y+2,18,18),new Color(.62f,.1f,.08f,1f));GUI.Label(cross,"X",previewNumber);}
   // The plate beside the destination.
   var lines=RoutePlateText(plan,world.MaxMoves(u));if(lines.Length==0)return;
-  RouteAnchor(previewX,previewY,out ax,out ay);float w=300,h=10;var heights=new float[lines.Length];
+  RouteAnchor(previewX,previewY,out ax,out ay);float w=plan.problem!=""||plan.note!=""?300:230,h=10;var heights=new float[lines.Length];
   for(int i=0;i<lines.Length;i++){heights[i]=i==0?20:Mathf.Ceil(previewSmall.CalcHeight(new GUIContent(lines[i]),w-20));h+=heights[i]+2;}
   var plate=new Rect(ax+18,ay-h-14,w,h+4);
   if(diamondView){if(plate.xMax>MapW-6)plate.x=ax-18-w;if(plate.x<6)plate.x=6;if(plate.y<50)plate.y=ay+18;if(plate.yMax>MapH-6)plate.y=MapH-6-plate.height;}
