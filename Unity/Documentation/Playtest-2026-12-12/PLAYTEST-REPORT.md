@@ -109,6 +109,8 @@ Reading: religious wins fell from 7 in 20 to 4 in 20 and the usual win moved fro
 
 If the owner wants religion rarer still, the measurements point at what would bite: a minimum age or number of technologies before a faith can win, or a slower spread, not a higher share of the people.
 
+The owner then asked for the rule to be the player's choice on New Game (12 Dec): Off, Late (the standard bar, not before the Industrial Age), Standard (the bar measured above) and Early (the bar of the first two runs). Late has not been measured in whole games.
+
 ## Found by ChatGPT, checked by Claude, not yet fixed
 
 | Finding | Claude's check |

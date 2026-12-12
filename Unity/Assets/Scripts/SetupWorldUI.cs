@@ -81,6 +81,10 @@ public partial class RealmGame {
  Matrix4x4 SetupMatrix(){
   float sy=800/SetupH,sx=MapW/SetupW;sx=sx>=sy*.95f?Mathf.Min(sx,sy*1.1f):sx;if(sx<sy*.95f)sy=sx;
   return wideMatrix*Matrix4x4.TRS(new Vector3((MapW-SetupW*sx)/2,(800-SetupH*sy)/2,0),Quaternion.identity,new Vector3(sx,sy,1));}
+ // Where the right-hand column's controls stand, for the page and for the test that presses them.
+ int setupFaithShot=-1; // the screen test shows an option's note without moving the real pointer
+ const float SetupCivsY=213,SetupPeoplesY=271,SetupAnimalsY=316,SetupFaithY=380;
+ Rect SetupFaithRect(int i){float w=(500-6*3)/4f;return new Rect(1122+i*(w+6),SetupFaithY,w,30);}
  void DrawWorldSetup(){
   SetupStyles();Wide();Fill(FullCanvas,new Color(.035f,.06f,.12f));
   GUI.matrix=SetupMatrix();var frame=SetupTex("setup2-world");if(frame!=null)GUI.DrawTexture(new Rect(0,0,SetupW,SetupH),frame,ScaleMode.StretchToFill,false);
@@ -105,13 +109,19 @@ public partial class RealmGame {
   SetupWrite(new Rect(596,662,478,22),World.ClimateTexts[setupClimate],text);
   // ---------- who shares it ----------
   int maxCivs=World.MaxCivsBySize[setupSize];if(setupCivs>maxCivs)setupCivs=maxCivs;if(setupCivs<2)setupCivs=2;
+  // The picture has no place for the religious victory (owner request 12 Dec 2026): the lines above Barbarians, whose word is
+  // painted, sit closer and the animals' note joins their heading, which leaves a row for it.
+  var heading=new GUIStyle(setBody){fontSize=19,wordWrap=false};
   SetupWrite(new Rect(1122,153,500,46),"Civilisations: "+setupCivs+" (you and "+(setupCivs-1)+" rival"+(setupCivs==2?"":"s")+"; up to "+maxCivs+" on this size), plus "+(setupPeoples*World.RealmCount)+" peoples in the sealed worlds",setBody);
-  setupCivs=SetupSlider(1125,215,492,setupCivs,2,maxCivs);
-  SetupWrite(new Rect(1122,239,500,46),"Peoples in each sealed world: "+setupPeoples+(setupPeoples>4?" (slower turns on large maps)":""),setBody);
-  setupPeoples=SetupSlider(1125,295,492,setupPeoples,1,10);
-  SetupWrite(new Rect(1122,317,500,24),"Wild animals: "+World.AnimalChoices[setupAnimals],new GUIStyle(setBody){fontSize=19});
-  setupAnimals=SetupGrid(setupAnimals,World.AnimalChoices,5,1122,500,345,32,35,6);
-  SetupWrite(new Rect(1123,381,500,22),setupAnimals==0?"No wild animals at all.":"Three times as many until a civilisation passes the Medieval Age.",text);
+  setupCivs=SetupSlider(1125,SetupCivsY,492,setupCivs,2,maxCivs);
+  SetupWrite(new Rect(1122,233,500,24),"Peoples in each sealed world: "+setupPeoples+(setupPeoples>4?" (slower turns on large maps)":""),new GUIStyle(setBody){wordWrap=false});
+  setupPeoples=SetupSlider(1125,SetupPeoplesY,492,setupPeoples,1,10);
+  SetupWrite(new Rect(1122,290,500,24),"Wild animals: "+World.AnimalChoices[setupAnimals]+(setupAnimals==0?" (none at all)":" (tripled until the Medieval Age)"),heading);
+  setupAnimals=SetupGrid(setupAnimals,World.AnimalChoices,5,1122,500,SetupAnimalsY,30,35,6);
+  setupFaith=Mathf.Clamp(setupFaith,0,World.ReligiousChoices.Length-1);
+  SetupWrite(new Rect(1122,354,500,24),"Religious victory: "+World.ReligiousChoiceNames[setupFaith]+" ("+World.ReligiousChoiceShort(World.ReligiousChoices[setupFaith])+")",heading);
+  setupFaith=SetupGrid(setupFaith,World.ReligiousChoiceNames,4,1122,500,SetupFaithY,30,35,6);
+  for(int i=0;i<World.ReligiousChoices.Length;i++)if(SetupFaithRect(i).Contains(Event.current.mousePosition)||setupFaithShot==i)hint=World.ReligiousChoiceText(World.ReligiousChoices[i]);
   setupBarbarians=SetupTick(1124,422,110,setupBarbarians);
   SetupWrite(new Rect(1124,446,500,44),setupBarbarians?"War camps appear in unclaimed land from turn "+BarbarianRules.CampsFrom+" and send out raiders. Burn a camp for gold.":"No barbarians.",text);
   tutorialOn=SetupTick(1124,497,200,tutorialOn);

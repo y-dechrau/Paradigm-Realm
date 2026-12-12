@@ -78,7 +78,7 @@ public partial class RealmGame {
    text="Strange works of ancient stone stand here and there about the land, and travellers' tales point the way to some. Each one your explorers find is marked on your map and written in the Book of Legends (open Realms on the left). Keep a Scout, Medic or Priest on one for two turns and they may learn what it is; then its Examine order shows what can be done with it.",
    early=g=>g.world.gatesFound!=null&&g.world.gatesFound.Count>0||g.world.gateHints!=null&&g.world.gateHints.Count>0},
   new Lesson{id="victory",title="Winning, and saving",
-   text="You win by holding every rival capital, by finishing Transcendence, by keeping a pact with every rival for twenty turns, or by spreading your faith to most of the world's people. Victory on the left shows the race. Ctrl+S saves, Esc opens the game menu, and the game also saves itself as you go. Now go, ruler. Make me proud... and send wine. *hic*"},
+   text="You win by holding every rival capital, by finishing Transcendence, by keeping a pact with every rival for twenty turns, or by spreading your faith across the world's people, unless you switched that one off when you began. Victory on the left shows the race and what each asks. Ctrl+S saves, Esc opens the game menu, and the game also saves itself as you go. Now go, ruler. Make me proud... and send wine. *hic*"},
  };
  const string WelcomeTitle="Ave, ruler! *hic*";
  const string WelcomeText="*hic* Ave! AVE! I am "+GuideName+", patron of this realm and... of this jug, also. I've seen a thousand empires rise and fall. Mostly fall. Usually after dinner. Pull up a cushion, mind the crumbs, and I'll teach you everything you need, one lesson at a time.";
