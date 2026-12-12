@@ -9,6 +9,9 @@ namespace ParadigmRealm {
 // it would sign and exactly why (hover a row). Claims and trade deals open in place; More holds the inbox, the record and details.
 public partial class RealmGame {
  bool diplomacyDiscuss,diplomacyChooser,diplomacyDirect,customDeal,claimsView;string dipReply="";int dipReplyPartner=-1;
+ // What the Court's quote box says after a proposal: the leader's own answer when it reached them, and otherwise the plain reason
+ // it could not be put (never a refusal the leader did not give).
+ void ShowProposalAnswer(int partner,DiplomaticOffer sent){dipReply=world.proposalPut?world.LeaderReply(partner,sent,sent.status==1):sent.answer;dipReplyPartner=partner;}
  GUIStyle dipTitle,dipName,dipQuote,dipRow,dipBadge,dipCaps,dipBig;
  void DiplomacyStyles(){
   if(dipTitle!=null)return;
@@ -414,8 +417,8 @@ public partial class RealmGame {
     DipBar(new Rect(left,y,wide2,22),"Your war exhaustion",world.Exhaustion(0,partner),new Color(.6f,.25f,.2f));y+=26;
     DipBar(new Rect(left,y,wide2,22),"Their war exhaustion",world.Exhaustion(partner,0),new Color(.6f,.25f,.2f));y+=28;
     GUI.Label(new Rect(left,y,wide2,54),"Exhaustion rises 1 a turn, 2 for each unit lost and 10 for each city lost. Every 25 points of yours costs each of your cities a content citizen. A rival at 100 always accepts peace.",new GUIStyle(dipRow){fontSize=12,wordWrap=true});y+=58;
-    var o=new DiplomaticOffer{from=0,to=partner,kind=TreatyKind.Peace};string problem=world.OfferProblem(o);int will=problem==""?world.OfferWillingness(o):-1;var row=new Rect(left,y,wide2,34);
-    GUI.enabled=enabled&&problem=="";if(DipButton(new Rect(row.x,row.y,190,row.height),"Offer peace",teal)){var sent=world.Propose(o);status=sent.answer;dipReply=world.LeaderReply(partner,sent,sent.status==1);dipReplyPartner=partner;}GUI.enabled=enabled;
+    var o=new DiplomaticOffer{from=0,to=partner,kind=TreatyKind.Peace};string problem=world.OfferProblem(o);int will=problem==""?world.OfferWillingness(o):-1;if(problem=="")problem=world.ProposalWait(o);var row=new Rect(left,y,wide2,34);
+    GUI.enabled=enabled&&problem=="";if(DipButton(new Rect(row.x,row.y,190,row.height),"Offer peace",teal)){var sent=world.Propose(o);status=sent.answer;ShowProposalAnswer(partner,sent);}GUI.enabled=enabled;
     var keep=GUI.color;GUI.color=problem!=""?new Color(.75f,.75f,.78f):will>=0?DipGood:DipBad;GUI.Label(new Rect(row.x+198,row.y+2,row.width-198,row.height),problem!=""?problem:will>=0?"They would accept (+"+will+")":"They would refuse ("+will+")",new GUIStyle(dipRow){fontSize=13,wordWrap=true});GUI.color=keep;
     if(problem=="")Tip(row,"Peace: each side keeps what it holds, with "+Pacts.Truce+" turns of truce.",world.AcceptanceLines(o));y+=40;
     if(DipButton(new Rect(left,y,wide2,28),"Peace with terms ▸ (gold, resources)",navy))customDeal=true;y+=36;
@@ -434,7 +437,7 @@ public partial class RealmGame {
      }else{
       var o=new DiplomaticOffer{from=0,to=partner,kind=Pacts.Kind[k]};string problem=world.OfferProblem(o);int will=problem==""?world.OfferWillingness(o):-1;
       // They have already offered this one (owner request, 16 Nov 2026): say so, and the row opens their proposal.
-      bool offered=world.offers.Any(x=>x.from==partner&&x.to==0&&x.status==0&&x.expires>world.turn&&x.kind==Pacts.Kind[k]);if(offered)problem="";
+      bool offered=world.offers.Any(x=>x.from==partner&&x.to==0&&x.status==0&&x.expires>world.turn&&x.kind==Pacts.Kind[k]);if(offered)problem="";else if(problem=="")problem=world.ProposalWait(o);
       var keep=GUI.color;if(problem!="")GUI.color=new Color(1,1,1,.55f);DrawDipIcon(PactIcons[k],new Rect(row.x+8,row.y+2,25,25));GUI.Label(new Rect(row.x+44,row.y,240,row.height),Pacts.Names[k],nameStyle);GUI.color=keep;
       if(problem!=""){DrawDipIcon("lock",new Rect(cell.x,cell.y+5,19,19),new Color(.85f,.85f,.88f));FitLabel(new Rect(cell.x+26,cell.y,cell.width-26,cell.height),problem,new GUIStyle(courtText){fontSize=14,alignment=TextAnchor.MiddleLeft,normal={textColor=new Color(.75f,.75f,.78f)}},9);}
       else if(offered){GUI.Label(new Rect(cell.x,cell.y,24,cell.height),"✓",new GUIStyle(courtText){fontSize=18,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,normal={textColor=new Color(1f,.84f,.42f)}});
@@ -444,7 +447,7 @@ public partial class RealmGame {
       else{var ink=will>=0?DipGood:DipPlain;GUI.Label(new Rect(cell.x,cell.y,24,cell.height),will>=0?"✓":"~",new GUIStyle(courtText){fontSize=18,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,normal={textColor=ink}});
        GUI.Label(new Rect(cell.x+28,cell.y,cell.width-28,cell.height),will>=0?"Would sign (+"+will+")":"Would refuse ("+will+")",new GUIStyle(courtText){fontSize=15,alignment=TextAnchor.MiddleLeft,normal={textColor=ink}});
        if(row.Contains(Event.current.mousePosition)&&GUI.enabled)Fill(new Rect(row.x+1,row.y+1,row.width-2,row.height-2),new Color(1,1,1,.06f));
-       if(GUI.Button(row,"",GUIStyle.none)&&GUI.enabled){var sent=world.Propose(o);status=sent.answer;dipReply=world.LeaderReply(partner,sent,sent.status==1);dipReplyPartner=partner;}}
+       if(GUI.Button(row,"",GUIStyle.none)&&GUI.enabled){var sent=world.Propose(o);status=sent.answer;ShowProposalAnswer(partner,sent);}}
       Tip(row,Pacts.Names[k]+": "+Pacts.Effects[k]+(offered?" "+(string.IsNullOrEmpty(pn.leader)?world.NationName(partner):pn.leader)+" has proposed this. Click to review the offer.":" It lasts until one side ends it. Click to propose it."),problem==""&&!offered?world.AcceptanceLines(o):null,offered?"":problem);
      }
      y+=32;}

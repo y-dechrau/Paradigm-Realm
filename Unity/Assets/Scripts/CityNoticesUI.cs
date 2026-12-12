@@ -4,7 +4,10 @@ using UnityEngine;
 namespace ParadigmRealm {
 // The message on the map when a city finishes something, and the glowing technology borders.
 public partial class RealmGame {
- static Rect NoticeRect{get{return new Rect(452+MidShift,46,380,118);}}
+ // Taller by a line when the notice also says where soldiers come from (NoticeDefence).
+ Rect NoticeRect{get{return new Rect(452+MidShift,46,380,NoticeDefence()!=""?152:118);}}
+ // A unit was finished, that line is idle, and the realm is short of soldiers that no city can train: the advice to give ("" none).
+ string NoticeDefence(){if(!NoticeShown())return "";var n=world.buildNotices[0];if(n.building)return "";var c=world.cities.Find(a=>a.id==n.city&&a.owner==0);if(c==null||c.build>=0)return "";return world.DefenceAdvice();}
  bool NoticeShown(){return world!=null&&world.buildNotices!=null&&world.buildNotices.Count>0&&world.result=="";}
  void DrawBuildNotice(){
   if(!NoticeShown())return;var n=world.buildNotices[0];var c=world.cities.Find(a=>a.id==n.city&&a.owner==0);if(c==null){world.buildNotices.RemoveAt(0);return;}
@@ -12,11 +15,16 @@ public partial class RealmGame {
   string more=world.buildNotices.Count>1?"  (+"+(world.buildNotices.Count-1)+" more)":"";GUI.Label(new Rect(r.x+12,r.y+6,r.width-24,24),n.text+more,hudCaption);
   int current=n.building?c.buildingProject:c.build;string why;int next=current>=0?-1:world.SuggestNext(c,n.building,out why);why="";if(current<0)world.SuggestNext(c,n.building,out why);
   int other=n.building?c.build:c.buildingProject;
-  string line=current>=0?"Now making "+world.BuildNameFor(0,current)+". Open the city to change it.":next>=0?"Next: "+world.BuildNameFor(0,next)+"? "+why:other>=0?"Still making "+world.BuildNameFor(0,other)+". Open the city to add more.":"Nothing is queued on this line. Open the city to choose.";
-  GUI.Label(new Rect(r.x+12,r.y+32,r.width-24,40),line,wrap);
+  // Nothing a city can make would defend it: say where soldiers come from, with the way there (12 Dec 2026).
+  // It is said whatever else is suggested (a Worker may be the next thing to make and the realm still be undefended).
+  string defend=NoticeDefence();
+  string line=current>=0?"Now making "+world.BuildNameFor(0,current)+". Open the city to change it.":next>=0?"Next: "+world.BuildNameFor(0,next)+"? "+why:defend!=""?"":other>=0?"Still making "+world.BuildNameFor(0,other)+". Open the city to add more.":"Nothing is queued on this line. Open the city to choose.";
+  if(line!="")GUI.Label(new Rect(r.x+12,r.y+32,r.width-24,40),line,wrap);
+  if(defend!=""){var warn=new GUIStyle(wrap);warn.normal.textColor=UiGold;GUI.Label(new Rect(r.x+12,r.y+(line!=""?70:36),r.width-24,40),defend,warn);}
   float y=r.yMax-36;
   // The buttons share the panel width and the first one's text shrinks to fit (owner report, 21 Nov 2026: it wrapped and was cut).
-  float okW=80,openW=104,makeW=r.width-20-okW-openW-12;
+  bool both=defend!=""&&next>=0;float okW=both?56:80,openW=both?92:104,forcesW=both?104:0,makeW=r.width-20-okW-openW-12-(both?forcesW+6:0);
+  if(defend!=""&&FitButton(both?new Rect(r.x+10+makeW+6,y,forcesW,28):new Rect(r.x+10,y,makeW,28),"Open Forces")){world.buildNotices.RemoveAt(0);militaryTab=0;OpenRailScreen("Military");GUIUtility.ExitGUI();}
   if(next>=0&&FitButton(new Rect(r.x+10,y,makeW,28),"Make "+world.BuildNameFor(0,next))){world.ChooseProject(c,next,false);world.SettleBuilding(c);status=c.name+" will make "+world.BuildNameFor(0,next)+".";world.buildNotices.RemoveAt(0);GUIUtility.ExitGUI();}
   if(FitButton(new Rect(r.xMax-10-okW-6-openW,y,openW,28),"Open city")){world.buildNotices.RemoveAt(0);OpenCity(c);GUIUtility.ExitGUI();}
   if(FitButton(new Rect(r.xMax-10-okW,y,okW,28),"OK")){world.buildNotices.RemoveAt(0);GUIUtility.ExitGUI();}

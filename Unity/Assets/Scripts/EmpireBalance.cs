@@ -310,7 +310,20 @@ public partial class World {
   return Math.Min(3,level);
  }
  public int SpyPrice(int o){return 50*(PeopleDetail(o)+1);}
- public string SpyReason(int o){if(!IsNativeNation(o))return "Not a people of another world.";if(!WorldKnownAtHome(CivilisationCatalog.NativeRealm(nations[o].civ)))return "That world is still unknown.";if(PeopleDetail(o)>=3)return "Nothing more to learn.";if(gold<SpyPrice(o))return "Needs "+SpyPrice(o)+" gold.";return "";}
+ // A world your own people have discovered (owner report, 12 Dec 2026: "a civilisation that hasn't discovered another world should
+ // not be able to send an agent to one"): you have seen some part of it, or you have seen a gateway to it on the home world and
+ // know what it is (its seal read by your people, or the gate open). What a rival alone has found is only a traveller's tale: it
+ // may be written in the Book of Legends (WorldKnownAtHome), but your agents have no way there. Worked out once a turn.
+ public const string NoWayThere="Your people have found no way to that world.";
+ [NonSerialized] bool[] worldsYours;[NonSerialized] int worldsYoursTurn=-1;
+ // The Book of Legends asks afresh each time it is opened: a seal read or a world entered this turn counts at once.
+ public void ForgetWorldsFound(){worldsYoursTurn=-1;worldsKnownTurn=-1;}
+ public bool WorldFoundByYou(int r){
+  if(r<=0||r>RealmsHere||!HasRealms)return r==0;
+  if(worldsYours==null||worldsYoursTurn!=turn){worldsYours=new bool[RealmCount+1];worldsYoursTurn=turn;
+   foreach(var t in tiles){if(!t.seen)continue;int w=t.realm;if(w==0){if(t.gateLink<=0||!GateExplained(0,t))continue;var twin=GateTwin(t);if(twin==null)continue;w=twin.realm;}if(w>0&&w<worldsYours.Length)worldsYours[w]=true;}}
+  return worldsYours[r];}
+ public string SpyReason(int o){if(!IsNativeNation(o))return "Not a people of another world.";if(!WorldKnownAtHome(CivilisationCatalog.NativeRealm(nations[o].civ)))return "That world is still unknown.";if(!WorldFoundByYou(CivilisationCatalog.NativeRealm(nations[o].civ)))return NoWayThere;if(PeopleDetail(o)>=3)return "Nothing more to learn.";if(gold<SpyPrice(o))return "Needs "+SpyPrice(o)+" gold.";return "";}
  public bool SendAgents(int o){if(result!=""||SpyReason(o)!="")return false;int price=SpyPrice(o);gold-=price;nations[0].gold=gold;nations[o].intel=PeopleDetail(o)+1;Note("Agents return from the "+RealmNames[CivilisationCatalog.NativeRealm(nations[o].civ)]+" with news of "+CivilisationCatalog.Names[nations[o].civ]+".");return true;}
  // ---------- Civics ----------
  public CivicStats StatsFor(int owner){

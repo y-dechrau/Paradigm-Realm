@@ -391,7 +391,7 @@ public partial class World {
  public static int ReligiousCapitalsNeeded(int rivals,int rule=FaithStandard){return rule==FaithEarly?Math.Max(1,(rivals+1)/2):Math.Max(1,(rivals*2+2)/3);}
  public bool ReligiousTooEarly(int owner){return religiousVictory==FaithLate&&Era(owner)<ReligiousLateEra;}
  public void UpdateReligiousVictory(){
-  if(!modernRules||result!=""||religiousVictory==FaithOff)return;
+  if(!modernRules||result!=""||PlayedOn||religiousVictory==FaithOff)return;
   for(int o=0;o<civCount;o++){if(IsNativeNation(o)||!Survives(o))continue;string line;float p=ReligiousProgress(o,out line);if(p>=.9f)nations[o].faithHold++;else nations[o].faithHold=0;
    if(nations[o].faithHold>=ReligiousHoldFor(religiousVictory)){result=o==0?"Religious victory! "+FaithName(nations[0].founded)+" has become the faith of the world.":NationName(o)+"'s faith, "+FaithName(nations[o].founded)+", has won the world. Defeat.";return;}}
  }

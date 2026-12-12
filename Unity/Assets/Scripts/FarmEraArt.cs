@@ -20,7 +20,26 @@ public partial class RealmGame {
  // The pictures are reshaped to the map's hexagon (owner request, 26 Nov 2026: conform to the hex grid): the flat ground of each
  // farm was warped from its diamond onto a 64 x 40 hexagon at the foot of the picture, buildings rising above. So the picture is drawn
  // exactly as wide as the tile, its lowest point on the tile's lowest point, and its ground fills the tile's hexagon.
- bool DrawFarmPicture(Tile t,Rect ground){var pic=FarmPicture(t);if(pic==null)return false;float w=ground.width,h=w*pic.height/Mathf.Max(1,pic.width);
+ // Set into its land (owner report, 12 Dec 2026: tile developments did not blend with the map): the picture's own olive lawn and
+ // the dark line round it are cut and faded, and what lawn is left takes the colour of the land the farm stands on (FarmGround).
+ // One copy per picture and kind of land, made the first time it is needed, at most one a frame (the plain picture is drawn
+ // until then). "-oldFarmLand" shows the pictures as they were.
+ static readonly bool OldFarmLand=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oldFarmLand")>=0;
+ sealed class FarmCut{public uint[] px;public byte[] lawn;public int w,h;}
+ readonly Dictionary<string,FarmCut> farmCuts=new Dictionary<string,FarmCut>();readonly Dictionary<string,Texture2D> farmOnLand=new Dictionary<string,Texture2D>();
+ readonly Dictionary<int,uint> landColours=new Dictionary<int,uint>();int farmMadeFrame=-1;public int farmsSetInLand;
+ uint LandColour(int land){uint c;if(!landColours.TryGetValue(land,out c)){c=PixelArt.GroundAverage(land);landColours[land]=c;}return c;}
+ Texture2D FarmOnLand(Tile t,Texture2D plain){
+  if(OldFarmLand||plain==null)return plain;int land=t.terrain;if(land<0||land>20||PixelArt.IsWater(land))land=0;
+  string key=plain.name+"/"+land;Texture2D made;if(farmOnLand.TryGetValue(key,out made))return made??plain;
+  if(farmMadeFrame==Time.frameCount)return plain;farmMadeFrame=Time.frameCount;
+  try{
+   FarmCut cut;if(!farmCuts.TryGetValue(plain.name,out cut)){cut=new FarmCut{w=plain.width,h=plain.height};cut.px=FarmGround.Blend(ReadArtPixels(plain),cut.w,cut.h,out cut.lawn);farmCuts[plain.name]=cut;}
+   uint c=LandColour(land);var cv=new PixelCanvas(cut.w,cut.h);System.Array.Copy(FarmGround.Tint(cut.px,cut.lawn,(int)(c>>16&255),(int)(c>>8&255),(int)(c&255)),cv.p,cv.p.Length);
+   made=new Texture2D(cut.w,cut.h,TextureFormat.RGBA32,false){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp,name=key};FillTexture(made,PixelArt.Bleed(cv),false,false);farmsSetInLand++;
+  }catch(System.Exception e){Debug.LogWarning("Farm picture "+key+" could not be set into its land: "+e.Message);made=null;}
+  farmOnLand[key]=made;return made??plain;}
+ bool DrawFarmPicture(Tile t,Rect ground){var pic=FarmOnLand(t,FarmPicture(t));if(pic==null)return false;float w=ground.width,h=w*pic.height/Mathf.Max(1,pic.width);
   GUI.DrawTexture(new Rect(ground.center.x-w/2,ground.yMax-h,w,h),pic,ScaleMode.StretchToFill,true);return true;}
 }
 }

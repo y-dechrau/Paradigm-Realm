@@ -26,11 +26,22 @@ public partial class World {
    why=(b==36||b==33||b==42)&&Happiness(c)<1?"Its citizens are close to unrest.":(b==37||b==41)&&c.pop>=GrowthLimit(c)-1?"It is near its growth limit.":b==7?"It stores food, so the city grows faster.":(b==31||b==34||b==39)&&Budget(0)[2]<2?"Your treasury is tight.":b==9?"Enemies are close.":b==43&&v[0]<=0?"The city is short of food.":b==PortBuilding?"It opens the sea to you.":b==30||b==40?"It raises production here.":b==8||b==38?"It raises science here.":"It is the next useful building here.";
    return b;
   }
-  var options=Choices(c);int mine=cities.Count(a=>a.owner==0),soldiers=SoldierCount(0);
-  if(AtWarWithAnyone(0)||soldiers<mine){var best=options.Where(b=>BuildUnit(b)>=2&&!IsNaval(BuildUnit(b))&&!IsRanged(BuildUnit(b))&&MilitaryValue(BuildUnit(b))>0).OrderByDescending(b=>MilitaryValue(BuildUnit(b))).DefaultIfEmpty(-1).First();if(best>=0){why=AtWarWithAnyone(0)?"You are at war.":"Your cities need defending.";return best;}}
+  // A Scout is never offered as a defender (owner report, 12 Dec 2026: "Next: Scout? Your cities need defending."): it explores and
+  // cannot hold a wall, and with national forces it was the only unit with any strength a city could make.
+  var options=Choices(c);int mine=cities.Count(a=>a.owner==0),soldiers=GuardCount(0);
+  if(AtWarWithAnyone(0)||soldiers<mine){var best=options.Where(b=>BuildUnit(b)>=2&&CanGuardCity(BuildUnit(b))&&!IsRanged(BuildUnit(b))&&MilitaryValue(BuildUnit(b))>0).OrderByDescending(b=>MilitaryValue(BuildUnit(b))).DefaultIfEmpty(-1).First();if(best>=0){why=AtWarWithAnyone(0)?"You are at war.":"Your cities need defending.";return best;}}
   if(units.Count(u=>u.owner==0&&u.type==1)<mine&&options.Contains(UnitBuild(1))){why="You have fewer Workers than cities.";return UnitBuild(1);}
   if(mine<5&&!units.Any(u=>u.owner==0&&u.type==0)&&options.Contains(UnitBuild(0))&&c.pop>=3){why="There may be room for another city.";return UnitBuild(0);}
   return -1;
  }
+ // A unit that can stand guard in a city: a land soldier, never a Scout.
+ public static bool CanGuardCity(int type){return type>=0&&type<Power.Length&&Power[type]>0&&!IsNaval(type)&&type!=3;}
+ public int GuardCount(int owner){return units.Count(u=>u.owner==owner&&CanGuardCity(u.type));}
+ // Where soldiers come from the nation and not from a city, the advice to defend points at Military > Forces; "" when none is due.
+ public string DefenceAdvice(){
+  if(!nationalForces||result!="")return "";int mine=cities.Count(a=>a.owner==0);if(mine==0)return "";
+  if(AtWarWithAnyone(0))return "You are at war. Soldiers are raised on Military > Forces.";
+  if(GuardCount(0)<mine)return "You have fewer soldiers than cities. Soldiers are raised on Military > Forces.";
+  return "";}
 }
 }

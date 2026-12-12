@@ -31,7 +31,7 @@ public static class DiplomacyChecks {
   Check(w.GiftGold(1)&&w.Opinion(1,0)==start+OpinionTuning.Gifts&&w.OpinionLines(1,0).Any(l=>l.Key=="Gifts"&&l.Value==OpinionTuning.Gifts),"a gift is a named reason worth at most +"+OpinionTuning.Gifts);Next(w,30);Check(w.Opinion(1,0)==start,"a gift fades, one point every third turn");
   // Proposals show their reasons; the lowest agreements come first.
   w=Setup();var borders=new DiplomaticOffer{from=0,to=1,kind=TreatyKind.Access};Check(w.AcceptanceLines(borders).Sum(l=>l.Value)==w.OfferWillingness(borders)&&w.AcceptanceLines(borders).Any(l=>l.Key=="Opinion of you"),"the reasons for an answer add up to it");
-  Check(w.Attitude(1,0)==Attitudes.Neutral&&Offer(w,TreatyKind.NonAggression).status==2,"a neutral leader refuses a non-aggression pact");Check(Offer(w,TreatyKind.Access).status==2,"one proposal per pair each turn");Next(w);
+  Check(w.Attitude(1,0)==Attitudes.Neutral&&Offer(w,TreatyKind.NonAggression).status==2,"a neutral leader refuses a non-aggression pact");Check(w.ProposalWait(new DiplomaticOffer{from=0,to=1,kind=TreatyKind.Access})=="","you may put a second proposal in the same turn (the one-a-turn limit is the rivals' alone, owner report 12 Dec 2026)");Next(w);
   Check(Offer(w,TreatyKind.Access).status==1&&w.HasAccess(0,1)&&w.openBorders[1],"a neutral leader opens borders");Next(w,40);Check(w.HasAccess(0,1)&&w.Trust(1,0)==Pacts.TrustCap[Pacts.Borders],"agreements have no end date, and trust grows to the agreement's ceiling");
   Check(!w.OpinionLines(1,0).Any(l=>l.Key.StartsWith("Trust")),"trust is its own judgement, not part of opinion (27 Nov 2026)");
   // Envoys.

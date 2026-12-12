@@ -76,7 +76,20 @@ public partial class World {
   Part(lines,ref sum,"The terms offered",Clamp(value/5,-40,40));
   return sum;}
  public string OfferAssessment(DiplomaticOffer o){string problem=OfferProblem(o);if(problem!="")return problem;int w=OfferWillingness(o);return (w>=0?"They would accept (+"+w+").":"They would refuse ("+w+").")+(modernRules?NeedText(o.to):"");}
- public DiplomaticOffer Propose(DiplomaticOffer draft){var o=draft.Copy();o.status=2;o.answer=OfferProblem(o);if(o.answer!="")return o;var p=Relation(o.from,o.to);bool haggle=o.from==0&&o.kind==TreatyKind.Trade;if((haggle?!TalkAllowed(o.to,false):(o.from==p.a?p.lastA:p.lastB)==turn)||offers.Any(x=>x.status==0&&SamePair(x.from,x.to,o.from,o.to))){o.answer=haggle&&!TalkAllowed(o.to,false)?"They will hear no more proposals this turn ("+DiplomacyTuning.TalksPerTurn+" a turn).":offers.Any(x=>x.status==0&&SamePair(x.from,x.to,o.from,o.to))?"Answer the proposal that is waiting first.":"One pact proposal per turn.";return o;}if(haggle)TalkAllowed(o.to,true);if(o.from==p.a)p.lastA=turn;else p.lastB=turn;o.id=nextDiplomaticId++;o.created=turn;o.expires=turn+3;o.status=0;offers.Add(o);
+ // Why a proposal cannot be put just now. This is not whether they would agree (OfferProblem and OfferWillingness say that), only
+ // whether it can be laid before them this turn; the Court shows it on the row beforehand. A rival puts one pact proposal a turn
+ // to each people. You are not held to that (owner report, 12 Dec 2026: an Open Borders row reading "Would sign" could not be
+ // chosen, because another pact had been proposed that turn, and the leader seemed to refuse): their answer is shown before you
+ // ask, so making you wait a turn for each pact only cost clicks. A proposal of theirs that awaits your answer still comes first.
+ public string ProposalWait(DiplomaticOffer o){
+  var p=Relation(o.from,o.to);if(p==null)return "";bool haggle=o.from==0&&o.kind==TreatyKind.Trade;
+  if(haggle&&!TalkAllowed(o.to,false))return "They will hear no more proposals this turn ("+DiplomacyTuning.TalksPerTurn+" a turn).";
+  if(offers.Any(x=>x.status==0&&SamePair(x.from,x.to,o.from,o.to)))return "Answer the proposal that is waiting first.";
+  if(o.from!=0&&(o.from==p.a?p.lastA:p.lastB)==turn)return "One pact proposal per turn.";
+  return "";}
+ // Whether the last Propose was laid before them at all (false: it was turned away before anyone answered; the answer says why).
+ [NonSerialized] public bool proposalPut;
+ public DiplomaticOffer Propose(DiplomaticOffer draft){var o=draft.Copy();proposalPut=false;o.status=2;o.answer=OfferProblem(o);if(o.answer!="")return o;var p=Relation(o.from,o.to);bool haggle=o.from==0&&o.kind==TreatyKind.Trade;{string wait=ProposalWait(o);if(wait!=""){o.answer=wait;return o;}}if(haggle)TalkAllowed(o.to,true);if(o.from==p.a)p.lastA=turn;else p.lastB=turn;o.id=nextDiplomaticId++;o.created=turn;o.expires=turn+3;o.status=0;offers.Add(o);proposalPut=true;
   if(o.to==0){AddRivalCall(o.from,o.id,CallText(o));o.answer="Awaiting your response.";DiplomacyEvent(o.from,o.to,"New diplomatic proposal. Respond within three turns.");}
   else if(OfferWillingness(o)>=0)AcceptOffer(o);
   else{int w=OfferWillingness(o);o.status=2;o.answer="Declined ("+w+").";DiplomacyEvent(o.from,o.to,OfferName(o.kind)+" declined.");o.answer=AnswerReasons(o);if(o.kind==TreatyKind.Trade&&o.from==0){var counter=CounterFor(o);if(counter!=null){counter.id=nextDiplomaticId++;counter.created=turn;counter.expires=turn+DiplomacyTuning.AnswerTurns;counter.answer="Counteroffer.";offers.Add(counter);o.counterOf=counter.id;Record(RecordKinds.Counter,o.to,0,NationName(o.to)+" answered with a counteroffer: "+TermsText(counter)+".");}}}

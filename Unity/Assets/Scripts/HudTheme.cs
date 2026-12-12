@@ -140,10 +140,10 @@ namespace ParadigmRealm
             GUI.enabled=idle&&world.result=="";
 
             if(turnRunning){GUI.enabled=true;GUI.Box(EndTurnRect,"");GUI.Label(new Rect(EndTurnRect.x,EndTurnRect.y+6,EndTurnRect.width,20),"The world moves...",hudCentre);EraBar(new Rect(EndTurnRect.x+12,EndTurnRect.y+32,EndTurnRect.width-24,10),Mathf.Min(turnStep,world.civCount)/(float)Math.Max(1,world.civCount));GUI.enabled=false;}
+            else if(GameEnded())DrawGameEndButton();
             else{
             if(GUI.Button(EndTurnRect,"END TURN",endTurnStyle))RequestEndTurn();
-            DrawEndTurnCount();
-            var cap=new Rect(EndTurnRect.xMax-50,EndTurnRect.yMax-21,42,16);Fill(cap,new Color(.12f,.08f,.03f,.75f));GUI.Label(cap,"Enter",keyCapStyle);}DrawEndTurnList();
+            DrawEndTurnCount();}DrawEndTurnList();
             GUI.enabled=true;
             DrawTopBar();DrawMaterialsPanel();DrawLeaderTip();
             // Full tile details (movement, settlement advice, units present) while Alt is held.

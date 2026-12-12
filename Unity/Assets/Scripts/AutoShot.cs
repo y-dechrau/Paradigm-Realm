@@ -17,7 +17,7 @@ namespace ParadigmRealm
             // "-freezeTest": stalls the main thread for 6 s once the menu is up, to prove the freeze recorder (FreezeWatch) reports it, then quits.
             if(Array.IndexOf(args,"-freezeTest")>=0){StartCoroutine(FreezeTest());}
             // A test run keeps its saves and autosaves in its own output folder, never among the player's saved games.
-            foreach(string probe in new[]{"-autoShot","-frameProbe","-inputProbe","-flickerProbe","-walkProbe","-dipShot","-mapShot","-lookShot","-cheerShot","-dimShot","-speciesShot","-hudShot","-valleyShot"}){i=Array.IndexOf(args,probe);if(i>=0&&i+1<args.Length){probeFolder=autoSaveFolder=args[i+1];Directory.CreateDirectory(probeFolder);Application.runInBackground=true;}}// a test run carries on behind another window (27 Nov 2026: it stalled while the owner played)
+            foreach(string probe in new[]{"-autoShot","-frameProbe","-inputProbe","-flickerProbe","-walkProbe","-dipShot","-mapShot","-lookShot","-dimShot","-speciesShot","-hudShot","-valleyShot"}){i=Array.IndexOf(args,probe);if(i>=0&&i+1<args.Length){probeFolder=autoSaveFolder=args[i+1];Directory.CreateDirectory(probeFolder);Application.runInBackground=true;}}// a test run carries on behind another window (27 Nov 2026: it stalled while the owner played)
             i=Array.IndexOf(args,"-autoShot");
             if(i>=0&&i+1<args.Length)StartCoroutine(AutoShot(args[i+1]));
             i=Array.IndexOf(args,"-frameProbe");if(i>=0&&i+1<args.Length)StartCoroutine(FrameProbe(args[i+1],i+2<args.Length?int.Parse(args[i+2]):4,i+3<args.Length?int.Parse(args[i+3]):120));
@@ -31,7 +31,6 @@ namespace ParadigmRealm
             i=Array.IndexOf(args,"-dipShot");if(i>=0&&i+1<args.Length)StartCoroutine(DipShot(args[i+1]));
             i=Array.IndexOf(args,"-mapShot");if(i>=0&&i+1<args.Length)StartCoroutine(MapShot(args[i+1]));
             i=Array.IndexOf(args,"-lookShot");if(i>=0&&i+1<args.Length)StartCoroutine(LookShot(args[i+1]));
-            i=Array.IndexOf(args,"-cheerShot");if(i>=0&&i+1<args.Length)StartCoroutine(CheerShot(args[i+1]));
             i=Array.IndexOf(args,"-dimShot");if(i>=0&&i+1<args.Length)StartCoroutine(DimShot(args[i+1]));
             i=Array.IndexOf(args,"-speciesShot");if(i>=0&&i+1<args.Length)StartCoroutine(SpeciesShot(args[i+1]));
             i=Array.IndexOf(args,"-hudShot");if(i>=0&&i+1<args.Length)StartCoroutine(HudShot(args[i+1]));
@@ -119,17 +118,6 @@ namespace ParadigmRealm
             {var meadow=world.tiles.Where(t=>t.realm==0&&t.terrain==0).OrderByDescending(t=>{int n=0;for(int dy=-2;dy<=2;dy++)for(int dx=-2;dx<=2;dx++){var q=world.StepIn(t.x,t.y,dx,dy,2);if(q!=null&&q.terrain==0)n++;}return n;}).ThenBy(t=>t.y*world.Width+t.x).FirstOrDefault();
              if(meadow!=null){isoWidth=128;FocusTile(meadow.x,meadow.y);yield return CleanShot(folder,"5-grassland.bmp");isoWidth=64;yield return CleanShot(folder,"5b-grassland-far.bmp");}}
             File.WriteAllText(Path.Combine(folder,"look.txt"),log.ToString());Application.Quit();
-        }
-        // Development aid: "-cheerShot <folder>" opens a guide prompt and photographs Divus Maximus's toast at three moments. The
-        // pictures show the private guide, so they stay out of the public backup.
-        IEnumerator CheerShot(string folder)
-        {
-            Directory.CreateDirectory(folder);yield return Frames(5);
-            seedText="421";mainMenu=false;nameSetup=false;guide=false;tutorialOn=false;tutorialStep=-1;StartGame();hasSession=true;guide=false;tutorialOn=false;tutorialStep=-1;
-            var founder=world.units.FirstOrDefault(u=>u.owner==0&&u.type==0);if(founder!=null)world.Found(founder);world.newContacts.Clear();yield return Frames(3);
-            world.researchPrompts.Clear();world.researchPrompts.Add(TechnologyCatalog.Index("agriculture"));yield return Frames(2);
-            yield return Shot(folder,"cheers-0-start.bmp");yield return new WaitForSecondsRealtime(.45f);yield return Shot(folder,"cheers-1-raised.bmp");yield return new WaitForSecondsRealtime(1.4f);yield return Shot(folder,"cheers-2-lowered.bmp");
-            Probe("the toast frames are loaded",cheers!=null);File.WriteAllText(Path.Combine(folder,"cheers.txt"),"frames loaded: "+(cheers!=null));Application.Quit();
         }
         // Development aid: "-dimShot <folder>" plays the dimensional loop with the rules themselves (found a gateway, read it, plant a
         // colony, run some turns) and photographs the Gates and colonies screen, the gateway panel and the colony on the map.

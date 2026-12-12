@@ -44,6 +44,7 @@ namespace ParadigmRealm
         {
             if(world!=null)world.EndVisibilityCache();compositeBudgetOn=false;
             ApplyVisualSkin();Styles();HudStyles();
+            if(Event.current.type==EventType.Repaint)keysToText=GUI.GetNameOfFocusedControl()!="";
             // The whole display is used (owner request, 15 Nov 2026): wider than 16:10, the canvas widens instead of leaving bars at the
             // sides. A narrower display keeps the 1280 x 800 canvas, fitted and centred as before.
             // Interface size (UiScale.cs): on the playing screen the canvas is 800 / size units tall, so everything on it is smaller.
@@ -77,6 +78,7 @@ namespace ParadigmRealm
             if(tilePicker&&gateScene==null&&gatePanel==null&&!CampPanelOpen()&&!SitePanelOpen()&&!ValleyTalkOpen()&&!ComposeOpen()&&foundStage<=0)DrawTilePicker();
             Centred();if(!guide)DrawTutorial();
             if(guide)DrawGuide();if(confirmNew){GUI.Box(new Rect(420,270,440,190),"");GUILayout.BeginArea(new Rect(445,290,390,145));GUILayout.Label("Start a new world?",heading);GUILayout.Label("Save first if you want to keep your current game.",body);if(Button("Start new game")){confirmNew=false;nameSetup=true;GUIUtility.ExitGUI();}if(Button("Cancel"))confirmNew=false;GUILayout.EndArea();}
+            if(GameEndOpen()){DrawGameEnd();DrawSaveToast();return;}
             if(pendingUnit!=-1){DrawWarPrompt();return;}
             if(gateScene!=null)DrawGateScene();else if(gatePanel!=null)DrawGatePanel();else if(CampPanelOpen())DrawCampPanel();else if(SitePanelOpen())DrawSitePanel();else if(ValleyTalkOpen())DrawValleyTalk();else if(ComposeOpen())DrawCompose();else if(DebtAdviserOpen())DrawDebtAdviser();else if(foundStage>0)DrawFoundPrompt();else if(tilePicker){}else if(GuidePromptOpen())DrawGuidePrompt();else if(FaithPromptOpen())DrawFaithPrompt();else if(WayPromptOpen())DrawWayPrompt();
             DrawSaveToast();
@@ -85,7 +87,7 @@ namespace ParadigmRealm
         // inside OnGUI, so the screen never changes between Unity's layout and repaint passes.
         void Update()
         {
-            FreezeWatch.Beat();MenuMusicStep();
+            FreezeWatch.Beat();MenuMusicStep();MapDrift();
             if(turnRunning||world==null||mainMenu||nameSetup||pauseMenu||guide||confirmNew||pendingUnit!=-1||cityScreen||researchScreen||detailsScreen!=""||world.result!="")return;
             if(gateScene==null&&world.gatesLocked){var found=world.NextNewGate();if(found!=null)StartGateScene(found);}
             // A seal one of your investigators has just read opens the gateway panel.
@@ -95,7 +97,7 @@ namespace ParadigmRealm
         }
         void MapKeyboardInput(){
             if(turnRunning||cityScreen||researchScreen||detailsScreen!=""||pauseMenu||mainMenu||loadScreen)return;
-            var ev=Event.current;if(!PromptOpen()&&GUI.GetNameOfFocusedControl()!="rename"&&GUI.GetNameOfFocusedControl()!="cityrename"&&ev.type==EventType.KeyDown&&!ev.control&&!ev.alt&&!ev.command&&world.result==""&&!guide&&!confirmNew&&pendingUnit==-1){var u=Selected();if(ev.keyCode==KeyCode.X&&u!=null){world.CancelActivity(u);ResetMapGesture();status="Activity and route cancelled.";ev.Use();}else if(ev.keyCode==KeyCode.Tab){NextUnit();ev.Use();}else if(ev.keyCode==KeyCode.Space){if(u!=null){world.SkipTurn(u);status=world.UnitName(u)+" skips this turn.";}ev.Use();}else if(ev.keyCode==KeyCode.Return||ev.keyCode==KeyCode.KeypadEnter){RequestEndTurn();ev.Use();}else if(ev.keyCode==KeyCode.B){Found();ev.Use();}else if(ev.keyCode==KeyCode.R){RoadKey(u);ev.Use();}else if(ev.keyCode==KeyCode.G&&u!=null){if(u.stack!=0){world.LeaveStack(u);status="Stack broken up.";}else status=world.JoinStack(u)?"These units now move together. Soldiers protect any civilians with them.":"There is nothing here to stack with.";ev.Use();}else if(u!=null){int dx=ev.keyCode==KeyCode.LeftArrow?-1:ev.keyCode==KeyCode.RightArrow?1:0,dy=ev.keyCode==KeyCode.UpArrow?-1:ev.keyCode==KeyCode.DownArrow?1:0;if(dx!=0||dy!=0){var to=ArrowTarget(u,dx,dy);if(to!=null)IssueOrder(u,to.x,to.y);ev.Use();}}}
+            var ev=Event.current;if(!PromptOpen()&&GUI.GetNameOfFocusedControl()!="rename"&&GUI.GetNameOfFocusedControl()!="cityrename"&&ev.type==EventType.KeyDown&&!ev.control&&!ev.alt&&!ev.command&&world.result==""&&!guide&&!confirmNew&&pendingUnit==-1){var u=Selected();if(ev.keyCode==KeyCode.X&&u!=null){world.CancelActivity(u);ResetMapGesture();status="Activity and route cancelled.";ev.Use();}else if(ev.keyCode==KeyCode.Tab){NextUnit();ev.Use();}else if(ev.keyCode==KeyCode.Space){if(u!=null){world.SkipTurn(u);status=world.UnitName(u)+" skips this turn.";}ev.Use();}else if(ev.keyCode==KeyCode.Return||ev.keyCode==KeyCode.KeypadEnter){RequestEndTurn();ev.Use();}else if(ev.keyCode==KeyCode.B){Found();ev.Use();}else if(ev.keyCode==KeyCode.R){RoadKey(u);ev.Use();}else if(ev.keyCode==KeyCode.G&&u!=null){if(u.stack!=0){world.LeaveStack(u);status="Stack broken up.";}else status=world.JoinStack(u)?"These units now move together. Soldiers protect any civilians with them.":"There is nothing here to stack with.";ev.Use();}}
         }
 
         void StartGame()

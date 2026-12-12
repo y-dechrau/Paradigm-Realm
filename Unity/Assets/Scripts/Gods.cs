@@ -116,7 +116,7 @@ public partial class World {
    if(p==0)g.struck.AddRange(mine.OrderByDescending(c=>c.pop).ThenBy(c=>c.id).Take(2).Select(c=>c.id));
    if(p==1)g.struck.AddRange(mine.OrderByDescending(c=>tiles.Count(t=>t.owner==o&&t.mine&&Distance(t.x,t.y,c.x,c.y)<=3)).ThenBy(c=>c.id).Take(2).Select(c=>c.id));
    if(p==4)g.struck.AddRange(mine.OrderByDescending(c=>c.age).ThenBy(c=>c.id).Take(1).Select(c=>c.id));}
-  if(o==0)Note("Divus Maximus: \""+GodName(0)+" is "+GodRules.Moods[mood]+". "+(g.effect>0?GodRules.BoonNames[p]+": "+GodRules.BoonTexts[p]:GodRules.WrathNames[p]+": "+GodRules.WrathTexts[p])+", for "+GodRules.EffectTurns+" turns.\"");}
+  if(o==0)Note("Your priests report: "+GodName(0)+" is "+GodRules.Moods[mood]+". "+(g.effect>0?GodRules.BoonNames[p]+": "+GodRules.BoonTexts[p]:GodRules.WrathNames[p]+": "+GodRules.WrathTexts[p])+", for "+GodRules.EffectTurns+" turns.");}
  // ---- What the god's mood does to a city (Religion.cs adds these) ----
  void GodYields(City c,ref int f,ref int p,ref int s,ref int g){
   if(!GodsOn(c.owner))return;var st=GodOf(c.owner);if(st.effectTurns<=0||st.effect==0)return;int pan=nations[c.owner].pantheon;bool capital=nations[c.owner].capital==c.id;

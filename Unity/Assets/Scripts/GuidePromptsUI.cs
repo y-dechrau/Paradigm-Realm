@@ -3,22 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 namespace ParadigmRealm {
-// Prompts from the guide after a discovery (owner request, 6 Nov 2026): first what to research next, then, one at a time, each
-// idle city that can now build something new. A small picture of Divus Maximus sits beside each. The private picture may be
-// absent (the public backup leaves it out), in which case the panel simply has no face.
+// Prompts after a discovery (owner request, 6 Nov 2026): first what to research next, then, one at a time, each idle city that
+// can now build something new. They were spoken by the guide character with his picture and toast; the owner had him removed
+// on 12 Dec 2026, so they are plain words from an unnamed adviser.
 public partial class RealmGame {
- Texture2D GuideFace(){if(guideFace==null)guideFace=Resources.Load<Texture2D>("Tutor/guide-face");return guideFace;}
- // Divus Maximus raises his cup beside every guide prompt (owner request, 11 Nov 2026): 24 frames in Resources/Tutor/Cheers, made
- // from his picture. Like the picture they are private and absent from the public backup, and then nothing is drawn.
- const int CheersFrames=24;const float CheersFrameTime=.05f,CheersRest=2.4f;Texture2D[] cheers;bool cheersLooked;float cheersStart=-1,cheersSeen=-1;
- Texture2D CheersFrame(){
-  if(!cheersLooked){cheersLooked=true;var found=new Texture2D[CheersFrames];for(int i=0;i<CheersFrames;i++){found[i]=Resources.Load<Texture2D>("Tutor/Cheers/guide-cheers-"+i.ToString("00"));if(found[i]==null){found=null;break;}}cheers=found;}
-  if(cheers==null)return null;float now=Time.realtimeSinceStartup;
-  // A prompt that was not on screen a moment ago starts the toast from the beginning.
-  if(cheersStart<0||now-cheersSeen>.5f)cheersStart=now;cheersSeen=now;
-  // The frames carry the whole gesture (the forearm swings up from the elbow, the wrist tips the cup, a nod, and back); then he rests.
-  float t=(now-cheersStart)%(CheersFrames*CheersFrameTime+CheersRest);return cheers[Mathf.Clamp((int)(t/CheersFrameTime),0,CheersFrames-1)];
- }
  bool PantheonDue(){var n=world.nations[0];return n.pantheon<0&&n.faith>=World.PantheonCost&&world.PantheonReason(0)=="";}
  bool GuidePromptOpen(){return world!=null&&!turnRunning&&world.result==""&&!guide&&!confirmNew&&pendingUnit==-1&&((world.researchPrompts!=null&&world.researchPrompts.Count>0)||PantheonDue()||world.NextBuildPrompt()!=null);}
  // The End Turn button runs the turn a little at a time, so the map keeps moving and never freezes.
@@ -44,10 +32,7 @@ public partial class RealmGame {
  }
  Rect GuidePanel(string line,float height,out float y,float textHeight=62){
   var box=new Rect(370,Mathf.Max(60,170-Mathf.Max(0,height-430)/2),540,height);Fill(FullCanvas,new Color(0,0,0,.35f));DrawGuideFrame(box);
-  // The large toasting picture beside the panel is enough (owner request, 16 Nov 2026); the small face shows only without it.
-  var toast=CheersFrame();if(toast!=null){var pic=new Rect(box.x-312,box.y,300,225);DrawGuideFrame(new Rect(pic.x-6,pic.y-6,pic.width+12,pic.height+12));GUI.DrawTexture(pic,toast,ScaleMode.StretchToFill);}
-  var face=toast==null?GuideFace():null;if(face!=null)GUI.DrawTexture(new Rect(box.x+14,box.y+14,84,84),face,ScaleMode.ScaleAndCrop);
-  float tx=face!=null?box.x+112:box.x+20,tw=face!=null?box.width-126:box.width-40;GUI.Label(new Rect(tx,box.y+10,tw,24),GuideName,hudTitle);
+  float tx=box.x+20,tw=box.width-40;GUI.Label(new Rect(tx,box.y+10,tw,24),AdviserName,hudTitle);
   GUI.Label(new Rect(tx,box.y+36,tw,textHeight),line,new GUIStyle(body){wordWrap=true});y=box.y+44+textHeight;return box;
  }
  void DrawGuidePrompt(){
@@ -57,7 +42,7 @@ public partial class RealmGame {
   var p=world.NextBuildPrompt();if(p!=null)DrawBuildPrompt(p);
  }
  // Enough faith has gathered: the player must name a god (owner request, 6 Nov 2026). There is no putting it off.
- const string PantheonPlea="Your people are leaving offerings at every shrine in sight, but each village prays to a different power and they squabble over whose feast comes first. *hic* All that devotion, going to waste, like good wine left out in the sun. Pick ONE god as patron of your whole civilisation: its priests put your cities on one calendar of rites, and its blessing reaches every one of them. It's forever, mind, so choose what your people really need. Not just the one with the best parties.";
+ const string PantheonPlea="Your people are leaving offerings at every shrine, but each village prays to a different power and they quarrel over whose feast comes first, so their devotion is wasted. Choose one god as patron of your whole civilisation: its priests put your cities on one calendar of rites, and its blessing reaches every one of them. The choice is for good, so choose what your people most need.";
  void DrawPantheonPrompt(){
   float y;var names=ReligionCatalog.PantheonNames;var box=GuidePanel(PantheonPlea,44+156+names.Length*40+14+26,out y,156);
   var text=new GUIStyle(hudSmall){wordWrap=true,alignment=TextAnchor.MiddleLeft};text.normal.textColor=UiText;
@@ -70,7 +55,7 @@ public partial class RealmGame {
   if(choices.Count==0){world.researchPrompts.RemoveAt(0);return;}
   // The cheapest few, always including the one research has already moved on to.
   var shown=choices.Take(6).ToList();if(world.research>=0&&!shown.Contains(world.research)){shown[shown.Count-1]=world.research;}
-  float y;var box=GuidePanel("*hic* "+World.TechNames[found]+"! They've only gone and discovered "+World.TechNames[found]+". Marvellous. Now what d'you want them to study next? Pick one before I nod off.",106+shown.Count*34+50,out y);
+  float y;var box=GuidePanel("Your scholars have discovered "+World.TechNames[found]+". What should they study next?",106+shown.Count*34+50,out y);
   foreach(int t in shown){
    int turns=world.ResearchTurns(t,0);
    string[] gains=World.ActiveTechBenefits(t);string gain=gains.Length>0?"  —  "+gains[0]:"";
@@ -86,7 +71,7 @@ public partial class RealmGame {
  }
  void DrawBuildPrompt(BuildPrompt p){
   var c=world.cities.Find(a=>a.id==p.city);var shown=p.options.Take(5).ToList();int more=world.buildPrompts.Count-1;
-  float y;var box=GuidePanel(World.TechNames[p.tech]+" lets "+c.name+" build something new, and "+c.name+"'s just sat there doing nothing. Like me. *burp* What should it build?"+(more>0?"  ("+more+" more "+(more==1?"city":"cities")+" after this)":""),106+shown.Count*34+50,out y);
+  float y;var box=GuidePanel(World.TechNames[p.tech]+" lets "+c.name+" build something new, and "+c.name+" has nothing under way. What should it build?"+(more>0?"  ("+more+" more "+(more==1?"city":"cities")+" after this)":""),106+shown.Count*34+50,out y);
   int output=Math.Max(1,world.Yield(c)[1]);
   foreach(int b in shown){
    int turns=Math.Max(1,(world.CostFor(c,b)+output-1)/output);

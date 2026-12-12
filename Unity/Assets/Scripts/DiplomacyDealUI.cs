@@ -49,7 +49,7 @@ public partial class RealmGame {
   {string verdictText=problem!=""?problem:war?world.OfferAssessment(offer):(will>=0?"They would accept. ":"They would refuse. ")+world.AnswerReasons(offer);var vs=new GUIStyle(dipRow){fontSize=13,wordWrap=true};float vh=Mathf.Max(22,vs.CalcHeight(new GUIContent(verdictText),wide2));
    var keep=GUI.color;GUI.color=problem!=""?new Color(.75f,.75f,.78f):will>=0?DipGood:DipBad;GUI.Label(new Rect(left,y,wide2,vh),verdictText,vs);GUI.color=keep;y+=vh+6;}
   float sendW=(wide2-8)*.58f;var send=new Rect(left,y,sendW,40);GUI.enabled=enabled&&problem==""&&(war||world.TalksLeft(partner)>0)&&counter==null;
-  if(DipButton(send,war?"OFFER PEACE":"PROPOSE",teal)){var sent=world.Propose(offer);status=sent.status==1?"Agreed: "+world.TermsText(sent)+".":sent.answer;dipReply=world.LeaderReply(partner,sent,sent.status==1);dipReplyPartner=partner;
+  if(DipButton(send,war?"OFFER PEACE":"PROPOSE",teal)){var sent=world.Propose(offer);status=sent.status==1?"Agreed: "+world.TermsText(sent)+".":sent.answer;ShowProposalAnswer(partner,sent);
    if(sent.status==1){customDeal=false;ResetDealTable();ResetPeaceTerms();}
    else if(world.offers.Any(o=>o.from==partner&&o.to==0&&o.status==0&&o.counterOf==sent.id)){status=world.NationName(partner)+" answers with a counteroffer. It is on the table.";courtScroll=Vector2.zero;}}
   if(DipButton(new Rect(left+sendW+8,y,wide2-sendW-8,40),"What would it take?",navy)){int need=world.GoldToAccept(offer);if(need>0){giveGold=(DealNumber(giveGold,10000)+need).ToString();status="They would accept with "+need+" more gold at signing.";}else status=need==0?"They would already accept.":"No gold you hold would change their mind. "+world.AnswerReasons(offer);}

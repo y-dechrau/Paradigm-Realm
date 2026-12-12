@@ -23,7 +23,7 @@ if(CivilisationCatalog.IsNative(nations[o].civ)&&!CivilisationCatalog.IsNative(n
         // Called once per turn after diplomacy has advanced.
         public void UpdateConcord()
         {
-            if(result!="")return;
+            if(result!=""||PlayedOn)return;
             var alive=SurvivingRivals();
             if(alive.Count>0&&alive.All(o=>HasContact(0,o)&&Friends(0,o)))concordTurns++;else concordTurns=0;
             if(concordTurns>=ConcordTargetFor(0))result="Concord victory! Every surviving civilisation stands with you in friendship.";
@@ -65,7 +65,7 @@ if(CivilisationCatalog.IsNative(nations[o].civ)&&!CivilisationCatalog.IsNative(n
                 if(n.projectActivation<=0)continue;
                 n.projectActivation--;
                 if(n.projectActivation>0)continue;
-                if(n.projectStage>=3){result=o==0?"Transcendence victory! Your civilisation has become something new.":NationName(o)+" has achieved Transcendence. Defeat.";return;}
+                if(n.projectStage>=3){if(PlayedOn)continue;result=o==0?"Transcendence victory! Your civilisation has become something new.":NationName(o)+" has achieved Transcendence. Defeat.";return;}
                 if(o==0)Note("Transcendence stage "+n.projectStage+" is active. Stage "+(n.projectStage+1)+" can begin.");
             }
         }

@@ -28,6 +28,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   if(System.Environment.GetCommandLineArgs().Contains("-tutorialOnly")){yield return TutorialShots(folder);yield break;}
 if(System.Environment.GetCommandLineArgs().Contains("-realmOnly")){yield return RealmShots(folder);yield break;}
 if(System.Environment.GetCommandLineArgs().Contains("-godsOnly")){yield return GodsShots(folder);yield break;}
+if(System.Environment.GetCommandLineArgs().Contains("-reportOnly")){yield return ReportShots(folder);yield break;}
 if(System.Environment.GetCommandLineArgs().Contains("-improveOnly")){yield return ImprovementShots(folder);yield break;}
   mainMenu=false;nameSetup=true;setupPage=0;civGroupReal=false;setupCiv=FantasyKingdoms.First;proposedName=CivilisationCatalog.Names[setupCiv];yield return Frames(15);yield return Shot(folder,"hud-newgame-zarevan.bmp");
   civLoreOpen=true;yield return Frames(10);yield return Shot(folder,"hud-lore-zarevan.bmp");civLoreOpen=false;setupCiv=0;

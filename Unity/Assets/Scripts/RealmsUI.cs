@@ -31,8 +31,9 @@ public partial class RealmGame {
   var pages=new System.Collections.Generic.List<int>{0};pages.AddRange(knownWorlds);
   for(int k=0;k<pages.Count;k++){int r=pages[k];var tab=new Rect(84+k*141,118,136,32);if(r==legendsWorld)Fill(new Rect(tab.x-2,tab.y-2,tab.width+4,tab.height+4),UiAccent);if(GUI.Button(tab,r==0?"Places":World.RealmNames[r],button)){legendsWorld=r;legendsScroll=Vector2.zero;GUIUtility.ExitGUI();}}
   if(legendsWorld==0){DrawLegendPlaces();return;}
-  var peoples=CivilisationCatalog.PeoplesOf(legendsWorld).Where(c=>world.NationOfPeople(c)>=0).ToList();bool told=peoples.Any(c=>world.PeopleDetail(world.NationOfPeople(c))>=2);
+  var peoples=CivilisationCatalog.PeoplesOf(legendsWorld).Where(c=>world.NationOfPeople(c)>=0).ToList();bool told=peoples.Any(c=>world.PeopleDetail(world.NationOfPeople(c))>=2),yours=world.WorldFoundByYou(legendsWorld);
   GUILayout.BeginArea(new Rect(84,162,560,570));legendsScroll=GUILayout.BeginScrollView(legendsScroll);
+  if(!yours){GUILayout.Label("Known only from travellers' tales. Your own people have found no way to this world, so no agents can be sent there.",new GUIStyle(body){normal={textColor=new Color(1f,.84f,.42f)},wordWrap=true});GUILayout.Space(8);}
   GUILayout.Label(World.RealmTexts[legendsWorld],body);GUILayout.Space(8);GUILayout.Label("History",heading);GUILayout.Label(told?world.WorldHistory(legendsWorld):"Its history is unknown. Learn the customs of one of its peoples, and the story of the world comes with it.",body);
   GUILayout.EndScrollView();GUILayout.EndArea();
   float y=162,step=peoples.Count==0?57:Mathf.Min(57,570f/peoples.Count);
@@ -40,7 +41,8 @@ public partial class RealmGame {
    if(canOpen&&GUI.Button(new Rect(row.x,row.y,row.width-132,row.height),"",button)){legendsPeople=civ;civLoreScroll=Vector2.zero;GUIUtility.ExitGUI();}else if(!canOpen)GUI.Box(new Rect(row.x,row.y,row.width-132,row.height),"");
    float faceH=row.height-8;var face=canOpen?Portrait(CivilisationCatalog.Portraits[civ]):null;var at=new Rect(row.x+6,row.y+4,faceH*.75f,faceH);if(face!=null)DrawPortrait(at,face);else Fill(at,new Color(.02f,.02f,.04f));var e=CivLore.Of(civ);
    GUI.Label(new Rect(row.x+48,row.y+3,350,22),canOpen?CivilisationCatalog.Names[civ]:"An unknown people",hudLabel);GUI.Label(new Rect(row.x+48,row.y+24,350,20),detail>=2&&e!=null?e.Epithet:detail==1?"Little is known of them.":"Only rumour.",small);
-   if(detail<3){string reason=world.SpyReason(o);bool was=GUI.enabled;GUI.enabled=was&&reason=="";if(GUI.Button(new Rect(row.xMax-126,row.y,126,row.height),"Send agents\n"+world.SpyPrice(o)+" gold",button)){world.SendAgents(o);status="Your agents have returned.";GUI.enabled=was;GUIUtility.ExitGUI();}GUI.enabled=was;}
+   if(detail<3&&yours){string reason=world.SpyReason(o);bool was=GUI.enabled;GUI.enabled=was&&reason=="";if(GUI.Button(new Rect(row.xMax-126,row.y,126,row.height),"Send agents\n"+world.SpyPrice(o)+" gold",button)){status=world.SendAgents(o)?"Your agents have returned.":world.SpyReason(o);GUI.enabled=was;GUIUtility.ExitGUI();}GUI.enabled=was;}
+   else if(detail<3)GUI.Label(new Rect(row.xMax-126,row.y,126,row.height),"No way there\nis known",new GUIStyle(small){alignment=TextAnchor.MiddleCenter,wordWrap=true});
    y+=step;}
  }
  // The Places page: every landmark your people have found, with where it is, what is known of it, and what the scouts saw.
@@ -72,7 +74,7 @@ public partial class RealmGame {
   int hidden=Enumerable.Range(1,world.RealmsHere).Count(r=>!world.RealmDiscovered(0,r));
   if(hidden>0&&Enumerable.Range(1,world.RealmsHere).Any(r=>world.WorldKnownAtHome(r)||world.RealmDiscovered(0,r))){GUI.Label(new Rect(panel.x+14,y,panel.width-28,54),hidden+" parallel world"+(hidden==1?" is":"s are")+(world.gatesLocked?" sealed behind the ancient gateways.":" still unknown. Find an ancient gateway and move a land unit onto it to cross over."),new GUIStyle(small){wordWrap=true});y+=58;}
   int gates=world.tiles.Count(t=>t.realm==0&&t.gateLink>0&&t.seen&&world.GateExplained(0,t));if(gates>0){GUI.Label(new Rect(panel.x+14,y,panel.width-28,22),"Gateways known: "+gates,small);y+=28;}
-  if(GUI.Button(new Rect(panel.x+12,y,panel.width-24,34),"Book of Legends",button)){legendsOpen=true;legendsScroll=Vector2.zero;GUIUtility.ExitGUI();}
+  if(GUI.Button(new Rect(panel.x+12,y,panel.width-24,34),"Book of Legends",button)){legendsOpen=true;world.ForgetWorldsFound();legendsScroll=Vector2.zero;GUIUtility.ExitGUI();}
  }
  // A banner on the map while you look at a parallel world.
  void DrawRealmBanner(){

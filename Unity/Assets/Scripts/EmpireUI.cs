@@ -91,7 +91,7 @@ public partial class RealmGame {
         atlasTexture.SetPixels(pixels);atlasTexture.Apply();atlasPixels=pixels;globeDrawnAtlas++;atlasWorld=world;atlasBuilt=Time.realtimeSinceStartup;
     }
     // Orthographic globe drawn from the same known-world colours as the flat atlas. Drag to spin, buttons nudge.
-    void DrawGlobe(){DrawGlobeAt(new Rect(160,40,420,420),true);}
+    void DrawGlobe(){DrawGlobeAt(new Rect(170,38,470,470),true);}
     // Zooming the main map all the way out shows the whole sphere once the civilisation knows the world is round (owner request).
     bool globeZoom;
     int WrapColumn(int x){int w=world.Width;return ((x%w)+w)%w;}
@@ -105,37 +105,14 @@ public partial class RealmGame {
     void DrawGlobeAt(Rect area,bool controls){
         // The globe is the home world only; a parallel world in view has no globe.
         if(viewRealm!=0){globeZoom=false;return;}
-        if(atlasRealm!=0)atlasTexture=null;
-        if(atlasTexture==null||atlasWorld!=world||Time.realtimeSinceStartup-atlasBuilt>3f)BuildAtlasTexture();
-        const int D=420;int W=world.Width,H=world.MainHeight;
+        EnsureGlobeSource();
+        int W=world.Width,H=world.MainHeight;
         var e=Event.current;
-        if(e.type==EventType.MouseDrag&&e.button==0&&area.Contains(e.mousePosition)){globeLon-=e.delta.x*0.012f*D/area.width;globeLat=Mathf.Clamp(globeLat+e.delta.y*0.012f*D/area.height,-1.2f,1.2f);globeDragged=true;e.Use();}
-        if(controls){
-        if(GUI.Button(new Rect(20,200,110,28),"Rotate west"))globeLon-=0.4f;
-        if(GUI.Button(new Rect(20,236,110,28),"Rotate east"))globeLon+=0.4f;
-        if(GUI.Button(new Rect(20,272,110,28),"Tilt north"))globeLat=Mathf.Clamp(globeLat+0.3f,-1.2f,1.2f);
-        if(GUI.Button(new Rect(20,308,110,28),"Tilt south"))globeLat=Mathf.Clamp(globeLat-0.3f,-1.2f,1.2f);
-        }
-        if(globeTexture==null){globeTexture=new Texture2D(D,D,TextureFormat.RGBA32,false){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};globeDrawnLon=-99;}
-        if(globeDrawnLon!=globeLon||globeDrawnLat!=globeLat||globeDrawnAtlas!=globeBuiltAtlas){
-            var px=new Color[D*D];float R=D/2f,sinT=Mathf.Sin(globeLat),cosT=Mathf.Cos(globeLat);
-            for(int py=0;py<D;py++)for(int qx=0;qx<D;qx++){
-                // Texture rows count up from the bottom, so north is at the top of the globe.
-                float nx=(qx+.5f-R)/R,ny=(py+.5f-R)/R,r2=nx*nx+ny*ny;
-                if(r2>1){px[py*D+qx]=new Color(0,0,0,0);continue;}
-                float nz=Mathf.Sqrt(1-r2);
-                // Tilt about the horizontal axis, then spin about the polar axis.
-                float y2=ny*cosT+nz*sinT,z2=nz*cosT-ny*sinT;
-                float lat=Mathf.Asin(Mathf.Clamp(y2,-1,1)),lon=Mathf.Atan2(nx,z2)+globeLon;
-                float u01=lon/(Mathf.PI*2)+.5f;u01-=Mathf.Floor(u01);
-                int tx=Mathf.Min(W-1,(int)(u01*W)),ty=Mathf.Clamp((int)((.5f-lat/Mathf.PI)*H),0,H-1);
-                var c=atlasPixels[(H-1-ty)*W+tx];float shade=.5f+.5f*nz;
-                px[py*D+qx]=new Color(c.r*shade,c.g*shade,c.b*shade,1);
-            }
-            globeTexture.SetPixels(px);globeTexture.Apply();globeDrawnLon=globeLon;globeDrawnLat=globeLat;globeBuiltAtlas=globeDrawnAtlas;
-        }
-        GUI.DrawTexture(area,globeTexture,ScaleMode.StretchToFill,true);
-        if(controls)GUI.Label(new Rect(20,380,140,60),"Drag the globe to spin it. Click land to centre the main map.",small);
+        // Dragging turns it at the same rate whatever its size on screen. The Rotate and Tilt buttons are gone (owner request,
+        // 12 Dec 2026): the drag does their work, and on the map the arrow keys turn it too.
+        if(e.type==EventType.MouseDrag&&e.button==0&&area.Contains(e.mousePosition)){globeLon-=e.delta.x*5.04f/area.width;globeLat=Mathf.Clamp(globeLat+e.delta.y*5.04f/area.height,-1.2f,1.2f);globeDragged=true;e.Use();}
+        DrawGlobePicture(area);
+        if(controls)GUI.Label(new Rect(0,44,150,90),"Drag the globe to spin it. Click land to centre the main map.",new GUIStyle(small){wordWrap=true});
         if(e.type==EventType.MouseDown&&e.button==0&&area.Contains(e.mousePosition)){globeDragged=false;e.Use();}
         if(e.type==EventType.MouseUp&&e.button==0&&area.Contains(e.mousePosition)&&!globeDragged){
             float R=area.width/2f,nx=(e.mousePosition.x-area.x-R)/R,ny=(R-(e.mousePosition.y-area.y))/R,r2=nx*nx+ny*ny;
