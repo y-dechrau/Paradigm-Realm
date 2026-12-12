@@ -78,12 +78,36 @@ After the first run the owner approved one fix and a re-run: faith could spread,
 What this shows:
 
 - **The leak is closed.** No game produced an invalid world, where four of these 55 did before.
-- **It was not the cause of the early religious victories.** Rivals win by religion exactly as often and exactly as early. Five games ended differently (two became religious victories, one stopped being one, one moved by 14 turns, one bot survived), which is the ordinary scatter of a changed rule, not a trend. The bar itself is too low: half the home world's people and half the rival capitals, held for 20 turns, is reached by about turn 235 in more than four games in ten. The owner then had it raised (12 Dec): 65% of the people, two thirds of rival capitals rounded up, held for 40 turns. That change has not been measured in whole games; these figures are all from before it.
+- **It was not the cause of the early religious victories.** Rivals win by religion exactly as often and exactly as early. Five games ended differently (two became religious victories, one stopped being one, one moved by 14 turns, one bot survived), which is the ordinary scatter of a changed rule, not a trend. The bar itself is too low: half the home world's people and half the rival capitals, held for 20 turns, is reached by about turn 235 in more than four games in ten. The owner then had it raised (12 Dec): 65% of the people, two thirds of rival capitals rounded up, held for 40 turns. These figures are all from before that change; the next section measures it on 20 games.
 - **Slow turns** are fewer partly because some were fixed during the first run, so that row is not a like-for-like comparison. Games 26 and 44 still have turns of about 4.5 seconds.
 - **"Rival alive with no city"** still happens (games 42 and 47) and is still open.
 - Cities, technologies, treasuries and unspent timber and stone at turn 300 are within a few percent of the first run.
 
 Not covered: games 56 to 100 were not re-run.
+
+## Third run after the bar was raised (the first 20 of the same games)
+
+The owner asked for a short measurement of the raised bar (65% of the people, two thirds of rival capitals, held 40 turns). The first 20 of the same games were played again, 300 turns each. Output is in `run-3/`. No errors and no turn over 4 seconds.
+
+| The same 20 games | First run | Second run (old bar) | Third run (raised bar) |
+|---|---|---|---|
+| Rival wins by religion | 6 | 7 | 4 |
+| Turns of those wins | 194, 201, 205, 206, 232, 280 | 194, 201, 205, 206, 250, 280, 290 | 214, 221, 270, 300 |
+| Median | 205.5 | 206 | 245.5 |
+| Still playing at turn 300 | 11 | 10 | 12 |
+| Bot player destroyed | 2 | 2 | 3 |
+| Conquest | 1 | 1 | 1 |
+
+What happened to the seven religious wins of the second run:
+
+- **Four still happen, each exactly 20 turns later** (194 to 214, 201 to 221, 250 to 270, 280 to 300). Twenty turns is the longer hold and nothing else: in those games the winning faith already had 65% of the people and two thirds of the capitals at the moment it had half of each, so those two parts of the raise made no difference there.
+- **One was stopped by the higher share or capitals** (game 3, a win at turn 205 before): the game was still being played at turn 300, 95 turns later.
+- **One was held off long enough for the game to end another way** (game 15, a win at 206 before): the bot player was destroyed at turn 277.
+- **One cannot be told** (game 14, a win at 290 before): with the longer hold alone it would fall at 310, after these games stop.
+
+Reading: religious wins fell from 7 in 20 to 4 in 20 and the usual win moved from about turn 205 to about turn 245. That is better, but a rival's faith still takes the world before turn 225 in two games of twenty, and where it wins it is the hold, not the people or the capitals, that slows it. Twenty games is a small sample: the direction is clear, the exact share is not. Everything else (cities, technologies at turn 300) is within a few percent of the earlier runs; the bot's treasury at turn 300 is about a tenth lower, on twelve games.
+
+If the owner wants religion rarer still, the measurements point at what would bite: a minimum age or number of technologies before a faith can win, or a slower spread, not a higher share of the people.
 
 ## Found by ChatGPT, checked by Claude, not yet fixed
 
