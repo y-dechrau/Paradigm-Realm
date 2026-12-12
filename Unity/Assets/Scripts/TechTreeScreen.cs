@@ -189,7 +189,7 @@ public partial class RealmGame {
   GoldFrame(panel);int i=inspectedTech;if(i<0)return;float x=panel.x+22,w=panel.width-44,cx=panel.center.x;
   FitLabel(new Rect(x,panel.y+16,w,36),World.TechNames[i].ToUpperInvariant(),chPanelTitle,14);
   var titleStyle=new GUIStyle(chPanelTitle);GoldRule(x+20,panel.y+56,w-40);
-  if(techUnlocksView){DrawChronicleUnlocks(new Rect(x,panel.y+66,w,panel.height-130),available);if(NavyButton(new Rect(x,panel.yMax-56,w,36),"Back to overview")){techUnlocksView=false;}return;}
+  if(techUnlocksView){DrawTechnologyInfo(new Rect(x,panel.y+66,w,panel.height-130),available);if(NavyButton(new Rect(x,panel.yMax-56,w,36),"Back to overview")){techUnlocksView=false;}return;}
   // Medallion with the icon, and the age on a gold ribbon.
   {var med=UiTex("medallion");var m=new Rect(cx-64,panel.y+66,128,132);if(med!=null)GUI.DrawTexture(m,med,ScaleMode.ScaleToFit);DrawTechnologyGlyph(new Rect(cx-38,m.y+28,76,76),i);
    var ribbon=new Rect(cx-74,m.yMax-12,148,26);GUI.DrawTexture(ribbon,RoundBox("gold",256,48,9,true));GUI.Label(ribbon,TechnologyCatalog.EraNames[TechnologyCatalog.Eras[i]].ToUpperInvariant(),chSmallCaps);}
@@ -198,8 +198,12 @@ public partial class RealmGame {
    var st=new GUIStyle(chItalic){fontSize=15,wordWrap=true};GUI.Label(new Rect(x,y,w,46),line,st);}
   y+=52;GoldRule(x,y,w);y+=10;
   GUI.Label(new Rect(x,y,w,20),"BENEFITS",chHead);Fill(new Rect(x,y+22,w,1),new Color(.78f,.62f,.32f,.35f));y+=28;
-  {var benefits=World.ActiveTechBenefits(i);if(benefits.Length==0)benefits=new[]{"Opens the next steps of research"};foreach(var b in benefits.Take(4)){GUI.Label(new Rect(x+6,y,w-6,22),"•  "+b,new GUIStyle(chBody){wordWrap=false,clipping=TextClipping.Clip});y+=22;}}
-  y=Math.Max(y+6,panel.y+412);GoldRule(x,y,w);y+=10;
+  bool tight=false;
+  {var benefits=TechBenefitsShown(i);if(benefits.Length==0)benefits=new[]{"Opens the next steps of research"};// A long line shrinks a little, then takes a second line; it is never cut. When that makes the list taller than its place, the lines sit closer so the progress bar below keeps clear of the button.
+   var rows=new List<KeyValuePair<GUIContent,GUIStyle>>();var wraps=new List<bool>();float normal=0;
+   foreach(var b in benefits.Take(4)){var st=new GUIStyle(chBody){wordWrap=false,clipping=TextClipping.Overflow};var text=new GUIContent("•  "+b);while(st.fontSize>12&&st.CalcSize(text).x>w-6)st.fontSize--;bool wrap=st.CalcSize(text).x>w-6;if(wrap)st.wordWrap=true;float h=wrap?st.CalcHeight(text,w-6):0;rows.Add(new KeyValuePair<GUIContent,GUIStyle>(text,st));wraps.Add(wrap);normal+=wrap?h+2:22;}
+   tight=normal>90;for(int k=0;k<rows.Count;k++){float h=wraps[k]?rows[k].Value.CalcHeight(rows[k].Key,w-6)+(tight?0:2):tight?19:22;GUI.Label(new Rect(x+6,y,w-6,h),rows[k].Key,rows[k].Value);y+=h;}}
+  y=Math.Max(y+(tight?0:6),panel.y+412);GoldRule(x,y,w);y+=10;
   GUI.Label(new Rect(x,y,w,20),"RESEARCH PROGRESS",chHead);Fill(new Rect(x,y+22,w,1),new Color(.78f,.62f,.32f,.35f));y+=28;
   bool known=world.tech[i],now=world.research==i,open=available.Contains(i);int cost=world.ResearchCost(i),have=known?cost:TechProgress(i);
   GUI.Label(new Rect(x,y,w/2,22),have+" / "+cost+" Science",chBody);GUI.Label(new Rect(x+w/2,y,w/2,22),known?"Discovered":TurnsLeft(i)<0?"No science coming in":TurnsWords(i)+(now?" remaining":" at your rate"),new GUIStyle(chItalic){alignment=TextAnchor.MiddleRight});y+=28;
@@ -211,25 +215,9 @@ public partial class RealmGame {
   else if(open&&world.result==""){if(GoldButton(main,"Research  ·  "+TurnsWords(i),true,italic)){world.SelectResearch(i);GUIUtility.ExitGUI();}}
   else if(at>=0){if(GoldButton(main,"In the queue ("+(at+1)+")  ·  remove",true,italic))world.Unqueue(i);}
   else if(GoldButton(main,"Add to the research queue",world.QueueReason(i)=="",italic))world.QueueTechnology(i);
-  if(NavyButton(new Rect(x,panel.yMax-54,w,36),"View unlocks")){techUnlocksView=true;techUnlockScroll=Vector2.zero;}
+  if(NavyButton(new Rect(x,panel.yMax-54,w,36),"Details and unlocks")){techUnlocksView=true;techUnlockScroll=Vector2.zero;}
  }
- // Everything else about the technology: edicts waiting, what it needs and opens, and the original design's unlocks.
- void DrawChronicleUnlocks(Rect area,List<int> available){
-  int i=inspectedTech;GUILayout.BeginArea(area);techUnlockScroll=GUILayout.BeginScrollView(techUnlockScroll,false,false,GUIStyle.none,GUI.skin.verticalScrollbar);
-  var head=new GUIStyle(chHead){fixedHeight=26};var text=new GUIStyle(chBody){wordWrap=true};var note=new GUIStyle(chItalic){wordWrap=true,alignment=TextAnchor.UpperLeft};
-  int pending=world.PendingEdict(0);
-  if(pending>=0){GUILayout.Label(TechnologyCatalog.EraNames[pending].ToUpperInvariant()+" COMPLETE",head);GUILayout.Label("Choose one edict. It is permanent.",note);
-   for(int k=0;k<3;k++)if(Button(World.EdictNames[pending][k]+": "+World.EdictTexts[pending][k])){world.ChooseEdict(0,pending,k);GUIUtility.ExitGUI();}GUILayout.Space(8);}
-  var adopted=Enumerable.Range(0,TechnologyCatalog.EraCount).Where(e=>world.nations[0].edicts!=null&&world.nations[0].edicts[e]>=0).Select(e=>World.EdictNames[e][world.nations[0].edicts[e]]).ToArray();
-  if(adopted.Length>0){GUILayout.Label("YOUR EDICTS",head);GUILayout.Label(string.Join(", ",adopted),text);}
-  GUILayout.Label("ABOUT",head);GUILayout.Label(TechnologyCatalog.Descriptions[i],text);
-  GUILayout.Label(world.ResearchCost(i)+" science"+(world.WidelyKnown(i,0)?" (a fifth off: two civilisations you know have it)":"")+(world.SizeTechPercent(0)>0?" (+"+world.SizeTechPercent(0)+"% for the size of your realm)":""),note);
-  GUILayout.Label("REQUIRES",head);if(World.Requirements[i].Length==0)GUILayout.Label("Nothing.",text);
-  foreach(int pre in World.Requirements[i])if(Button((world.tech[pre]?"✓ ":"→ ")+World.TechNames[pre]))FocusTechnology(pre);
-  GUILayout.Label("LEADS TO",head);foreach(int next in Enumerable.Range(0,TechnologyCatalog.Count).Where(t=>TechnologyCatalog.Active[t]&&World.Requirements[t].Contains(i)))if(Button(World.TechNames[next]))FocusTechnology(next);
-  GUILayout.Label("ORIGINAL DESIGN UNLOCKS",head);GUILayout.Label("Only the benefits on the overview are in play; the rest is planned.",note);
-  foreach(string unlock in TechnologyCatalog.Unlocks[i])GUILayout.Label("• "+unlock.Substring(2),text);
-  GUILayout.EndScrollView();GUILayout.EndArea();}
+ // Everything else about the technology is drawn by DrawTechnologyInfo (TechInfoUI.cs, owner brief 12 Dec 2026).
  void DrawChronicleQueue(Rect bar){
   GoldFrame(bar);float y=bar.y+19;
   {var books=UiTex("icon-chronicle")??UiTex("icon-research");if(books!=null)GUI.DrawTexture(new Rect(44,y+6,40,40),books,ScaleMode.ScaleToFit);}

@@ -2,10 +2,24 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner brief 12 Dec: interface redesign, stages 1 to 6 (no save version change)
+
+Brief, report, ChatGPT's map and two reviews: `Unity/Design/UI-Redesign-2026-12-12/`. Pictures: `Unity/Documentation/UI-Redesign-2026-12-12/`. Not hand-played.
+
+- **Shared parts** (`UiKit.cs`): the brief's nine colours and one set of parts (panel, heading, button, tab, chip, row, tile, card, meter, value pair, trend chart). Text shrinks to a floor, then wraps; it is never cut. New full pages should be drawn with these.
+- **State of the Realm** (`RealmStateUI.cs`, `detailsScreen` "Civics"): Overview, Society, Economy, Military, The Court, Chronicles. Advisers are ranked by urgency and each carries its evidence and a button to the place to act. Standings among known powers give a rank and a rough measure in words, never a rival's figure; nothing is compared before contact; foreign soldiers are counted only where seen. The six imperial directives are cards on The Court.
+- **Record of the realm** (`RealmHistory.cs`, `World.RecordHistory` at the end of each turn): one line of figures a turn, saved with the game; older saves start an empty record. Checks `RealmHistoryChecks`.
+- **Imperial City Ledger** (`CityLedgerUI.cs`, `detailsScreen` "Cities"): cards or compact rows, six orderings, production chosen in place by the same `ChooseProject` (Ctrl-click queues), world wonders with real effects. The Gates & Colonies shortcut shows only once another world, a colony or an explained gateway is known (`GatesShortcutShown`).
+- **Technology information** (`TechInfoUI.cs`, "Details and unlocks" on the research screen): cost, progress, requires, leads to, what it gives by kind, resources revealed, reasons. Only what the rules grant; gateway projects stay hidden until a gateway is understood (`TechBenefitsShown`).
+- **Heraldry & Identity** (`Heraldry.cs`, `HeraldryUI.cs`, `detailsScreen` "Heraldry", opened from Empire > Flag and identity): up to eight layers, each with symbol, colour, outline, size, turn, position and mirroring; drag with snapping; undo and redo; previews at true game sizes; legibility advice; random with locks; ten saved designs in PlayerPrefs `RealmFlagPresets`. A flag the ten old numbers can hold is still saved as those numbers; only a richer one uses `Nation.flagLayers` with `flagVersion` 2. Old emblems as layers are drawn pixel for pixel as before. Checks `HeraldryChecks`.
+- **On-screen tests:** `-hudShot <folder> -realmOnly` (59 probes).
+- **Not built:** second colour per symbol, custom colour picker, new painted symbols, demonym/house/motto fields, flag evolution, exact rival figures from intelligence.
+
 ## Owner request 12 Dec: a hundred automated games (no save change)
 
 - Report, figures and ChatGPT's two reviews: `Unity/Documentation/Playtest-2026-12-12/`. Tool: `Editor/PlaytestProbe.cs`. A simple bot sat in the player's seat; nothing was hand-played.
 - **Fixed:** three causes of End Turn taking 4 to 7 seconds (a route to a city ringed by enemies, auto workers choosing tiles across water, a crowd of rival soldiers each searching for a way into one city); two kinds of save that would not load (a city above size 40, a Worker building a camp); passengers left on water after a ranged kill; a captured city keeping its last owner's building payments; refitting units marching and fighting in a stack.
+- **Fixed afterwards (owner-approved):** faith no longer crosses into or out of a world behind an unopened gateway (`FaithRealms.cs`: `FaithCanPass`, `HomeWorldCity`; checks `FaithRealmChecks`). A re-run of the same seeds, stopped by the owner at 55 games, had no invalid worlds; rivals still won by religion as often (24 of 55, median turn 235), so the bar itself is too low and awaits the owner.
 - **Found, not fixed (owner to decide):** religious victory ends 33 of 100 games at about turn 232 with 22 of 99 technologies known; timber and stone pile up unused; gold piles up; rival armies are mostly archers; a rival can live on with no city; rival war moves still cost about 1.2 s a turn in the worst game. ChatGPT findings confirmed but not fixed: national Catapults and War Galleys pay no timber, the settler adviser counts resources not yet usable, the treasurer's science advice ignores the tax change.
 
 ## Owner decisions 12 Dec: Ice Age animals die out, animal dens (no save version change; `World.dens` loads empty)

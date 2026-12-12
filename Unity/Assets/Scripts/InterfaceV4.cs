@@ -52,6 +52,9 @@ namespace ParadigmRealm
         void DrawDetailsScreen()
         {
             if(detailsScreen=="Diplomacy"){DrawDiplomacyScreen();return;}
+            if(detailsScreen=="Civics"){DrawRealmState();return;}
+            if(detailsScreen=="Cities"){DrawCityLedger();return;}
+            if(detailsScreen=="Heraldry"){DrawHeraldry();return;}
             if(detailsScreen=="Religion"&&world.lifeways&&!religionDetail){DrawSimpleReligion();return;}if(detailsScreen=="Religion"&&world.lifeways&&!faithsView){DrawTraditionsScreen();return;}
             if(detailsScreen=="Religion"&&world.modernRules){DrawFaithScreen();return;}
             if(detailsScreen=="Economy"&&empireTab==2){detailsScreen="Military";militaryTab=0;empireTab=0;}
@@ -64,6 +67,7 @@ namespace ParadigmRealm
             if(detailsScreen=="Economy"){
                 GUILayout.BeginHorizontal();if(GUILayout.Button((empireTab==0?"▸ ":"")+"Overview",button,GUILayout.Width(220)))empireTab=0;if(GUILayout.Button((empireTab==1?"▸ ":"")+"Flag and identity",button,GUILayout.Width(220))){empireTab=1;flagUndo=null;}if(world.statecraft&&GUILayout.Button("Statecraft",button,GUILayout.Width(220))){empireTab=3;GUIUtility.ExitGUI();}GUILayout.EndHorizontal();GUILayout.Space(6);
                 if(empireTab==1)DrawIdentityPage();else{
+                DrawRulerAndDifficulty();
                 var b=world.Budget(0);GUILayout.Label("Income +"+b[0]+" | Upkeep -"+b[1]+" | Net "+b[2],heading);
                 DrawEmpireBalance();
                 // The treasurer's advice whenever the treasury is empty or about to be (DebtAdviser.cs).
@@ -71,7 +75,6 @@ namespace ParadigmRealm
                 for(int r=2;r<World.ResourceNames.Length;r++){if(r>19&&!world.HasResource(0,r))continue;/* the catalogue's resources appear once connected */GUILayout.Label(World.ResourceNames[r]+": "+(world.HasResource(0,r)?"connected":"not connected"),body);}
             GUILayout.Label(world.AgeLine(0),body);
             DrawEmpireEconomy();}
-            }else if(detailsScreen=="Civics"){DrawCivics();
             }else if(detailsScreen=="Settlement adviser"){DrawSettlementAdviser();
             }else if(detailsScreen=="Citizens"){DrawCitizenManagement();
             }else if(detailsScreen=="Religion"){DrawReligion();
@@ -81,8 +84,6 @@ namespace ParadigmRealm
             }else if(detailsScreen=="Dimensions"){DrawDimensions();
   }else if(detailsScreen=="Atlas"){DrawAtlas();
             }else if(detailsScreen=="Military"){if(world.nationalForces){GUILayout.BeginHorizontal();if(GUILayout.Button("Forces",button,GUILayout.Width(220),GUILayout.Height(30))){militaryTab=0;GUIUtility.ExitGUI();}GUILayout.Button("▸ Units",button,GUILayout.Width(220),GUILayout.Height(30));GUILayout.EndHorizontal();GUILayout.Space(6);}DrawMilitaryAdviser();
-            }else if(detailsScreen=="Cities"){
-                DrawCitiesTable();DrawEmpireAdvisors();
             }else {GUILayout.Label(world.result==""?"Your civilisation's history":world.result,chronicleHeading);foreach(var line in world.log)GUILayout.Label(line,chronicleText);
                 // What other peoples have done (WorldNews.cs), newest first.
                 if(world.news!=null&&world.news.Count>0){GUILayout.Space(14);GUILayout.Label("News from the wider world",chronicleHeading);foreach(var n in world.news)GUILayout.Label("Turn "+n.turn+": "+n.text,chronicleText);}}

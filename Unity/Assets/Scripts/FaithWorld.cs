@@ -138,11 +138,11 @@ public partial class World {
  public int SitesHeld(int r,int owner){var f=Record(r);if(f==null)return 0;return f.sites.Count(s=>s>=0&&s<tiles.Length&&tiles[s].owner==owner);}
  // ---------- institutions and authority ----------
  public int InstitutionLevel(int r){
-  var f=Record(r);if(f==null)return 0;var follow=cities.Where(c=>c.religion==r).ToList();int civs=follow.Select(c=>c.owner).Distinct().Count();
+  var f=Record(r);if(f==null)return 0;var follow=cities.Where(c=>c.religion==r&&HomeWorldCity(c)).ToList();int civs=follow.Select(c=>c.owner).Distinct().Count();
   int level=1;if(follow.Any(c=>HasBuilding(c,ShrineBuilding)))level=2;if(follow.Any(c=>HasBuilding(c,36)))level=3;if(follow.Count(c=>HasBuilding(c,36))>=3)level=4;
   if(level>=4&&follow.Count>=6&&f.authority>=40)level=5;if(level>=5&&civs>=2)level=6;if(level>=6&&follow.Count>=12&&f.authority>=60)level=7;
   int homeCivs=Enumerable.Range(0,civCount).Count(o=>!IsNativeNation(o)&&cities.Any(c=>c.owner==o));
-  if(level>=7&&f.authority>=75&&Enumerable.Range(0,civCount).Count(o=>{var cap=CapitalOf(o);return cap!=null&&cap.religion==r;})>=Math.Max(2,(homeCivs+1)/2))level=8;
+  if(level>=7&&f.authority>=75&&Enumerable.Range(0,civCount).Count(o=>{if(IsNativeNation(o))return false;var cap=CapitalOf(o);return cap!=null&&cap.religion==r;})>=Math.Max(2,(homeCivs+1)/2))level=8;
   return level;
  }
  int ChurchState(int owner){return modernRules&&owner>=0&&owner<civCount?nations[owner].churchState:0;}

@@ -59,6 +59,32 @@ Figures are medians across games unless stated.
 - **Turn time** after the fixes, measured in the editor without drawing: about 0.25 s at turn 300 on these map sizes; about 1 s with ten peoples to a world.
 - Dens and animals behaved: 2 to 3 dens, animals steady at about 60, falling to 45 by turn 300 as the Ice Age kinds die out.
 
+## Second run after the religion fix (55 of the same games)
+
+After the first run the owner approved one fix and a re-run: faith could spread, and count towards a religious victory, in worlds still sealed behind an unopened gateway. `FaithRealms.cs` now stops that (`FaithCanPass`, `HomeWorldCity`; checks in `FaithRealmChecks.cs`). The same hundred games were started again; the owner stopped the run at 55 so other work could go on. The figures below compare those 55 games with the same 55 in the first run. Output is in `run-2/`.
+
+| | First run (games 1 to 55) | Second run (games 1 to 55) |
+|---|---|---|
+| Rival wins by religion | 23 | 24 |
+| Median turn of that win | 235 | 235.5 |
+| Earliest | 132 | 132 |
+| Still playing at turn 300 | 21 | 21 |
+| Bot player destroyed | 10 | 9 |
+| Conquest | 1 | 1 |
+| "Invalid world" errors | 4 games | none |
+| Slow turns (over 4 seconds) | 9, in 5 games | 3, in 2 games |
+| Rival alive with no city | 1 game | 2 games |
+
+What this shows:
+
+- **The leak is closed.** No game produced an invalid world, where four of these 55 did before.
+- **It was not the cause of the early religious victories.** Rivals win by religion exactly as often and exactly as early. Five games ended differently (two became religious victories, one stopped being one, one moved by 14 turns, one bot survived), which is the ordinary scatter of a changed rule, not a trend. The bar itself is too low: half the home world's people and half the rival capitals, held for 20 turns, is reached by about turn 235 in more than four games in ten. Raising it is a design decision for the owner; nothing has been changed.
+- **Slow turns** are fewer partly because some were fixed during the first run, so that row is not a like-for-like comparison. Games 26 and 44 still have turns of about 4.5 seconds.
+- **"Rival alive with no city"** still happens (games 42 and 47) and is still open.
+- Cities, technologies, treasuries and unspent timber and stone at turn 300 are within a few percent of the first run.
+
+Not covered: games 56 to 100 were not re-run.
+
 ## Found by ChatGPT, checked by Claude, not yet fixed
 
 | Finding | Claude's check |

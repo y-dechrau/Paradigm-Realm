@@ -77,7 +77,7 @@ public static class FlagArt {
  }
  static int Clamp(double v){return Math.Max(0,Math.Min(255,(int)v));}
  // Emblems are shapes about 20 pixels across, centred on the flag (x, y measured from the centre).
- static bool EmblemAt(int e,double x,double y)
+ public static bool EmblemAt(int e,double x,double y)
  {
   double r=Math.Sqrt(x*x+y*y),a=Math.Atan2(y,x);
   switch(e)
@@ -118,6 +118,6 @@ public partial class World {
    if(o==0){n.flagPattern=0;n.flagA=FlagArt.OwnerColour[0];n.flagB=14;n.flagEmblem=flag==1?1:flag==2?2:4;n.flagInk=3;n.flagC=n.flagA;}
    else{var g=FlagArt.Generated(seed,o,FlagArt.OwnerColour[o%FlagArt.OwnerColour.Length]);n.flagPattern=g[0];n.flagA=g[1];n.flagB=g[2];n.flagEmblem=g[3];n.flagInk=g[4];n.flagC=(g[1]+5+o)%FlagArt.ColourNames.Length;if(n.flagC==g[2])n.flagC=g[1];}}
  }
- bool FlagsValid(){return nations.All(n=>n!=null&&n.flagPattern>=0&&n.flagPattern<FlagArt.Patterns.Length&&n.flagEmblem>=0&&n.flagEmblem<FlagArt.Emblems.Length&&new[]{n.flagA,n.flagB,n.flagC,n.flagInk}.All(c=>c>=0&&c<FlagArt.ColourNames.Length)&&n.flagSize>=0&&n.flagSize<3&&n.flagPos>=0&&n.flagPos<4&&n.flagCharge>=0&&n.flagCharge<=FlagArt.ChargeCount&&(n.flagOutline==0||n.flagOutline==1));}
+ bool FlagsValid(){return nations.All(n=>n!=null&&n.flagPattern>=0&&n.flagPattern<FlagArt.Patterns.Length&&n.flagEmblem>=0&&n.flagEmblem<FlagArt.Emblems.Length&&new[]{n.flagA,n.flagB,n.flagC,n.flagInk}.All(c=>c>=0&&c<FlagArt.ColourNames.Length)&&n.flagSize>=0&&n.flagSize<3&&n.flagPos>=0&&n.flagPos<4&&n.flagCharge>=0&&n.flagCharge<=FlagArt.ChargeCount&&(n.flagOutline==0||n.flagOutline==1)&&Heraldry.LayersValid(n.flagLayers));}
 }
 }

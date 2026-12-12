@@ -1,0 +1,5 @@
+game 26 seed 9962 turn 154 [slow turn] 4791 ms
+game 42 seed 10554 turn 160 [rival alive with no city after turn 60] owner 3
+game 44 seed 10628 turn 296 [slow turn] 4505 ms
+game 44 seed 10628 turn 297 [slow turn] 4539 ms
+game 47 seed 10739 turn 70 [rival alive with no city after turn 60] owner 2

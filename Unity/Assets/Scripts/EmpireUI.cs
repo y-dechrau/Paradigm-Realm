@@ -54,15 +54,6 @@ public partial class RealmGame {
             }
         }
     }
-    void DrawEmpireAdvisors(){
-        if(Button("World atlas"))OpenDetails("Atlas");if(world.HasRealms&&Button("Gates and colonies"))OpenDetails("Dimensions");
-        if(Button("Military adviser"))OpenDetails("Military");
-        GUILayout.Label("World wonders",heading);
-        foreach(int id in World.BuildingIds.Where(World.IsWonder)){
-            var city=world.cities.Find(c=>world.HasBuilding(c,id));
-            GUILayout.Label(World.BuildName(id)+": "+(city==null?"Not completed":city.owner==0||world.Visible(city.x,city.y)?city.name+" — "+world.NationName(city.owner):"Completed in a distant city"),body);
-        }
-    }
     void DrawMilitaryAdviser(){
         GUILayout.Label("Select a unit to centre the map. Every soldier and warship costs gold each turn (2 to 4 by type), and a large army costs more: +1 gold for every three soldiers beyond two per city. Each city supports "+World.FreeUnitsPerCity+" civilian units free, plus your government's support; each civilian beyond that costs 1 gold per turn.",body);
         // Units split into those waiting for orders and those busy (owner request, 8 Nov 2026). Click one to select it on the map.
