@@ -42,6 +42,8 @@ public partial class World {
   if(dens==null)dens=new List<AnimalDen>();
   foreach(var d in dens){
    if(!d.seen&&VisibleTo(0,d.x,d.y)){d.seen=true;Note("Your scouts have found a "+DenName(d)+". It will keep sending out "+(d.kind==7?"hyenas":"dire wolves")+" until a soldier walks onto it and clears it.");}
+   // Dens may lift the world a pack each above its animal limit and no further (review, 12 Dec 2026).
+   if(animals.Count>=AnimalLimit()+DenRules.Pack*dens.Count)continue;
    if((turn+d.id)%DenRules.Every!=0||animals.Count(a=>a.kind==d.kind&&Distance(a.x,a.y,d.x,d.y)<=DenRules.PackReach)>=DenRules.Pack)continue;
    steppingKind=d.kind;for(int k=0;k<6;k++){var n=Step(d.x,d.y,HexOr(k,true),HexOr(k,false));if(n!=null&&OpenToAnimal(n)){animals.Add(new Animal{id=nextId++,kind=d.kind,x=n.x,y=n.y});break;}}steppingKind=-1;}
   if(keepAnimalsFromSpawning||turn<DenRules.From||dens.Count>=DenLimit()||r.Next(DenRules.PlaceOneIn)!=0)return;
@@ -53,7 +55,8 @@ public partial class World {
    if(units.Any(u=>Distance(u.x,u.y,t.x,t.y)<DenRules.ClearOf)||cities.Any(c=>Distance(c.x,c.y,t.x,t.y)<DenRules.ClearOf))continue;
    dens.Add(new AnimalDen{id=nextId++,kind=kind,x=t.x,y=t.y});return;}
  }
- // A soldier stepping onto a den clears it; anyone else passes by.
+ // A soldier stepping onto a den clears it; anyone else passes by. Called once the step has really been taken, for the unit and
+ // every unit moving with it, so a refused or failed move never clears a den and a civilian leading soldiers does.
  void ClearDenUnder(Unit u,int x,int y){
   if(!wildlife||dens==null||dens.Count==0||Power[u.type]<=0)return;var d=DenAt(x,y);if(d==null)return;dens.Remove(d);
   if(u.owner==0)Note("Your "+UnitNames[u.type]+" cleared the "+DenName(d)+". No more animals will come from it.");
