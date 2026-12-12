@@ -93,7 +93,8 @@ if(CivilisationCatalog.IsNative(nations[o].civ)&&!CivilisationCatalog.IsNative(n
         public string[] VictoryText(out float[] progress)
         {
             progress=new float[modernRules?4:3];string faithLine="";if(modernRules)progress[3]=ReligiousProgress(0,out faithLine);
-            int rivals=civCount-1,held=Enumerable.Range(1,Math.Max(0,rivals)).Count(o=>Conquered(0,o));
+            // Counted as the rule counts them (ConquestAchieved): the peoples of the parallel worlds need not be conquered, and their number is not given away here.
+            var toConquer=Enumerable.Range(1,Math.Max(0,civCount-1)).Where(o=>!(CivilisationCatalog.IsNative(nations[o].civ)&&!CivilisationCatalog.IsNative(nations[0].civ))).ToList();int rivals=toConquer.Count,held=toConquer.Count(o=>Conquered(0,o));
             progress[0]=rivals==0?1f:held/(float)rivals;
             progress[1]=ProjectProgress(0);
             progress[2]=Math.Min(1f,concordTurns/(float)ConcordTargetFor(0));

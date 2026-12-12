@@ -21,8 +21,8 @@ namespace ParadigmRealm {
 //                 reform, suppress it, or let the faith split into a new branch with its own name and doctrine. Faiths outlive
 //                 the civilisations that founded them.
 //  Events: a great prophet, a great schism, a sacred discovery and religious persecution arise from the state of the world.
-//  Religious victory: majority of the world's people, the capitals of half the other civilisations, the holy city and two sacred
-//  sites, the highest institution, all held for 20 turns.
+//  Religious victory: 65% of the world's people, the capitals of two thirds of the other civilisations, the holy city and two sacred
+//  sites, the highest institution, all held for 40 turns.
 [Serializable] public class FaithRecord {
  public int religion,founder=-1,holyCity=-1,turn,origin,core,social,economic,afterlife,authority=50,parent=-1,reform,tenet=-1,lastCouncil=-100,lastProphet=-100;
  public bool holyHeld=true; public string name=""; public List<int> sites=new List<int>();
@@ -355,14 +355,19 @@ public partial class World {
  // ---------- victory ----------
  public float ReligiousProgress(int owner,out string line){
   line="";int r=nations[owner].founded;if(!modernRules||r<0){line="Found a faith to compete.";return 0f;}
-  long world=cities.Where(c=>At(c.x,c.y).realm==0).Sum(c=>CityPeople(c)),mine=WorldFollowers(r);float people=world==0?0:Math.Min(1f,mine*2f/world);
-  var others=Enumerable.Range(0,civCount).Where(o=>o!=owner&&!IsNativeNation(o)&&Survives(o)).ToList();int capitals=others.Count(o=>{var cap=CapitalOf(o);return cap!=null&&cap.religion==r;});int needCaps=Math.Max(1,(others.Count+1)/2);float caps=Math.Min(1f,capitals/(float)needCaps);
+  long world=cities.Where(c=>At(c.x,c.y).realm==0).Sum(c=>CityPeople(c)),mine=WorldFollowers(r);float people=ReligiousPeopleShare(mine,world);
+  var others=Enumerable.Range(0,civCount).Where(o=>o!=owner&&!IsNativeNation(o)&&Survives(o)).ToList();int capitals=others.Count(o=>{var cap=CapitalOf(o);return cap!=null&&cap.religion==r;});int needCaps=ReligiousCapitalsNeeded(others.Count);float caps=Math.Min(1f,capitals/(float)needCaps);
   var f=Record(r);var holy=f==null?null:cities.Find(c=>c.id==f.holyCity);bool holyHeld=holy!=null&&holy.owner==owner;int sites=SitesHeld(r,owner);float places=((holyHeld?1:0)+Math.Min(2,sites))/3f;
   int level=InstitutionLevel(r);float inst=level/8f;int hold=nations[owner].faithHold;
-  line=FaithName(r)+": "+(world==0?0:mine*100/world)+"% of the world's people (50% needed), the faith of "+capitals+" of "+needCaps+" rival capitals needed, holy city "+(holyHeld?"held":"not held")+" and "+sites+" of 2 sacred sites, institution "+FaithCatalog.Institutions[level].ToLower()+" (level "+level+" of 8). All together for "+hold+" of "+ReligiousHoldTurns+" turns.";
+  line=FaithName(r)+": "+(world==0?0:mine*100/world)+"% of the world's people ("+ReligiousPeoplePercent+"% needed), the faith of "+capitals+" of "+needCaps+" rival capitals needed, holy city "+(holyHeld?"held":"not held")+" and "+sites+" of 2 sacred sites, institution "+FaithCatalog.Institutions[level].ToLower()+" (level "+level+" of 8). All together for "+hold+" of "+ReligiousHoldTurns+" turns.";
   float all=(people+caps+places+inst)/4f;return all>=1f?Math.Min(1f,.9f+.1f*hold/ReligiousHoldTurns):all*.9f;
  }
- public const int ReligiousHoldTurns=20;
+ // The bar (owner decision 12 Dec 2026, after a hundred automated games in which rivals won by religion in a third of them at
+ // about turn 232): 65% of the home world's people (was half), the capitals of two thirds of the other civilisations, rounded
+ // up (was half), and all of it held for 40 turns (was 20). The holy city, two sacred sites and the highest institution are as before.
+ public const int ReligiousHoldTurns=40,ReligiousPeoplePercent=65;
+ public static float ReligiousPeopleShare(long mine,long world){return world<=0?0f:Math.Min(1f,mine*100f/(world*(float)ReligiousPeoplePercent));}
+ public static int ReligiousCapitalsNeeded(int rivals){return Math.Max(1,(rivals*2+2)/3);}
  public void UpdateReligiousVictory(){
   if(!modernRules||result!="")return;
   for(int o=0;o<civCount;o++){if(IsNativeNation(o)||!Survives(o))continue;string line;float p=ReligiousProgress(o,out line);if(p>=.9f)nations[o].faithHold++;else nations[o].faithHold=0;
