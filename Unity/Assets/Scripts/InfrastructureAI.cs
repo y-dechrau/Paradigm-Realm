@@ -55,14 +55,16 @@ namespace ParadigmRealm {
    var taken=new HashSet<int>();foreach(var a in units)if(a.owner==u.owner&&a.type==1&&a.id!=u.id){if(a.job>0)taken.Add(a.y*Width+a.x);if(a.hasOrder)taken.Add(a.destinationY*Width+a.destinationX);}
    bool enemies=AtWarWithAnyone(u.owner);var threats=enemies?units.Where(a=>AtWar(u.owner,a.owner)&&VisibleTo(u.owner,a.x,a.y)).ToList():null;var nearNet=NearNetwork(u.owner);
    bool hunger=aiHunger;
-   Tile target=null;int chosenJob=0,best=int.MinValue;var portRoads=aiPortRoads;int homeLand=u.owner!=0?Landmass(u.x,u.y):-1;
+   Tile target=null;int chosenJob=0,best=int.MinValue;var portRoads=aiPortRoads;int homeLand=Landmass(u.x,u.y);
    // Your auto-developing workers never stand idle while anything in your territory can still be improved (owner request, 9 Nov 2026):
    // a second pass takes any remaining job, roads included, even where a road would not pay for itself.
    for(int pass=0;pass<(u.owner==0?2:1)&&target==null;pass++)
    foreach(var tile in aiOwnTiles){
     if(taken.Contains(tile.y*Width+tile.x))continue;
     // Only land it can walk to (27 Nov 2026: a worker that chose a tile on another island stood idle, choosing it again each time).
-    if(u.owner!=0&&Landmass(tile.x,tile.y)!=homeLand)continue;
+    // Your workers too (12 Dec 2026, hundred-game run): six of them choosing tiles across the water cost five seconds a turn.
+    if(Landmass(tile.x,tile.y)!=homeLand)continue;
+    int noWay;if(u.owner==0&&autoNoWay!=null&&autoNoWay.TryGetValue(tile.y*Width+tile.x,out noWay)&&noWay>turn)continue;
     if(enemies&&threats.Any(a=>Distance(tile.x,tile.y,a.x,a.y)<=2))continue;
     var probe=new Unit{owner=u.owner,type=1,x=tile.x,y=tile.y,moves=u.moves};
     // Each job is scored first; the costly check that it is allowed is made only for one that would beat the best so far.
@@ -89,7 +91,9 @@ namespace ParadigmRealm {
    }
    if(target==null)return;
    u.autoJob=chosenJob;if(u.x==target.x&&u.y==target.y)StartJob(u,chosenJob);
-   else Order(u,target.x,target.y);
+   else if(!Order(u,target.x,target.y)&&u.owner==0){if(autoNoWay==null)autoNoWay=new Dictionary<int,int>();autoNoWay[target.y*Width+target.x]=turn+NoWayTurns;}
   }
+  // A tile one of your auto-developing workers could not walk to is left alone for a while, instead of being chosen again every turn.
+  [NonSerialized] Dictionary<int,int> autoNoWay;const int NoWayTurns=10;
  }
 }

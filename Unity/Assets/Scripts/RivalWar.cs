@@ -64,12 +64,17 @@ public partial class World {
  }
  // A soldier at war: fall back when hurt, take the nearest fight it can win, and march on a city only in enough strength.
  // Returns false when it has nothing to do with the war.
+ // Once two of a people's soldiers have found no way to a foe or a city this turn, the rest stop asking (12 Dec 2026: 38 archers
+ // crowding one city each searched for a way in and failed, 6.7 seconds of one rival's turn in the hundred-game run).
+ [NonSerialized] Dictionary<long,int> warNoWay;[NonSerialized] int warNoWayTurn=-1;const int WarWayTries=2;
+ bool WarWayOpen(int owner,int target){if(warNoWay==null||warNoWayTurn!=turn)return true;int n;return !warNoWay.TryGetValue(owner*10000000L+target,out n)||n<WarWayTries;}
+ void WarWayFailed(int owner,int target){if(warNoWay==null||warNoWayTurn!=turn){warNoWay=new Dictionary<long,int>();warNoWayTurn=turn;}long k=owner*10000000L+target;int n;warNoWay.TryGetValue(k,out n);warNoWay[k]=n+1;}
  internal bool WarUnitAI(Unit u){
   int owner=u.owner;if(!AtWarWithAnyone(owner))return false;LookForFoes(owner);
   bool inCity=cities.Any(c=>c.owner==owner&&c.x==u.x&&c.y==u.y);
   if(u.hp<=3){if(inCity){u.fortified=true;return true;}var refuge=cities.Where(c=>c.owner==owner).OrderBy(c=>Distance(u.x,u.y,c.x,c.y)).ThenBy(c=>c.id).FirstOrDefault();if(refuge!=null&&Order(u,refuge.x,refuge.y))return true;}
   foreach(var foe in aiFoes.Where(a=>a.hp>0&&units.Contains(a)&&AtWar(owner,a.owner)).OrderBy(a=>Distance(u.x,u.y,a.x,a.y)).ThenBy(a=>a.id).Take(4)){
-   if(Distance(u.x,u.y,foe.x,foe.y)>12)break;if(!GoodFight(u,foe))continue;if(Order(u,foe.x,foe.y))return true;
+   if(Distance(u.x,u.y,foe.x,foe.y)>12)break;if(!GoodFight(u,foe)||!WarWayOpen(owner,foe.id))continue;if(Order(u,foe.x,foe.y))return true;WarWayFailed(owner,foe.id);
   }
   var city=aiFoeCities.Where(c=>c.owner!=owner&&AtWar(owner,c.owner)).OrderBy(c=>Distance(u.x,u.y,c.x,c.y)).ThenBy(c=>c.id).FirstOrDefault();
   if(city!=null){
@@ -77,7 +82,7 @@ public partial class World {
    if(d<=3&&defenders>0&&near<defenders+2){u.fortified=true;return true;}
    var guard=units.FirstOrDefault(a=>a.owner==city.owner&&a.x==city.x&&a.y==city.y&&Power[a.type]>0);
    if(guard!=null&&d<=1&&!GoodFight(u,guard)){u.fortified=true;return true;}
-   if(Order(u,city.x,city.y))return true;
+   if(WarWayOpen(owner,-city.id)){if(Order(u,city.x,city.y))return true;WarWayFailed(owner,-city.id);}
   }
   return false;
  }

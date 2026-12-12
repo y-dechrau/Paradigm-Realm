@@ -2,6 +2,12 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner request 12 Dec: a hundred automated games (no save change)
+
+- Report, figures and ChatGPT's two reviews: `Unity/Documentation/Playtest-2026-12-12/`. Tool: `Editor/PlaytestProbe.cs`. A simple bot sat in the player's seat; nothing was hand-played.
+- **Fixed:** three causes of End Turn taking 4 to 7 seconds (a route to a city ringed by enemies, auto workers choosing tiles across water, a crowd of rival soldiers each searching for a way into one city); two kinds of save that would not load (a city above size 40, a Worker building a camp); passengers left on water after a ranged kill; a captured city keeping its last owner's building payments; refitting units marching and fighting in a stack.
+- **Found, not fixed (owner to decide):** religious victory ends 33 of 100 games at about turn 232 with 22 of 99 technologies known; timber and stone pile up unused; gold piles up; rival armies are mostly archers; a rival can live on with no city; rival war moves still cost about 1.2 s a turn in the worst game. ChatGPT findings confirmed but not fixed: national Catapults and War Galleys pay no timber, the settler adviser counts resources not yet usable, the treasurer's science advice ignores the tax change.
+
 ## Owner decisions 12 Dec: Ice Age animals die out, animal dens (no save version change; `World.dens` loads empty)
 
 - **Dying out** (`Dens.cs`, `DenRules.IceAge`, `LivingKind`, `IceAgeFades`). The cave lion, smilodon, woolly mammoth and woolly rhinoceros are placed as before while every home civilisation is in the Dawn Age, half as often once one reaches the Classical Age, and never once one reaches the Medieval Age. From then, each one still alive and out of your sight has a 1 in 6 chance a turn of dying; one note tells you when the last is gone. Cave bears, dire wolves and the six animals of 11 Dec stay all game.

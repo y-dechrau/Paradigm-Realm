@@ -1,0 +1,93 @@
+game 3 seed 9111 turn 301 [invalid world] World.Valid() is false at the end of the game
+game 6 seed 9222 turn 298 [slow turn] 4703 ms
+game 18 seed 9666 turn 301 [invalid world] World.Valid() is false at the end of the game
+game 26 seed 9962 turn 154 [slow turn] 4636 ms
+game 29 seed 10073 turn 301 [invalid world] World.Valid() is false at the end of the game
+game 44 seed 10628 turn 296 [slow turn] 4521 ms
+game 44 seed 10628 turn 297 [slow turn] 4534 ms
+game 47 seed 10739 turn 70 [rival alive with no city after turn 60] owner 2
+game 47 seed 10739 turn 106 [slow turn] 4728 ms
+game 47 seed 10739 turn 107 [slow turn] 4092 ms
+game 53 seed 10961 turn 211 [slow turn] 5928 ms
+game 53 seed 10961 turn 213 [slow turn] 5905 ms
+game 53 seed 10961 turn 215 [slow turn] 5904 ms
+game 53 seed 10961 turn 301 [invalid world] World.Valid() is false at the end of the game
+game 62 seed 11294 turn 300 [slow turn] 4022 ms
+game 62 seed 11294 turn 301 [slow turn] 4044 ms
+game 64 seed 11368 turn 301 [invalid world] World.Valid() is false at the end of the game
+game 68 seed 11516 turn 301 [invalid world] World.Valid() is false at the end of the game
+game 69 seed 11553 turn 282 [invalid world] World.Valid() is false at the end of the game
+game 70 seed 11590 turn 170 [rival alive with no city after turn 60] owner 2
+game 78 seed 11886 turn 186 [slow turn] 4127 ms
+game 78 seed 11886 turn 187 [slow turn] 4833 ms
+game 78 seed 11886 turn 188 [slow turn] 5491 ms
+game 78 seed 11886 turn 189 [slow turn] 8647 ms
+game 78 seed 11886 turn 190 [slow turn] 9276 ms
+game 78 seed 11886 turn 191 [slow turn] 8480 ms
+game 78 seed 11886 turn 192 [slow turn] 9377 ms
+game 78 seed 11886 turn 193 [slow turn] 9940 ms
+game 78 seed 11886 turn 233 [slow turn] 4143 ms
+game 78 seed 11886 turn 234 [slow turn] 4781 ms
+game 78 seed 11886 turn 235 [slow turn] 5411 ms
+game 78 seed 11886 turn 236 [slow turn] 5492 ms
+game 78 seed 11886 turn 237 [slow turn] 6411 ms
+game 78 seed 11886 turn 238 [slow turn] 7512 ms
+game 78 seed 11886 turn 239 [slow turn] 7265 ms
+game 78 seed 11886 turn 240 [slow turn] 8304 ms
+game 78 seed 11886 turn 241 [slow turn] 8760 ms
+game 78 seed 11886 turn 242 [slow turn] 8736 ms
+game 78 seed 11886 turn 243 [slow turn] 9774 ms
+game 81 seed 11997 turn 301 [invalid world] World.Valid() is false at the end of the game
+game 83 seed 12071 turn 301 [invalid world] World.Valid() is false at the end of the game
+game 88 seed 12256 turn 234 [slow turn] 5316 ms
+game 88 seed 12256 turn 235 [slow turn] 5335 ms
+game 88 seed 12256 turn 236 [slow turn] 5342 ms
+game 88 seed 12256 turn 237 [slow turn] 5319 ms
+game 88 seed 12256 turn 238 [slow turn] 5344 ms
+game 88 seed 12256 turn 239 [slow turn] 5355 ms
+game 88 seed 12256 turn 240 [slow turn] 5328 ms
+game 88 seed 12256 turn 241 [slow turn] 5373 ms
+game 88 seed 12256 turn 242 [slow turn] 7092 ms
+game 88 seed 12256 turn 244 [slow turn] 7050 ms
+game 88 seed 12256 turn 245 [slow turn] 7061 ms
+game 88 seed 12256 turn 246 [slow turn] 7001 ms
+game 88 seed 12256 turn 247 [slow turn] 6982 ms
+game 88 seed 12256 turn 248 [slow turn] 6995 ms
+game 88 seed 12256 turn 249 [slow turn] 6989 ms
+game 88 seed 12256 turn 250 [slow turn] 6971 ms
+game 88 seed 12256 turn 251 [slow turn] 6972 ms
+game 88 seed 12256 turn 252 [slow turn] 6963 ms
+game 88 seed 12256 turn 253 [slow turn] 6948 ms
+game 88 seed 12256 turn 254 [slow turn] 6935 ms
+game 88 seed 12256 turn 255 [slow turn] 6925 ms
+game 88 seed 12256 turn 256 [slow turn] 6898 ms
+game 88 seed 12256 turn 258 [slow turn] 6905 ms
+game 88 seed 12256 turn 259 [slow turn] 6897 ms
+game 88 seed 12256 turn 260 [slow turn] 6867 ms
+game 88 seed 12256 turn 261 [slow turn] 6828 ms
+game 88 seed 12256 turn 262 [slow turn] 6864 ms
+game 88 seed 12256 turn 263 [slow turn] 6851 ms
+game 88 seed 12256 turn 264 [slow turn] 6787 ms
+game 88 seed 12256 turn 265 [slow turn] 6782 ms
+game 88 seed 12256 turn 266 [slow turn] 6798 ms
+game 88 seed 12256 turn 267 [slow turn] 6780 ms
+game 88 seed 12256 turn 268 [slow turn] 6771 ms
+game 88 seed 12256 turn 269 [slow turn] 6812 ms
+game 88 seed 12256 turn 270 [slow turn] 6758 ms
+game 88 seed 12256 turn 271 [slow turn] 6765 ms
+game 88 seed 12256 turn 272 [slow turn] 6761 ms
+game 88 seed 12256 turn 273 [slow turn] 6734 ms
+game 88 seed 12256 turn 274 [slow turn] 6741 ms
+game 88 seed 12256 turn 275 [slow turn] 6721 ms
+game 88 seed 12256 turn 276 [slow turn] 6732 ms
+game 88 seed 12256 turn 277 [slow turn] 6723 ms
+game 88 seed 12256 turn 280 [slow turn] 6792 ms
+game 88 seed 12256 turn 281 [slow turn] 6960 ms
+game 88 seed 12256 turn 296 [slow turn] 5133 ms
+game 88 seed 12256 turn 297 [slow turn] 5086 ms
+game 88 seed 12256 turn 298 [slow turn] 5089 ms
+game 88 seed 12256 turn 299 [slow turn] 5092 ms
+game 90 seed 12330 turn 180 [rival alive with no city after turn 60] owner 3
+game 91 seed 12367 turn 301 [invalid world] World.Valid() is false at the end of the game
+game 92 seed 12404 turn 301 [invalid world] World.Valid() is false at the end of the game
+game 97 seed 12589 turn 301 [invalid world] World.Valid() is false at the end of the game

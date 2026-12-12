@@ -5,7 +5,7 @@ using System.Linq;
 namespace ParadigmRealm
 {
     [Serializable] public class Tile { public int x,y,terrain,resource,owner=-1; public int woods; public bool seen,road,farm,mine,fort,village,ruin,cleared; public int villageOwner=-1; public int realm,gateLink; public int swayCiv=-1,sway; public int rememberedTerrain,rememberedResource,rememberedOwner=-1; public bool rememberedRoad,rememberedFarm,rememberedMine,rememberedFort; public string rememberedCity=""; }
-    [Serializable] public class Unit { public int gear=1,wear; public int flee,fleeX,fleeY,fleeJob,fleeJobTurns,fleeDX,fleeDY;public bool fleeOrder,fleeRoad,fleeAuto,fleeEnemy; public int stack,autoJob; public List<int> roadPath=new List<int>(); public bool unfed,refitting; public int nextJob; public int homeCity; public bool exploring,sentry,recover; public int id,owner,x,y,type,hp=10,moves=4,experience,promotion,job,jobTurns,workerGroup; public int victories; public int faith=-1,charges,plague; public bool hasOrder,fortified; public int destinationX,destinationY;
+    [Serializable] public class Unit { public int gear=1,wear; public int flee,fleeX,fleeY,fleeJob,fleeJobTurns,fleeDX,fleeDY;public bool fleeOrder,fleeRoad,fleeAuto,fleeEnemy; public int stack,autoJob; public List<int> roadPath=new List<int>(); public bool unfed,refitting; [NonSerialized] public int blockedTurns; public int nextJob; public int homeCity; public bool exploring,sentry,recover; public int id,owner,x,y,type,hp=10,moves=4,experience,promotion,job,jobTurns,workerGroup; public int victories; public int faith=-1,charges,plague; public bool hasOrder,fortified; public int destinationX,destinationY;
         // Save version 21: workers that develop land on their own, and road routes (build a road on every tile to roadX, roadY).
         public bool autoWork,roadOrder; public int roadX,roadY; }
     [Serializable] public class City {
@@ -570,6 +570,10 @@ namespace ParadigmRealm
             var foreign=new HashSet<int>();var mine=new HashSet<int>();foreach(var a in units){int cell=a.y*Width+a.x;if(a.owner!=u.owner)foreign.Add(cell);else if(a.id!=u.id)mine.Add(cell);}if(wildlife&&animals!=null)foreach(var beast in animals)foreign.Add(beast.y*Width+beast.x);if(barbarians){if(raiders!=null)foreach(var rd in raiders)foreign.Add(rd.y*Width+rd.x);if(camps!=null)foreach(var cp in camps)foreign.Add(cp.y*Width+cp.x);}
             // A tile the unit cannot fit on can never be reached: asking the whole map first froze the game for seconds at a time.
             if(!ignoreUnits&&start!=end&&mine.Contains(end)&&!Capacity(u,x,y))return path;
+            // A goal walled in by units (a besieged city, a full tile behind a blocked pass) can never be reached, and finding that out
+            // by searching outwards from the unit meant looking at the whole map: over a second a unit, every turn (hundred-game
+            // run, 12 Dec 2026). A short look outwards from the goal by the same rules settles it first.
+            if(!ignoreUnits&&start!=end&&GoalWalledIn(u,start,end,foreign,mine))return path;
             try
             {
                 dist[start]=0;seqOf[start]=0;seqNode.Add(start);touched.Add(start);HeapPush(heap,(long)estimate(start)<<32);
@@ -588,8 +592,11 @@ namespace ParadigmRealm
                         // planned again before every step, so it bends or stops once the unit sees the water.
                         if(known&&!Passable(u,t,seenTile.terrain))continue;if(!known&&IsNaval(u.type))continue;if((known||u.owner!=0)&&!IsNaval(u.type)&&IsWater(seenTile.terrain)&&next!=end)continue;
                         bool visible=VisibleTo(u.owner,t.x,t.y);
-                        if(visible&&next!=end&&(!CanEnter(u.owner,t)||!ignoreUnits&&foreign.Contains(next)))continue;
-                        if(!ignoreUnits&&mine.Contains(next)&&!Capacity(u,t.x,t.y))continue;
+                        // Your own units plan round other units only where those stand close by (12 Dec 2026): far ones will have moved
+                        // before you arrive, and treating them as walls made a blocked order search the whole map every turn.
+                        bool unitsCount=!ignoreUnits&&(u.owner!=0||Distance(u.x,u.y,t.x,t.y)<=RouteUnitSight);
+                        if(visible&&next!=end&&(!CanEnter(u.owner,t)||unitsCount&&foreign.Contains(next)))continue;
+                        if(unitsCount&&mine.Contains(next)&&!Capacity(u,t.x,t.y))continue;
                         int cost=dist[current]+(known?StepCost(u,from.x,from.y,seenTile)+(seenTile.terrain==17&&!IsNaval(u.type)?VolcanoDetour:0):2);
                         if(cost>=dist[next]||cost+estimate(next)>limit)continue;
                         dist[next]=cost;prev[next]=current;
@@ -643,6 +650,32 @@ namespace ParadigmRealm
             }
             return null;
         }
+        // A standing order whose way is blocked by other units waits this many turns, then stops with a note (12 Dec 2026: the
+        // hundred-game run found six such units searching the whole map twice each every turn, 4.4 s of a 4.6 s End Turn).
+        public const int OrderWaitTurns=4,RouteUnitSight=6;
+        // The largest city a save may hold. Nothing stops a city growing, and a rival's reached 42 in the hundred-game run, which the old
+        // limit of 40 would have refused to load.
+        public const int MaxCitySize=400;
+        const int PocketLimit=160;
+        // True when the tiles from which the goal can be entered form a small closed pocket that does not hold the unit.
+        bool GoalWalledIn(Unit u,int start,int end,HashSet<int> foreign,HashSet<int> mine){
+            var seen=new HashSet<int>{end};var queue=new Queue<int>();queue.Enqueue(end);bool naval=IsNaval(u.type);
+            while(queue.Count>0){
+                if(seen.Count>PocketLimit)return false;var from=tiles[queue.Dequeue()];
+                for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){
+                    var t=Step(from.x,from.y,dx,dy);if(t==null||(dx==0&&dy==0))continue;int next=t.y*Width+t.x;if(next==start)return false;if(seen.Contains(next))continue;
+                    bool known=nations[u.owner].known[next];int terrain=known&&u.owner==0?KnownTerrain(t):t.terrain;
+                    if(known&&!Passable(u,t,terrain))continue;if(!known&&naval)continue;if((known||u.owner!=0)&&!naval&&IsWater(terrain))continue;
+                    bool unitsCount=u.owner!=0||Distance(u.x,u.y,t.x,t.y)<=RouteUnitSight;
+                    if(VisibleTo(u.owner,t.x,t.y)&&(!CanEnter(u.owner,t)||unitsCount&&foreign.Contains(next)))continue;
+                    if(unitsCount&&mine.Contains(next)&&!Capacity(u,t.x,t.y))continue;
+                    seen.Add(next);queue.Enqueue(next);}
+            }
+            return true;
+        }
+        // A captured city keeps nothing of what its last owner paid towards work under way (review, 12 Dec 2026): the new owner
+        // neither inherits a paid building nor is refunded another people's gold, timber and stone.
+        void DiscardPayments(City c){c.paidFor=-1;c.paidGold=0;c.paidTimber=0;c.paidStone=0;c.unitMatFor=0;c.unitTimber=0;c.unitStone=0;}
         public void ContinueOrder(Unit u){
             int retargets=0;
             // A rival follows the path it worked out, and only searches again when it runs out; this was most of a late turn.
@@ -661,7 +694,7 @@ namespace ParadigmRealm
                 if(plan!=null&&u.owner!=0&&planX==u.destinationX&&planY==u.destinationY&&planAt<plan.Count&&Distance(u.x,u.y,plan[planAt].x,plan[planAt].y)==1)t=plan[planAt++];
                 else{
                 var p=Route(u,u.destinationX,u.destinationY);
-                if(p.Count==0){if(Route(u,u.destinationX,u.destinationY,true).Count>0)break;
+                if(p.Count==0){if(Route(u,u.destinationX,u.destinationY,true).Count>0){if(u.owner==0&&++u.blockedTurns>=OrderWaitTurns){u.hasOrder=false;u.blockedTurns=0;Note(UnitNames[u.type]+" stopped: other units have blocked the way for "+OrderWaitTurns+" turns.");}break;}
                     // Land units heading into unexplored water keep going to the shore facing their goal, then stop there.
                     if(u.owner==0&&!IsNaval(u.type)&&dest!=null&&retargets==0){var shore=NearestLandToward(u,dest);if(shore!=null&&!(shore.x==u.destinationX&&shore.y==u.destinationY)&&!(shore.x==u.x&&shore.y==u.y)){u.destinationX=shore.x;u.destinationY=shore.y;retargets++;continue;}
                         if(shore!=null&&shore.x==u.x&&shore.y==u.y){u.hasOrder=false;if(u.owner==0)Note(UnitNames[u.type]+" reached the coast; the way on is water.");break;}}
@@ -669,7 +702,7 @@ namespace ParadigmRealm
                 t=p[0];if(u.owner!=0){plan=p;planX=u.destinationX;planY=u.destinationY;planAt=1;}
                 }
                 if(u.moves<StepCost(u,u.x,u.y,t))break;
-                if(!Move(u,t.x,t.y))break;
+                if(!Move(u,t.x,t.y))break;u.blockedTurns=0;
             }
         }
         // Attack or Defence plus rank; a defender adds terrain, fortified +1, fort +1, walls +2, and a Spearman +2 against mounted
@@ -682,11 +715,11 @@ namespace ParadigmRealm
         // attack group (a stack fights at its combined strength and shares the damage; a lone unit keeps half its movement, Skirmish); a defender in its
         // city counts three times over, or twice when the attacker stands on a hill, but always three times when the city is on a hill.
         public void Exchange(Unit attacker,Unit defender,out int dealt,out int taken){var group=IsRanged(attacker.type)?new List<Unit>{attacker}:AttackGroup(attacker);int a=GroupAttack(group,defender),d=Strength(defender,attacker,true)*CityRatio(attacker,defender);dealt=Damage(a,d);taken=IsRanged(attacker.type)?0:Damage(d,a);}
-        public bool Move(Unit u,int x,int y){garrisonEpoch++;if(result!=""||u==null||!units.Contains(u)||u.refitting)return false;var t=At(x,y);if(t==null)return false;x=t.x;y=t.y;if(Distance(u.x,u.y,x,y)!=1)return false;if(t==null||!Passable(u,t,t.terrain)||!CanEnter(u.owner,t)||!Capacity(u,x,y))return false;var cargo=IsNaval(u.type)?Cargo(u):null;int cost=StepCost(u,u.x,u.y,t);if(u.moves<cost)return false;List<Unit> mates=null;if(u.stack!=0){mates=StackOf(u).Where(a=>a!=u&&!a.unfed).ToList();foreach(var m in mates)if(m.moves<StepCost(m,u.x,u.y,t))return false;
+        public bool Move(Unit u,int x,int y){garrisonEpoch++;if(result!=""||u==null||!units.Contains(u)||u.refitting)return false;var t=At(x,y);if(t==null)return false;x=t.x;y=t.y;if(Distance(u.x,u.y,x,y)!=1)return false;if(t==null||!Passable(u,t,t.terrain)||!CanEnter(u.owner,t)||!Capacity(u,x,y))return false;var cargo=IsNaval(u.type)?Cargo(u):null;int cost=StepCost(u,u.x,u.y,t);if(u.moves<cost)return false;List<Unit> mates=null;if(u.stack!=0){mates=StackOf(u).Where(a=>a!=u&&!a.unfed&&!a.refitting).ToList();foreach(var m in mates)if(m.moves<StepCost(m,u.x,u.y,t))return false;
                 // Those the next tile has no room for stay behind and leave the stack (a city shelters more civilians than open land).
                 var left=mates.Except(FitMates(u,mates,x,y)).ToList();if(left.Count>0){foreach(var m in left){m.stack=0;mates.Remove(m);}if(u.owner==0)Note(left.Count+(left.Count==1?" unit stayed":" units stayed")+" behind: there is no room for the whole stack on that tile.");}}{var beast=wildlife?AnimalAt(x,y):null;if(beast!=null)return FightAnimal(u,beast);}if(barbarians){var raider=RaiderAt(x,y);if(raider!=null)return FightRaider(u,raider);var camp=CampAt(x,y);if(camp!=null)return AttackCamp(u,camp);}var enemies=units.Where(a=>a.owner!=u.owner&&a.x==x&&a.y==y).ToList();var c=cities.Find(a=>a.owner!=u.owner&&a.x==x&&a.y==y);
             if(enemies.Count>0||c!=null){if(Power[u.type]==0||enemies.Any(a=>!AtWar(u.owner,a.owner))||(c!=null&&!AtWar(u.owner,c.owner)))return false;if(enemies.Count>0){var e=BestDefender(u,x,y);var group=AttackGroup(u);int movesBefore=u.moves;int dealt,taken;Exchange(u,e,out dealt,out taken);LogStrike(u,e.x,e.y);e.hp-=dealt;ShareDamage(group,taken);foreach(var m in group){m.moves=0;m.fortified=false;}if(group.Count==1&&u.hp>0)u.moves=SkirmishMoves(movesBefore);RecordBattle(x,y,(e.hp<=0?1:0)+group.Count(m=>m.hp<=0),u.owner,e.owner);WarLosses(u.owner,e.owner,group.Count(m=>m.hp<=0),e.hp<=0?1:0);foreach(var m in group)Wear(m);Wear(e);if(e.hp<=0&&u.hp>0)Victory(u);if(u.hp<=0&&e.hp>0)Victory(e);if(u.owner==0||e.owner==0)Note(UnitNames[u.type]+" battles "+UnitNames[e.type]+".");units.RemoveAll(a=>a.hp<=0);DrownStranded();if(u.hp<=0||enemies.Any(a=>a.hp>0)){UpdatePortLinks();CheckVictory();return true;}}
-                if(c!=null){if(u.type==4||u.type==9){u.moves=0;CheckVictory();return true;}DiplomacyOnCapture(u.owner,c.owner,c);LoseProjectCity(c);CityCaptured(c,c.owner,u.owner);c.owner=u.owner;c.occupation=4;c.pop=Math.Max(1,c.pop-1);NormaliseSpecialists(c);c.queue.Clear();c.build=-1;c.production=0;c.buildingQueue.Clear();c.buildingProject=-1;c.buildingProduction=0;c.walls=false;RebuildTerritory();if(u.owner==0||Visible(x,y)||Known(u.owner))Note(u.owner==0?c.name+" occupied for 4 turns.":c.name+" has been taken by "+NationName(u.owner)+".");}}
+                if(c!=null){if(u.type==4||u.type==9){u.moves=0;CheckVictory();return true;}DiplomacyOnCapture(u.owner,c.owner,c);LoseProjectCity(c);CityCaptured(c,c.owner,u.owner);c.owner=u.owner;c.occupation=4;c.pop=Math.Max(1,c.pop-1);NormaliseSpecialists(c);c.queue.Clear();c.build=-1;c.production=0;c.buildingQueue.Clear();c.buildingProject=-1;c.buildingProduction=0;DiscardPayments(c);c.walls=false;RebuildTerritory();if(u.owner==0||Visible(x,y)||Known(u.owner))Note(u.owner==0?c.name+" occupied for 4 turns.":c.name+" has been taken by "+NationName(u.owner)+".");}}
             if(mates!=null)foreach(var m in mates){int mateCost=StepCost(m,u.x,u.y,t);LogStep(m,x,y);m.x=x;m.y=y;m.moves=Math.Max(0,m.moves-mateCost);m.fortified=false;if(m.job>0)CancelOrder(m);VolcanoBurn(m,true);}
             LogStep(u,x,y);u.x=x;u.y=y;ClearDenUnder(u,x,y);if(mates!=null)foreach(var mate in mates)ClearDenUnder(mate,x,y);u.moves=Math.Max(0,u.moves-cost);u.fortified=false;if(cargo!=null)CarryCargo(cargo,x,y);VolcanoBurn(u,true);VisitVillage(u);ExploreRuin(u);GatewayTravel(u);
             // A people behind the locked gates touches nothing the player can see, and only its own roads and ports.
@@ -695,7 +728,7 @@ namespace ParadigmRealm
             if(u.owner!=0&&enemies.Count==0&&c==null){if(networks!=null&&u.owner<networks.Length)networks[u.owner]=null;SeeAround(u,t2=>LearnTile(u.owner,t2));FirstContacts(u.owner);return true;}
             networks=null;UpdatePortLinks();RevealAfterMove(u.owner,x,y);CheckVictory();return true;}
         public List<Unit> RangedTargets(Unit u){return units.Where(e=>e.owner!=u.owner&&AtWar(u.owner,e.owner)&&Distance(u.x,u.y,e.x,e.y)<=2&&VisibleTo(u.owner,e.x,e.y)).ToList();}
-        public bool Ranged(Unit u,int targetId){if(u==null||result!=""||u.moves<=0||(u.type!=4&&u.type!=9))return false;var picked=RangedTargets(u).Find(a=>a.id==targetId);if(picked==null)return false;var e=BestDefender(u,picked.x,picked.y);int dx=Math.Sign(DeltaX(u.x,e.x)),dy=Math.Sign(e.y-u.y);var mid=hexGrid?StepToward(u.x,u.y,e.x,e.y):Step(u.x,u.y,dx,dy);if(Distance(u.x,u.y,e.x,e.y)>1&&mid!=null&&(Wooded(mid.terrain)||mid.terrain==5))return false;var city=cities.Find(c=>c.x==e.x&&c.y==e.y&&c.owner==e.owner);if(u.type==9&&city!=null&&city.walls){city.walls=false;if(u.owner==0||e.owner==0||Visible(e.x,e.y))Note("City walls breached.");}else{int dealt,taken;Exchange(u,e,out dealt,out taken);LogStrike(u,e.x,e.y);e.hp-=dealt;}u.moves=0;if(e.hp<=0){Victory(u);WarLosses(u.owner,e.owner,0,1);}units.RemoveAll(a=>a.hp<=0);CheckVictory();return true;}
+        public bool Ranged(Unit u,int targetId){if(u==null||result!=""||u.moves<=0||u.refitting||(u.type!=4&&u.type!=9))return false;var picked=RangedTargets(u).Find(a=>a.id==targetId);if(picked==null)return false;var e=BestDefender(u,picked.x,picked.y);int dx=Math.Sign(DeltaX(u.x,e.x)),dy=Math.Sign(e.y-u.y);var mid=hexGrid?StepToward(u.x,u.y,e.x,e.y):Step(u.x,u.y,dx,dy);if(Distance(u.x,u.y,e.x,e.y)>1&&mid!=null&&(Wooded(mid.terrain)||mid.terrain==5))return false;var city=cities.Find(c=>c.x==e.x&&c.y==e.y&&c.owner==e.owner);if(u.type==9&&city!=null&&city.walls){city.walls=false;if(u.owner==0||e.owner==0||Visible(e.x,e.y))Note("City walls breached.");}else{int dealt,taken;Exchange(u,e,out dealt,out taken);LogStrike(u,e.x,e.y);e.hp-=dealt;}u.moves=0;if(e.hp<=0){Victory(u);WarLosses(u.owner,e.owner,0,1);}units.RemoveAll(a=>a.hp<=0);DrownStranded();CheckVictory();return true;}
         // Healing (CORE-DESIGN-16BIT.md): 1 a turn in the open, 2 fortified, 3 in your own city, full with a Barracks there.
         // Hospital (+2 in its city) and an adjacent Medic (+2) are existing extras kept on top. Units heal only if they did not move.
         public int HealAmount(Unit u){var city=cities.Find(c=>c.owner==u.owner&&c.x==u.x&&c.y==u.y);if(city!=null&&HasBuilding(city,32))return 10;int heal=city!=null?3:u.fortified?2:1;if(city!=null&&HasBuilding(city,35))heal+=2;if(units.Any(a=>a.owner==u.owner&&a.type==10&&a.id!=u.id&&Distance(a.x,a.y,u.x,u.y)<=1))heal+=2;return heal;}
@@ -785,7 +818,7 @@ namespace ParadigmRealm
             // between them (owner report, 15 Nov 2026: the end of a turn stuttered). The world-wide steps are numbered after the
             // nations (civCount+1 onwards) so their timing can be told apart.
             for(int owner=1;owner<civCount;owner++){if(DormantSkips(owner))continue;foreach(int part in ProcessNationSteps(owner))yield return owner+(10+part)*10000;yield return owner;if(!SealedRest(owner))foreach(int part in AISteps(owner))yield return owner+part*10000;if(workedMemo!=null)workedMemo.Clear();yield return owner;}
-            LifewaysTurn();GodsTurn();RebuildTerritory();yield return civCount+1;foreach(int part in ProcessNationSteps(0))yield return civCount+2+(10+part)*10000;yield return civCount+2;foreach(int part in UpdateReligionSteps())yield return civCount+3+part*10000;foreach(int part in SpreadInfluenceSteps())yield return civCount+4+part*10000;gold=nations[0].gold;tech=nations[0].tech;research=nations[0].research;science=research<0?0:nations[0].progress[research];turn++;AdvanceDiplomacy();ValleyTurn();yield return civCount+5;UpdateConcord();UpdateReligiousVictory();yield return civCount+6;OpenGatesByKnowledge();UpdateProjects();yield return civCount+7;AnimalsTurn();BarbariansTurn();yield return civCount+8;GraveSickness();yield return civCount+9;Reveal();yield return civCount+10;foreach(int part in DiplomacyAISteps())yield return civCount+11+part*10000;foreach(var u in units.Where(a=>a.owner==0&&a.hasOrder).ToList())ContinueOrder(u);NewsTurn(newsBefore);CheckVictory();}finally{processing=false;}}
+            LifewaysTurn();GodsTurn();RebuildTerritory();yield return civCount+1;foreach(int part in ProcessNationSteps(0))yield return civCount+2+(10+part)*10000;yield return civCount+2;foreach(int part in UpdateReligionSteps())yield return civCount+3+part*10000;foreach(int part in SpreadInfluenceSteps())yield return civCount+4+part*10000;gold=nations[0].gold;tech=nations[0].tech;research=nations[0].research;science=research<0?0:nations[0].progress[research];turn++;AdvanceDiplomacy();ValleyTurn();yield return civCount+5;UpdateConcord();UpdateReligiousVictory();yield return civCount+6;OpenGatesByKnowledge();UpdateProjects();yield return civCount+7;AnimalsTurn();BarbariansTurn();yield return civCount+8;GraveSickness();yield return civCount+9;Reveal();yield return civCount+10;foreach(int part in DiplomacyAISteps())yield return civCount+11+part*10000;foreach(var u in units.Where(a=>a.owner==0&&a.hasOrder).ToList()){var mine=u;P("end: your standing orders",()=>ContinueOrder(mine));}P("end: world news",()=>NewsTurn(newsBefore));P("end: victory check",()=>CheckVictory());}finally{processing=false;}}
         // Sealed peoples at peace plan one turn in three: nobody can see them, and sixty of them were half of a late turn on a big map.
         bool SealedRest(int owner){return gatesLocked&&turn>=40&&IsNativeNation(owner)&&(turn+owner)%3!=0&&!AtWarWithAnyone(owner);}
         [NonSerialized] int aiBalance,aiBalanceFor=-1;
@@ -879,8 +912,8 @@ namespace ParadigmRealm
         public bool Valid(){if(!MaterialsValid()||!ForcesValid()||!EmpireValid()||!DiplomacyValid()||!FlagsValid())return false;if(version!=SaveVersion||!GateStudiesValid()||!DimensionDataValid()||characters==null||grudges==null||stories==null||artifacts==null||nations.Any(n=>n.doctrines==null||n.doctrines.Length!=DoctrineCatalog.Count||n.doctrine<-1||n.doctrine>=DoctrineCatalog.Count||n.devotion<0)||nations.Any(n=>n.militaryRate<0||n.scienceRate<0||n.militaryRate+n.scienceRate>100)||animals==null||difficultyLevel<0||difficultyLevel>=DifficultyTable.Names.Length||!ReligionValid()||!RealmsValid()||!PortValid()||tiles.Any(t=>t.villageOwner< -1||t.villageOwner>=civCount)||mapType<0||mapType>=LandTypeNames.Length||!CivilisationsValid()||!EdictsValid()||!ProjectsValid()||civCount<2||civCount>MaxNations||(mapShape<0||mapShape>2)||mapWidth<16||mapWidth>400||mapHeight<10||mapHeight>400||turn<1||nextId<1||tiles==null||tiles.Length!=Width*Height||units==null||cities==null||log==null||result==null||tech==null||tech.Length!=TechnologyCatalog.Count||met==null||met.Length!=civCount||war==null||war.Length!=civCount||openBorders==null||openBorders.Length!=civCount||nations==null||nations.Length!=civCount||string.IsNullOrWhiteSpace(civilisationName)||civilisationName.Length>32||gold<0||science<0||research< -1||research>=TechnologyCatalog.Count||speed<0||speed>2||flag<0||flag>2)return false;
             if(nations.Any(n=>n==null||n.tech==null||n.tech.Length!=TechnologyCatalog.Count||n.progress==null||n.progress.Length!=TechnologyCatalog.Count||n.known==null||n.known.Length!=tiles.Length||n.research< -1||n.research>=TechnologyCatalog.Count||n.progress.Any(v=>v<0)||n.tax<0||n.tax>2||n.scienceRate<0||n.scienceRate>MaxScienceRate||n.scienceRate%10!=0||n.gold<0))return false;
             for(int i=0;i<tiles.Length;i++){var t=tiles[i];if(t==null||t.x!=i%Width||t.y!=i/Width||t.terrain<0||t.terrain>=TerrainNames.Length||t.rememberedTerrain<0||t.rememberedTerrain>=TerrainNames.Length||t.resource<0||t.resource>=ResourceRegistry.Count||t.rememberedResource<0||t.rememberedResource>=ResourceRegistry.Count||t.owner< -1||t.owner>=civCount)return false;}
-            if(units.Any(u=>u==null||u.type<0||u.type>=UnitNames.Length||u.promotion<0||u.promotion>2||u.victories<0||u.owner<0||u.owner>=civCount||At(u.x,u.y)==null||u.hp<1||u.hp>10||u.moves<0||u.moves>MaxMoves(u)||u.id<1||u.id>=nextId||u.job<0||u.job>5||u.jobTurns<0||u.workerGroup<0||(u.workerGroup>0&&u.type!=1)||(u.hasOrder&&At(u.destinationX,u.destinationY)==null)))return false;
-            if(cities.Any(c=>c==null||c.owner<0||c.owner>=civCount||At(c.x,c.y)==null||c.pop<1||c.pop>40||c.name==null||c.buildings==null||c.queue==null||c.buildingQueue==null||c.queue.Count>8||c.buildingQueue.Count>8||c.id<1||c.id>=nextId||c.food<0||c.production<0||(c.build!=-1&&BuildUnit(c.build)<0)||c.queue.Any(b=>BuildUnit(b)<0)||c.buildingProduction<0||(c.buildingProject!=-1&&(!BuildingIds.Contains(c.buildingProject)||HasBuilding(c,c.buildingProject)))||c.buildingQueue.Any(b=>!BuildingIds.Contains(b)||HasBuilding(c,b)||b==c.buildingProject)||c.buildingQueue.Distinct().Count()!=c.buildingQueue.Count||c.locked==null||c.locked.Any(k=>k<0||k>=tiles.Length)||c.locked.Distinct().Count()!=c.locked.Count||c.buildings.Distinct().Count()!=c.buildings.Count))return false;
+            if(units.Any(u=>u==null||u.type<0||u.type>=UnitNames.Length||u.promotion<0||u.promotion>2||u.victories<0||u.owner<0||u.owner>=civCount||At(u.x,u.y)==null||u.hp<1||u.hp>10||u.moves<0||u.moves>MaxMoves(u)||u.id<1||u.id>=nextId||u.job<0||u.job>6||u.jobTurns<0||u.workerGroup<0||(u.workerGroup>0&&u.type!=1)||(u.hasOrder&&At(u.destinationX,u.destinationY)==null)))return false;
+            if(cities.Any(c=>c==null||c.owner<0||c.owner>=civCount||At(c.x,c.y)==null||c.pop<1||c.pop>MaxCitySize||c.name==null||c.buildings==null||c.queue==null||c.buildingQueue==null||c.queue.Count>8||c.buildingQueue.Count>8||c.id<1||c.id>=nextId||c.food<0||c.production<0||(c.build!=-1&&BuildUnit(c.build)<0)||c.queue.Any(b=>BuildUnit(b)<0)||c.buildingProduction<0||(c.buildingProject!=-1&&(!BuildingIds.Contains(c.buildingProject)||HasBuilding(c,c.buildingProject)))||c.buildingQueue.Any(b=>!BuildingIds.Contains(b)||HasBuilding(c,b)||b==c.buildingProject)||c.buildingQueue.Distinct().Count()!=c.buildingQueue.Count||c.locked==null||c.locked.Any(k=>k<0||k>=tiles.Length)||c.locked.Distinct().Count()!=c.locked.Count||c.buildings.Distinct().Count()!=c.buildings.Count))return false;
             var ids=units.Select(u=>u.id).Concat(cities.Select(c=>c.id)).ToList();return ids.Distinct().Count()==ids.Count;}
     }
 }
