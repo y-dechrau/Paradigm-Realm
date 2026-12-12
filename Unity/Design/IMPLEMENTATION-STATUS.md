@@ -2,6 +2,13 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner decisions 12 Dec: Ice Age animals die out, animal dens (no save version change; `World.dens` loads empty)
+
+- **Dying out** (`Dens.cs`, `DenRules.IceAge`, `LivingKind`, `IceAgeFades`). The cave lion, smilodon, woolly mammoth and woolly rhinoceros are placed as before while every home civilisation is in the Dawn Age, half as often once one reaches the Classical Age, and never once one reaches the Medieval Age. From then, each one still alive and out of your sight has a 1 in 6 chance a turn of dying; one note tells you when the last is gone. Cave bears, dire wolves and the six animals of 11 Dec stay all game.
+- **Dens** (`AnimalDen`, `DensTurn`, numbers in `DenRules`). From turn 12, lairs of dire wolves or hyenas appear on unclaimed land in those animals' country, at least 10 tiles apart and 7 from any city or unit, one per 500 land tiles (1 to 8). Every 8 turns a den sends out one animal while fewer than 3 of its kind are within 5 tiles. A soldier who walks onto the den clears it; civilians pass by; a den that comes inside anyone's borders is abandoned. Clearing pays nothing (the owner said no to hunting rewards). A found den is noted, stays drawn once seen and is named on the tile card. Art: `Visuals/animal-den` (SpriteCook, 24 credits; candidates in `Design/Animals-2026-12-11/SpriteCook/den`).
+- Not built: rivals deliberately seeking out dens (they clear one only by walking over it), a den marker on the mini-map, a tutorial mention.
+- Checks: `AnimalRosterChecks`; `-hudShot <folder> -animalOnly` places a den. Not hand-played; every number is a first guess.
+
 ## Owner requests 11 Dec: six pictures, garrisons, new animals (no save version change)
 
 - **Discovery picture has no square edge** (`PlayNotes.cs` `OrganicPicture`, used by `DrawGateScene`): the painting fades out in an uneven, ragged outline.

@@ -47,7 +47,7 @@ public partial class World {
   for(int step=0;step<AnimalSteps(a);step++){Tile best=null;int most=Distance(a.x,a.y,tx,ty);for(int k=0;k<6;k++){var n=Step(a.x,a.y,HexOr(k,true),HexOr(k,false));if(!OpenToAnimal(n))continue;int d=Distance(n.x,n.y,tx,ty);if(d>most){most=d;best=n;}}if(best==null)break;a.x=best.x;a.y=best.y;}
   return true;}
  public bool BoltForChecks(Animal a){steppingKind=a.kind;bool b=Bolt(a);steppingKind=-1;return b;}
- bool OpenToAnimal(Tile t){return AnimalGround(t)&&(steppingKind<0||!AnimalCatalog.Waterside[steppingKind]||WarmWaterEdge(t))&&t.owner<0&&AnimalAt(t.x,t.y)==null&&(!barbarians||RaiderAt(t.x,t.y)==null&&CampAt(t.x,t.y)==null)&&!(preyCells!=null?preyCells.Contains(t.y*Width+t.x):units.Any(u=>u.x==t.x&&u.y==t.y));}
+ bool OpenToAnimal(Tile t){return AnimalGround(t)&&(steppingKind<0||!AnimalCatalog.Waterside[steppingKind]||WarmWaterEdge(t))&&t.owner<0&&AnimalAt(t.x,t.y)==null&&(dens==null||dens.Count==0||DenAt(t.x,t.y)==null)&&(!barbarians||RaiderAt(t.x,t.y)==null&&CampAt(t.x,t.y)==null)&&!(preyCells!=null?preyCells.Contains(t.y*Width+t.x):units.Any(u=>u.x==t.x&&u.y==t.y));}
  // Units sorted into blocks of 8 x 8 tiles for the animals' turn, so a beast looks only at what is near it.
  [NonSerialized] Dictionary<int,List<Unit>> preyGrid;[NonSerialized] HashSet<int> preyCells;
  void IndexPrey(){preyGrid=new Dictionary<int,List<Unit>>();preyCells=new HashSet<int>();foreach(var u in units){int key=(u.y/8)*100000+u.x/8;List<Unit> list;if(!preyGrid.TryGetValue(key,out list)){list=new List<Unit>();preyGrid[key]=list;}list.Add(u);preyCells.Add(u.y*Width+u.x);}}
@@ -69,7 +69,7 @@ public partial class World {
  static readonly int[] HunterKinds={0,1,2,3,7,8,9},GrazerKinds={5,6,10,10,11,11,12,12};
  void SpawnAnimal(Random r){
   int hunters=animals.Count(a=>AnimalCatalog.Carnivore[a.kind]),grazers=animals.Count-hunters;
-  var pool=grazers<hunters*GrazersPerHunter+GrazersPerHunter?GrazerKinds:HunterKinds;int kind=pool[r.Next(pool.Length)];var homes=AnimalCatalog.Homes[kind];
+  var pool=grazers<hunters*GrazersPerHunter+GrazersPerHunter?GrazerKinds:HunterKinds;int kind=LivingKind(pool[r.Next(pool.Length)],pool,r);var homes=AnimalCatalog.Homes[kind];
   // A waterside animal has far fewer places to appear, so it is given more tries.
   steppingKind=kind;int tries=AnimalCatalog.Waterside[kind]?400:40;
   for(int attempt=0;attempt<tries;attempt++){
@@ -96,7 +96,7 @@ public partial class World {
  }
  Unit NearestPrey(Animal a,int range){Unit best=null;int least=int.MaxValue;foreach(var u in PreyNear(a.x,a.y)){int d=Distance(a.x,a.y,u.x,u.y);if(d>range||d>=least||AnimalPrey(u.x,u.y)==null)continue;best=u;least=d;}return best==null?null:AnimalPrey(best.x,best.y);}
  void AnimalsTurn(){
-  if(!wildlife)return;if(animals==null)animals=new List<Animal>();var r=new Random(seed*31+turn*7);IndexPrey();SpawnAnimals(r);
+  if(!wildlife)return;if(animals==null)animals=new List<Animal>();var r=new Random(seed*31+turn*7);IndexPrey();SpawnAnimals(r);IceAgeFades(r);DensTurn(r);
   foreach(var a in animals.ToList()){
    if(!animals.Contains(a)||a.hp<=0)continue;a.hp=Math.Min(10,a.hp+1);steppingKind=a.kind;
    if(AnimalCatalog.Carnivore[a.kind]){

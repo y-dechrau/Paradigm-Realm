@@ -355,6 +355,7 @@ namespace ParadigmRealm
                     if(beast.hp<10||AnimalNearPlayer(beast)){float bh=Mathf.Max(3,2.8f*s),bw=34*s,by=beastTop-bh-2*s;bool hunter=AnimalCatalog.Carnivore[beast.kind];
                         Fill(new Rect(sx-bw/2-1,by-1,bw+2,bh+2),hunter?new Color(.45f,.08f,.06f,.9f):new Color(.08f,.1f,.12f,.85f));
                         Fill(new Rect(sx-bw/2,by,bw*Mathf.Clamp01(beast.hp/10f),bh),beast.hp>5?new Color(.37f,.8f,.47f):beast.hp>2?new Color(.95f,.75f,.3f):new Color(.9f,.3f,.25f));}}}
+                if(world.wildlife)DrawDenArt(source.x,source.y,sx,gy,s,visible);
                 if(world.barbarians)DrawBarbarianArt(source.x,source.y,sx,gy,s,visible);
                 if(shown!=null){var unitRect=new Rect(sx-20*s,gy-36*s,40*s,40*s);DrawUnitArt(shown,unitRect,count);isoUnitDraws.Add(new KeyValuePair<Unit,Rect>(shown,unitRect));isoUnitCounts.Add(count);}
             }
@@ -431,7 +432,7 @@ namespace ParadigmRealm
                 // A farm replaces whatever stood on the tile (owner request), and cleared savanna or grassland has no trees left.
                 bool meadow=t.terrain==0;bool built=t.farm||t.road||viewCities.ContainsKey(t.y*width+t.x);bool bare=t.farm||t.cleared&&(meadow||t.terrain==16);
                 // Dry steppe shows its own ground and no picture (its supplied picture left straight lines; owner request, 9 Nov 2026).
-                var sprite=water||bare||meadow&&built||t.terrain==20||source.gateLink>0&&!GateWoodland(t.terrain)||CampShown(source,visible)?null:IsoPicture(1,t.terrain,meadow?GroveVariant(t.x,t.y):IsoVariant(t.x,t.y));
+                var sprite=water||bare||meadow&&built||t.terrain==20||source.gateLink>0&&!GateWoodland(t.terrain)||CampShown(source,visible)||DenShown(source,visible)?null:IsoPicture(1,t.terrain,meadow?GroveVariant(t.x,t.y):IsoVariant(t.x,t.y));
                 // A gateway in woodland keeps the tile's trees round a small clearing (GateArt.cs, GateWoods).
                 if(sprite!=null&&source.gateLink>0)sprite=GateWoods(sprite);
                 // A town in woodland keeps the trees round it, in a clearing for its houses (GateArt.cs, TownWoods).

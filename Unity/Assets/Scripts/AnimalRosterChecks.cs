@@ -20,7 +20,20 @@ public static class AnimalRosterChecks {
    var deer=new Animal{id=9202,kind=12,x=open.x,y=open.y};w.animals.Add(deer);var man=w.Add(0,2,side.x,side.y);
    Check(w.BoltForChecks(deer)&&w.Distance(deer.x,deer.y,man.x,man.y)>=2,"a deer beside a unit runs");
    deer.x=open.x;deer.y=open.y;w.TickAnimalsForChecks(false);Check(man.hp==10&&w.Distance(deer.x,deer.y,man.x,man.y)>=2,"a deer never strikes a unit");
-   w.units.Clear();Check(!w.BoltForChecks(deer),"with nothing near it does not bolt");w.animals.Clear();}
+   w.units.Clear();Check(!w.BoltForChecks(deer),"with nothing near it does not bolt");w.animals.Clear();
+   // Dens (12 Dec 2026): one sends its kind out on its turn, up to a pack; a civilian walks past; a soldier clears it.
+   var den=new AnimalDen{id=1,kind=3,x=open.x,y=open.y};w.dens.Add(den);w.turn=DenRules.Every*4-2;w.TickAnimalsForChecks(false);
+   Check(w.animals.Count(a=>a.kind==3)==1,"a den sends out one of its kind");
+   Check(w.animals.All(a=>a.x!=open.x||a.y!=open.y),"no animal stands on the den");
+   for(int k=0;k<DenRules.Every*8;k++)w.TickAnimalsForChecks(false);Check(w.animals.Count(a=>a.kind==3&&w.Distance(a.x,a.y,open.x,open.y)<=DenRules.PackReach)<=DenRules.Pack,"never more than a pack near it");
+   w.animals.Clear();var worker=w.Add(0,1,side.x,side.y);w.Move(worker,open.x,open.y);Check(w.DenAt(open.x,open.y)!=null,"a civilian does not clear a den");w.units.Clear();
+   var soldier=w.Add(0,2,side.x,side.y);w.Move(soldier,open.x,open.y);Check(w.DenAt(open.x,open.y)==null&&soldier.x==open.x&&soldier.y==open.y,"a soldier walking onto a den clears it");w.units.Clear();}
+  // Dying out (12 Dec 2026): Ice Age kinds are placed in full at Dawn, half in the Classical Age, never from the Medieval Age.
+  Check(World.IceAgeKind(0)&&World.IceAgeKind(1)&&World.IceAgeKind(5)&&World.IceAgeKind(6)&&!World.IceAgeKind(2)&&!World.IceAgeKind(3)&&!Enumerable.Range(7,6).Any(World.IceAgeKind),"lion, smilodon, mammoth and rhinoceros die out; bear, wolf and the new animals stay");
+  Check(DenRules.ShareAt(0)==100&&DenRules.ShareAt(1)==50&&DenRules.ShareAt(2)==0&&DenRules.ShareAt(5)==0,"placed in full, then half, then not at all");
+  {var d=World.New(5524,"Dens",0,1,1,0,1,2,3,hex:true,natives:false,wild:true);d.turn=DenRules.From;for(int k=0;k<200;k++){d.turn++;d.DensTurnForChecks();}
+   Check(d.dens.Count>=1&&d.dens.Count<=d.DenLimit(),"dens appear, within their limit ("+d.dens.Count+")");
+   Check(d.dens.All(a=>d.dens.All(b=>a==b||d.Distance(a.x,a.y,b.x,b.y)>=DenRules.Apart))&&d.dens.All(a=>d.At(a.x,a.y).owner<0),"dens stand apart on unclaimed land");}
   // New animals are placed: over many spawns more than one of the new kinds appears, and every crocodile is at the water.
   {var g=World.New(5523,"Wild",0,1,1,0,1,2,3,hex:true,natives:false,wild:true);g.animals.Clear();for(int k=0;k<40;k++)g.SpawnAnimalsForChecks();
    Check(g.animals.Select(a=>a.kind).Where(k=>k>=7).Distinct().Count()>=2,"new animals appear in a new world");

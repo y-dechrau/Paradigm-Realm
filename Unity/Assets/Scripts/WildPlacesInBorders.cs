@@ -7,6 +7,7 @@ namespace ParadigmRealm {
 public partial class World {
  public void ClearWildPlacesInBorders(){
   if(tiles==null)return;
+  ClearDensInBorders();
   if(camps!=null&&camps.Count>0){
    foreach(var c in camps.ToList()){var t=At(c.x,c.y);if(t==null||t.owner<0)continue;
     camps.Remove(c);if(raiders!=null)raiders.RemoveAll(r=>r.camp==c.id);

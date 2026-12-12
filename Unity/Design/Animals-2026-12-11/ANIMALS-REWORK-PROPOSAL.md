@@ -45,6 +45,12 @@ The suggested first batch is in the game: **spotted hyena, tiger, crocodile, aur
 - Decisions taken for the owner, all easy to change: the batch of six as suggested; **no hunting reward, no dying-out of the Ice Age animals, no dens** (questions 3 to 5 below stay open, nothing was built for them); wild boar, hippopotamus, polar bear and wild horse are not made.
 - Checks: `AnimalRosterChecks.cs`. `-hudShot <folder> -animalOnly` now lays out all thirteen. Not hand-played.
 
+## Owner's answer, 12 December: yes to dying out and dens, no to hunting rewards
+
+- **Dying out is built.** Cave lion, smilodon, mammoth and woolly rhinoceros: placed in full in the Dawn Age, half as often from the Classical Age, never from the Medieval Age, when the survivors die off out of sight over a few turns.
+- **Dens are built.** Wolf dens and hyena dens on unclaimed land send out one animal every 8 turns, up to 3 near the den, until a soldier walks onto the den. Clearing pays nothing.
+- **Hunting rewards: no.** Nothing is paid for a kill or for clearing a den.
+
 ## What other games do
 
 Facts marked (unverified) could not be confirmed from a source during the research; several wikis refused to load.
