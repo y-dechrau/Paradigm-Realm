@@ -86,7 +86,7 @@ namespace ParadigmRealm
         Texture2D RoadPicture(Tile t)
         {
             int mask=0;
-            if(world.Hex){for(int k=0;k<6;k++)if(world.RoadConnects(t,World.HexDi[k],World.HexDj[k]))mask|=1<<k;if(t.terrain==7&&RoadLook(t)!=PixelArt.RoadStub){var bank=RiverRoadPicture(t,mask);if(bank!=null)return bank;}return IsoPicture(11,mask,RoadEra(t)|RoadLook(t)<<3);}
+            if(world.Hex){for(int k=0;k<6;k++)if(world.RoadConnects(t,World.HexDi[k],World.HexDj[k]))mask|=1<<k;if(t.terrain==7&&RoadLook(t)!=PixelArt.RoadStub){var bank=RiverRoadPicture(t,mask);if(bank!=null)return bank;}if(t.farm&&RoadLook(t)!=PixelArt.RoadStub){var lane=FarmRoadPicture(t,mask);if(lane!=null)return lane;}return IsoPicture(11,mask,RoadEra(t)|RoadLook(t)<<3);}
             for(int k=0;k<8;k++)if(world.RoadConnects(t,RoadDx[k],RoadDy[k]))mask|=1<<k;
             if(t.terrain==7&&RoadLook(t)!=PixelArt.RoadStub){var bank=RiverRoadPicture(t,mask);if(bank!=null)return bank;}
             return IsoPicture(3,mask,RoadEra(t)|RoadLook(t)<<3);

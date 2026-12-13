@@ -118,6 +118,7 @@ namespace ParadigmRealm { public partial class RealmGame {
     cityLandZoom=2f;yield return Frames(30);yield return Shot(folder,"city-zoom-200.bmp",10);cityLandZoom=.5f;yield return Frames(30);yield return Shot(folder,"city-zoom-50.bmp",10);
     Probe("the city's land view zooms (50% to 200% photographed)",cityLandZoom==.5f);cityLandZoom=1f;cityScreen=false;cityId=-1;}}
   if(lookFork!=null){isoWidth=128;FocusTile(lookFork.x,lookFork.y);yield return Frames(60);yield return Shot(folder,"look-128-crossroads.bmp",10);}
+  {var lane=world.tiles.Where(n=>n.realm==0&&n.farm&&n.road&&n.terrain!=7&&!world.cities.Any(c=>c.x==n.x&&c.y==n.y)).OrderBy(n=>world.Distance(n.x,n.y,focus.x,focus.y)).FirstOrDefault();if(lane!=null){isoWidth=128;FocusTile(lane.x,lane.y);yield return Frames(60);yield return Shot(folder,"look-128-farm-road.bmp",10);}}
   // Fourth batch (owner, 13 Dec 2026: "multiple sprite styles for tiles i.e. hills, deserts, mountains, steppes"): the land round
   // the view is made desert, dry steppe and tundra in three bands, with hills and mountains among each, and photographed.
   {if(sat>=0)world.nations[0].tech[sat]=true;
@@ -130,6 +131,11 @@ namespace ParadigmRealm { public partial class RealmGame {
    var styles=lookStyleLog.OrderBy(x=>x).ToArray();lookStyleLog=null;
    Probe("hills are drawn in styles of their own in dry and in cold country ("+string.Join(", ",styles.Where(x=>x.StartsWith("hill")||x=="down-").ToArray())+")",styles.Contains("hilldry-")&&styles.Contains("hillsnow-"));
    Probe("mountains in the desert are bare rock ("+string.Join(", ",styles.Where(x=>x.StartsWith("peak")).ToArray())+")",styles.Contains("peakdry-")&&styles.Contains("peak-"));
+   {int tiles=0,was=0,now=0,met=0;foreach(var n in world.tiles){if(n.realm!=0||!n.farm||!n.road||world.cities.Any(c=>c.x==n.x&&c.y==n.y))continue;int mask=0;for(int k=0;k<6;k++)if(world.RoadConnects(n,World.HexDi[k],World.HexDj[k]))mask|=1<<k;string farm;var keepOff=FarmKeepOff(n,out farm);if(keepOff==null||mask==0)continue;
+     var lane=PixelArt.FarmRoad(farm,keepOff,mask,RoadEra(n));tiles++;was+=PixelArt.FarmRoadCrossing(PixelArt.HexRoad(mask,RoadEra(n),RoadLook(n)),keepOff);now+=PixelArt.FarmRoadCrossing(lane,keepOff);
+     bool meets=true;for(int k=0;k<6;k++)if((mask&(1<<k))!=0){var arm=PixelArt.FarmRoadArm(farm,keepOff,mask,k);var plain=PixelArt.HexRoadArm(mask,k,0,0,0,0);if(arm.Count==0||System.Math.Abs(arm[0][0]-plain[0][0])>.01||System.Math.Abs(arm[0][1]-plain[0][1])>.01)meets=false;}if(meets)met++;}
+    Probe("roads on farm tiles go round the fields ("+tiles+" tiles: "+now+" pixels of farm picture under the road, "+was+" before)",tiles>0&&(was==0||now*3<=was));
+    Probe("roads on farm tiles still leave by the middle of each side ("+met+" of "+tiles+")",tiles>0&&met==tiles);}
    Probe("desert and dry steppe have scenery of their own ("+string.Join(", ",styles.Where(x=>!x.StartsWith("peak")&&!x.StartsWith("hill")&&x!="down-").ToArray())+")",styles.Any(x=>x=="dunes"||x=="mesas"||x=="open desert")&&styles.Any(x=>x.Contains("steppe")||x=="feather grass"));}
   Probe("a town's picture follows its owner's age ("+string.Join(", ",townNames.Distinct().ToArray())+")",townNames.Distinct().Count()==3);
   string[] art={"snow-0","snow-1","snow-2","snow-3","snow-4","snow-5","marsh-0","marsh-1","marsh-2","marsh-3","marsh-4","marsh-5","jungle-0","jungle-1","jungle-2","jungle-3","jungle-4","jungle-5","hill-0","hill-1","hill-2","hill-3","hill-4","hill-5","peak-0","peak-1","peak-2","peak-3",

@@ -114,7 +114,7 @@ namespace ParadigmRealm
         // A town's own tile (owner request, 27 Nov 2026: "roads should not cross over cities"): each road arrives from its edge and
         // stops at the outskirts, under the edge of the town picture; nothing runs through the middle.
         public const int RoadStub=8;
-        static PixelCanvas PaintRoad(int w,int h,double cx,double cy,double[] ex,double[] ey,int mask,int era,double squash,int look=0,PixelCanvas river=null,double[] riverDist=null,Func<int,int,bool> onTile=null,double dryX=0,double dryY=0,bool ford=false)
+        static PixelCanvas PaintRoad(int w,int h,double cx,double cy,double[] ex,double[] ey,int mask,int era,double squash,int look=0,PixelCanvas river=null,double[] riverDist=null,Func<int,int,bool> onTile=null,double dryX=0,double dryY=0,bool ford=false,List<List<double[]>> laid=null,double laidX=0,double laidY=0)
         {
             var cv=new PixelCanvas(w,h);var arms=new List<int>();for(int k=0;k<ex.Length;k++)if((mask&(1<<k))!=0)arms.Add(k);
             // Where three or more roads meet, a crossroads (owner, 13 Dec 2026, after Carcassonne, where roads end and meet at a
@@ -130,7 +130,9 @@ namespace ParadigmRealm
             // On a river tile the line is found, not drawn: the cheapest way over ground that is dear near the water and dearest on
             // it (see RiverRoad). line() lays a found way down as the road's centre line.
             Action<List<double[]>> line=pts=>{double along=0;for(int i=0;i<pts.Count;i++){var a=pts[Math.Max(0,i-1)];var b=pts[Math.Min(pts.Count-1,i+1)];if(i>0)along+=Math.Sqrt((pts[i][0]-pts[i-1][0])*(pts[i][0]-pts[i-1][0])+(pts[i][1]-pts[i-1][1])*(pts[i][1]-pts[i-1][1])*squash*squash);px.Add(pts[i][0]);py.Add(pts[i][1]);pa.Add(along);pt.Add(Math.Atan2((b[1]-a[1])*squash,b[0]-a[0]));}};
-            if(river!=null)
+            // On a farm tile the lines are found beforehand, round the fields (FarmRoads.cs), and only laid down here.
+            if(laid!=null){foreach(var l in laid)if(l.Count>1)line(l);if(arms.Count>=3&&NewLook.On){hub=true;hx=laidX;hy=laidY;}}
+            else if(river!=null)
             {
                 if(arms.Count==0)return cv;
                 if(arms.Count==1)line(BankPath(riverDist,onTile,w,h,ex[arms[0]],ey[arms[0]],dryX,dryY,squash));
@@ -206,7 +208,7 @@ namespace ParadigmRealm
             cv=PaintRoad(w,h,cx,cy,ex,ey,roadMask,era,squash,RoadBridge,river,dist,on,hex?fx*w:cx,hex?fy*h:cy,ford);riverRoads[key]=cv;return cv;
         }
         // The cheapest way from one point of a river tile to another, as a smoothed line of points.
-        static List<double[]> BankPath(double[] dist,Func<int,int,bool> onTile,int w,int h,double x0,double y0,double x1,double y1,double squash)
+        static List<double[]> BankPath(double[] dist,Func<int,int,bool> onTile,int w,int h,double x0,double y0,double x1,double y1,double squash,double block=18,double outside=8)
         {
             Func<double,int,int> clamp=(v,max)=>Math.Max(0,Math.Min(max-1,(int)Math.Floor(v)));int sx=clamp(x0,w),sy=clamp(y0,h),gx=clamp(x1,w),gy=clamp(y1,h);
             var cost=new double[w*h];var from=new int[w*h];var done=new bool[w*h];for(int i=0;i<cost.Length;i++){cost[i]=1e18;from[i]=-1;}cost[sy*w+sx]=0;
@@ -217,7 +219,7 @@ namespace ParadigmRealm
                 for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++)
                 {
                     if(dx==0&&dy==0)continue;int qx=ax+dx,qy=ay+dy;if(qx<0||qy<0||qx>=w||qy>=h)continue;int q=qy*w+qx;if(done[q])continue;
-                    double near=dist[q],dear=near<=0?18:near<2.6?6:near<4.6?1.4:0;if(onTile!=null&&!onTile(qx,qy))dear+=8;
+                    double near=dist[q],dear=near<=0?block:near<2.6?6:near<4.6?1.4:0;if(onTile!=null&&!onTile(qx,qy))dear+=outside;
                     double step=Math.Sqrt(dx*dx+dy*dy*squash*squash)*(1+dear),c=low+step;if(c<cost[q]){cost[q]=c;from[q]=at;}
                 }
             }

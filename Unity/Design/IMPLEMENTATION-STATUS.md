@@ -1790,3 +1790,7 @@ it does not include raised sprites or the game UI and is not a Unity screenshot.
    unlocks explicitly planned until their complete gameplay and AI support exist.
 
 No claims of full Civilisation VI-equivalent depth or finished balancing are made.
+
+## Roads round farm fields (owner report, 13 Dec 2026, night)
+
+Built, drawing only, no save change. On a farmed hexagon tile that is not a river or town tile the road no longer follows the fixed curve through the middle: it is the cheapest way from side to side over a field in which the solid parts of the farm picture (everything but its lawn) cost far more than any way round (`FarmRoads.cs`). It enters and leaves by the middle of each side, a crossroads sits where the routes meet, a dead end stops at the farm, and flour carts take the same line. Where a picture leaves no gap the shortest crossing is still drawn. Measured in the look test on 7 farm tiles: 40 pixels of farm picture under the road, 596 before. ChatGPT review taken: very dear blocking so a clear way always wins, the crossroads on routed tiles, the picture mask read independently of the one-a-frame tinted copy, the hill farm placement, carts sharing the line, bounded caches. Not done: a priority queue for the search (not needed at this size). Engine checks pass; build and `-lookOnly` 15 of 15 probes pass. Not hand-played.

@@ -123,7 +123,7 @@ public partial class RealmGame {
    for(int k=0;k<6;k++){if(!world.RoadConnects(t,World.HexDi[k],World.HexDj[k]))continue;var n=world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);if(n==null||!n.road||n.owner>0||!world.Visible(n.x,n.y))continue;int at=n.y*world.Width+n.x;if(seen.ContainsKey(at))continue;seen[at]=cell;depth[at]=depth[cell]+1;q.Enqueue(n);}}
   return null;}
  static int WayBetween(World w,Tile a,Tile b){for(int k=0;k<6;k++){var n=w.Step(a.x,a.y,World.HexDi[k],World.HexDj[k]);if(n!=null&&n.x==b.x&&n.y==b.y)return k;}return -1;}
- List<double[]> ArmOf(Tile t,int k){int mask=0;for(int q=0;q<6;q++)if(world.RoadConnects(t,World.HexDi[q],World.HexDj[q]))mask|=1<<q;if(t.terrain==7){int road,river,variant,shifted;RoadOnRiver(t,out road,out river,out variant,out shifted);if((river&63)!=0)return PixelArt.HexRoadArm(road,k,0,river,variant,shifted);}return PixelArt.HexRoadArm(mask,k,RoadLook(t)&3,0,0,0);}
+ List<double[]> ArmOf(Tile t,int k){int mask=0;for(int q=0;q<6;q++)if(world.RoadConnects(t,World.HexDi[q],World.HexDj[q]))mask|=1<<q;if(t.terrain==7){int road,river,variant,shifted;RoadOnRiver(t,out road,out river,out variant,out shifted);if((river&63)!=0)return PixelArt.HexRoadArm(road,k,0,river,variant,shifted);}if(t.farm&&RoadLook(t)!=PixelArt.RoadStub&&(mask&(1<<k))!=0){string farm;var keepOff=FarmKeepOff(t,out farm);if(keepOff!=null)return PixelArt.FarmRoadArm(farm,keepOff,mask,k);}return PixelArt.HexRoadArm(mask,k,RoadLook(t)&3,0,0,0);}
  // The route as points on the map (tile widths), each with the tile of the route it lies on.
  void LayCart(AmbientCart c){
   c.path=new List<Vector2>();c.at=new List<int>();float ux=c.tiles[0].x;
