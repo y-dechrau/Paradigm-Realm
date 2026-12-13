@@ -1440,6 +1440,53 @@ namespace ParadigmRealm
             for(int k=0;k<6;k++){double ex=sx-2*HexEdgeX[k],ey=sy-2*HexEdgeY[k]*HexYScale,d=ex*ex+ey*ey;if(d<best){best=d;t=n9[(World.HexDj[k]+1)*3+World.HexDi[k]+1];}}
             return t<0?n9[4]:t;
         }
+        // ---------- the new look's ground (owner request, 13 Dec 2026: a sample of the owner's target picture, only with "-newLook") ----------
+        // A grade over the finished ground, by world pixel so it runs across tiles without a seam: slow light and dark patches on
+        // the land, warm in the light and cool in the shade; shade under woodland, so gaps between the crowns read as forest floor;
+        // quiet rock under the new mountain pictures; and at sea a darker, richer deep with a wide turquoise shallow and a second,
+        // fainter line of surf. The shallow is measured from the warped coastline itself over a wider field than the shore lip uses
+        // (ChatGPT's review: measured from tile centres it would have drawn rings that give the grid away). The moving foam is kept.
+        const int LookMargin=26;
+        static void LookGrade(PixelCanvas cv,int[] n9,int wx,int wy,int ox,int oy,int frame)
+        {
+            bool anyWater=false,anyLand=false;foreach(int n in n9){if(n<0)continue;if(IsWater(n))anyWater=true;else anyLand=true;}
+            int W=HW+2*LookMargin,H=HH+2*LookMargin;float[] far=null;
+            if(anyWater&&anyLand)
+            {
+                far=new float[W*H];
+                for(int y=0;y<H;y++)for(int x=0;x<W;x++)far[y*W+x]=IsWater(WarpedHexTerrain(n9,ox+x-LookMargin,oy+y-LookMargin,x-LookMargin-HW/2.0,y-LookMargin-HH/2.0))?999:0;
+                for(int y=0;y<H;y++)for(int x=0;x<W;x++){int p=y*W+x;float d=far[p];if(x>0)d=Math.Min(d,far[p-1]+1);if(y>0){d=Math.Min(d,far[p-W]+1);if(x>0)d=Math.Min(d,far[p-W-1]+1.41f);if(x<W-1)d=Math.Min(d,far[p-W+1]+1.41f);}far[p]=d;}
+                for(int y=H-1;y>=0;y--)for(int x=W-1;x>=0;x--){int p=y*W+x;float d=far[p];if(x<W-1)d=Math.Min(d,far[p+1]+1);if(y<H-1){d=Math.Min(d,far[p+W]+1);if(x<W-1)d=Math.Min(d,far[p+W+1]+1.41f);if(x>0)d=Math.Min(d,far[p+W-1]+1.41f);}far[p]=d;}
+            }
+            uint foamA=Rgb(242,249,252),foamB=Rgb(192,229,242);
+            bool same=true;foreach(int n in n9)if(n!=n9[4])same=false;// one kind of land all round: no need to look each pixel up
+            for(int y=0;y<HH;y++)for(int x=0;x<HW;x++)
+            {
+                uint c=cv.Get(x,y);if((c>>24)==0)continue;int gx=ox+x,gy=oy+y;
+                int t=same?n9[4]:WarpedHexTerrain(n9,gx,gy,x-HW/2.0,y-HH/2.0);
+                double n=.62*VNoise(gx/88.0,gy/62.0,921)+.38*VNoise(gx/30.0,gy/21.0,923);
+                if(IsWater(t))
+                {
+                    if(c==foamA||c==foamB)continue;
+                    double d=far==null?99:far[(y+LookMargin)*W+x+LookMargin];
+                    if(t==4){double deep=Math.Min(1,Math.Max(0,(d-8)/15.0));c=MixC(c,Rgb(20,58,150),.52*deep);c=Shade(c,1-deep*(.2-.26*(n-.5)));}
+                    if(d<24){double k=1-d/24.0;c=MixC(c,Rgb(64,206,214),.6*k*Math.Sqrt(k));}
+                    double line=10.5+3*VNoise(gx/13.0,gy/11.0,937)+((frame+2)%3)*.9;
+                    if(d<18&&Math.Abs(d-line)<.62&&Hsh(gx>>1,gy>>1,939+frame)>.42)c=MixC(c,Rgb(236,248,252),.46);
+                }
+                else if(t==5){c=MixC(c,Rgb(108,102,96),.5);c=Shade(c,.9+.16*n);}
+                else if(t!=3&&t!=10&&t!=14&&t!=15&&t!=17&&t!=18)
+                {
+                    if(t==1||t==13)c=MixC(Shade(c,.76),Rgb(18,50,36),.22);
+                    c=Shade(c,.9+.2*n);
+                    if(n>.5)c=MixC(c,Rgb(228,216,92),(n-.5)*.28);else c=MixC(c,Rgb(22,86,78),(.5-n)*.26);
+                    // Quiet grass (ChatGPT's review of the first pictures): the lime highlights and pale flower specks are drawn
+                    // towards a warm meadow green, so that trees and towns stand out from the ground.
+                    if(t==0||t==2||t==16){int r=R(c),g=G(c),bl=B(c);uint calm=MixC(Rgb(80,128,54),Rgb(126,160,66),n);bool speck=Math.Min(r,Math.Min(g,bl))>150||g>200;c=MixC(c,calm,speck?.74:.36);}
+                }
+                cv.Set(x,y,c);
+            }
+        }
         public static PixelCanvas ComposeHex(int[] n9,int wx,int wy,int frame,int riverMask)
         {
             BuildOffsets();int W=HW+2*Margin,H=HH+2*Margin;var field=new int[W*H];int ox=(wx*2+(wy&1))*HW/2-HW/2,oy=wy*HR-HH/2;
@@ -1447,6 +1494,7 @@ namespace ParadigmRealm
             var cv=new PixelCanvas(HW,HH);hexCompose=true;
             try{for(int y=0;y<HH;y++)for(int x=0;x<HW;x++)if(InHex(x+.5-HW/2.0,y+.5-HH/2.0,HW,.6))cv.Set(x,y,GroundPixel(field,W,x+Margin,y+Margin,ox+x,oy+y,frame,n9,wx,wy));}
             finally{hexCompose=false;}
+            if(NewLook.On)LookGrade(cv,n9,wx,wy,ox,oy,frame);
             if(n9[4]==7)
             {
                 var ov=HexRiver(riverMask,(wx*7+wy*3)%3,frame);
@@ -1947,4 +1995,7 @@ namespace ParadigmRealm
         }
         static PixelCanvas Finish(PixelCanvas cv){Outline(cv,Rgb(20,18,24));return cv;}
     }
+    // The sample of the owner's target look (owner request, 13 Dec 2026). It is on only when the game is started with "-newLook"; without
+    // it nothing of the sample runs and the map is drawn exactly as before. No Unity types, so the harness can read it.
+    public static class NewLook{public static readonly bool On=Array.IndexOf(Environment.GetCommandLineArgs(),"-newLook")>=0;}
 }

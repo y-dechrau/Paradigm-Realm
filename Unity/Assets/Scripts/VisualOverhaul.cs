@@ -143,7 +143,7 @@ namespace ParadigmRealm {
   Texture2D SpriteSlot(string name){Texture2D t;if(!spriteSlots.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("Sprites/"+name);if(t!=null)t.filterMode=FilterMode.Bilinear;
    if(t!=null&&SceneryArt.IsScenery(name)){try{var cv=new PixelCanvas(t.width,t.height);Array.Copy(SceneryArt.Prepare(name,ReadArtPixels(t),t.width,t.height),cv.p,cv.p.Length);t=SoftTexture(cv);}catch(Exception){}}
    spriteSlots[name]=t;}return t;}
-  void DrawCityArt(City c,Rect r){GUI.DrawTexture(r,SettlementTexture(CityVisualEra(c.owner),c.pop,SettlementFlags(c),c.id),ScaleMode.ScaleToFit,true);}
+  void DrawCityArt(City c,Rect r){if(DrawLookTown(c,r))return;/* the new look's sample (LookSample.cs) */GUI.DrawTexture(r,SettlementTexture(CityVisualEra(c.owner),c.pop,SettlementFlags(c),c.id),ScaleMode.ScaleToFit,true);}
   // Outlying farmsteads: from size 5, one neighbouring farm of the city's own territory per two citizens (up to 8); only real farms
   // get one (owner report, 18 Nov 2026: houses on plain savanna looked like farms but did nothing),
   // and those get a few houses, chosen in a fixed order per city so they do not jump about.

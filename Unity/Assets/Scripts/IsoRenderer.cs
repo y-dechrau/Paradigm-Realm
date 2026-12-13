@@ -235,7 +235,7 @@ namespace ParadigmRealm
             if(repaint)world.BeginVisibilityCache();
 
             GUI.BeginGroup(MapView);
-            if(repaint)DrawIsoContents();
+            if(repaint){long mapT0=System.Diagnostics.Stopwatch.GetTimestamp();DrawIsoContents();mapDrawMs+=(System.Diagnostics.Stopwatch.GetTimestamp()-mapT0)*1000.0/System.Diagnostics.Stopwatch.Frequency;mapDrawCount++;}
             GUI.EndGroup();
             world.EndVisibilityCache();
             HandleMapInput();
@@ -331,7 +331,8 @@ namespace ParadigmRealm
                 float sx=IsoCentreX+((i-camI)-(j-camJ))*tw/2,sy=IsoCentreY+((i-camI)+(j-camJ))*th/2;
                 if(sx<-tw||sx>MapW+tw||sy<-th||sy>MapH+64*s)continue;isoCells.Add(new Vector4(i,j,sx,sy));
             }
-            foreach(var cellAt in isoCells)
+            if(LookRows)DrawLookRows(s,frame,ref pooled);
+            else foreach(var cellAt in isoCells)
             {
                 int i=(int)cellAt.x,j=(int)cellAt.y;float sx=cellAt.z,sy=cellAt.w;
                 if(j!=ambientRow){if(ambientRow!=int.MinValue)FlushAmbientRow(ambientRow);ambientRow=j;}
@@ -341,25 +342,9 @@ namespace ParadigmRealm
                 if(!source.seen){var keep=GUI.color;GUI.color=MistDeep;GUI.DrawTexture(TileRect(sx,sy,s),IsoPicture(4,5,0));GUI.color=keep;isoFog.Add(new Vector3(sx,sy,(i*7+j*13)&3));continue;}
                 bool water=PixelArt.IsWater(t.terrain);float gy=sy;
                 if(!visible)isoMist.Add(new Vector3(sx,sy,(i*5+j*11)&3));
-                DrawTileScene(source,t,visible,i,j,sx,sy,s,frame);int cell=t.y*width+t.x;
-                Unit first=null,picked=null;int count=0;List<Unit> stackAt;
-                if(viewStacks.TryGetValue(cell,out stackAt))foreach(var a in stackAt){if(!(a.owner==0||visible)||Gliding(a.id))continue;count++;if(first==null)first=a;if(a.id==selected)picked=a;}
-                // At sea the ship is drawn, not the units it carries.
-                if(picked==null&&water&&stackAt!=null){var ship=stackAt.Find(a=>World.IsNaval(a.type)&&(a.owner==0||visible));if(ship!=null)first=ship;}
-                var shown=picked??first;
-                if(visible&&world.wildlife){Animal beast;viewAnimals.TryGetValue(cell,out beast);if(beast!=null&&!AnimalGliding(beast.id)){var feet=new Rect(sx-20*s,gy-8*s,40*s,15*s);GUI.DrawTexture(feet,IsoPicture(4,8,0));
-                    // Painted animals stand and strike as units do (AnimalMotion.cs); without a picture, the generated one.
-                    float beastTop;if(!DrawAnimalStanding(beast,sx,gy,s,out beastTop)){GUI.DrawTexture(new Rect(sx-32*s,gy-42*s,64*s,64*s),IsoPicture(12,beast.kind,0),ScaleMode.ScaleToFit,true);beastTop=gy-(AnimalCatalog.Carnivore[beast.kind]?32:42)*s;}
-                    // An animal's health shows during a fight (owner request, 8 Nov 2026): whenever it is hurt or one of your
-                    // units stands within two tiles, a bar over its back, red-edged for a hunter.
-                    if(beast.hp<10||AnimalNearPlayer(beast)){float bh=Mathf.Max(3,2.8f*s),bw=34*s,by=beastTop-bh-2*s;bool hunter=AnimalCatalog.Carnivore[beast.kind];
-                        Fill(new Rect(sx-bw/2-1,by-1,bw+2,bh+2),hunter?new Color(.45f,.08f,.06f,.9f):new Color(.08f,.1f,.12f,.85f));
-                        Fill(new Rect(sx-bw/2,by,bw*Mathf.Clamp01(beast.hp/10f),bh),beast.hp>5?new Color(.37f,.8f,.47f):beast.hp>2?new Color(.95f,.75f,.3f):new Color(.9f,.3f,.25f));}}}
-                if(world.wildlife)DrawDenArt(source.x,source.y,sx,gy,s,visible);
-                if(world.barbarians)DrawBarbarianArt(source.x,source.y,sx,gy,s,visible);
-                if(shown!=null){var unitRect=new Rect(sx-20*s,gy-36*s,40*s,40*s);DrawUnitArt(shown,unitRect,count);isoUnitDraws.Add(new KeyValuePair<Unit,Rect>(shown,unitRect));isoUnitCounts.Add(count);}
+                DrawTileScene(source,t,visible,i,j,sx,sy,s,frame);DrawTileFolk(source,t,visible,sx,sy,s);
             }
-            if(ambientRow!=int.MinValue)FlushAmbientRow(ambientRow);
+            if(!LookRows&&ambientRow!=int.MinValue)FlushAmbientRow(ambientRow);
             // Fog of war as dark mist (owner request): a thin drifting veil over land seen before but not watched now, and
             // thick dark banks (the cloud puffs, darkened) over unexplored land, spilling a little over the known world's edge.
             DrawLateGates(s);lateGates.Clear();// before the mist, so unexplored land hides what stands on it
@@ -392,27 +377,48 @@ namespace ParadigmRealm
             DrawIsoOverlay(s);ambientPass=false;
             compositeBudgetOn=false;
         }
+        // What stands on a tile after its scene: a wild animal, a den, a camp and the unit on show. Cut out of the row loop unchanged
+        // (13 Dec 2026) so the new look's row-by-row drawing can call it too.
+        void DrawTileFolk(Tile source,Tile t,bool visible,float sx,float sy,float s)
+        {
+                int width=world.Width;bool water=PixelArt.IsWater(t.terrain);float gy=sy;int cell=t.y*width+t.x;
+                Unit first=null,picked=null;int count=0;List<Unit> stackAt;
+                if(viewStacks.TryGetValue(cell,out stackAt))foreach(var a in stackAt){if(!(a.owner==0||visible)||Gliding(a.id))continue;count++;if(first==null)first=a;if(a.id==selected)picked=a;}
+                // At sea the ship is drawn, not the units it carries.
+                if(picked==null&&water&&stackAt!=null){var ship=stackAt.Find(a=>World.IsNaval(a.type)&&(a.owner==0||visible));if(ship!=null)first=ship;}
+                var shown=picked??first;
+                if(visible&&world.wildlife){Animal beast;viewAnimals.TryGetValue(cell,out beast);if(beast!=null&&!AnimalGliding(beast.id)){var feet=new Rect(sx-20*s,gy-8*s,40*s,15*s);GUI.DrawTexture(feet,IsoPicture(4,8,0));
+                    // Painted animals stand and strike as units do (AnimalMotion.cs); without a picture, the generated one.
+                    float beastTop;if(!DrawAnimalStanding(beast,sx,gy,s,out beastTop)){GUI.DrawTexture(new Rect(sx-32*s,gy-42*s,64*s,64*s),IsoPicture(12,beast.kind,0),ScaleMode.ScaleToFit,true);beastTop=gy-(AnimalCatalog.Carnivore[beast.kind]?32:42)*s;}
+                    // An animal's health shows during a fight (owner request, 8 Nov 2026): whenever it is hurt or one of your
+                    // units stands within two tiles, a bar over its back, red-edged for a hunter.
+                    if(beast.hp<10||AnimalNearPlayer(beast)){float bh=Mathf.Max(3,2.8f*s),bw=34*s,by=beastTop-bh-2*s;bool hunter=AnimalCatalog.Carnivore[beast.kind];
+                        Fill(new Rect(sx-bw/2-1,by-1,bw+2,bh+2),hunter?new Color(.45f,.08f,.06f,.9f):new Color(.08f,.1f,.12f,.85f));
+                        Fill(new Rect(sx-bw/2,by,bw*Mathf.Clamp01(beast.hp/10f),bh),beast.hp>5?new Color(.37f,.8f,.47f):beast.hp>2?new Color(.95f,.75f,.3f):new Color(.9f,.3f,.25f));}}}
+                if(world.wildlife)DrawDenArt(source.x,source.y,sx,gy,s,visible);
+                if(world.barbarians)DrawBarbarianArt(source.x,source.y,sx,gy,s,visible);
+                if(shown!=null){var unitRect=new Rect(sx-20*s,gy-36*s,40*s,40*s);DrawUnitArt(shown,unitRect,count);isoUnitDraws.Add(new KeyValuePair<Unit,Rect>(shown,unitRect));isoUnitCounts.Add(count);}
+        }
         // One tile as the main map paints it: ground, farm, road, territory, trees or farmstead, improvements, resource, city and colony.
         // The city screen uses it too, so the land round a city looks the same there as on the map (owner report, 14 Nov 2026).
-        void DrawTileScene(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,float s,int frame)
+        void DrawTileScene(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,float s,int frame){DrawTileGround(source,t,visible,i,j,sx,sy,s,frame,true);DrawTileUpper(source,t,visible,i,j,sx,sy,s);}
+        // The tile's ground, field, road and border. life: the moving marks on the ground are drawn with it. That is always so except in the
+        // new look's row-by-row drawing, which adds them with DrawTileLife when the tile's upper part is drawn (13 Dec 2026).
+        void DrawTileGround(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,float s,int frame,bool life)
         {
-                int width=world.Width;bool water=PixelArt.IsWater(world.ShownTerrain(source,t.terrain));float gy=sy;
+                int width=world.Width;bool water=PixelArt.IsWater(world.ShownTerrain(source,t.terrain));
                 var old=GUI.color;if(!visible)GUI.color=Remembered;
                 var ground=TileRect(sx,sy,s);
                 GUI.DrawTexture(ground,IsoGround(t,i,j,frame));
-                // On a river tile nothing is built on the water (owner request, 10 Nov 2026): farmsteads, mines, forts, villages, ruins
-                // and resource markers stand on the driest part of the tile, smaller where the room is tight.
-                Vector2 dry=Vector2.zero;float dryScale=1;
-                if(t.terrain==7){double dfx,dfy,room;PixelArt.DrySpot(world.Hex,RiverMaskOf(t),(t.x*7+t.y*3)%3,out dfx,out dfy,out room);dry=new Vector2((float)(dfx-.5)*ground.width,(float)(dfy-.5)*ground.height);dryScale=Mathf.Clamp((float)room/15f,.42f,1f);}
-                if(!water&&t.farm){var field=SpriteSlot("field-"+(IsoVariant(t.x,t.y)%3));if(t.terrain==7)GUI.DrawTexture(ground,RiverQuilt(t));else if(DrawFarmPicture(t,ground)){}else if(field!=null){float fw=ground.width*.86f,fh=fw*field.height/Mathf.Max(1,field.width);GUI.DrawTexture(new Rect(ground.center.x-fw/2,ground.center.y-fh/2,fw,fh),field,ScaleMode.StretchToFill,true);}else{var farm=IsoPicture(2,IsoVariant(t.x,t.y),0);if(farm!=null)GUI.DrawTexture(ground,farm);}if(visible)DrawWheat(t,i,j,ground,s);}
+                if(!water&&t.farm){var field=SpriteSlot("field-"+(IsoVariant(t.x,t.y)%3));if(t.terrain==7)GUI.DrawTexture(ground,RiverQuilt(t));else if(DrawFarmPicture(t,ground)){}else if(field!=null){float fw=ground.width*.86f,fh=fw*field.height/Mathf.Max(1,field.width);GUI.DrawTexture(new Rect(ground.center.x-fw/2,ground.center.y-fh/2,fw,fh),field,ScaleMode.StretchToFill,true);}else{var farm=IsoPicture(2,IsoVariant(t.x,t.y),0);if(farm!=null)GUI.DrawTexture(ground,farm);}if(visible&&life)DrawWheat(t,i,j,ground,s);}
                 if(t.road)
                 {
                     var road=RoadPicture(t);if(road!=null)GUI.DrawTexture(ground,road);
                 }
                 // The living countryside (AmbientLife.cs): marks on the current, and the demonstration valley's mill.
-                if(t.terrain==7){if(visible)DrawCurrent(t,ground,s);}
+                if(life&&t.terrain==7){if(visible)DrawCurrent(t,ground,s);}
                 // Grass, sand, snow and water move on every kind of tile (AmbientTerrain.cs).
-                if(visible&&t.seen&&world.SeaOf(source)==0&&!viewCities.ContainsKey(t.y*width+t.x))DrawGroundLife(t,i,j,ground,sx,sy,s,t.farm||t.road);
+                if(life&&visible&&t.seen&&world.SeaOf(source)==0&&!viewCities.ContainsKey(t.y*width+t.x))DrawGroundLife(t,i,j,ground,sx,sy,s,t.farm||t.road);
                 // Territory outline along edges that touch another owner or unknown ground.
                 if(t.owner>=0)
                 {
@@ -427,7 +433,29 @@ namespace ParadigmRealm
                     GUI.color=visible?old:Remembered;
                 }
                 // The valley's mill stands on its ground and its border, as the houses do.
+                if(life&&world.valleyMill==source.y*width+source.x&&t.seen&&t.terrain==7){if(visible)ambientMill=ground;DrawMill(t,ground,s);}
+                GUI.color=old;
+        }
+        // The moving marks of the ground part, for the new look's row-by-row drawing: the same calls in the same order.
+        void DrawTileLife(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,float s)
+        {
+                int width=world.Width;bool water=PixelArt.IsWater(world.ShownTerrain(source,t.terrain));var old=GUI.color;if(!visible)GUI.color=Remembered;var ground=TileRect(sx,sy,s);
+                if(!water&&t.farm&&visible)DrawWheat(t,i,j,ground,s);
+                if(t.terrain==7){if(visible)DrawCurrent(t,ground,s);}
+                if(visible&&t.seen&&world.SeaOf(source)==0&&!viewCities.ContainsKey(t.y*width+t.x))DrawGroundLife(t,i,j,ground,sx,sy,s,t.farm||t.road);
                 if(world.valleyMill==source.y*width+source.x&&t.seen&&t.terrain==7){if(visible)ambientMill=ground;DrawMill(t,ground,s);}
+                GUI.color=old;
+        }
+        // Everything that stands on the tile: trees or farmstead, improvements, resource, city and colony.
+        void DrawTileUpper(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,float s)
+        {
+                int width=world.Width;bool water=PixelArt.IsWater(world.ShownTerrain(source,t.terrain));float gy=sy;
+                var old=GUI.color;if(!visible)GUI.color=Remembered;
+                var ground=TileRect(sx,sy,s);
+                // On a river tile nothing is built on the water (owner request, 10 Nov 2026): farmsteads, mines, forts, villages, ruins
+                // and resource markers stand on the driest part of the tile, smaller where the room is tight.
+                Vector2 dry=Vector2.zero;float dryScale=1;
+                if(t.terrain==7){double dfx,dfy,room;PixelArt.DrySpot(world.Hex,RiverMaskOf(t),(t.x*7+t.y*3)%3,out dfx,out dfy,out room);dry=new Vector2((float)(dfx-.5)*ground.width,(float)(dfy-.5)*ground.height);dryScale=Mathf.Clamp((float)room/15f,.42f,1f);}
                 // Grassland groves use eight variants so lone trees do not repeat in a pattern; none on farms, roads or cities.
                 // A farm replaces whatever stood on the tile (owner request), and cleared savanna or grassland has no trees left.
                 bool meadow=t.terrain==0;bool built=t.farm||t.road||viewCities.ContainsKey(t.y*width+t.x);bool bare=t.farm||t.cleared&&(meadow||t.terrain==16);
@@ -445,7 +473,10 @@ namespace ParadigmRealm
                 float treeScale=t.terrain==16&&!hamlet&&portOf==null?.6f:meadow&&!hamlet&&portOf==null&&GroveVariant(t.x,t.y)<4?.55f:1f;
                 // Groves are drawn as a small cluster of three (owner request, 9 Nov 2026: denser), the back two first; farmsteads and ports
                 // are drawn a little smaller so they stay on their own tile.
-                if(sprite!=null&&meadow&&!hamlet&&portOf==null&&GroveVariant(t.x,t.y)<4){int v=GroveVariant(t.x,t.y);var back1=IsoPicture(1,0,(v+1)&3);var back2=IsoPicture(1,0,(v+2)&3);float bs=.42f;
+                // The new look gathers a row's scenery first (LookSample.cs): nothing has been drawn for the tile yet, and nothing else is.
+                if(lookPhase==1){if(sprite!=null&&!hamlet&&portOf==null)LookScenery(source,t,i,j,sx,gy,s,visible);GUI.color=old;return;}
+                if(sprite!=null&&LookOnMap&&!hamlet&&portOf==null&&LookScenery(source,t,i,j,sx,gy,s,visible)){}
+                else if(sprite!=null&&meadow&&!hamlet&&portOf==null&&GroveVariant(t.x,t.y)<4){int v=GroveVariant(t.x,t.y);var back1=IsoPicture(1,0,(v+1)&3);var back2=IsoPicture(1,0,(v+2)&3);float bs=.42f;
                     if(back1!=null)DrawGrove(new Rect(sx-13*s-PixelArt.AX*s*bs,gy-6*s-PixelArt.AY*s*bs,64*s*bs,64*s*bs),back1,(v+1)&3,i,j,s,sx,visible);if(back2!=null)DrawGrove(new Rect(sx+13*s-PixelArt.AX*s*bs,gy-5*s-PixelArt.AY*s*bs,64*s*bs,64*s*bs),back2,(v+2)&3,i,j,s,sx,visible);
                     DrawGrove(new Rect(sx-PixelArt.AX*s*treeScale,gy+4*s-PixelArt.AY*s*treeScale,64*s*treeScale,64*s*treeScale),sprite,v,i,j,s,sx,visible);}
                 else if(sprite!=null){if(portOf!=null)treeScale=.82f;else if(hamlet)treeScale=.5f;/* farmsteads at half size: their houses match the city's buildings (owner request, 9 Nov 2026) */
@@ -484,7 +515,7 @@ namespace ParadigmRealm
                     double bfx,bfy,broom;PixelArt.FarBank(world.Hex,RiverMaskOf(t),(t.x*7+t.y*3)%3,out bfx,out bfy,out broom);
                     if(broom>=4){float q=64*s*Mathf.Clamp((float)broom/22f,.24f,.4f),qx=sx+(float)(bfx-.5)*ground.width,qy=gy+(float)(bfy-.5)*ground.height;GUI.DrawTexture(new Rect(qx-q/2,qy-q*.7f,q,q),HamletTexture(c,t.x,t.y),ScaleMode.ScaleToFit,true);}
                     isoCityNames.Add(c.name);isoCityPos.Add(new Vector2(sx,gy));isoCityInk.Add(nations[c.owner]);isoCityRefs.Add(c);}
-                else if(c!=null){DrawTownGround(t.terrain,SettlementRect(sx,gy,s),visible,false);DrawCityArt(c,SettlementRect(sx,gy,s));DrawTownGround(t.terrain,SettlementRect(sx,gy,s),visible,true);if(visible)DrawHearths(c,SettlementRect(sx,gy,s),s,i,j);isoCityNames.Add(c.name);isoCityPos.Add(new Vector2(sx,gy));isoCityInk.Add(nations[c.owner]);isoCityRefs.Add(c);}
+                else if(c!=null){DrawTownGround(t.terrain,TownRect(c,sx,gy,s),visible,false);DrawCityArt(c,TownRect(c,sx,gy,s));DrawTownGround(t.terrain,TownRect(c,sx,gy,s),visible,true);if(visible)DrawHearths(c,TownRect(c,sx,gy,s),s,i,j);isoCityNames.Add(c.name);isoCityPos.Add(new Vector2(sx,TownPlateY(c,sx,gy,s)));isoCityInk.Add(nations[c.owner]);isoCityRefs.Add(c);}
                 // A colony beyond a gateway: a few houses, larger as it grows, under its owner's flag (Colonies.cs).
                 {Colony col;if(viewColonies.TryGetValue(cell,out col)&&(col.owner==0||visible)){float cs=64*s*(col.level<=0?.34f:col.level==1?.46f:.56f);GUI.DrawTexture(new Rect(sx-cs/2,gy+TileHalf()*s*.5f-cs*.8f,cs,cs),IsoPicture(6,CityVisualEra(col.owner),col.id&7),ScaleMode.ScaleToFit,true);
                     var pole=new Rect(sx+9*s,gy-24*s,Mathf.Max(1,1.5f*s),13*s);Fill(pole,new Color(.3f,.22f,.14f));Fill(new Rect(pole.xMax,pole.y,8*s,5*s),nations[col.owner]);isoCityNames.Add(col.name);isoCityPos.Add(new Vector2(sx,gy));isoCityInk.Add(nations[col.owner]);isoCityRefs.Add(null);}}
