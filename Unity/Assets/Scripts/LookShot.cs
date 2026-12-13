@@ -20,7 +20,7 @@ namespace ParadigmRealm { public partial class RealmGame {
  // kind of growth is changed, for the pictures). Patches of the second batch's lands are then laid on it (LookSamplePatches).
  static int LookSampleLand(int terrain){return terrain==11?1:terrain==16||terrain==20||terrain==3?0:terrain;}
  // Arctic forest on tundra to the north-west, bog to the south-east, jungle in the woods east of the capital, hills to the south-west.
- int lookHillFarms;
+ int lookHillFarms;Tile lookFork;
  void LookSamplePatches(Tile focus,System.Func<Tile,int> east){
   foreach(var n in world.tiles){if(n.realm!=0||n.gateLink!=0||PixelArt.IsWater(n.terrain)||n.terrain==5||n.terrain==17||n.terrain==7)continue;int dx=east(n),dy=n.y-focus.y;
    if(world.Distance(n.x,n.y,focus.x,focus.y)>14)continue;
@@ -72,6 +72,9 @@ namespace ParadigmRealm { public partial class RealmGame {
   for(int k=0;k<made.Count;k++)foreach(var n in world.tiles)if(n.realm==0&&n.terrain==0&&world.Distance(n.x,n.y,made[k].x,made[k].y)<=(k==0?2:1)&&!world.cities.Any(c=>c.x==n.x&&c.y==n.y)&&((n.x*7+n.y*13)%4!=0))n.farm=true;
   System.Action<City,City> road=(a,b)=>{var at=world.At(a.x,a.y);int guard=0;while(at!=null&&(at.x!=b.x||at.y!=b.y)&&guard++<60){Tile next=null;int near=int.MaxValue;for(int k=0;k<6;k++){var n=world.Step(at.x,at.y,World.HexDi[k],World.HexDj[k]);if(n==null||PixelArt.IsWater(n.terrain)||n.terrain==5||n.terrain==17)continue;int d=world.Distance(n.x,n.y,b.x,b.y);if(d<near){near=d;next=n;}}if(next==null||near>=world.Distance(at.x,at.y,b.x,b.y))break;at=next;at.road=true;}};
   for(int k=1;k<made.Count;k++)road(made[0],made[k]);
+  // A side road off the first one, so that three roads meet at a crossroads outside any town.
+  {var fork=world.tiles.Where(n=>n.realm==0&&n.road&&n.terrain!=7&&!world.cities.Any(c=>world.Distance(c.x,c.y,n.x,n.y)<2)).OrderBy(n=>world.Distance(n.x,n.y,focus.x,focus.y)).FirstOrDefault();
+   if(fork!=null)for(int k=0;k<6;k++){var n=world.Step(fork.x,fork.y,World.HexDi[k],World.HexDj[k]);if(n==null||n.road||PixelArt.IsWater(n.terrain)||n.terrain==5||n.terrain==7||world.cities.Any(c=>c.x==n.x&&c.y==n.y))continue;var m=world.Step(n.x,n.y,World.HexDi[k],World.HexDj[k]);n.road=true;if(m!=null&&!PixelArt.IsWater(m.terrain)&&m.terrain!=5&&m.terrain!=7)m.road=true;lookFork=fork;break;}}
   // Units: a guard in the city, and others on the land round it, some in the woods.
   if(made.Count>0){var c=made[0];world.Add(0,2,c.x,c.y);int[] kinds={4,1,3,8,7,2};int put=0;
    foreach(var n in world.tiles.Where(n=>n.realm==0&&!PixelArt.IsWater(n.terrain)&&n.terrain!=5&&n.terrain!=17&&world.Distance(n.x,n.y,c.x,c.y)>=2&&world.Distance(n.x,n.y,c.x,c.y)<=6&&!world.cities.Any(o=>o.x==n.x&&o.y==n.y)&&(n.x*5+n.y*3)%7==0).ToList()){if(put>=kinds.Length)break;world.Add(0,kinds[put++],n.x,n.y);}}
@@ -114,9 +117,25 @@ namespace ParadigmRealm { public partial class RealmGame {
    if(made.Count>0){var c=made[0];c.build=World.UnitBuild(1);c.production=6;isoWidth=64;cityId=c.id;selected=-1;cityScreen=true;cityBuildingTab=false;cityLandZoom=1f;cityMapScroll=Vector2.zero;yield return Frames(30);yield return Shot(folder,"city-zoom-100.bmp",10);
     cityLandZoom=2f;yield return Frames(30);yield return Shot(folder,"city-zoom-200.bmp",10);cityLandZoom=.5f;yield return Frames(30);yield return Shot(folder,"city-zoom-50.bmp",10);
     Probe("the city's land view zooms (50% to 200% photographed)",cityLandZoom==.5f);cityLandZoom=1f;cityScreen=false;cityId=-1;}}
+  if(lookFork!=null){isoWidth=128;FocusTile(lookFork.x,lookFork.y);yield return Frames(60);yield return Shot(folder,"look-128-crossroads.bmp",10);}
+  // Fourth batch (owner, 13 Dec 2026: "multiple sprite styles for tiles i.e. hills, deserts, mountains, steppes"): the land round
+  // the view is made desert, dry steppe and tundra in three bands, with hills and mountains among each, and photographed.
+  {if(sat>=0)world.nations[0].tech[sat]=true;
+   foreach(var n in world.tiles){if(n.realm!=0||n.gateLink!=0||PixelArt.IsWater(n.terrain)||n.terrain==7||n.village||world.cities.Any(c=>c.x==n.x&&c.y==n.y)||world.units.Any(u=>u.x==n.x&&u.y==n.y))continue;int dx=east(n),dy=n.y-focus.y,far=world.Distance(n.x,n.y,focus.x,focus.y);if(far<5||far>14||world.cities.Any(c=>world.Distance(c.x,c.y,n.x,n.y)<3))continue;
+    int band=dy<=-3?3:dy<=2?20:8;n.terrain=(n.x*3+n.y)%7==0&&band!=20?5:(n.x+n.y*2)%4==0?2:band;n.woods=0;n.farm=false;n.road=false;n.mine=false;n.cleared=false;n.resource=0;n.rememberedTerrain=n.terrain;n.rememberedFarm=false;n.rememberedRoad=false;n.rememberedMine=false;n.rememberedResource=0;}
+   world.RebuildTerritory();world.Reveal();ClearIso();lookStyleLog=new HashSet<string>();
+   string[] bands={"desert","steppe","cold"};int[] rows={-8,0,8};
+   for(int b=0;b<3;b++){var at=world.tiles.FirstOrDefault(n=>n.realm==0&&east(n)==0&&n.y==focus.y+rows[b]);if(at==null)continue;isoWidth=64;FocusTile(at.x,at.y);yield return Frames(60);yield return Shot(folder,"look-64-styles-"+bands[b]+".bmp",10);
+    if(b==0){isoWidth=128;FocusTile(at.x,at.y);yield return Frames(60);yield return Shot(folder,"look-128-styles-desert.bmp",10);}}
+   var styles=lookStyleLog.OrderBy(x=>x).ToArray();lookStyleLog=null;
+   Probe("hills are drawn in styles of their own in dry and in cold country ("+string.Join(", ",styles.Where(x=>x.StartsWith("hill")||x=="down-").ToArray())+")",styles.Contains("hilldry-")&&styles.Contains("hillsnow-"));
+   Probe("mountains in the desert are bare rock ("+string.Join(", ",styles.Where(x=>x.StartsWith("peak")).ToArray())+")",styles.Contains("peakdry-")&&styles.Contains("peak-"));
+   Probe("desert and dry steppe have scenery of their own ("+string.Join(", ",styles.Where(x=>!x.StartsWith("peak")&&!x.StartsWith("hill")&&x!="down-").ToArray())+")",styles.Any(x=>x=="dunes"||x=="mesas"||x=="open desert")&&styles.Any(x=>x.Contains("steppe")||x=="feather grass"));}
   Probe("a town's picture follows its owner's age ("+string.Join(", ",townNames.Distinct().ToArray())+")",townNames.Distinct().Count()==3);
   string[] art={"snow-0","snow-1","snow-2","snow-3","snow-4","snow-5","marsh-0","marsh-1","marsh-2","marsh-3","marsh-4","marsh-5","jungle-0","jungle-1","jungle-2","jungle-3","jungle-4","jungle-5","hill-0","hill-1","hill-2","hill-3","hill-4","hill-5","peak-0","peak-1","peak-2","peak-3",
-   "dawn-open-0","dawn-open-1","dawn-walled-0","dawn-walled-1","dawn-walled-2","classic-open-0","classic-open-1","classic-walled-0","classic-walled-1","classic-walled-2","open-2","tree-0","tree-1","tree-2","tree-3","tree-4","tree-5","wood-0","wood-1","wood-2","wood-3","wood-4","wood-5","massif-0","massif-1","massif-2","massif-3","ridge-0","ridge-1","ridge-2","ridge-3","foot-0","foot-1","foot-2","foot-3","foot-4","foot-5","walled-0","walled-1","walled-2","open-0","open-1","savanna-0","savanna-1","savanna-2","savanna-3","savanna-4","savanna-5","mangrove-0","mangrove-1","mangrove-2","mangrove-3","mangrove-4","mangrove-5"};
+   "dawn-open-0","dawn-open-1","dawn-walled-0","dawn-walled-1","dawn-walled-2","classic-open-0","classic-open-1","classic-walled-0","classic-walled-1","classic-walled-2","open-2","tree-0","tree-1","tree-2","tree-3","tree-4","tree-5","wood-0","wood-1","wood-2","wood-3","wood-4","wood-5","massif-0","massif-1","massif-2","massif-3","ridge-0","ridge-1","ridge-2","ridge-3","foot-0","foot-1","foot-2","foot-3","foot-4","foot-5","walled-0","walled-1","walled-2","open-0","open-1","savanna-0","savanna-1","savanna-2","savanna-3","savanna-4","savanna-5","mangrove-0","mangrove-1","mangrove-2","mangrove-3","mangrove-4","mangrove-5",
+   "hilldry-0","hilldry-1","hilldry-2","hilldry-3","hilldry-4","hilldry-5","hillsnow-0","hillsnow-1","hillsnow-2","hillsnow-3","hillsnow-4","hillsnow-5","down-0","down-1","down-2","down-3","down-4","down-5","peakdry-0","peakdry-1","peakdry-2","peakdry-3","peakpine-0","peakpine-1","peakpine-2","peakpine-3",
+   "dune-0","dune-1","dune-2","dune-3","dune-4","dune-5","mesa-0","mesa-1","mesa-2","mesa-3","mesa-4","mesa-5","steppe-0","steppe-1","steppe-2","steppe-3","steppe-4","steppe-5"};
   Probe("every picture of the new look loads ("+art.Count(n=>LookArt(n)!=null)+" of "+art.Length+")",art.All(n=>LookArt(n)!=null));
   Application.Quit();
  }

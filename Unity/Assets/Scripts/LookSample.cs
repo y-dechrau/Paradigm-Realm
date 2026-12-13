@@ -104,12 +104,76 @@ public partial class RealmGame {
   // same way. A town founded or lost out of sight must not show in the trees (ChatGPT's review, 13 Dec 2026).
   int cell=t.y*world.Width+t.x;City here;Colony settled;
   bool town=viewCities.TryGetValue(cell,out here)&&(here.owner==0||visible)||!visible&&(!string.IsNullOrEmpty(t.rememberedCity)||!string.IsNullOrEmpty(source.rememberedCity))||viewColonies.TryGetValue(cell,out settled)&&(settled.owner==0||visible);
-  bool wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4,dry=t.terrain==16;
-  if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove&&!dry||town&&!wood&&!hill&&!dry)return false;
+  bool wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4,dry=t.terrain==16,sand=t.terrain==3,steppe=t.terrain==20;
+  if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove&&!dry&&!sand&&!steppe||town&&!wood&&!hill&&!dry&&!sand&&!steppe)return false;
   // A town in the woods keeps the trees behind it; one on a hill stands on plain ground (the hill would hide under it).
-  if(lookPhase==1){if(wood)LookForest(t,sx,gy,s,town);else if(bog)LookMarsh(t,sx,gy,s);else if(hill){if(!town)LookHill(source,t,sx,gy,s);}else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else if(dry){if(!town)LookSavanna(t,sx,gy,s);}else LookGrove(t,sx,gy,s);return true;}
-  if(visible&&t.seen&&ambientPass&&!grove&&!hill&&!crag&&!town&&!dry)DrawAirLife(peak?LookPeakRect(t,sx,gy,s):new Rect(sx-32*s,gy-40*s,64*s,64*s),t,i,j,s);
+  if(lookPhase==1){if(wood)LookForest(t,sx,gy,s,town);else if(bog)LookMarsh(t,sx,gy,s);else if(hill){if(!town)LookHill(source,t,sx,gy,s);}else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else if(dry){if(!town)LookSavanna(t,sx,gy,s);}else if(sand){if(!town)LookDesert(t,sx,gy,s);}else if(steppe){if(!town)LookSteppe(t,sx,gy,s);}else LookGrove(t,sx,gy,s);return true;}
+  if(visible&&t.seen&&ambientPass&&!grove&&!hill&&!crag&&!town&&!dry&&!sand&&!steppe){lookBarePeak=peak&&LookPeakStyle(t)==1;DrawAirLife(peak?LookPeakRect(t,sx,gy,s):new Rect(sx-32*s,gy-40*s,64*s,64*s),t,i,j,s);lookBarePeak=false;}
   return true;
+ }
+ // ---------- styles (fourth batch) ----------
+ // Owner, 13 Dec 2026: "there should be multiple sprite styles for tiles i.e. hills, deserts, mountains, steppes". A style is
+ // chosen by climate first and by region second, so a whole range or stretch of desert shares one and styles never mix tile by
+ // tile. Climate is read from the land the player knows round the tile (never from land not yet seen, ChatGPT's review): dry
+ // beside desert, savanna, dry steppe or wasteland; cold beside tundra, arctic forest or ice, which wins a tie; in the heart
+ // of a range, where every neighbour is mountain, the ring beyond is asked. The Ashen Waste and the Infernal Depths are dry.
+ internal HashSet<string> lookStyleLog;internal bool lookBarePeak;
+ void LookStyle(string kind){if(lookStyleLog!=null)lookStyleLog.Add(kind);}
+ static int LookClimateVote(int nt){return nt==3||nt==16||nt==20||nt==10?1:nt==8||nt==13||nt==14||nt==15?2:0;}
+ // The world a tile is in, from the map itself: the copy drawn for land under the mist does not carry it.
+ int LookRealm(Tile t){var at=world.At(t.x,t.y);return at==null?0:at.realm;}
+ int LookClimate(Tile t)
+ {
+  if(LookRealm(t)==2||LookRealm(t)==3)return 1;int dry=0,cold=0;
+  for(int k=0;k<6;k++){int v=LookClimateVote(IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k])));if(v==1)dry++;else if(v==2)cold++;}
+  if(dry==0&&cold==0)for(int k=0;k<6;k++){var a=world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);if(a==null)continue;
+   for(int e=0;e<2;e++){int d=(k+e)%6,v=LookClimateVote(IsoKnownTerrain(world.Step(a.x,a.y,World.HexDi[d],World.HexDj[d])));if(v==1)dry++;else if(v==2)cold++;}}
+  return cold>0&&cold>=dry?2:dry>0?1:0;
+ }
+ // A slow value of the place, the same for tiles near each other: which of a climate's styles a region has.
+ static float LookMood(Tile t,float ox,float oy){return Mathf.PerlinNoise(t.x*.09f+ox,t.y*.09f+oy);}
+ // Hills: snowy in the cold, ochre sandstone in dry country; elsewhere gentle grassy downs in some regions and the mountains'
+ // grey rock under grass in others (always the rock in the Stonehold Deeps).
+ string LookHillKind(Tile t){int c=LookClimate(t);return c==2?"hillsnow-":c==1?"hilldry-":LookRealm(t)!=7&&LookMood(t,21.3f,5.9f)>.52f?"down-":"hill-";}
+ // Mountains: 0 grey rock and snow, 1 bare red desert rock with no snow, 2 grey with pines on the lower slopes.
+ int LookPeakStyle(Tile t){int c=LookClimate(t);return c==1?1:c==2||LookRealm(t)==7?0:LookMood(t,63.9f,27.5f)>.56f?2:0;}
+ // Desert: a sand sea of dunes in some regions, mesas, buttes and arches in others, and between them open desert with thin
+ // scrub, stones and the odd low dune. No cacti (the owner ruled them out) and no oasis (the rules give no water there). Nothing
+ // grows in the Ashen Waste, so its scrub is left out.
+ void LookDesert(Tile t,float sx,float gy,float s)
+ {
+  int h=LookHash(t.x,t.y,29);float mood=LookMood(t,47.1f,13.3f);bool barren=LookRealm(t)==2;
+  if(mood<.42f)
+  {
+   LookStyle("dunes");int count=s>=.75f?2:1;
+   for(int n=0;n<count;n++){if(count==2&&n==1&&t.road)continue;int hh=LookHash(t.x,t.y,31+n);float w=(count==1?54f:n==0?44f:38f)*s*(.9f+(hh%20)/100f);
+    LookPut(LookArt("dune-"+((hh>>5)%6)),sx+(count==1?0:(n==0?-8:9)+(hh>>9)%5-2)*s,gy+(count==1?9:(n==0?1:13)+(hh>>13)%4)*s,w,.02f);}
+   return;
+  }
+  if(mood>.62f)
+  {
+   LookStyle("mesas");
+   if(h%3!=0&&!t.road){float w=(34+(h>>15)%7)*s,dx=((h>>7)%7-3)*s,dy=(11+(h>>11)%4)*s;LookShade(sx+dx+w*.08f,gy+dy-w*.06f,w*.9f,w*.3f,.34f);LookPut(LookArt("mesa-"+((h>>4)%3)),sx+dx,gy+dy,w,.03f);}
+   else LookPut(LookArt((h>>4)%2==0?"mesa-3":"mesa-5"),sx+(-10+(h>>7)%5)*s,gy+(7+(h>>11)%4)*s,26*s);
+   if((h>>19)%3==0)LookPut(LookArt(barren?"mesa-3":"mesa-4"),sx+14*s,gy+12*s,19*s);
+   return;
+  }
+  LookStyle("open desert");if(h%4==0)return;int pieces=h%4==3&&s>=.75f?2:1;
+  for(int n=0;n<pieces;n++){int q=(h/4+n*3)%6;if(t.road&&(q==2||q==5))continue;int hh=LookHash(t.x,t.y,36+q);int pick=(hh>>5)%5;string name=pick<2?(barren?"mesa-3":"mesa-4"):pick==2?"dune-5":pick==3?"mesa-5":"mesa-3";
+   LookPut(LookArt(name),sx+(LookSlotX[q]+(hh%9-4)*.9f)*s,gy+(LookSlotY[q]+((hh>>9)%7-3)*.8f)*s,(name=="dune-5"?30f:22f)*s*(.88f+((hh>>20)%25)/100f));}
+ }
+ // Dry steppe: feather grass in some regions, low shrubs and flowers in others, stony ground with a rare wind-bent tree in the
+ // rest; two or three pieces to a tile, like savanna, so it stays open country. The Hive Expanse keeps to golden grass.
+ static readonly string[] LookGrassy={"steppe-0","steppe-1","steppe-0","steppe-5","steppe-0","steppe-1"},LookShrubby={"steppe-2","steppe-5","steppe-1","steppe-2","steppe-5","steppe-0"},LookStony={"steppe-3","steppe-0","steppe-3","steppe-4","steppe-5","steppe-3","steppe-0"};
+ void LookSteppe(Tile t,float sx,float gy,float s)
+ {
+  float mood=LookMood(t,71.7f,33.1f);var set=LookRealm(t)==6||mood<.42f?LookGrassy:mood>.62f?LookStony:LookShrubby;LookStyle(set==LookGrassy?"feather grass":set==LookStony?"stony steppe":"shrub steppe");
+  int count=s>=1f?3:2,h0=LookHash(t.x,t.y,83);
+  for(int n=0;n<count;n++)
+  {
+   int q=(h0+n*2)%6;if(t.road&&(q==2||q==5))continue;int h=LookHash(t.x,t.y,90+q);string name=set[(h>>5)%set.Length];
+   LookPut(LookArt(name),sx+(LookSlotX[q]+(h%9-4)*.9f)*s,gy+(LookSlotY[q]+((h>>9)%7-3)*.8f)*s,(name=="steppe-4"?19f:name=="steppe-3"?20f:24f)*s*(count==2?1.15f:1f)*(.85f+((h>>20)%30)/100f));
+  }
  }
  // The kinds of wood drawn as a canopy: woodland, arctic forest, jungle and (third batch) mangrove.
  static bool LookWooded(int terrain){return terrain==1||terrain==13||terrain==11||terrain==19;}
@@ -197,9 +261,9 @@ public partial class RealmGame {
   // back of its tile, with the fields on the slope in front of it.
   if(t.farm){w*=.7f;dx=dx*.5f-5*s;dy=-1*s;}
   LookShade(sx+dx+w*.06f,gy+dy-w*.07f,w*.95f,w*.3f,.36f);
-  LookPut(LookArt("hill-"+((h>>12)%6)),sx+dx,gy+dy,w,.03f);
+  string kind=LookHillKind(t);LookStyle(kind);LookPut(LookArt(kind+((h>>12)%6)),sx+dx,gy+dy,w,.03f);
   if(t.farm||!World.HillWoods(source))return;
-  for(int k=0;k<2;k++){if(k==1&&(h>>16)%3==0)continue;LookPut(LookArt(source.woods==2?"jungle-5":"tree-"+((h>>(18+k*3))%6)),sx+dx+(k==0?-17:16)*s,gy+dy+(2+k*2)*s,(source.woods==2?19:17)*s);}
+  for(int k=0;k<2;k++){if(k==1&&(h>>16)%3==0)continue;LookPut(LookArt(source.woods==2?"jungle-5":kind=="hillsnow-"?"snow-5":"tree-"+((h>>(18+k*3))%6)),sx+dx+(k==0?-17:16)*s,gy+dy+(2+k*2)*s,(source.woods==2?19:17)*s);}
  }
  // Mountains as a range: the picture follows how many of the six neighbours are mountain too. In the heart of a range a towering
  // snowy peak; along its flanks peaks, massifs and here and there lower rock; a lone mountain a single peak. Foothill rocks where
@@ -212,8 +276,10 @@ public partial class RealmGame {
   int m=LookPeakKin(t),h=LookHash(t.x,t.y,11);bool far=s<=.5f;
   // 2 a towering peak, 1 a massif, 0 low rock (one flank tile in four; never zoomed out, where snowy peaks read better).
   int kind=m>=3||m==0?2:(h&3)==0&&!far?0:(h&4)==0?2:1;
-  name=(kind==2?"peak-":kind==1?"massif-":"ridge-")+((h>>3)&3);
-  w=64*s*(kind==2?(m>=4?1.62f:m==3?1.5f:m==0?1.26f:1.4f):kind==1?1.56f:1.36f)*(.94f+((h>>6)%13)/100f)*(far?1.1f:1f);dx=((h>>10)%7-3)*s;dy=(15+(h>>14)%4)*s;
+  // The style (fourth batch): desert mountains are bare red rock at every size; pine-clad ones keep the low grey rock.
+  int style=LookPeakStyle(t),pick=(h>>3)&3;float tall=m>=4?1.62f:m==3?1.5f:m==0?1.26f:1.4f;
+  name=style==1?"peakdry-"+pick:style==2&&kind!=0?"peakpine-"+pick:(kind==2?"peak-":kind==1?"massif-":"ridge-")+pick;
+  w=64*s*(style==1?(kind==2?tall*.94f:kind==1?1.3f:1.14f):style==2&&kind!=0?(kind==2?tall:1.34f):kind==2?tall:kind==1?1.56f:1.36f)*(.94f+((h>>6)%13)/100f)*(far?1.1f:1f);dx=((h>>10)%7-3)*s;dy=(15+(h>>14)%4)*s;
  }
  Rect LookPeakRect(Tile t,float sx,float gy,float s){string name;float w,dx,dy;LookPeakPlan(t,s,out name,out w,out dx,out dy);var tex=LookArt(name);float h=tex==null?w:w*tex.height/tex.width;return new Rect(sx+dx-w/2,gy+dy-h,w,h);}
  void LookPeak(Tile t,float sx,float gy,float s)
@@ -221,12 +287,12 @@ public partial class RealmGame {
   string name;float w,dx,dy;LookPeakPlan(t,s,out name,out w,out dx,out dy);
   LookShade(sx+dx+w*.1f,gy+dy-w*.06f,w*1.02f,w*.36f,.5f);
   LookPut(LookArt(name),sx+dx,gy+dy,w,.02f);
-  int h=LookHash(t.x,t.y,13);
+  int h=LookHash(t.x,t.y,13);bool bare=name.StartsWith("peakdry");LookStyle(bare?"peakdry-":name.StartsWith("peakpine")?"peakpine-":"peak-");
   for(int side=0;side<2;side++)
   {
    int k=side==0?1:2,nt=IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]));
    if(nt<0||nt==5||nt==17||PixelArt.IsWater(nt)||(h>>(side*5))%3==0)continue;
-   LookPut(LookArt("foot-"+((h>>(8+side*4))%6)),sx+(side==0?19:-19)*s+((h>>(16+side*3))%5-2)*s,gy+(19+(h>>(22+side*2))%3)*s,(25+(h>>(26+side))%5)*s);
+   LookPut(LookArt(bare?"mesa-3":"foot-"+((h>>(8+side*4))%6)),sx+(side==0?19:-19)*s+((h>>(16+side*3))%5-2)*s,gy+(19+(h>>(22+side*2))%3)*s,(25+(h>>(26+side))%5)*s);
   }
  }
 

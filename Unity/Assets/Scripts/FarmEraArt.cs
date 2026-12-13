@@ -28,9 +28,12 @@ public partial class RealmGame {
  sealed class FarmCut{public uint[] px;public byte[] lawn;public int w,h;}
  readonly Dictionary<string,FarmCut> farmCuts=new Dictionary<string,FarmCut>();readonly Dictionary<string,Texture2D> farmOnLand=new Dictionary<string,Texture2D>();
  readonly Dictionary<int,uint> landColours=new Dictionary<int,uint>();int farmMadeFrame=-1;public int farmsSetInLand;
- uint LandColour(int land){uint c;if(!landColours.TryGetValue(land,out c)){c=PixelArt.GroundAverage(land);landColours[land]=c;}return c;}
+ uint LandColour(int land){uint c;if(!landColours.TryGetValue(land,out c)){c=land==21?PixelArt.FarmlandTone:PixelArt.GroundAverage(land);landColours[land]=c;}return c;}
  Texture2D FarmOnLand(Tile t,Texture2D plain){
   if(OldFarmLand||plain==null)return plain;int land=t.terrain;if(land<0||land>20||PixelArt.IsWater(land))land=0;
+  // On the new look's farmland (PixelArt.Farmland) the picture stands on fields, not on the land's grass: its leftover lawn takes
+  // the fields' tone. Not on a river tile, which keeps its own patchwork.
+  if(world!=null&&world.Hex&&land!=7)land=21;
   string key=plain.name+"/"+land;Texture2D made;if(farmOnLand.TryGetValue(key,out made))return made??plain;
   if(farmMadeFrame==Time.frameCount)return plain;farmMadeFrame=Time.frameCount;
   try{

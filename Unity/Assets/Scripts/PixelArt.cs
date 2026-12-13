@@ -117,6 +117,9 @@ namespace ParadigmRealm
         static PixelCanvas PaintRoad(int w,int h,double cx,double cy,double[] ex,double[] ey,int mask,int era,double squash,int look=0,PixelCanvas river=null,double[] riverDist=null,Func<int,int,bool> onTile=null,double dryX=0,double dryY=0,bool ford=false)
         {
             var cv=new PixelCanvas(w,h);var arms=new List<int>();for(int k=0;k<ex.Length;k++)if((mask&(1<<k))!=0)arms.Add(k);
+            // Where three or more roads meet, a crossroads (owner, 13 Dec 2026, after Carcassonne, where roads end and meet at a
+            // marked place): a small widened patch of the road's own surface where the branches join, with a milestone beside it.
+            bool hub=false;double hx=cx,hy=cy;
             var px=new List<double>();var py=new List<double>();var pa=new List<double>();var pt=new List<double>();
             Action<double,double,double,double,double,double> curve=(x0,y0,x1,y1,x2,y2)=>
             {double along=0,lx=x0,ly=y0;bool bridge=(look&RoadBridge)!=0;double sway=bridge?0:((look&1)==0?1:-1)*((look&2)==0?2.3:3.3);
@@ -148,6 +151,7 @@ namespace ParadigmRealm
                 int a0=arms[0],a1=arms[1];double best=9;
                 foreach(int i in arms)foreach(int j in arms){if(j<=i)continue;double ix=ex[i]-cx,iy=ey[i]-cy,jx=ex[j]-cx,jy=ey[j]-cy,dot=(ix*jx+iy*jy)/Math.Sqrt((ix*ix+iy*iy)*(jx*jx+jy*jy));if(dot<best){best=dot;a0=i;a1=j;}}
                 curve(ex[a0],ey[a0],cx,cy,ex[a1],ey[a1]);double mx=.25*ex[a0]+.5*cx+.25*ex[a1],my=.25*ey[a0]+.5*cy+.25*ey[a1];
+                if(arms.Count>=3&&NewLook.On&&(look&(RoadBridge|RoadStub))==0){hub=true;hx=mx;hy=my;}
                 foreach(int k in arms)if(k!=a0&&k!=a1)curve(ex[k],ey[k],(ex[k]+cx)/2,(ey[k]+cy)/2,mx,my);
             }
             for(int y=0;y<h;y++)for(int x=0;x<w;x++)
@@ -155,6 +159,15 @@ namespace ParadigmRealm
                 double best=99,along=0,side=1;
                 for(int i=0;i<px.Count;i++){double dx=x+.5-px[i],dy=(y+.5-py[i])*squash,d=dx*dx+dy*dy;if(d<best){best=d;along=pa[i];side=Math.Cos(pt[i])*dy-Math.Sin(pt[i])*dx>=0?1:-1;}}
                 if(best>30)continue;double dd=Math.Sqrt(best)/RoadWidth;uint c=RoadPixel(era,dd,side,along/RoadPattern,x,y);
+                if(hub)
+                {
+                    double qx=x+.5-hx,qy=(y+.5-hy)*squash,r=Math.Sqrt(qx*qx+qy*qy)/RoadWidth;
+                    // The patch: plain surface inside, the road's own edge (kerb, ditch or ragged earth) round its rim.
+                    if(c==0&&r<=4.4){double half=era==0?1.6:era==1?2.7:era==2?2.2:2.9;c=r<=3.5?RoadPixel(era,.7,1,2.0,x,y):RoadPixel(era,half-.3+(r-3.5)/.9*.25,1,2.0,x,y);}
+                    // The milestone, just off the carriageway to the north-east: two pixels of pale stone on a dark foot.
+                    int sx0=(int)Math.Floor(hx+5.5*RoadWidth),sy0=(int)Math.Floor(hy-4.5*RoadWidth/squash);
+                    if(x==sx0&&(y==sy0||y==sy0-1))c=y==sy0?Rgb(150,146,136):Rgb(226,222,208);else if(x==sx0&&y==sy0+1)c=Rgb(52,48,44);
+                }
                 // A ford (no Bridge Building yet): the road stops at each bank and a line of stepping stones crosses the water.
                 if(ford&&river!=null&&riverDist[y*w+x]<=1.2){if((river.Get(x,y)>>24)!=0&&dd<=1.5&&((int)Math.Floor(along/1.7)&1)==0)cv.Set(x,y,dd<=.8?Rgb(172,168,158):Rgb(116,114,110));continue;}
                 if(river!=null?riverDist[y*w+x]<=1.7:(look&RoadBridge)!=0){double bx=(x+.5-cx)/11.0,by=(y+.5-cy)*squash/9.0;if((river!=null||bx*bx+by*by<=1)&&dd<=3.4){
@@ -1361,13 +1374,16 @@ namespace ParadigmRealm
                 int t=field[fy*W+fx];bool water=IsWater(t);
                 // Nearest pixel of the other class (land or water) and nearest pixel of another land group.
                 double shore=99,border=99,hillEdge=Relief(t)?99:0;int other=-1;
-                for(int k=0;k<distanceLengths.Length&&(shore>98||border>98||hillEdge>98);k++)
+                // The new look blends every kind of land into its neighbour (see LookBlend): the nearest pixel of any other land.
+                bool look=NewLook.On&&hexCompose&&!water,seek=look&&lookBlend;double mixAt=seek?99:0;int mixWith=-1;
+                for(int k=0;k<distanceLengths.Length&&(shore>98||border>98||hillEdge>98||mixAt>98);k++)
                 {
                     int n=field[(fy+distanceOffsets[k*2+1])*W+fx+distanceOffsets[k*2]];double d=distanceLengths[k];
                     if(shore>98&&IsWater(n)!=water)shore=d;
                     if(border>98&&!water&&!IsWater(n)&&RampGroup[n]!=RampGroup[t]){border=d;other=n;}
                     if(hillEdge>98&&n!=t)hillEdge=d;
-                    if(d>4.5&&!water&&shore>98&&border>98&&hillEdge<98)break;
+                    if(mixAt>98&&n!=t&&!IsWater(n)){mixAt=d;mixWith=n;}
+                    if(d>4.5&&!water&&!seek&&shore>98&&border>98&&hillEdge<98)break;
                 }
                 uint c=Ground(t,gx,gy,frame);
                 // Hills: shaded relief (hillshading, light from the north-west), fading in from the hills' edge so they rise
@@ -1383,7 +1399,8 @@ namespace ParadigmRealm
                 if(!water)
                 {
                     // Dithered blend into the neighbouring biome, strongest at the border.
-                    if(other>=0&&border<=3.6&&Bay(gx,gy)<(3.9-border)/4.6)c=Ground(other,gx,gy,frame);
+                    if(look){if(mixWith>=0){c=HighTone(c,t);lookShare=LookBlend(t,mixWith,mixAt,gx,gy);if(lookShare>0)c=MixC(c,HighTone(Ground(mixWith,gx,gy,frame),mixWith),lookShare);}else{c=HighTone(c,t);lookShare=0;}}
+                    else if(other>=0&&border<=3.6&&Bay(gx,gy)<(3.9-border)/4.6)c=Ground(other,gx,gy,frame);
                     // Shore lip: wet sand (or rock on rocky, mountain and volcanic ground), level with the water.
                     // Coasts as in the gallery maps: mostly grey rock cliffs (a visible face where the sea lies to the south, a
                     // rocky rim elsewhere), sandy beaches in places and along deserts and savanna, ice at the poles.
@@ -1420,8 +1437,100 @@ namespace ParadigmRealm
                     if(shore<=2.3&&Hsh((gx+frame)>>1,gy>>1,frame+7)>.22)c=shore<=1.5?Rgb(242,249,252):Rgb(192,229,242);
                     else c=MixC(c,Rgb(84,204,226),.55*(1-(shore-2)/4.2));
                 }
+                // The new look's grade of the land (LookLand), blended across a border as the ground itself is.
+                if(look)c=lookShare>0?MixC(LookLand(c,t,gx,gy),LookLand(c,mixWith,gx,gy),lookShare):LookLand(c,t,gx,gy);
                 return c;
         }
+        // ---------- fluid biomes (owner, 13 Dec 2026: "create fluid and blended environments/biomes") ----------
+        // Two kinds of land used to meet along a wandering line with a few pixels of dither, and only where their colour families
+        // differed; the new look's own tints then switched hard on that line. Now every kind of land fades into its neighbour over
+        // about a dozen pixels (a fifth of a tile): each side takes a share of the other's ground that is a half on the border
+        // and falls away from it, pushed back and forth by slow noise so tongues of one land reach into the other, with a little
+        // ordered dither so the fade keeps the map's pixel grain. The share is worked out the same way from both sides (the sign
+        // of the noise follows which of the two kinds has the lower number), so the two tiles' pictures agree where they meet.
+        // lookBlend: whether this tile's block of nine holds more than one kind of land (set by ComposeHex; otherwise no search).
+        static bool lookBlend;static double lookShare;
+        // The climate of the tile being painted, for its hills and mountains (1 dry, 2 cold; RealmGame.LookClimate): the ground of
+        // a sandstone hill is sand and of a snowy hill snow, where it used to be a green patch in the desert or on the tundra.
+        static int lookHighTone;
+        static uint HighTone(uint c,int t){if(lookHighTone==0||t!=2&&t!=5)return c;return lookHighTone==1?MixC(c,t==2?Rgb(214,186,124):Rgb(170,122,86),t==2?.72:.5):t==2?MixC(c,Rgb(228,234,240),.76):c;}
+        static double LookBlend(int t,int other,double at,int gx,int gy)
+        {
+            double nz=(VNoise(gx/13.0,gy/9.0,941)-.5)*.62+(VNoise(gx/4.5,gy/3.5,943)-.5)*.2;
+            double share=.5-(at-.5)/12.0-(t<other?nz:-nz)+(Bay(gx,gy)-.5)*.1;
+            return share<=.03?0:share>=1?1:share;
+        }
+        // The new look's grade of one land pixel (moved here from LookGrade so that it can be blended across borders): slow light
+        // and dark patches, warm in the light and cool in the shade; shade under woodland; quiet rock under the mountain pictures.
+        static uint LookLand(uint c,int t,int gx,int gy)
+        {
+            if(t<0||IsWater(t))return c;
+            double n=.62*VNoise(gx/88.0,gy/62.0,921)+.38*VNoise(gx/30.0,gy/21.0,923);
+            if(t==5){if(lookHighTone!=1)c=MixC(c,Rgb(108,102,96),.5);return Shade(c,.9+.16*n);}
+            if(t==2&&lookHighTone!=0)return Shade(c,.92+.16*n);
+            if(t==3||t==10||t==14||t==15||t==17||t==18)return c;
+            if(t==1||t==13||t==11)c=MixC(Shade(c,.76),Rgb(18,50,36),.22);
+            else if(t==19)c=MixC(Shade(c,.84),Rgb(16,58,50),.2);// mangrove: the floor of a wood, but wet
+            c=Shade(c,.9+.2*n);
+            if(n>.5)c=MixC(c,Rgb(228,216,92),(n-.5)*.28);else c=MixC(c,Rgb(22,86,78),(.5-n)*.26);
+            // Quiet grass (ChatGPT's review of the first pictures): the lime highlights and pale flower specks are drawn
+            // towards a warm meadow green, so that trees and towns stand out from the ground.
+            // Owner's play report, 13 Dec 2026 (grassland and savanna did not match the new trees and towns): grassland
+            // is drawn further towards the meadow green, and savanna has its own dry gold and olive instead of sharing it.
+            if(t==0||t==2){int r=R(c),g=G(c),bl=B(c);uint calm=MixC(Rgb(74,124,52),Rgb(120,156,64),n);bool speck=Math.Min(r,Math.Min(g,bl))>150||g>200;c=MixC(c,calm,speck?.82:.52);}
+            else if(t==16){int r=R(c),g=G(c),bl=B(c);uint calm=MixC(Rgb(122,124,56),Rgb(178,162,78),n);bool speck=Math.Min(r,Math.Min(g,bl))>150||g>200;c=MixC(c,calm,speck?.8:.5);}
+            return c;
+        }
+        // ---------- continuous farmland (owner, 13 Dec 2026: tile developments should "blend into one another", after Carcassonne) ----------
+        // In Carcassonne a field is one region that runs on across the tiles. Here each farm was a picture in the middle of its
+        // own tile with grass all round, so neighbouring farms were separate islands. Now the ground of every farmed tile is
+        // farmland: irregular plots of wheat, green crops, plough and pasture with furrows and hedges between them, laid out by
+        // world pixel so that plots run across tile edges and two neighbouring farms are one stretch of fields. Its outer edge
+        // follows the same wandering line as a biome's border and breaks up raggedly into the land round it. The farm's own
+        // picture (farmstead and its fields) still stands on top. farms: bit k set where entry k of the block of nine is a farm.
+        public static readonly uint FarmlandTone=Rgb(150,152,70);
+        const int FarmMargin=7;
+        static void Farmland(PixelCanvas cv,int farms,int ox,int oy)
+        {
+            var f9=new int[9];for(int k=0;k<9;k++)f9[k]=(farms>>k)&1;int W=HW+2*FarmMargin,H=HH+2*FarmMargin;var far=new float[W*H];bool all=farms==511;
+            if(all)for(int p=0;p<far.Length;p++)far[p]=99;
+            else
+            {
+                for(int y=0;y<H;y++)for(int x=0;x<W;x++)far[y*W+x]=WarpedHexTerrain(f9,ox+x-FarmMargin,oy+y-FarmMargin,x-FarmMargin-HW/2.0,y-FarmMargin-HH/2.0)==1?99:0;
+                for(int y=0;y<H;y++)for(int x=0;x<W;x++){int p=y*W+x;float d=far[p];if(x>0)d=Math.Min(d,far[p-1]+1);if(y>0){d=Math.Min(d,far[p-W]+1);if(x>0)d=Math.Min(d,far[p-W-1]+1.41f);if(x<W-1)d=Math.Min(d,far[p-W+1]+1.41f);}far[p]=d;}
+                for(int y=H-1;y>=0;y--)for(int x=W-1;x>=0;x--){int p=y*W+x;float d=far[p];if(x<W-1)d=Math.Min(d,far[p+1]+1);if(y<H-1){d=Math.Min(d,far[p+W]+1);if(x<W-1)d=Math.Min(d,far[p+W+1]+1.41f);if(x>0)d=Math.Min(d,far[p+W-1]+1.41f);}far[p]=d;}
+            }
+            for(int y=0;y<HH;y++)for(int x=0;x<HW;x++)
+            {
+                uint c=cv.Get(x,y);if((c>>24)==0)continue;double d=far[(y+FarmMargin)*W+x+FarmMargin];if(d<=0)continue;int gx=ox+x,gy=oy+y;
+                // The edge: nothing for the first pixel, then more and more of the field, the line pushed about by noise.
+                double edge=(d-1)/4.5+(VNoise(gx/6.0,gy/4.5,951)-.5)*.8+(Bay(gx,gy)-.5)*.18;if(edge<=.12)continue;
+                uint f=FarmPixel(gx,gy,c);cv.Set(x,y,edge>=1?f:MixC(c,f,edge));
+            }
+        }
+        // One pixel of farmland over ground colour c. Plots are the cells of a jittered grid about 17 x 11 pixels (five or six
+        // across a tile); a pixel belongs to the nearest cell's seed, and where the two nearest are almost equally near it is hedge.
+        static uint FarmPixel(int gx,int gy,uint c)
+        {
+            const double CW=17,CH=11;double u=gx/CW,v=gy/CH;int cu=(int)Math.Floor(u),cvv=(int)Math.Floor(v);double d1=1e9,d2=1e9;int ix=0,iy=0;
+            for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
+            {
+                int qx=cu+i,qy=cvv+j;double sx=(qx+.15+.7*Hsh(qx,qy,961))*CW,sy=(qy+.15+.7*Hsh(qx,qy,963))*CH,dx=gx+.5-sx,dy=(gy+.5-sy)*1.5,d=Math.Sqrt(dx*dx+dy*dy);
+                if(d<d1){d2=d1;d1=d;ix=qx;iy=qy;}else if(d<d2)d2=d;
+            }
+            double n=.62*VNoise(gx/88.0,gy/62.0,921)+.38*VNoise(gx/30.0,gy/21.0,923),grain=Hsh(gx,gy,965);
+            // Hedges and field banks between the plots, with gaps for gates.
+            if(d2-d1<1.5){if(Hsh(gx>>1,gy>>1,967)<.14)return MixC(c,Rgb(150,132,84),.5);return grain>.5?Rgb(44,84,40):Rgb(58,100,46);}
+            double kind=Hsh(ix,iy,969),turn=Hsh(ix,iy,971)*Math.PI,along=gx*Math.Cos(turn)+gy*1.5*Math.Sin(turn);bool furrow=((int)Math.Floor(along/1.7)&1)==0;
+            uint f;
+            if(kind<.34)f=furrow?Rgb(222,186,82):Rgb(198,160,62);// ripe wheat
+            else if(kind<.58)f=furrow?Rgb(112,156,62):Rgb(88,134,52);// green crop
+            else if(kind<.8)f=furrow?Rgb(146,110,70):Rgb(120,88,56);// plough
+            else f=MixC(c,Rgb(150,166,78),.55);// pasture and fallow: the land itself, a little sun-bleached
+            if(grain>.88)f=Shade(f,1.08);else if(grain<.1)f=Shade(f,.9);
+            return MixC(Shade(f,.9+.2*n),c,.14);
+        }
+
         // Hex layout: the world pixel of each tile follows its place on screen and the warped point looks up the nearest centre
         // among the tile and its six neighbours, so borders and coasts meander across the six edges.
         static bool hexCompose;
@@ -1474,31 +1583,21 @@ namespace ParadigmRealm
                     double line=10.5+3*VNoise(gx/13.0,gy/11.0,937)+((frame+2)%3)*.9;
                     if(d<18&&Math.Abs(d-line)<.62&&Hsh(gx>>1,gy>>1,939+frame)>.42)c=MixC(c,Rgb(236,248,252),.46);
                 }
-                else if(t==5){c=MixC(c,Rgb(108,102,96),.5);c=Shade(c,.9+.16*n);}
-                else if(t!=3&&t!=10&&t!=14&&t!=15&&t!=17&&t!=18)
-                {
-                    if(t==1||t==13||t==11)c=MixC(Shade(c,.76),Rgb(18,50,36),.22);
-                    else if(t==19)c=MixC(Shade(c,.84),Rgb(16,58,50),.2);// mangrove: the floor of a wood, but wet
-                    c=Shade(c,.9+.2*n);
-                    if(n>.5)c=MixC(c,Rgb(228,216,92),(n-.5)*.28);else c=MixC(c,Rgb(22,86,78),(.5-n)*.26);
-                    // Quiet grass (ChatGPT's review of the first pictures): the lime highlights and pale flower specks are drawn
-                    // towards a warm meadow green, so that trees and towns stand out from the ground.
-                    // Owner's play report, 13 Dec 2026 (grassland and savanna did not match the new trees and towns): grassland
-                    // is drawn further towards the meadow green, and savanna has its own dry gold and olive instead of sharing it.
-                    if(t==0||t==2){int r=R(c),g=G(c),bl=B(c);uint calm=MixC(Rgb(74,124,52),Rgb(120,156,64),n);bool speck=Math.Min(r,Math.Min(g,bl))>150||g>200;c=MixC(c,calm,speck?.82:.52);}
-                    else if(t==16){int r=R(c),g=G(c),bl=B(c);uint calm=MixC(Rgb(122,124,56),Rgb(178,162,78),n);bool speck=Math.Min(r,Math.Min(g,bl))>150||g>200;c=MixC(c,calm,speck?.8:.5);}
-                }
+                else continue;// the land is graded pixel by pixel in GroundPixel (LookLand), blended across its borders
                 cv.Set(x,y,c);
             }
         }
-        public static PixelCanvas ComposeHex(int[] n9,int wx,int wy,int frame,int riverMask)
+        public static PixelCanvas ComposeHex(int[] n9,int wx,int wy,int frame,int riverMask,int farms=0,int tone=0)
         {
+            lookHighTone=tone;
+            lookBlend=false;for(int k=0;k<9;k++){int n=n9[k];if(n>=0&&n!=n9[4]&&!IsWater(n))lookBlend=true;}
             BuildOffsets();int W=HW+2*Margin,H=HH+2*Margin;var field=new int[W*H];int ox=(wx*2+(wy&1))*HW/2-HW/2,oy=wy*HR-HH/2;
             for(int y=0;y<H;y++)for(int x=0;x<W;x++)field[y*W+x]=WarpedHexTerrain(n9,ox+x-Margin,oy+y-Margin,x-Margin-HW/2.0,y-Margin-HH/2.0);
             var cv=new PixelCanvas(HW,HH);hexCompose=true;
             try{for(int y=0;y<HH;y++)for(int x=0;x<HW;x++)if(InHex(x+.5-HW/2.0,y+.5-HH/2.0,HW,.6))cv.Set(x,y,GroundPixel(field,W,x+Margin,y+Margin,ox+x,oy+y,frame,n9,wx,wy));}
             finally{hexCompose=false;}
             if(NewLook.On)LookGrade(cv,n9,wx,wy,ox,oy,frame);
+            if(NewLook.On&&farms!=0)Farmland(cv,farms,ox,oy);
             if(n9[4]==7)
             {
                 var ov=HexRiver(riverMask,(wx*7+wy*3)%3,frame);

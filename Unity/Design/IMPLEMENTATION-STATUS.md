@@ -2,6 +2,33 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner orders 13 Dec, evening: terrain styles, fluid biomes, joined farmland and roads (no save version change)
+
+The owner wrote: "there should be multiple sprite styles for tiles i.e. hills, deserts, mountains, steppes" and then "the way
+roads connect and other tile developments blend into one another, take inspiration from the game carcassonne ... create fluid
+and blended environments/biomes". Drawing only: no rule, yield or save changes. ChatGPT reviewed both plans, read-only.
+
+- **Styles.** Hills: grey rock under grass, gentle grassy downs, ochre sandstone (dry country), snow (cold country).
+  Mountains: snowy grey, bare red rock with no snow (dry country), grey with pines on the lower slopes. Desert, which still
+  had its old picture: sand dunes, mesas with buttes and arches, or open desert with thin scrub and stones. Dry steppe, which
+  had no scenery at all: feather grass, shrubs and flowers, or stony ground with a rare wind-bent tree. Climate is read from the
+  land the player knows round the tile, so nothing unseen is given away; a region shares one style. Hills and mountains stand on ground of their climate (sand under sandstone, snow under snowy hills; `PixelArt.HighTone`). 44 pictures, fourth
+  batch (`Design/New-Look-Sample-2026-12-13/fourth-batch`); 144 SpriteCook credits, 2,616 left. No cacti, no oasis.
+- **Fluid biomes.** Every kind of land fades into its neighbour over about a dozen pixels, with tongues of one reaching into
+  the other, where there used to be a line with a few pixels of dither (and none at all between, say, woodland floor and
+  grass). The new look's tint of the land is blended the same way.
+- **Continuous farmland.** The ground of every farmed tile is farmland: plots of wheat, green crop, plough and pasture with
+  furrows and hedges, laid out across tile edges so that neighbouring farms are one stretch of fields with a ragged outer
+  edge. The farm pictures stand on it as before. River farms keep their patchwork.
+- **Crossroads.** Where three or more roads meet outside a town: a small widened patch of the road's own surface and a
+  milestone. Road width is unchanged (owner, 27 Nov).
+- **From ChatGPT's reviews, taken:** dry steppe was never offered to the new scenery; no snow streams off a desert mountain;
+  other worlds (Ashen Waste and Infernal Depths always dry, Stonehold keeps grey rock, Hive Expanse golden grass); the ground
+  cache key carries the farm block, with remembered farms and towns under the mist; the land's shore lip is decided before the
+  blended tint; crossroads only on plain road tiles (not bridges, river roads or town tiles). **Not done:** tall scenery in the
+  row in front can still cover a ruin or resource behind it; the square-map view and the city screen's older trees are as before.
+- **Checked:** `RealmTools.Checks`, a build, `-hudShot <folder> -lookOnly` (results in the session's report). Not hand-played.
+
 ## Owner's play report 13 Dec, seven points on version 0.29 (no save version change)
 
 - **Divus Maximus, the last trace.** The New Game picture (`UI/Setup/setup2-world.png`) had his name painted into the tutorial line; it is painted out of the picture and the line is written live: "Your adviser talks you through the first turns." (`SetupWorldUI.cs`).

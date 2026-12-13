@@ -190,7 +190,14 @@ namespace ParadigmRealm
             // Neighbours by grid step from the tile itself, so the same picture serves diagonal and staggered maps.
             for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){int n=IsoKnownTerrain(world.Step(t.x,t.y,dx,dy));if(dx==0&&dy==0)n=world.ShownTerrain(world.At(t.x,t.y),t.terrain);isoN9[(dy+1)*3+dx+1]=n;if(n>=0&&PixelArt.IsWater(n))anyWater=true;}
             mask=RiverMaskOf(t);
-            int fr=anyWater||t.terrain==7&&((mask>>PixelArt.RiverDownShift)&7)!=0?frame:0;/* a river with a known outflow runs (PixelArt.FlowTint) */int sig=world.Hex?19:17;unchecked{foreach(int n in isoN9)sig=sig*31+n+1;sig=sig*31+mask;}
+            // Farmland (PixelArt.Farmland): which of the nine the player knows to be farmed, so neighbouring farms are painted as
+            // one stretch of fields. Not on river tiles (their farms are a patchwork cut round the water), towns or gateways.
+            int farms=0,tone=0;
+            // Hills and mountains stand on ground of their climate (sand under sandstone hills, snow under snowy ones): LookClimate.
+            if(world.Hex&&NewLook.On){bool high=false;foreach(int n in isoN9)if(n==2||n==5)high=true;if(high)tone=LookClimate(world.At(t.x,t.y));}
+            if(world.Hex&&NewLook.On)for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){bool own=dx==0&&dy==0;var n=own?world.At(t.x,t.y):world.Step(t.x,t.y,dx,dy);if(n==null||!n.seen||n.gateLink>0)continue;int land=isoN9[(dy+1)*3+dx+1];if(land<0||land==7||PixelArt.IsWater(land))continue;
+                bool inView=world.Visible(n.x,n.y);if(!(own?t.farm:inView?n.farm:n.rememberedFarm))continue;if(inView?viewCities.ContainsKey(n.y*world.Width+n.x):!string.IsNullOrEmpty(n.rememberedCity))continue;farms|=1<<((dy+1)*3+dx+1);}
+            int fr=anyWater||t.terrain==7&&((mask>>PixelArt.RiverDownShift)&7)!=0?frame:0;/* a river with a known outflow runs (PixelArt.FlowTint) */int sig=world.Hex?19:17;unchecked{foreach(int n in isoN9)sig=sig*31+n+1;sig=sig*31+mask;sig=sig*31+farms;sig=sig*31+tone;}
             // Zoomed in, the ground is drawn at twice the detail; zoomed out the plain picture looks better and costs less.
             bool sharp=cityScreen||isoWidth>=64;int index=t.y*world.Width+t.x;long key=((long)(uint)sig<<32)|(uint)(index*8+fr+(sharp?4:0));
             Texture2D tex;
@@ -200,7 +207,7 @@ namespace ParadigmRealm
                 Texture2D previous;
                 if(isoShown.TryGetValue(index,out previous)&&previous!=null)return previous;
             }
-            {var composed=world.Hex?PixelArt.ComposeHex(isoN9,t.x,t.y,fr,mask):PixelArt.ToDiamond(PixelArt.Compose(isoN9,t.x,t.y,fr,mask));tex=TileTexture(sharp?PixelArt.Scale2x(composed):composed);}
+            {var composed=world.Hex?PixelArt.ComposeHex(isoN9,t.x,t.y,fr,mask,farms,tone):PixelArt.ToDiamond(PixelArt.Compose(isoN9,t.x,t.y,fr,mask));tex=TileTexture(sharp?PixelArt.Scale2x(composed):composed);}
             if(isoTiles.Count>=4000){long oldest=isoTileOrder.Dequeue();Texture2D gone;if(isoTiles.TryGetValue(oldest,out gone)){Destroy(gone);isoTiles.Remove(oldest);}}
             isoTiles[key]=tex;isoTileOrder.Enqueue(key);isoShown[index]=tex;return tex;
         }
@@ -461,7 +468,9 @@ namespace ParadigmRealm
                 // A farm replaces whatever stood on the tile (owner request), and cleared savanna or grassland has no trees left.
                 bool meadow=t.terrain==0;bool built=t.farm||t.road||viewCities.ContainsKey(t.y*width+t.x);bool hillFarm=t.farm&&t.terrain==2;bool bare=t.farm&&!hillFarm||t.cleared&&(meadow||t.terrain==16);
                 // Dry steppe shows its own ground and no picture (its supplied picture left straight lines; owner request, 9 Nov 2026).
-                var sprite=water||bare||meadow&&built||t.terrain==20||source.gateLink>0&&!GateWoodland(t.terrain)||CampShown(source,visible)||DenShown(source,visible)?null:IsoPicture(1,t.terrain,meadow?GroveVariant(t.x,t.y):IsoVariant(t.x,t.y));
+                // With the new look it has scenery of its own (LookSteppe); the savanna picture only stands in so the tile is not skipped.
+                bool lookSteppe=(t.terrain==20||t.terrain==3)&&LookOnMap&&LookArt("steppe-0")!=null;/* desert too: it has no picture of its own */
+                var sprite=water||bare||meadow&&built||t.terrain==20&&!lookSteppe||source.gateLink>0&&!GateWoodland(t.terrain)||CampShown(source,visible)||DenShown(source,visible)?null:IsoPicture(1,lookSteppe?16:t.terrain,meadow?GroveVariant(t.x,t.y):IsoVariant(t.x,t.y));
                 // A gateway in woodland keeps the tile's trees round a small clearing (GateArt.cs, GateWoods).
                 if(sprite!=null&&source.gateLink>0)sprite=GateWoods(sprite);
                 // A town in woodland keeps the trees round it, in a clearing for its houses (GateArt.cs, TownWoods).
