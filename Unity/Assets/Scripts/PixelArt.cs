@@ -1440,7 +1440,7 @@ namespace ParadigmRealm
             for(int k=0;k<6;k++){double ex=sx-2*HexEdgeX[k],ey=sy-2*HexEdgeY[k]*HexYScale,d=ex*ex+ey*ey;if(d<best){best=d;t=n9[(World.HexDj[k]+1)*3+World.HexDi[k]+1];}}
             return t<0?n9[4]:t;
         }
-        // ---------- the new look's ground (owner request, 13 Dec 2026: a sample of the owner's target picture, only with "-newLook") ----------
+        // ---------- the new look's ground (owner request, 13 Dec 2026: after the owner's target picture; the game's look from version 0.29) ----------
         // A grade over the finished ground, by world pixel so it runs across tiles without a seam: slow light and dark patches on
         // the land, warm in the light and cool in the shade; shade under woodland, so gaps between the crowns read as forest floor;
         // quiet rock under the new mountain pictures; and at sea a darker, richer deep with a wide turquoise shallow and a second,
@@ -1995,7 +1995,8 @@ namespace ParadigmRealm
         }
         static PixelCanvas Finish(PixelCanvas cv){Outline(cv,Rgb(20,18,24));return cv;}
     }
-    // The sample of the owner's target look (owner request, 13 Dec 2026). It is on only when the game is started with "-newLook"; without
-    // it nothing of the sample runs and the map is drawn exactly as before. No Unity types, so the harness can read it.
-    public static class NewLook{public static readonly bool On=Array.IndexOf(Environment.GetCommandLineArgs(),"-newLook")>=0;}
+    // The owner's target look (owner request, 13 Dec 2026). It began as a sample behind "-newLook"; the same day the owner had the two
+    // merged, keeping the new appearance ("merge the two but keep the new appearence, create a v.0.29"), so from version 0.29 it is
+    // the game's look and there is no switch. No Unity types, so the harness can read it.
+    public static class NewLook{public const bool On=true;}
 }

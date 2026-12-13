@@ -2,6 +2,19 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner decision 13 Dec: version 0.29, the new look is the game's look (no save version change)
+
+The owner: "merge the two but keep the new appearence, create a v.0.29 and delete the rest". Asked what "the rest" covered, the owner chose the 0.28 builds and their shortcuts only.
+
+- **One look.** `NewLook.On` is a constant true and the `-newLook` switch is gone: every game on a hexagon map is drawn in the new look (`LookSample.cs`, `PixelArt.LookGrade`). The entries below that call it a sample or name the switch describe the past.
+- **What still uses the earlier pictures, and so must stay in the project:** land the new look has no pictures for (desert, savanna, tundra ground, mangrove, volcanoes), farms, roads, resources, gateways, camps, the city screen's land view (its ground takes the new colours, its trees and town do not), older square-map saves, towns remembered under the mist, and colonies. No art was deleted.
+- **Towns the player does not know of** no longer show in the scenery: a clearing or a missing hill is drawn only for the player's own town, one in sight, one remembered, or a colony known the same way (`LookScenery`; ChatGPT's review).
+- **Version 0.29** is the name of the build and its shortcut; the game holds no version number, the project folder keeps its name (`Paradigm-Realm-main-0.28`) and saved games are untouched. Builds go to `BUILDS\0.29` in the project and in the Work File; the desktop shortcut is "Paradigm Realm v.0.29" and "Gods Test" points at it. The two `BUILDS\0.28` folders and the shortcuts "Paradigm Realm v.0.28" and "Paradigm Realm - New Look Sample" were removed (Recycle Bin).
+- **Checked on screen in the 0.29 build:** `-hudShot <folder>` with `-lookOnly` (5 probes, three ages), `-valleyOnly`, `-gateOnly`, `-realmMenuOnly`, `-campOnly`, `-cityLandOnly`; engine checks pass.
+- **ChatGPT's review, not built (offered to the owner):** the other worlds and non-human peoples are drawn with the home world's woods, peaks and human towns (the earlier look did not tell peoples apart either); tall peaks and woods can cover ruins, villages and resources behind them; hearth smoke is still placed from the earlier town picture; the new trees do not sway; the city screen mixes new ground with earlier trees. It verified no earlier art as safe to delete.
+
+Not hand-played.
+
 ## Owner review 13 Dec: the sample's second batch, land talks, fortified units (no save version change)
 
 The owner played the `-newLook` sample and sent seven points. ChatGPT (read-only) reviewed the changes; its findings are listed at the end.

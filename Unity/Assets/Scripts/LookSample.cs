@@ -5,9 +5,9 @@ namespace ParadigmRealm {
 // A sample of the owner's target look (owner request, 13 Dec 2026: "how hard would it be to change the game graphical look to look like
 // the attached?", then "ok please build a sample, work with chatgpt"). The target is a dense pixel-art world map: forests as one mass of
 // canopy, mountains as connected snowy ranges, walled blue-roofed towns larger than a tile, deep blue sea with wide turquoise shallows.
-// Everything here runs only when the game is started with "-newLook" (NewLook.On, in PixelArt.cs), on hexagon maps, on the map view
-// (the city screen keeps the pictures it has). Without the switch the map is drawn exactly as before and none of this is touched.
-// Nothing in the rules reads any of it, no existing picture file is changed, and saves are the same either way.
+// It began as a sample behind "-newLook"; from version 0.29 it is the game's look, with no switch (the owner, 13 Dec 2026: "merge the
+// two but keep the new appearence"). It runs on hexagon maps, on the map view; the city screen's land view and older square-map saves
+// keep the pictures they had, as does land it has no pictures for. Nothing in the rules reads any of it, and saves are unchanged.
 //  - Ground: PixelArt.LookGrade (light and dark patches, forest floor in shade, quiet rock under the peaks, the sea).
 //  - Draw order (LookRows): a tile used to be drawn whole before the next, so anything leaning off its tile was painted over by the
 //    neighbour's ground. Here the ground of the row in front is drawn before the upper part of a row, so scenery may overhang its
@@ -22,9 +22,9 @@ namespace ParadigmRealm {
 //    taller"): snow-0..5 (arctic forest), marsh-0..5 (bog), jungle-0..5, hill-0..5, peak-0..3 (tall peaks), and towns by the owner's
 //    age, each on its own earth or paving: dawn-open-0..1, dawn-walled-0..2 (hide tents, thatched huts, log palisades),
 //    classic-open-0..1, classic-walled-0..2 (mud brick, tiled roofs, temples), and the medieval ones from the Middle Ages on.
-//  - Knowingly different from earlier owner requests, inside the sample only: towns overhang their tile (9 Nov: "fit inside its own
+//  - Knowingly different from earlier owner requests: towns overhang their tile (9 Nov: "fit inside its own
 //    tile"); the wind does not sway the new trees.
-// Test: "-hudShot <folder> -lookOnly" with and without "-newLook" (LookShot.cs).
+// Test: "-hudShot <folder> -lookOnly" (LookShot.cs).
 public partial class RealmGame {
  bool LookOnMap{get{return NewLook.On&&!cityScreen&&world!=null&&world.Hex;}}
  bool LookRows{get{return LookOnMap&&world.Rows;}}
@@ -100,7 +100,11 @@ public partial class RealmGame {
  bool LookScenery(Tile source,Tile t,int i,int j,float sx,float gy,float s,bool visible)
  {
   if(source.gateLink>0||LookArt("wood-0")==null)return false;
-  bool town=viewCities.ContainsKey(t.y*world.Width+t.x),wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4;
+  // A town is what the player knows to stand here: their own, one in sight, one remembered under the mist, or a colony known the
+  // same way. A town founded or lost out of sight must not show in the trees (ChatGPT's review, 13 Dec 2026).
+  int cell=t.y*world.Width+t.x;City here;Colony settled;
+  bool town=viewCities.TryGetValue(cell,out here)&&(here.owner==0||visible)||!visible&&(!string.IsNullOrEmpty(t.rememberedCity)||!string.IsNullOrEmpty(source.rememberedCity))||viewColonies.TryGetValue(cell,out settled)&&(settled.owner==0||visible);
+  bool wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4;
   if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove||town&&!wood&&!hill)return false;
   // A town in the woods keeps the trees behind it; one on a hill stands on plain ground (the hill would hide under it).
   if(lookPhase==1){if(wood)LookForest(t,sx,gy,s,town);else if(bog)LookMarsh(t,sx,gy,s);else if(hill){if(!town)LookHill(source,t,sx,gy,s);}else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else LookGrove(t,sx,gy,s);return true;}

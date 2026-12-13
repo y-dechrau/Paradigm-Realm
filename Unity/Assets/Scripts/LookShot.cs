@@ -4,9 +4,9 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 namespace ParadigmRealm { public partial class RealmGame {
- // Development aid (13 Dec 2026): "-hudShot <folder> -lookOnly" photographs one stretch of an ordinary generated map, the same with
- // and without "-newLook" (LookSample.cs), so the owner's target look can be judged beside the map as it is: pictures
- // look-<width>-old.bmp or look-<width>-new.bmp at tile widths 64 (play), 32 (zoomed out) and 128 (close). The stretch is the part
+ // Development aid (13 Dec 2026): "-hudShot <folder> -lookOnly" photographs one stretch of an ordinary generated map in the game's look
+ // (LookSample.cs; until version 0.29 it was a switch, and the pictures were taken with and without it): pictures
+ // look-<width>-new.bmp at tile widths 64 (play), 32 (zoomed out) and 128 (close). The stretch is the part
  // of the home world near the start with the best mix of woodland, mountains, grassland and sea ("-lookSeed N" for another world).
  // On it stand three of the player's towns (a walled city of 10, an open town of 6, a palisaded village of 3) with farms, roads
  // and units, and a rival town for a border; a strip to the east is left unexplored and land out of sight is remembered under mist.
@@ -44,7 +44,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   return focus;
  }
  IEnumerator LookShots(string folder){
-  Directory.CreateDirectory(folder);string tag=NewLook.On?"new":"old";var args=System.Environment.GetCommandLineArgs();int seedAt=System.Array.IndexOf(args,"-lookSeed");
+  Directory.CreateDirectory(folder);string tag="new";var args=System.Environment.GetCommandLineArgs();int seedAt=System.Array.IndexOf(args,"-lookSeed");
   int sizeAt=System.Array.IndexOf(args,"-lookSize"),scanAt=System.Array.IndexOf(args,"-lookScan");
   setupSize=sizeAt>=0&&sizeAt+1<args.Length?int.Parse(args[sizeAt+1]):LookSampleSize;mainMenu=false;nameSetup=false;
   // "-lookScan A B": only reports, for seeds A to B, how good the best stretch of each world is, to choose the sample's world.
@@ -93,8 +93,8 @@ namespace ParadigmRealm { public partial class RealmGame {
    isoWidth=wide;FocusTile(focus.x,focus.y);until=Time.realtimeSinceStartup+3;while(Time.realtimeSinceStartup<until){gateScene=null;cityId=-1;cityScreen=false;selected=-1;yield return null;}
    mapDrawMs=0;mapDrawCount=0;yield return Frames(90);
    Debug.Log("PROBE info: "+name+": map drawn in "+(mapDrawMs/Mathf.Max(1,mapDrawCount)).ToString("0.0")+" ms a pass, "+lookSprites+" pieces of new scenery, "+lookBlackedOut+" unexplored tiles blacked out again, "+isoUnitDraws.Count+" units on show");
-   if(pass==64){Probe("the new scenery is drawn only with the switch ("+lookSprites+")",NewLook.On?lookSprites>0:lookSprites==0);Probe("units are drawn over the scenery ("+isoUnitDraws.Count+")",isoUnitDraws.Count>0);}
-   if(pass==32)Probe("unexplored land is blacked out again after the scenery ("+lookBlackedOut+")",NewLook.On?lookBlackedOut>0:lookBlackedOut==0);
+   if(pass==64){Probe("the map is drawn in the new look ("+lookSprites+" pieces of its scenery)",lookSprites>0);Probe("units are drawn over the scenery ("+isoUnitDraws.Count+")",isoUnitDraws.Count>0);}
+   if(pass==32)Probe("unexplored land is blacked out again after the scenery ("+lookBlackedOut+")",lookBlackedOut>0);
    yield return Shot(folder,name+".bmp",20);}
   Probe("a town's picture follows its owner's age ("+string.Join(", ",townNames.Distinct().ToArray())+")",townNames.Distinct().Count()==3);
   string[] art={"snow-0","snow-1","snow-2","snow-3","snow-4","snow-5","marsh-0","marsh-1","marsh-2","marsh-3","marsh-4","marsh-5","jungle-0","jungle-1","jungle-2","jungle-3","jungle-4","jungle-5","hill-0","hill-1","hill-2","hill-3","hill-4","hill-5","peak-0","peak-1","peak-2","peak-3",

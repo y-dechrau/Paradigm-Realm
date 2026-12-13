@@ -5,6 +5,9 @@ ranges, walled blue-roofed towns, deep blue sea with turquoise shallows) and ask
 like it, then asked for a sample built inside the game. This folder holds what the sample was made from. The owner's picture
 itself is not stored here: it is not the project's art and stays out of the public backup.
 
+**From version 0.29 (the same day) this is the game's look and the switch is gone** (the owner: "merge the two but keep the new
+appearence"). What follows describes the sample as it was first built.
+
 **The sample is a switch, off by default.** Start the game with `-newLook` to see it. Without the switch the map is drawn
 exactly as before. Nothing in the rules reads it, saves are the same either way, and no existing picture was changed.
 
