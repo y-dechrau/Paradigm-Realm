@@ -26,7 +26,7 @@ namespace ParadigmRealm {
 //    tile"); the wind does not sway the new trees.
 // Test: "-hudShot <folder> -lookOnly" (LookShot.cs).
 public partial class RealmGame {
- bool LookOnMap{get{return NewLook.On&&!cityScreen&&world!=null&&world.Hex;}}
+ bool LookOnMap{get{return NewLook.On&&world!=null&&world.Hex;}}
  bool LookRows{get{return LookOnMap&&world.Rows;}}
  internal double mapDrawMs;internal int mapDrawCount,lookSprites,lookBlackedOut;
  readonly Dictionary<string,Texture2D> lookArt=new Dictionary<string,Texture2D>();
@@ -91,7 +91,53 @@ public partial class RealmGame {
   }
   return at;
  }
- void LookPut(Texture2D tex,float cx,float feet,float w,float sink=.05f){if(tex==null)return;float h=w*tex.height/Mathf.Max(1,tex.width);lookPieces.Add(new LookPiece{r=new Rect(cx-w/2,feet-h+h*sink,w,h),tex=tex,feet=feet,ink=GUI.color});}
+ // The tile whose scenery is being laid (LookBegin): its place, which of its sides the player knows to be water, and the towns
+ // known on the tiles round it. Owner's play report, 13 Dec 2026, night: trees stood in the sea where a wood met the coast (the
+ // coast wanders into the land tile), and the trees of the tiles round a town stood among its houses (a town is wider than its
+ // tile). A piece keeps LookShoreRoom design pixels inside every watery side, and one that would stand in a town is left out.
+ float lookAtX,lookAtY,lookAtS;int lookWet,lookTowns;readonly float[] lookTownX=new float[6],lookTownY=new float[6],lookTownRx=new float[6],lookTownRy=new float[6];
+ const float LookShoreRoom=13f;internal int lookShoreMoves,lookTownDrops;
+ // Whether the player knows a town or colony to stand on this tile: their own, one in sight, or one remembered under the mist.
+ // Never from a town they have not seen (ChatGPT's review).
+ bool LookTownKnown(Tile n,bool visible){if(n==null)return false;int cell=n.y*world.Width+n.x;City here;Colony settled;return viewCities.TryGetValue(cell,out here)&&(here.owner==0||visible)||!visible&&n.seen&&!string.IsNullOrEmpty(n.rememberedCity)||viewColonies.TryGetValue(cell,out settled)&&(settled.owner==0||visible);}
+ void LookBegin(Tile source,Tile t,float sx,float gy,float s)
+ {
+  lookAtX=sx;lookAtY=gy;lookAtS=s;lookWet=0;lookTowns=0;
+  for(int k=0;k<6;k++)
+  {
+   var n=world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);if(n==null)continue;int nt=IsoKnownTerrain(n);if(nt>=0&&PixelArt.IsWater(nt)&&t.terrain!=19)lookWet|=1<<k;
+   bool vis=world.Visible(n.x,n.y);if(!LookTownKnown(n,vis))continue;float nx=sx+2*LookEdgeX[k]*s,ny=gy+2*LookEdgeY[k]*s;City c;
+   Rect r=viewCities.TryGetValue(n.y*world.Width+n.x,out c)&&(c.owner==0||vis)&&nt!=7?LookTownRect(c,nx,ny,s):new Rect(nx-30*s,ny-36*s,60*s,52*s);
+   lookTownX[lookTowns]=r.center.x;lookTownY[lookTowns]=r.yMax-r.width*.27f;lookTownRx[lookTowns]=r.width*.47f;lookTownRy[lookTowns]=r.width*.29f;lookTowns++;
+  }
+ }
+ // The city screen's land view (owner's play report, 13 Dec 2026, night: it "still shows the old artwork"): its tiles are drawn
+ // by rows as the map's are. The caller draws a row's ground and notes its tiles (LookCityCell); at the start of the next row,
+ // and at the end, LookCityRow lays the scenery of the row before, whose row in front has its ground down by then.
+ readonly List<LookCell> lookCityA=new List<LookCell>(),lookCityB=new List<LookCell>();
+ void LookCityCell(Tile source,Tile t,bool visible,int i,int j,float sx,float sy){lookCityB.Add(new LookCell{source=source,t=t,visible=visible,i=i,j=j,sx=sx,sy=sy});}
+ void LookCityRow(float s,bool end)
+ {
+  for(int pass=0;pass<(end?2:1);pass++)
+  {
+   if(lookCityA.Count>0)
+   {
+    lookPieces.Clear();lookShades.Clear();lookPhase=1;
+    try{foreach(var c in lookCityA)DrawTileUpper(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);}finally{lookPhase=0;}
+    var keep=GUI.color;foreach(var p in lookShades){GUI.color=p.ink;GUI.DrawTexture(p.r,p.tex);}
+    lookPieces.Sort(LookByFeet);foreach(var p in lookPieces){GUI.color=p.ink;GUI.DrawTexture(p.r,p.tex);}GUI.color=keep;
+    foreach(var c in lookCityA)DrawTileUpper(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);
+   }
+   lookCityA.Clear();lookCityA.AddRange(lookCityB);lookCityB.Clear();
+  }
+ }
+ void LookPut(Texture2D tex,float cx,float feet,float w,float sink=.05f){if(tex==null)return;float h=w*tex.height/Mathf.Max(1,tex.width);
+  if(lookAtS>0&&w<=70*lookAtS)
+  {
+   if(lookWet!=0){float dx=(cx-lookAtX)/lookAtS,dy=(feet-lookAtY)/lookAtS;for(int k=0;k<6;k++){if((lookWet&(1<<k))==0)continue;float ex=LookEdgeX[k],ey=LookEdgeY[k],len=Mathf.Sqrt(ex*ex+ey*ey),p=(dx*ex+dy*ey)/len,most=len-LookShoreRoom;if(p>most){dx-=(p-most)*ex/len;dy-=(p-most)*ey/len;lookShoreMoves++;}}cx=lookAtX+dx*lookAtS;feet=lookAtY+dy*lookAtS;}
+   for(int n=0;n<lookTowns;n++){float ax=(cx-lookTownX[n])/lookTownRx[n],ay=(feet-lookTownY[n])/lookTownRy[n],by=(feet-h*.45f-lookTownY[n])/lookTownRy[n];if(ax*ax+ay*ay<1||ax*ax+by*by<1){lookTownDrops++;return;}}
+  }
+  lookPieces.Add(new LookPiece{r=new Rect(cx-w/2,feet-h+h*sink,w,h),tex=tex,feet=feet,ink=GUI.color});}
  void LookShade(float cx,float cy,float w,float h,float strength){var k=GUI.color;lookShades.Add(new LookPiece{r=new Rect(cx-w/2,cy-h/2,w,h),tex=IsoPicture(4,8,0),ink=new Color(0,0,0,strength*k.a)});}
 
  // ---------- scenery ----------
@@ -99,16 +145,22 @@ public partial class RealmGame {
  // are queued; in the usual phase the tile's falling leaves, birds and snow plumes are added, as DrawScenery does.
  bool LookScenery(Tile source,Tile t,int i,int j,float sx,float gy,float s,bool visible)
  {
-  if(source.gateLink>0||LookArt("wood-0")==null)return false;
-  // A town is what the player knows to stand here: their own, one in sight, one remembered under the mist, or a colony known the
-  // same way. A town founded or lost out of sight must not show in the trees (ChatGPT's review, 13 Dec 2026).
-  int cell=t.y*world.Width+t.x;City here;Colony settled;
-  bool town=viewCities.TryGetValue(cell,out here)&&(here.owner==0||visible)||!visible&&(!string.IsNullOrEmpty(t.rememberedCity)||!string.IsNullOrEmpty(source.rememberedCity))||viewColonies.TryGetValue(cell,out settled)&&(settled.owner==0||visible);
-  bool wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4,dry=t.terrain==16,sand=t.terrain==3,steppe=t.terrain==20;
-  if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove&&!dry&&!sand&&!steppe||town&&!wood&&!hill&&!dry&&!sand&&!steppe)return false;
-  // A town in the woods keeps the trees behind it; one on a hill stands on plain ground (the hill would hide under it).
-  if(lookPhase==1){if(wood)LookForest(t,sx,gy,s,town);else if(bog)LookMarsh(t,sx,gy,s);else if(hill){if(!town)LookHill(source,t,sx,gy,s);}else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else if(dry){if(!town)LookSavanna(t,sx,gy,s);}else if(sand){if(!town)LookDesert(t,sx,gy,s);}else if(steppe){if(!town)LookSteppe(t,sx,gy,s);}else LookGrove(t,sx,gy,s);return true;}
-  if(visible&&t.seen&&ambientPass&&!grove&&!hill&&!crag&&!town&&!dry&&!sand&&!steppe){lookBarePeak=peak&&LookPeakStyle(t)==1;DrawAirLife(peak?LookPeakRect(t,sx,gy,s):new Rect(sx-32*s,gy-40*s,64*s,64*s),t,i,j,s);lookBarePeak=false;}
+  if(LookArt("wood-0")==null)return false;
+  bool wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4,dry=t.terrain==16,sand=t.terrain==3,steppe=t.terrain==20,waste=t.terrain==10&&LookArt("waste-0")!=null;
+  // A gateway in woodland keeps the wood behind it, in the new trees (owner's play report, 13 Dec 2026, night: the old cut-out
+  // trees round a gateway were in the old style); on other land it stands on its own ground as before.
+  bool gate=source.gateLink>0;if(gate&&!wood)return false;
+  if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove&&!dry&&!sand&&!steppe&&!waste)return false;
+  // Nothing grows on a town's tile (owner, the same report: "trees should not be able to occupy a city tile").
+  if(LookTownKnown(source,visible))return true;
+  if(lookPhase==1)
+  {
+   LookBegin(source,t,sx,gy,s);
+   try{if(wood)LookForest(t,sx,gy,s,gate);else if(bog)LookMarsh(t,sx,gy,s);else if(hill)LookHill(source,t,sx,gy,s);else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else if(dry)LookSavanna(t,sx,gy,s);else if(sand)LookDesert(t,sx,gy,s);else if(steppe)LookSteppe(t,sx,gy,s);else if(waste)LookWaste(t,sx,gy,s);else LookGrove(t,sx,gy,s);}
+   finally{lookAtS=0;lookTowns=0;lookWet=0;}
+   return true;
+  }
+  if(visible&&t.seen&&ambientPass&&!grove&&!hill&&!crag&&!gate&&!dry&&!sand&&!steppe&&!waste){lookBarePeak=peak&&LookPeakStyle(t)==1;DrawAirLife(peak?LookPeakRect(t,sx,gy,s):new Rect(sx-32*s,gy-40*s,64*s,64*s),t,i,j,s);lookBarePeak=false;}
   return true;
  }
  // ---------- styles (fourth batch) ----------
@@ -214,6 +266,19 @@ public partial class RealmGame {
    string name=use[(h>>11)%use.Length];if((use==LookLeafy||use==LookMixed)&&(h>>16)%13==0)name="wood-5";
    float w=(LookSmallClump(name)?27f:use==LookJungle?46f:43f)*s*grow*(.82f+((h>>20)%34)/100f);
    LookPut(LookArt(name),sx+px*s,gy+py*s,w);
+  }
+ }
+ // Wasteland (fifth batch; owner: "wasteland and dead trees not inkeeping with new art style"): dead and charred trees, ash-grey
+ // boulders, cracked earth, bones and rock spires, two or three to a tile and well apart, so it stays open, dead country.
+ static readonly string[] LookAsh={"waste-0","waste-3","waste-2","waste-1","waste-3","waste-5","waste-0","waste-4","waste-2"};
+ void LookWaste(Tile t,float sx,float gy,float s)
+ {
+  int count=s>=1f?3:2,h0=LookHash(t.x,t.y,97);
+  for(int n=0;n<count;n++)
+  {
+   int q=(h0+n*2)%6;if(t.road&&(q==2||q==5))continue;int h=LookHash(t.x,t.y,104+q);string name=LookAsh[(h>>5)%LookAsh.Length];
+   float w=name=="waste-0"||name=="waste-1"?27f:name=="waste-5"?19f:name=="waste-4"?17f:23f;
+   LookPut(LookArt(name),sx+(LookSlotX[q]+(h%9-4)*.9f)*s,gy+(LookSlotY[q]+((h>>9)%7-3)*.8f)*s,w*s*(count==2?1.15f:1f)*(.85f+((h>>20)%30)/100f));
   }
  }
  // The lone trees of grassland, as two small clumps of the same trees.

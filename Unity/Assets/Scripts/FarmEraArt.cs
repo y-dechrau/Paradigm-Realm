@@ -39,9 +39,14 @@ public partial class RealmGame {
   try{
    FarmCut cut;if(!farmCuts.TryGetValue(plain.name,out cut)){cut=new FarmCut{w=plain.width,h=plain.height};cut.px=FarmGround.Blend(ReadArtPixels(plain),cut.w,cut.h,out cut.lawn);farmCuts[plain.name]=cut;}
    uint c=LandColour(land);var cv=new PixelCanvas(cut.w,cut.h);System.Array.Copy(FarmGround.Tint(cut.px,cut.lawn,(int)(c>>16&255),(int)(c>>8&255),(int)(c&255)),cv.p,cv.p.Length);
-   made=new Texture2D(cut.w,cut.h,TextureFormat.RGBA32,false){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp,name=key};FillTexture(made,PixelArt.Bleed(cv),false,false);farmsSetInLand++;
+   made=new Texture2D(cut.w,cut.h,TextureFormat.RGBA32,true){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp,name=key};FillTexture(made,PixelArt.Bleed(cv),true,false);farmsSetInLand++;
   }catch(System.Exception e){Debug.LogWarning("Farm picture "+key+" could not be set into its land: "+e.Message);made=null;}
   farmOnLand[key]=made;return made??plain;}
+ // To the game's scale (owner's play report, 13 Dec 2026, night: the farms "seem out of scale with the style of the game"; a
+ // barn stood as large as a town): the picture is drawn at about three fifths of the tile's width in the middle of the tile's
+ // farmland (PixelArt.Farmland), a hill farm at half width beside its hill. FarmKeepOff (FarmRoads.cs) places it the same way.
+ public const float FarmScale=.62f,HillFarmScale=.5f,HillFarmShift=6f,HillFarmLift=.14f;
+ Rect FarmRect(Tile t,Rect ground,float s){bool hill=t.terrain==2;float w=ground.width*(hill?HillFarmScale:FarmScale),bottom=ground.yMax-ground.height*(hill?HillFarmLift:(1-FarmScale)*.5f);return new Rect(ground.center.x-w/2+(hill?HillFarmShift*s:0),bottom-1,w,1);}
  bool DrawFarmPicture(Tile t,Rect ground){var pic=FarmOnLand(t,FarmPicture(t));if(pic==null)return false;float w=ground.width,h=w*pic.height/Mathf.Max(1,pic.width);
   GUI.DrawTexture(new Rect(ground.center.x-w/2,ground.yMax-h,w,h),pic,ScaleMode.StretchToFill,true);return true;}
 }

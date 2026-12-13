@@ -68,10 +68,10 @@ namespace ParadigmRealm
             PixelCanvas cv=null;
             if(kind==1)cv=PixelArt.Sprite(a,b);else if(kind==6)cv=PixelArt.Hamlet(a,b);else if(kind==7)cv=PixelArt.PortSprite();else if(kind==8)cv=PixelArt.HudIcon(a);else if(kind==9)cv=PixelArt.CloudPuff(a);else if(kind==2)cv=PixelArt.Farm(a);else if(kind==3)cv=PixelArt.Road(a,b&7,b>>3);else if(kind==5)cv=PixelArt.ResourceIcon(a);else cv=PixelArt.Misc(a);
             // Tile-shaped overlays (farms, roads, borders, selection, unexplored) are drawn as diamonds in the diagonal view.
-            if(kind==10)cv=PixelArt.HexEdge(a);else if(kind==11)cv=PixelArt.HexRoad(a,b&7,b>>3);else if(kind==12)cv=PixelArt.AnimalSprite(a);else if(kind==13)cv=PixelArt.GateClearing(a);else if(kind==14)cv=PixelArt.GateOvergrowth(a);
+            if(kind==10)cv=PixelArt.HexEdge(a);else if(kind==11)cv=PixelArt.HexRoad(a,b&7,b>>3,PixelArt.RoadFine);else if(kind==12)cv=PixelArt.AnimalSprite(a);else if(kind==13)cv=PixelArt.GateClearing(a);else if(kind==14)cv=PixelArt.GateOvergrowth(a);
             else if(cv!=null&&(kind==2||kind==3||kind==4&&(a<=6||a==9)))cv=hexShape?PixelArt.ToHex(cv):PixelArt.ToDiamond(cv);
             // Icons are drawn at four times their design size and sprites at twice, so they stay sharp on large screens.
-            tex=cv==null?null:kind==8?SoftTexture(PixelArt.Scale2x(PixelArt.Scale2x(cv))):kind==1||kind==6||kind==7||kind==9||kind==12||kind==13||kind==14||kind==5?SoftTexture(PixelArt.Scale2x(cv)):kind==2||kind==3||kind==4||kind==10||kind==11?TileTexture(PixelArt.Scale2x(cv)):PixelTexture(cv);isoPictures[key]=tex;return tex;
+            tex=cv==null?null:kind==8?SoftTexture(PixelArt.Scale2x(PixelArt.Scale2x(cv))):kind==1||kind==6||kind==7||kind==9||kind==12||kind==13||kind==14||kind==5?SoftTexture(PixelArt.Scale2x(cv)):kind==11?SoftTexture(cv):kind==2||kind==3||kind==4||kind==10?TileTexture(PixelArt.Scale2x(cv)):PixelTexture(cv);isoPictures[key]=tex;return tex;
         }
         bool AnimalNearPlayer(Animal a){foreach(var u in world.units)if(u.owner==0&&world.Distance(u.x,u.y,a.x,a.y)<=2)return true;return false;}
         void ClearIso()
@@ -103,7 +103,7 @@ namespace ParadigmRealm
             // Where river and road leave by the same side into another river tile, the road steps aside along that edge.
             for(int r=0;r<dirs;r++){int k=world.Hex?r:r*2+1;if((roadMask&(1<<k))==0||(riverMask&(1<<r))==0)continue;if(IsoKnownTerrain(world.Step(t.x,t.y,offI[r],offJ[r]))==7){shifted|=1<<k;if(((riverMask>>PixelArt.RiverDownShift)&7)-1==r)shifted|=256<<k;}}
             int era=RoadEra(t),variant=(t.x*7+t.y*3)%3;bool ford=!world.Bridged(t);string key=(world.Hex?"h":"s")+roadMask+"."+era+"."+riverMask+"."+variant+"."+shifted+(ford?"f":"");Texture2D tex;
-            if(!riverRoadPictures.TryGetValue(key,out tex)){var cv=PixelArt.RiverRoad(world.Hex,roadMask,era,riverMask,variant,shifted,ford);tex=TileTexture(PixelArt.Scale2x(world.Hex?cv:PixelArt.ToDiamond(cv)));riverRoadPictures[key]=tex;}
+            if(!riverRoadPictures.TryGetValue(key,out tex)){var cv=PixelArt.RiverRoad(world.Hex,roadMask,era,riverMask,variant,shifted,ford,world.Hex?PixelArt.RoadFine:1);tex=world.Hex?SoftTexture(cv):TileTexture(PixelArt.Scale2x(PixelArt.ToDiamond(cv)));riverRoadPictures[key]=tex;}
             return tex;
         }
         // How the road lies on this tile: one of four wanderings by place, or a straight bridge on a river tile once the land's owner
@@ -418,7 +418,7 @@ namespace ParadigmRealm
                 var old=GUI.color;if(!visible)GUI.color=Remembered;
                 var ground=TileRect(sx,sy,s);
                 GUI.DrawTexture(ground,IsoGround(t,i,j,frame));
-                if(!water&&t.farm){var field=SpriteSlot("field-"+(IsoVariant(t.x,t.y)%3));if(t.terrain==7)GUI.DrawTexture(ground,RiverQuilt(t));else if(DrawFarmPicture(t,t.terrain==2?new Rect(ground.center.x-ground.width*.4f+3*s,ground.y,ground.width*.8f,ground.height):ground)){}else if(field!=null){float fw=ground.width*.86f,fh=fw*field.height/Mathf.Max(1,field.width);GUI.DrawTexture(new Rect(ground.center.x-fw/2,ground.center.y-fh/2,fw,fh),field,ScaleMode.StretchToFill,true);}else{var farm=IsoPicture(2,IsoVariant(t.x,t.y),0);if(farm!=null)GUI.DrawTexture(ground,farm);}if(visible&&life)DrawWheat(t,i,j,ground,s);}
+                if(!water&&t.farm){var field=SpriteSlot("field-"+(IsoVariant(t.x,t.y)%3));if(t.terrain==7)GUI.DrawTexture(ground,RiverQuilt(t));else if(DrawFarmPicture(t,FarmRect(t,ground,s))){}else if(field!=null){float fw=ground.width*.86f,fh=fw*field.height/Mathf.Max(1,field.width);GUI.DrawTexture(new Rect(ground.center.x-fw/2,ground.center.y-fh/2,fw,fh),field,ScaleMode.StretchToFill,true);}else{var farm=IsoPicture(2,IsoVariant(t.x,t.y),0);if(farm!=null)GUI.DrawTexture(ground,farm);}if(visible&&life)DrawWheat(t,i,j,ground,s);}
                 if(t.road)
                 {
                     var road=RoadPicture(t);if(road!=null)GUI.DrawTexture(ground,road);
@@ -466,14 +466,16 @@ namespace ParadigmRealm
                 if(t.terrain==7){double dfx,dfy,room;PixelArt.DrySpot(world.Hex,RiverMaskOf(t),(t.x*7+t.y*3)%3,out dfx,out dfy,out room);dry=new Vector2((float)(dfx-.5)*ground.width,(float)(dfy-.5)*ground.height);dryScale=Mathf.Clamp((float)room/15f,.42f,1f);}
                 // Grassland groves use eight variants so lone trees do not repeat in a pattern; none on farms, roads or cities.
                 // A farm replaces whatever stood on the tile (owner request), and cleared savanna or grassland has no trees left.
-                bool meadow=t.terrain==0;bool built=t.farm||t.road||viewCities.ContainsKey(t.y*width+t.x);bool hillFarm=t.farm&&t.terrain==2;bool bare=t.farm&&!hillFarm||t.cleared&&(meadow||t.terrain==16);
+                bool meadow=t.terrain==0;bool townHere=LookTownKnown(source,visible);bool built=t.farm||t.road||(LookOnMap?townHere:viewCities.ContainsKey(t.y*width+t.x));bool hillFarm=t.farm&&t.terrain==2;bool bare=t.farm&&!hillFarm||t.cleared&&(meadow||t.terrain==16);
                 // Dry steppe shows its own ground and no picture (its supplied picture left straight lines; owner request, 9 Nov 2026).
                 // With the new look it has scenery of its own (LookSteppe); the savanna picture only stands in so the tile is not skipped.
                 bool lookSteppe=(t.terrain==20||t.terrain==3)&&LookOnMap&&LookArt("steppe-0")!=null;/* desert too: it has no picture of its own */
                 var sprite=water||bare||meadow&&built||t.terrain==20&&!lookSteppe||source.gateLink>0&&!GateWoodland(t.terrain)||CampShown(source,visible)||DenShown(source,visible)?null:IsoPicture(1,lookSteppe?16:t.terrain,meadow?GroveVariant(t.x,t.y):IsoVariant(t.x,t.y));
                 // A gateway in woodland keeps the tile's trees round a small clearing (GateArt.cs, GateWoods).
-                if(sprite!=null&&source.gateLink>0)sprite=GateWoods(sprite);
+                if(sprite!=null&&source.gateLink>0&&!LookOnMap)sprite=GateWoods(sprite);
                 // A town in woodland keeps the trees round it, in a clearing for its houses (GateArt.cs, TownWoods).
+                // With the new look nothing grows on a town's tile at all (owner, 13 Dec 2026, night).
+                if(townHere&&LookOnMap)sprite=null;
                 if(sprite!=null&&source.gateLink==0&&t.terrain!=7&&GateWoodland(t.terrain)&&!SceneryArt.OldCityFoot&&viewCities.ContainsKey(t.y*width+t.x))sprite=TownWoods(sprite);
                 City suburbOf;bool hamlet=false;if(!water&&!(t.farm&&t.terrain!=7&&FarmPicture(t)!=null)&&suburbCells.TryGetValue(t.y*width+t.x,out suburbOf)&&(visible||suburbOf.owner==0)){sprite=HamletTexture(suburbOf,t.x,t.y);hamlet=true;}
                 City portOf=null;if(!water&&portCells.TryGetValue(t.y*width+t.x,out portOf)&&(visible||portOf.owner==0))sprite=IsoPicture(7,0,0);else portOf=null;
@@ -504,7 +506,7 @@ namespace ParadigmRealm
                 if(t.mine){var art=SpriteSlot("improve-mine");if(art!=null)DrawImprovementArt(art,sx,gy,s,dry,dryScale,riverTile,MineFit);else DrawArt("mine",improvement);}
                 if(visible||t.seen){var camp=world.OutpostAt(t.x,t.y);if(camp!=null)DrawOutpost(camp,sx,gy+TileHalf()*s,s);}
                 if(t.fort){var art=SpriteSlot("improve-fort");if(art!=null)DrawImprovementArt(art,sx,gy,s,dry,dryScale,riverTile,FortFit);else DrawArt("fort",improvement);}
-                if(source.ruin){var ruinArt=SpriteSlot("ruin-"+RuinStyle(t));float size=RuinSize*s*Mathf.Max(.7f,dryScale);if(ruinArt!=null)GUI.DrawTexture(riverTile?new Rect(sx+dry.x-size/2,gy+dry.y-size*.7f,size,size):new Rect(sx-size/2,gy+TileHalf()*s*.55f-size*.86f,size,size),ruinArt,ScaleMode.ScaleToFit,true);else{if(ruinTexture==null)ruinTexture=PixelTexture(PixelArt.Ruins());GUI.DrawTexture(new Rect(sx-PixelArt.AX*s,gy-PixelArt.AY*s,64*s,64*s),ruinTexture);}}
+                if(source.ruin&&!(townHere&&LookOnMap)){var ruinArt=SpriteSlot("ruin-"+RuinStyle(t));float size=RuinSize*s*Mathf.Max(.7f,dryScale);if(ruinArt!=null)GUI.DrawTexture(riverTile?new Rect(sx+dry.x-size/2,gy+dry.y-size*.7f,size,size):new Rect(sx-size/2,gy+TileHalf()*s*.55f-size*.86f,size,size),ruinArt,ScaleMode.ScaleToFit,true);else{if(ruinTexture==null)ruinTexture=PixelTexture(PixelArt.Ruins());GUI.DrawTexture(new Rect(sx-PixelArt.AX*s,gy-PixelArt.AY*s,64*s,64*s),ruinTexture);}}
                 // A sealed gateway the player has found keeps its name on the map (owner request).
                 {var story=world.livingWorld?world.StoryAt(source.x,source.y):null;if(story!=null&&story.deaths>=LivingCatalog.GraveyardAt){isoCityNames.Add("Graveyard");isoCityPos.Add(new Vector2(sx,gy));isoCityInk.Add(new Color(.7f,.7f,.75f));isoCityRefs.Add(null);}}
                 if(source.gateLink>0&&source.realm==0&&world.gatesLocked&&!world.GateOpen(source)&&world.gatesFound!=null&&world.gatesFound.Contains(source.y*width+source.x)){isoGates.Add(new Vector2(sx+dry.x,gy+dry.y));isoGateStyles.Add(source.y*width+source.x);/* the gate's cell: its design is drawn again over the mist */isoGateLand.Add(t.terrain);isoGateFit.Add(t.terrain==7?Mathf.Clamp(dryScale,.55f,.85f):1f);isoCityNames.Add(world.LandmarkTitle(0,source));/* over the water below a gateway the plate would hide its reflection, so it goes above the arch */isoCityPos.Add(new Vector2(sx,GateOverWater(source)?gy-76*s:gy));isoCityInk.Add(new Color(1f,.82f,.25f));isoCityRefs.Add(null);}
@@ -518,7 +520,7 @@ namespace ParadigmRealm
                 int cell=t.y*width+t.x;City c;viewCities.TryGetValue(cell,out c);if(c!=null&&!(c.owner==0||visible))c=null;
                 // A resource is drawn with its own tile (owner report, 11 Nov 2026): the trees of the tiles in front of it cover it, and the
                 // animals and units on its tile stand in front of it. It used to go on after every tile, over trees and animals alike.
-                if(t.resource>0){var resInk=GUI.color;if(!visible)GUI.color=Remembered;float rx=sx+dry.x,ry=gy+dry.y-(t.terrain==7?10*s:0);DrawResource(t,new Rect(rx-36*s,ry+15*s-61*s,61*s,61*s));GUI.color=resInk;}
+                if(t.resource>0&&!(townHere&&LookOnMap)){/* no marker under a town: the resource is still there and still counts */var resInk=GUI.color;if(!visible)GUI.color=Remembered;float rx=sx+dry.x,ry=gy+dry.y-(t.terrain==7?10*s:0);DrawResource(t,new Rect(rx-36*s,ry+15*s-61*s,61*s,61*s));GUI.color=resInk;}
                 // A city founded on a river tile is built round the river (owner request, 11 Nov 2026): the town on the drier bank, an
                 // outlying quarter on the other where there is room, and the water left open between them.
                 if(c!=null&&t.terrain==7){float size=54*s*Mathf.Clamp(dryScale*1.05f,.5f,.74f);DrawCityArt(c,new Rect(sx+dry.x-size/2,gy+dry.y-size*.74f,size,size));if(visible)DrawHearths(c,new Rect(sx+dry.x-size/2,gy+dry.y-size*.74f,size,size),s,i,j);

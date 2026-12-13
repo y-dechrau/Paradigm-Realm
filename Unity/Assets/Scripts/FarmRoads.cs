@@ -45,11 +45,11 @@ public static partial class PixelArt {
  // enough that a clear way round always wins, however long.
  const double FarmBlock=260,FarmOutside=90;
  // The road picture of a farm tile, HW x HH.
- public static PixelCanvas FarmRoad(string name,double[] keepOff,int mask,int era)
+ public static PixelCanvas FarmRoad(string name,double[] keepOff,int mask,int era,int fine=1)
  {
-  string key=name+"."+mask+"."+era;PixelCanvas cv;if(farmRoads.TryGetValue(key,out cv))return cv;if(farmRoads.Count>500)farmRoads.Clear();
+  string key=name+"."+mask+"."+era+"."+fine;PixelCanvas cv;if(farmRoads.TryGetValue(key,out cv))return cv;if(farmRoads.Count>500)farmRoads.Clear();
   double hx,hy;var lanes=FarmLanes(name,keepOff,mask,out hx,out hy);var ex=new double[6];var ey=new double[6];for(int k=0;k<6;k++){ex[k]=HW/2.0+HexEdgeX[k];ey[k]=HH/2.0+HexEdgeY[k];}
-  cv=PaintRoad(HW,HH,HW/2.0,HH/2.0,ex,ey,mask,era,1.25,0,null,null,null,0,0,false,lanes,hx,hy);farmRoads[key]=cv;return cv;
+  cv=PaintRoad(HW,HH,HW/2.0,HH/2.0,ex,ey,mask,era,1.25,0,null,null,null,0,0,false,lanes,hx,hy,fine);farmRoads[key]=cv;return cv;
  }
  // For things that travel the road: from the middle of side arm to where the tile's roads meet.
  public static List<double[]> FarmRoadArm(string name,double[] keepOff,int mask,int arm){double hx,hy;return FarmLanes(name,keepOff,mask,out hx,out hy)[arm];}
@@ -68,10 +68,10 @@ public partial class RealmGame {
   var plain=FarmPicture(t);if(plain==null)return null;bool hill=t.terrain==2;name=plain.name+(hill?"/hill":"");double[] d;if(farmKeepOffs.TryGetValue(name,out d))return d;
   try
   {
-   var cut=FarmCutOf(plain);int W=PixelArt.HW,H=PixelArt.HH;var solid=new bool[W*H];double wide=hill?W*.8:W,left=hill?W*.1+3:0,k=cut.w/wide;
+   var cut=FarmCutOf(plain);int W=PixelArt.HW,H=PixelArt.HH;var solid=new bool[W*H];double wide=W*(hill?HillFarmScale:FarmScale),left=(W-wide)/2+(hill?HillFarmShift:0),k=cut.w/wide,foot=H-H*(hill?HillFarmLift:(1-FarmScale)*.5);
    for(int y=0;y<H;y++)for(int x=0;x<W;x++)
    {
-    double x0=(x-left)*k,y1=cut.h-(H-(y+1))*k,y0=y1-k;int hit=0,all=0;
+    double x0=(x-left)*k,y1=cut.h-(foot-(y+1))*k,y0=y1-k;int hit=0,all=0;
     for(int py=(int)Math.Floor(y0);py<(int)Math.Ceiling(y1);py++)for(int px=(int)Math.Floor(x0);px<(int)Math.Ceiling(x0+k);px++){all++;if(px<0||py<0||px>=cut.w||py>=cut.h)continue;int i=py*cut.w+px;if((cut.px[i]>>24)>=128&&cut.lawn[i]<128)hit++;}
     solid[y*W+x]=all>0&&hit*5>=all*2;
    }
@@ -86,7 +86,7 @@ public partial class RealmGame {
   if(mask==0)return null;string name;var keepOff=FarmKeepOff(t,out name);if(keepOff==null)return null;int era=RoadEra(t);string key=name+"."+mask+"."+era;Texture2D tex;
   if(farmRoadPictures.TryGetValue(key,out tex))return tex;
   if(farmRoadPictures.Count>400){foreach(var old in farmRoadPictures.Values)if(old!=null)Destroy(old);farmRoadPictures.Clear();}
-  tex=TileTexture(PixelArt.Scale2x(PixelArt.FarmRoad(name,keepOff,mask,era)));farmRoadPictures[key]=tex;return tex;
+  tex=SoftTexture(PixelArt.FarmRoad(name,keepOff,mask,era,PixelArt.RoadFine));farmRoadPictures[key]=tex;return tex;
  }
 }
 }

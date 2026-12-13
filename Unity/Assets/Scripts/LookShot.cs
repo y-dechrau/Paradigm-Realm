@@ -119,6 +119,18 @@ namespace ParadigmRealm { public partial class RealmGame {
     Probe("the city's land view zooms (50% to 200% photographed)",cityLandZoom==.5f);cityLandZoom=1f;cityScreen=false;cityId=-1;}}
   if(lookFork!=null){isoWidth=128;FocusTile(lookFork.x,lookFork.y);yield return Frames(60);yield return Shot(folder,"look-128-crossroads.bmp",10);}
   {var lane=world.tiles.Where(n=>n.realm==0&&n.farm&&n.road&&n.terrain!=7&&!world.cities.Any(c=>c.x==n.x&&c.y==n.y)).OrderBy(n=>world.Distance(n.x,n.y,focus.x,focus.y)).FirstOrDefault();if(lane!=null){isoWidth=128;FocusTile(lane.x,lane.y);yield return Frames(60);yield return Shot(folder,"look-128-farm-road.bmp",10);}}
+  // Owner's play report, 13 Dec 2026, night: wasteland in the new look, a gateway's trees, the unit card of a fortified soldier,
+  // and how many trees were kept out of the sea and out of the towns.
+  {var ash=world.tiles.Where(n=>n.realm==0&&n.seen&&!PixelArt.IsWater(n.terrain)&&n.terrain!=5&&n.terrain!=7&&!n.farm&&!n.road&&n.gateLink==0&&world.Distance(n.x,n.y,focus.x,focus.y)>=3&&world.Distance(n.x,n.y,focus.x,focus.y)<=4&&!world.cities.Any(c=>world.Distance(c.x,c.y,n.x,n.y)<2)).OrderBy(n=>n.x).Take(7).ToList();
+   foreach(var n in ash){n.terrain=10;n.resource=0;}
+   if(ash.Count>0){isoWidth=128;FocusTile(ash[ash.Count/2].x,ash[ash.Count/2].y);yield return Frames(60);yield return Shot(folder,"look-128-wasteland.bmp",10);}
+   var gate=world.tiles.Where(n=>n.realm==0&&n.gateLink>0&&LookWooded(n.terrain)).OrderBy(n=>world.Distance(n.x,n.y,focus.x,focus.y)).FirstOrDefault();
+   if(gate!=null){foreach(var n in world.tiles)if(n.realm==0&&world.Distance(n.x,n.y,gate.x,gate.y)<=3)n.seen=true;isoWidth=128;FocusTile(gate.x,gate.y);yield return Frames(60);yield return Shot(folder,"look-128-gateway-woods.bmp",10);}
+   Debug.Log("PROBE info: a gateway in woodland "+(gate==null?"was not on this map":"photographed at "+gate.x+","+gate.y));
+   var guard=world.units.FirstOrDefault(u=>u.owner==0&&u.type==2);
+   if(guard!=null){guard.fortified=true;selected=guard.id;isoWidth=64;FocusTile(guard.x,guard.y);yield return Frames(90);yield return Shot(folder,"look-unit-card.bmp",10);selected=-1;}
+   isoWidth=64;FocusTile(focus.x,focus.y);lookShoreMoves=0;lookTownDrops=0;yield return Frames(3);
+   Probe("trees are kept out of the water and out of the towns ("+lookShoreMoves+" pulled back from a shore, "+lookTownDrops+" left out of a town)",lookShoreMoves>0);}
   // Fourth batch (owner, 13 Dec 2026: "multiple sprite styles for tiles i.e. hills, deserts, mountains, steppes"): the land round
   // the view is made desert, dry steppe and tundra in three bands, with hills and mountains among each, and photographed.
   {if(sat>=0)world.nations[0].tech[sat]=true;
@@ -141,7 +153,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   string[] art={"snow-0","snow-1","snow-2","snow-3","snow-4","snow-5","marsh-0","marsh-1","marsh-2","marsh-3","marsh-4","marsh-5","jungle-0","jungle-1","jungle-2","jungle-3","jungle-4","jungle-5","hill-0","hill-1","hill-2","hill-3","hill-4","hill-5","peak-0","peak-1","peak-2","peak-3",
    "dawn-open-0","dawn-open-1","dawn-walled-0","dawn-walled-1","dawn-walled-2","classic-open-0","classic-open-1","classic-walled-0","classic-walled-1","classic-walled-2","open-2","tree-0","tree-1","tree-2","tree-3","tree-4","tree-5","wood-0","wood-1","wood-2","wood-3","wood-4","wood-5","massif-0","massif-1","massif-2","massif-3","ridge-0","ridge-1","ridge-2","ridge-3","foot-0","foot-1","foot-2","foot-3","foot-4","foot-5","walled-0","walled-1","walled-2","open-0","open-1","savanna-0","savanna-1","savanna-2","savanna-3","savanna-4","savanna-5","mangrove-0","mangrove-1","mangrove-2","mangrove-3","mangrove-4","mangrove-5",
    "hilldry-0","hilldry-1","hilldry-2","hilldry-3","hilldry-4","hilldry-5","hillsnow-0","hillsnow-1","hillsnow-2","hillsnow-3","hillsnow-4","hillsnow-5","down-0","down-1","down-2","down-3","down-4","down-5","peakdry-0","peakdry-1","peakdry-2","peakdry-3","peakpine-0","peakpine-1","peakpine-2","peakpine-3",
-   "dune-0","dune-1","dune-2","dune-3","dune-4","dune-5","mesa-0","mesa-1","mesa-2","mesa-3","mesa-4","mesa-5","steppe-0","steppe-1","steppe-2","steppe-3","steppe-4","steppe-5"};
+   "dune-0","dune-1","dune-2","dune-3","dune-4","dune-5","mesa-0","mesa-1","mesa-2","mesa-3","mesa-4","mesa-5","steppe-0","steppe-1","steppe-2","steppe-3","steppe-4","steppe-5","waste-0","waste-1","waste-2","waste-3","waste-4","waste-5"};
   Probe("every picture of the new look loads ("+art.Count(n=>LookArt(n)!=null)+" of "+art.Length+")",art.All(n=>LookArt(n)!=null));
   Application.Quit();
  }

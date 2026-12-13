@@ -173,6 +173,7 @@ namespace ParadigmRealm
             // Hex maps go row by row instead.
             for(int sum=world.Hex?-show:-2*show;sum<=(world.Hex?show:2*show);sum++)for(int dx=-show;dx<=show;dx++)
             {
+                if(dx==-show&&LookOnMap)LookCityRow(s,pass==1);// the new look lays a row's scenery once the row in front has its ground
                 int dy=world.Hex?sum:sum-dx;if(dy<-show||dy>show)continue;
                 var t=world.StepIn(c.x,c.y,dx,dy,show);if(t==null||world.Distance(c.x,c.y,t.x,t.y)>show)continue;
                 float sx=world.Hex?cx+(dx+dy*.5f)*tw:cx+(dx-dy)*tw/2,sy=world.Hex?cy+dy*tw*PixelArt.HR/PixelArt.HW:cy+(dx+dy)*th/2;var r=new Rect(sx-tw/2,sy-th/2,tw,th);
@@ -183,7 +184,7 @@ namespace ParadigmRealm
                 {
                     if(known==null){GUI.color=MistDeep;GUI.DrawTexture(r,IsoPicture(4,5,0));GUI.color=old;continue;}
                     // The tile exactly as the main map paints it (farms, farmsteads, trees, mines, resources, the city).
-                    DrawTileScene(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy,s,frame);
+                    if(LookOnMap){DrawTileGround(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy,s,frame,true);LookCityCell(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy);}else DrawTileScene(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy,s,frame);
                     // Once the view scrolls there is no soft edge to fade the land out, so land outside the territory is shaded.
                     if(known.owner!=c.owner&&scrollX){GUI.color=new Color(.04f,.05f,.08f,.55f);GUI.DrawTexture(r,IsoPicture(4,9,0));}
                     GUI.color=old;continue;

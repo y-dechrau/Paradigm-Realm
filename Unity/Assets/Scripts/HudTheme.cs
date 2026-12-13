@@ -323,7 +323,7 @@ namespace ParadigmRealm
             float tx=r.x+150,tw=r.width-160;
             if(u!=null)
             {
-                var art=UnitPicture(u);GUI.DrawTexture(new Rect(picture.x+4,picture.y+2,picture.width-8,picture.height-4),art,ScaleMode.ScaleToFit,true);
+                var art=GuardPose(u)??UnitStanding(u);/* the unit as it is drawn on the map now, never the old code-drawn guard (owner, 13 Dec 2026) */GUI.DrawTexture(new Rect(picture.x+4,picture.y+2,picture.width-8,picture.height-4),art,ScaleMode.ScaleToFit,true);
                 FitLabel(new Rect(tx,r.y+8,tw-6,24),world.UnitName(u).ToUpper(),hudTitle);
                 Bar(new Rect(tx,r.y+36,tw-6,8),u.hp/10f,u.hp>6?UiAccent:u.hp>3?new Color(.95f,.75f,.3f):new Color(.9f,.3f,.25f));
                 DrawIcon(PixelArt.IconRoad,new Rect(tx,r.y+49,20,20));GUI.Label(new Rect(tx+26,r.y+49,120,22),"Movement",hudLabel);GUI.Label(new Rect(tx,r.y+49,tw-8,22),u.moves+" / "+world.MaxMoves(u),hudNumber);

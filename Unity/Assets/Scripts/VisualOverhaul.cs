@@ -191,6 +191,7 @@ namespace ParadigmRealm {
    if(art!=null){try{made=SoftTexture(PixelArt.UnitSprite(ReadArtPixels(art),art.width,art.height,128));themeTextures.Add(made);}catch(Exception){made=art;}}
    speciesSprites[file]=made;return made;
   }
+  Texture2D UnitStanding(Unit u){var own=SpeciesSprite(u);if(own!=null)return own;return unitSprites!=null&&unitSprites[u.type]!=null?unitSprites[u.type]:people[u.type];}
   Texture2D UnitPicture(Unit u){
    {var own=SpeciesSprite(u);if(own!=null)return own;}
    var plain=unitSprites!=null&&unitSprites[u.type]!=null?unitSprites[u.type]:people[u.type];
