@@ -20,13 +20,17 @@ namespace ParadigmRealm { public partial class RealmGame {
  // kind of growth is changed, for the pictures). Patches of the second batch's lands are then laid on it (LookSamplePatches).
  static int LookSampleLand(int terrain){return terrain==11?1:terrain==16||terrain==20||terrain==3?0:terrain;}
  // Arctic forest on tundra to the north-west, bog to the south-east, jungle in the woods east of the capital, hills to the south-west.
+ int lookHillFarms;
  void LookSamplePatches(Tile focus,System.Func<Tile,int> east){
   foreach(var n in world.tiles){if(n.realm!=0||n.gateLink!=0||PixelArt.IsWater(n.terrain)||n.terrain==5||n.terrain==17||n.terrain==7)continue;int dx=east(n),dy=n.y-focus.y;
    if(world.Distance(n.x,n.y,focus.x,focus.y)>14)continue;
    if(dx<=-4&&dy<=-4)n.terrain=n.terrain==1?13:n.terrain==0?8:n.terrain;
    else if(dx>=3&&dx<=7&&dy>=4&&dy<=7&&(n.terrain==0||n.terrain==1))n.terrain=9;
    else if(dx>=4&&dy>=1&&dy<=3&&n.terrain==1)n.terrain=11;
-   else if(dx<=-4&&dx>=-8&&dy>=3&&dy<=6&&n.terrain==0&&(n.x+n.y*3)%3!=0){n.terrain=2;n.woods=(n.x*5+n.y)%4==0?1:0;}}
+   else if(dx<=-4&&dx>=-8&&dy>=3&&dy<=6&&n.terrain==0&&(n.x+n.y*3)%3!=0){n.terrain=2;n.woods=(n.x*5+n.y)%4==0?1:0;}
+   // Third batch: savanna north of the capital, mangrove where grass or wood meets the sea to the south.
+   else if(dx>=-3&&dx<=3&&dy<=-4&&dy>=-8&&n.terrain==0)n.terrain=16;
+   else if(dy>=2&&dx>=-3&&dx<=3&&(n.terrain==0||n.terrain==1)&&System.Linq.Enumerable.Range(0,6).Any(k=>{var b=world.Step(n.x,n.y,World.HexDi[k],World.HexDj[k]);return b!=null&&PixelArt.IsWater(b.terrain);}))n.terrain=19;}
  }
  // The player's (and the rival's) age as the town pictures read it: 0 before bronze, 1 with bronze and iron, 2 with feudalism.
  void LookSampleAge(int age){string[] ids={"bronze","iron","feudalism"};for(int o=0;o<world.civCount&&o<world.nations.Length;o++)for(int k=0;k<3;k++){int ix=TechnologyCatalog.Index(ids[k]);if(ix<0)continue;bool on=age>=2||age==1&&k<2;if(world.nations[o].tech!=null&&ix<world.nations[o].tech.Length)world.nations[o].tech[ix]=on;if(o==0&&world.tech!=null&&ix<world.tech.Length)world.tech[ix]=on;}}
@@ -96,9 +100,23 @@ namespace ParadigmRealm { public partial class RealmGame {
    if(pass==64){Probe("the map is drawn in the new look ("+lookSprites+" pieces of its scenery)",lookSprites>0);Probe("units are drawn over the scenery ("+isoUnitDraws.Count+")",isoUnitDraws.Count>0);}
    if(pass==32)Probe("unexplored land is blacked out again after the scenery ("+lookBlackedOut+")",lookBlackedOut>0);
    yield return Shot(folder,name+".bmp",20);}
+  // The owner's play report of 13 Dec 2026: tile yields on the map, a farmed hill, the city screen's zoom and Cancel.
+  {if(sat>=0)world.nations[0].tech[sat]=true;world.Reveal();
+   // Three farmed hills near the view's centre (the nearest bare hills, or grassland made into them).
+   {var hills=world.tiles.Where(n=>n.realm==0&&(n.terrain==2&&n.woods==0||n.terrain==0)&&n.gateLink==0&&!n.village&&n.resource==0&&!world.cities.Any(c=>c.x==n.x&&c.y==n.y)&&world.Distance(n.x,n.y,focus.x,focus.y)>=2&&world.Distance(n.x,n.y,focus.x,focus.y)<=7).OrderBy(n=>(n.terrain==2?0:100)+world.Distance(n.x,n.y,focus.x,focus.y)).Take(3).ToList();
+    foreach(var n in hills){n.terrain=2;n.farm=true;n.rememberedTerrain=2;n.rememberedFarm=true;lookHillFarms++;}}
+   isoWidth=64;FocusTile(focus.x,focus.y);TileYieldsForShots(true);yield return Frames(40);Probe("tile yields are drawn on the map when switched on ("+tileYieldsDrawn+" tiles)",tileYieldsDrawn>20);yield return Shot(folder,"look-64-yields.bmp",10);
+   isoWidth=32;FocusTile(focus.x,focus.y);yield return Frames(40);yield return Shot(folder,"look-32-yields.bmp",10);
+   TileYieldsForShots(false);isoWidth=64;FocusTile(focus.x,focus.y);yield return Frames(20);Probe("and not when switched off ("+tileYieldsDrawn+")",tileYieldsDrawn==0);
+   var hf=world.tiles.Where(n=>n.realm==0&&n.terrain==2&&n.farm).OrderBy(n=>world.Distance(n.x,n.y,focus.x,focus.y)).FirstOrDefault();
+   Probe("the stretch has farmed hills ("+lookHillFarms+")",hf!=null);
+   if(hf!=null){isoWidth=128;FocusTile(hf.x,hf.y);yield return Frames(60);yield return Shot(folder,"look-128-hill-farm.bmp",10);}
+   if(made.Count>0){var c=made[0];c.build=World.UnitBuild(1);c.production=6;isoWidth=64;cityId=c.id;selected=-1;cityScreen=true;cityBuildingTab=false;cityLandZoom=1f;cityMapScroll=Vector2.zero;yield return Frames(30);yield return Shot(folder,"city-zoom-100.bmp",10);
+    cityLandZoom=2f;yield return Frames(30);yield return Shot(folder,"city-zoom-200.bmp",10);cityLandZoom=.5f;yield return Frames(30);yield return Shot(folder,"city-zoom-50.bmp",10);
+    Probe("the city's land view zooms (50% to 200% photographed)",cityLandZoom==.5f);cityLandZoom=1f;cityScreen=false;cityId=-1;}}
   Probe("a town's picture follows its owner's age ("+string.Join(", ",townNames.Distinct().ToArray())+")",townNames.Distinct().Count()==3);
   string[] art={"snow-0","snow-1","snow-2","snow-3","snow-4","snow-5","marsh-0","marsh-1","marsh-2","marsh-3","marsh-4","marsh-5","jungle-0","jungle-1","jungle-2","jungle-3","jungle-4","jungle-5","hill-0","hill-1","hill-2","hill-3","hill-4","hill-5","peak-0","peak-1","peak-2","peak-3",
-   "dawn-open-0","dawn-open-1","dawn-walled-0","dawn-walled-1","dawn-walled-2","classic-open-0","classic-open-1","classic-walled-0","classic-walled-1","classic-walled-2","open-2","tree-0","tree-1","tree-2","tree-3","tree-4","tree-5","wood-0","wood-1","wood-2","wood-3","wood-4","wood-5","massif-0","massif-1","massif-2","massif-3","ridge-0","ridge-1","ridge-2","ridge-3","foot-0","foot-1","foot-2","foot-3","foot-4","foot-5","walled-0","walled-1","walled-2","open-0","open-1"};
+   "dawn-open-0","dawn-open-1","dawn-walled-0","dawn-walled-1","dawn-walled-2","classic-open-0","classic-open-1","classic-walled-0","classic-walled-1","classic-walled-2","open-2","tree-0","tree-1","tree-2","tree-3","tree-4","tree-5","wood-0","wood-1","wood-2","wood-3","wood-4","wood-5","massif-0","massif-1","massif-2","massif-3","ridge-0","ridge-1","ridge-2","ridge-3","foot-0","foot-1","foot-2","foot-3","foot-4","foot-5","walled-0","walled-1","walled-2","open-0","open-1","savanna-0","savanna-1","savanna-2","savanna-3","savanna-4","savanna-5","mangrove-0","mangrove-1","mangrove-2","mangrove-3","mangrove-4","mangrove-5"};
   Probe("every picture of the new look loads ("+art.Count(n=>LookArt(n)!=null)+" of "+art.Length+")",art.All(n=>LookArt(n)!=null));
   Application.Quit();
  }

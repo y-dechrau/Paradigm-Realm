@@ -9,7 +9,7 @@ namespace ParadigmRealm
     {
         bool loadScreen,researchScreen;
         string detailsScreen="",loadError="",deleteCandidate;
-        Vector2 buildingListScroll,unitListScroll,loadScroll,researchScroll,detailsScroll,cityMapScroll,builtScroll,unitQueueScroll,buildingQueueScroll;
+        internal float cityLandZoom=1f;Vector2 buildingListScroll,unitListScroll,loadScroll,researchScroll,detailsScroll,cityMapScroll,builtScroll,unitQueueScroll,buildingQueueScroll;
         GUIStyle tileLabel;
         void OpenLoadScreen(){loadScreen=true;loadError="";deleteCandidate=null;loadScroll=Vector2.zero;ResetMapGesture();GUI.FocusControl(null);GUIUtility.ExitGUI();}
         void DrawLoadScreen()
@@ -137,16 +137,25 @@ namespace ParadigmRealm
         // a soft outline and a one-line description; click locks or releases a citizen. Land beyond the city's reach is dimmed.
         void DrawCityTiles(City c,Rect area)
         {
-            cityHoverTile=null;GUI.Box(area,"");GUI.Label(new Rect(area.x+12,area.y+6,area.width-24,26),"The land around "+c.name,heading);
+            cityHoverTile=null;GUI.Box(area,"");FitLabel(new Rect(area.x+12,area.y+6,area.width-122,26),"The land around "+c.name,heading,12);
             var view=new Rect(area.x+8,area.y+36,area.width-16,374);
             // The tiles stay one size (fitted to a new city's land). As the city's influence spreads past the window, scroll bars
             // appear; the wheel (with Shift for sideways) and dragging with the right or middle button also move it (owner request).
-            int reach=World.WorkRadius(c),show=world.TerritoryRadius(c)+1;const int FitRings=3;float tw=world.Hex?Mathf.Min(96f,Mathf.Floor(Mathf.Min(view.width/(2*FitRings+1),374f/(2*FitRings*PixelArt.HR/(float)PixelArt.HW+PixelArt.HH/(float)PixelArt.HW)))):Mathf.Min(96f,Mathf.Floor(2*374f/(2*FitRings+1))),th=world.Hex?tw*PixelArt.HH/PixelArt.HW:tw*PixelArt.DH/PixelArt.DW,s=tw/64f;var worked=world.Worked(c);var workable=world.Workable(c);var e=Event.current;
+            int reach=World.WorkRadius(c),show=world.TerritoryRadius(c)+1;const int FitRings=3;var e=Event.current;
+            // Zoom (owner request, 13 Dec 2026): the wheel over the land, or the two buttons beside the heading, from half size to
+            // two and a half times; what is under the middle of the view stays there. Dragging and the scroll bars move it.
+            {var minus=new Rect(area.xMax-98,area.y+7,24,22);var plus=new Rect(area.xMax-36,area.y+7,24,22);float before=cityLandZoom;
+             if(GUI.Button(minus,"-",button))cityLandZoom-=.25f;if(GUI.Button(plus,"+",button))cityLandZoom+=.25f;
+             if(view.Contains(e.mousePosition)&&e.type==EventType.ScrollWheel&&!e.shift){cityLandZoom-=Mathf.Sign(e.delta.y)*.125f;e.Use();}
+             cityLandZoom=Mathf.Clamp(Mathf.Round(cityLandZoom*8)/8f,.5f,2.5f);if(cityLandZoom!=before)cityMapScroll*=cityLandZoom/before;
+             GUI.Label(new Rect(minus.xMax,area.y+7,plus.x-minus.xMax,22),Mathf.RoundToInt(cityLandZoom*100)+"%",new GUIStyle(small){alignment=TextAnchor.MiddleCenter,wordWrap=false});
+             if(minus.Contains(e.mousePosition)||plus.Contains(e.mousePosition))SetCityTip("Zoom the land in or out. The mouse wheel over the land does the same; drag with the right or middle button to move it.");}
+            float tw=(world.Hex?Mathf.Min(96f,Mathf.Floor(Mathf.Min(view.width/(2*FitRings+1),374f/(2*FitRings*PixelArt.HR/(float)PixelArt.HW+PixelArt.HH/(float)PixelArt.HW)))):Mathf.Min(96f,Mathf.Floor(2*374f/(2*FitRings+1))))*cityLandZoom,th=world.Hex?tw*PixelArt.HH/PixelArt.HW:tw*PixelArt.DH/PixelArt.DW,s=tw/64f;var worked=world.Worked(c);var workable=world.Workable(c);
             float landW=world.Hex?(2*show+1)*tw:(2*show+1)*tw,landH=world.Hex?2*show*tw*PixelArt.HR/PixelArt.HW+th:(2*show+1)*th;
             bool scrollX=landW>view.width,scrollY=landH>view.height;if(scrollX||scrollY){scrollX=scrollY=true;view.width-=14;view.height-=14;}
             float maxX=Mathf.Max(0,(landW-view.width)/2),maxY=Mathf.Max(0,(landH-view.height)/2);
             if(view.Contains(e.mousePosition)&&(scrollX||scrollY)){
-             if(e.type==EventType.ScrollWheel){if(e.shift)cityMapScroll.x+=e.delta.y*12;else cityMapScroll.y+=e.delta.y*12;e.Use();}
+             if(e.type==EventType.ScrollWheel&&e.shift){cityMapScroll.x+=e.delta.y*12;e.Use();}
              if(e.type==EventType.MouseDrag&&(e.button==1||e.button==2)){cityMapScroll-=e.delta;e.Use();}
             }
             cityMapScroll.x=Mathf.Clamp(cityMapScroll.x,-maxX,maxX);cityMapScroll.y=Mathf.Clamp(cityMapScroll.y,-maxY,maxY);

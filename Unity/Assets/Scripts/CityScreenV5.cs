@@ -147,7 +147,10 @@ public partial class RealmGame {
   cityPickScroll=GUI.BeginScrollView(list,cityPickScroll,new Rect(0,0,list.width-18,inner));var lm=Event.current.mousePosition;
   for(int i=0;i<options.Length;i++){
    int p=options[i];var r=new Rect(0,tops[i],rw,tops[i+1]-tops[i]-3);string reason=world.BuildReason(c,p);bool ordered=building&&(current==p||queue.Contains(p));bool was=GUI.enabled;
-   if(ordered&&e.type==EventType.MouseDown&&e.button==1&&r.Contains(lm)&&world.result==""){world.CancelProject(c,p);world.SettleBuilding(c);status="Cancelled "+world.BuildNameFor(c,p)+".";e.Use();GUIUtility.ExitGUI();}
+   if(ordered&&e.type==EventType.MouseDown&&e.button==1&&r.Contains(lm)&&world.result==""){string gone=current==p?World.LossWords(world.AbandonLoss(c,true)):"nothing";
+    // One press never throws work away: a building with work in it is given up with Cancel on its line, which asks first.
+    if(gone!="nothing")status=world.BuildNameFor(c,p)+" is being built: press Cancel on the buildings line to give it up ("+gone+" would be lost).";
+    else{if(current==p)world.AbandonProject(c,true);else{world.CancelProject(c,p);world.SettleBuilding(c);}materialMemo.Clear();status="Cancelled "+world.BuildNameFor(c,p)+".";}e.Use();GUIUtility.ExitGUI();}
    string payWhy=building&&current<0?world.PayReason(c,p):"";if(reason==""&&payWhy!="")reason=payWhy;GUI.enabled=was&&reason==""&&world.result==""&&!ordered;
    if(GUI.Button(r,"",button)){bool ok=world.ChooseProject(c,p,current>=0);if(ok&&building)world.SettleBuilding(c);status=ok?(current>=0?world.BuildNameFor(c,p)+" added to the "+(building?"buildings":"units")+" line.":"Now making "+world.BuildNameFor(c,p)+"."):"That line is full (eight items).";GUIUtility.ExitGUI();}
    GUI.enabled=was;var keep=GUI.color;if(reason!=""||ordered)GUI.color=new Color(1,1,1,.55f);
@@ -170,13 +173,14 @@ public partial class RealmGame {
  string UnitLine(int p){int u=World.BuildUnit(p);return u<0?"":World.Power[u]>0?"Strength "+World.Power[u]:"Civilian";}
  string PickTip(City c,int p,bool building,string reason,bool ordered,int cost,int turns){
   var lines=new List<string>{world.BuildNameFor(c,p)+" — "+cost+" shields, about "+turns+(turns==1?" turn":" turns")+" on this line"+(building&&world.BuildingGold(p)>0?" + "+world.BuildingGold(p)+" gold":"")+"."};
-  if(building){lines.Add(World.BuildingEffect(p));if(p==World.InvestigateProject)lines.Add(world.StudyMethodLine(c.owner));if(world.buildingMaterials&&world.BuildingPriceText(p)!=""){var nat=world.nations[c.owner];lines.Add("Paid when it starts: "+world.BuildingPriceText(p)+" (you have "+nat.gold+" gold, "+nat.timber+" timber, "+nat.stone+" stone). Cancelling refunds it.");}{int armsThen=world.ArmsWith(c,p);if(armsThen>=0)lines.Add("National arms output: "+world.ArmsOutput(c.owner)+" → "+armsThen+" a turn.");}
+  if(building){lines.Add(World.BuildingEffect(p));if(p==World.InvestigateProject)lines.Add(world.StudyMethodLine(c.owner));if(world.buildingMaterials&&world.BuildingPriceText(p)!=""){var nat=world.nations[c.owner];lines.Add("Paid when it starts: "+world.BuildingPriceText(p)+" (you have "+nat.gold+" gold, "+nat.timber+" timber, "+nat.stone+" stone). Cancelling it before any work is done refunds it.");}{int armsThen=world.ArmsWith(c,p);if(armsThen>=0)lines.Add("National arms output: "+world.ArmsOutput(c.owner)+" → "+armsThen+" a turn.");}
    if(cityPreview!=null&&cityHoverProject==p){var d=cityPreview;var gain=new List<string>();string[] n={"food","shields","science","gold","faith"};for(int k=0;k<5;k++)if(d[k]!=0)gain.Add((d[k]>0?"+":"")+d[k]+" "+n[k]);
     lines.Add(gain.Count>0?"Here, now: "+string.Join(", ",gain.ToArray())+" a turn.":"No change to this city's totals today.");if(cityHighlight.Count>0)lines.Add("Improves the "+cityHighlight.Count+" lit tile"+(cityHighlight.Count==1?"":"s")+" on the land.");}}
-  if(ordered)lines.Add("Already ordered. Right-click to cancel it.");else if(reason!="")lines.Add(reason);else lines.Add("Click to add it to the "+(building?"buildings":"units")+" line.");
+  if(ordered)lines.Add("Already ordered. Right-click to take it off the line.");else if(reason!="")lines.Add(reason);else lines.Add("Click to add it to the "+(building?"buildings":"units")+" line.");
   return string.Join("\n",lines.ToArray());
  }
- // One production line: the item in progress with its bar, turns and Buy, then up to two queued items.
+ int cancelArmed=-1;float cancelArmedUntil;GUIStyle cancelStyle;
+ // One production line: the item in progress with its bar, turns, Buy and Cancel, then up to two queued items.
  float DrawLineCard(City c,bool building,Rect card){
   var m=Event.current.mousePosition;{var q0=building?c.buildingQueue:c.queue;int cur0=building?c.buildingProject:c.build;card.height=cur0<0?62:72+Math.Max(1,Math.Min(2,q0.Count))*20+(q0.Count>2?16:0);}
   Fill(card,CityCell);Fill(new Rect(card.x,card.y,3,card.height),building?new Color(.55f,.62f,.85f):new Color(.85f,.55f,.35f));
@@ -190,7 +194,16 @@ public partial class RealmGame {
   {string mat=reason==""?MaterialBrief(c,building):"";var lineRect=new Rect(x+38,y+29,w-130,16);
    FitLabel(lineRect,reason!=""?"Paused: "+reason:mat.StartsWith("Waiting")?mat:progress+" / "+cost+"  •  "+(turns.Count>0?turns[0]:0)+(turns.Count>0&&turns[0]==1?" turn":" turns")+(mat!=""?"  •  "+mat:""),cityTiny,8);
    if(mat!=""&&new Rect(x+38,y,w-130,46).Contains(m))SetCityTip(MaterialLineMemo(c,building));}
-  {var buy=new Rect(x+w-86,y+2,86,30);bool was=GUI.enabled;bool can=price>0&&world.gold>=price&&reason==""&&!World.IsProject(current)&&world.result=="";GUI.enabled=was&&can;
+  // Cancel (owner request, 13 Dec 2026): gives up the item in progress and what has been put into it. The first press asks, the
+  // second (within a few seconds, on the same line) does it.
+  {var stop=new Rect(x+w-86,y+28,86,18);int key=c.id*2+(building?1:0);bool armed=cancelArmed==key&&Time.realtimeSinceStartup<cancelArmedUntil;var loss=world.AbandonLoss(c,building);string gone=World.LossWords(loss);
+   bool was=GUI.enabled;GUI.enabled=was&&world.result=="";
+   if(GUI.Button(stop,armed?"Sure?":"Cancel",cancelStyle??(cancelStyle=new GUIStyle(button){fontSize=11,padding=new RectOffset(2,2,0,0)}))){
+    if(armed||gone=="nothing"){string name=world.BuildNameFor(c,current);bool ok=world.AbandonProject(c,building);cancelArmed=-1;materialMemo.Clear();status=ok?"Cancelled "+name+(gone=="nothing"?".":": "+gone+" lost."):"Cannot cancel it now.";GUIUtility.ExitGUI();}
+    else{cancelArmed=key;cancelArmedUntil=Time.realtimeSinceStartup+4;}}
+   GUI.enabled=was;
+   if(stop.Contains(m))SetCityTip(gone=="nothing"?"Cancel "+world.BuildNameFor(c,current)+". No work has gone into it yet, so nothing is lost"+(building&&world.buildingMaterials?" and its payment comes back.":"."):"Cancel "+world.BuildNameFor(c,current)+". What has been put into it is lost: "+gone+"."+(armed?" Press again to confirm.":""));}
+  {var buy=new Rect(x+w-86,y,86,26);bool was=GUI.enabled;bool can=price>0&&world.gold>=price&&reason==""&&!World.IsProject(current)&&world.result=="";GUI.enabled=was&&can;
    if(GUI.Button(buy,"Buy "+price+"g",button)){status=world.Rush(c,building)?"Bought: "+world.BuildNameFor(c,current)+" completes next turn.":"Cannot buy it now.";GUIUtility.ExitGUI();}GUI.enabled=was;
    if(buy.Contains(m))SetCityTip(World.IsProject(current)?"Projects cannot be bought.":price<=0?"Already paid for.":world.gold<price?"Buying costs "+price+" gold; you have "+world.gold+".":"Pay "+price+" gold to finish it next turn (double the price if nothing has been put into it yet).");}
   y+=48;

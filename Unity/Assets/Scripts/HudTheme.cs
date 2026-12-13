@@ -301,11 +301,15 @@ namespace ParadigmRealm
             DrawMiniTip(under);
             if((e.type==EventType.MouseDown||e.type==EventType.MouseDrag)&&e.button==0&&part.Contains(e.mousePosition)&&GUI.enabled)
             {int tx=Mathf.Clamp((int)((e.mousePosition.x-under.x)/sx),0,world.Width-1),ty=ViewTop+Mathf.Clamp((int)((e.mousePosition.y-drawn.y)/sy),0,ViewRows-1);globeZoom=false;FocusTile(tx,ty);e.Use();}
-            float bh=(MiniButtons.height-8)/3;
+            float bh=(MiniButtons.height-12)/4;
             if(GUI.Button(new Rect(MiniButtons.x,MiniButtons.y,MiniButtons.width,bh),"")){if(diamondView)IsoZoom(1);else ClassicZoom(8);}DrawIcon(PixelArt.IconZoomIn,new Rect(MiniButtons.x+4,MiniButtons.y+bh/2-12,24,24));
             if(GUI.Button(new Rect(MiniButtons.x,MiniButtons.y+bh+4,MiniButtons.width,bh),"")){if(diamondView)IsoZoom(-1);else ClassicZoom(-8);}DrawIcon(PixelArt.IconZoomOut,new Rect(MiniButtons.x+4,MiniButtons.y+bh*1.5f+4-12,24,24));
             var viewButton=new Rect(MiniButtons.x,MiniButtons.y+bh*2+8,MiniButtons.width,bh);
             if(GUI.Button(viewButton,""))ToggleView();DrawIcon(PixelArt.IconLayers,new Rect(MiniButtons.x+4,MiniButtons.y+bh*2.5f+8-12,24,24));
+            // Tile yields on the map, on and off (owner request, 13 Dec 2026; TileYields.cs).
+            {var yieldButton=new Rect(MiniButtons.x,MiniButtons.y+bh*3+12,MiniButtons.width,bh);if(GUI.Button(yieldButton,""))ToggleTileYields();DrawIcon(PixelArt.IconFood,new Rect(MiniButtons.x+4,MiniButtons.y+bh*3.5f+12-12,24,24));
+             if(TileYieldsOn){var lit=GUI.color;GUI.color=UiGold;GUI.DrawTexture(new Rect(yieldButton.x+1,yieldButton.yMax-4,yieldButton.width-2,3),Texture2D.whiteTexture);GUI.color=lit;}
+             if(yieldButton.Contains(e.mousePosition)){string tip=TileYieldsOn?"Hide tile yields (Y)":"Show what every tile yields (Y)";var size=small.CalcSize(new GUIContent(tip));var tipRect=new Rect(e.mousePosition.x-size.x-26,e.mousePosition.y-size.y-10,size.x+12,size.y+6);Fill(tipRect,new Color(.05f,.08f,.16f,.95f));Fill(new Rect(tipRect.x,tipRect.yMax-1,tipRect.width,1),new Color(.85f,.68f,.3f));GUI.Label(new Rect(tipRect.x+6,tipRect.y+3,size.x,size.y),tip,small);}}
             // Hovering names the view the button switches to, beside the pointer (kept on screen to its left).
             if(viewButton.Contains(e.mousePosition)){string tip=world.Hex?"Classic view is not available on a hex map":diamondView?"Classic view (V)":"Pixel-art view (V)";var size=small.CalcSize(new GUIContent(tip));var tipRect=new Rect(e.mousePosition.x-size.x-26,e.mousePosition.y-size.y-10,size.x+12,size.y+6);Fill(tipRect,new Color(.05f,.08f,.16f,.95f));Fill(new Rect(tipRect.x,tipRect.yMax-1,tipRect.width,1),new Color(.85f,.68f,.3f));GUI.Label(new Rect(tipRect.x+6,tipRect.y+3,size.x,size.y),tip,small);}
         }

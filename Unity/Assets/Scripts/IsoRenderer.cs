@@ -365,6 +365,7 @@ namespace ParadigmRealm
             isoGates.Clear();isoGateStyles.Clear();isoGateLand.Clear();isoGateFit.Clear();
             DrawAmbientGates(s);
             // Units stand in front of the cloud banks of unexplored land next to them (owner request): drawn again over the mist.
+            DrawTileYields(s);
             DrawBarbarianBars();for(int n=0;n<isoUnitDraws.Count;n++)DrawUnitArt(isoUnitDraws[n].Key,isoUnitDraws[n].Value,isoUnitCounts[n]);
             // Resource badges go on after every tile so the tiles in front can never cover them.
             // A resource on land that is remembered but not watched now is shadowed like the land under it (owner request, 10 Nov 2026).
@@ -410,7 +411,7 @@ namespace ParadigmRealm
                 var old=GUI.color;if(!visible)GUI.color=Remembered;
                 var ground=TileRect(sx,sy,s);
                 GUI.DrawTexture(ground,IsoGround(t,i,j,frame));
-                if(!water&&t.farm){var field=SpriteSlot("field-"+(IsoVariant(t.x,t.y)%3));if(t.terrain==7)GUI.DrawTexture(ground,RiverQuilt(t));else if(DrawFarmPicture(t,ground)){}else if(field!=null){float fw=ground.width*.86f,fh=fw*field.height/Mathf.Max(1,field.width);GUI.DrawTexture(new Rect(ground.center.x-fw/2,ground.center.y-fh/2,fw,fh),field,ScaleMode.StretchToFill,true);}else{var farm=IsoPicture(2,IsoVariant(t.x,t.y),0);if(farm!=null)GUI.DrawTexture(ground,farm);}if(visible&&life)DrawWheat(t,i,j,ground,s);}
+                if(!water&&t.farm){var field=SpriteSlot("field-"+(IsoVariant(t.x,t.y)%3));if(t.terrain==7)GUI.DrawTexture(ground,RiverQuilt(t));else if(DrawFarmPicture(t,t.terrain==2?new Rect(ground.center.x-ground.width*.4f+3*s,ground.y,ground.width*.8f,ground.height):ground)){}else if(field!=null){float fw=ground.width*.86f,fh=fw*field.height/Mathf.Max(1,field.width);GUI.DrawTexture(new Rect(ground.center.x-fw/2,ground.center.y-fh/2,fw,fh),field,ScaleMode.StretchToFill,true);}else{var farm=IsoPicture(2,IsoVariant(t.x,t.y),0);if(farm!=null)GUI.DrawTexture(ground,farm);}if(visible&&life)DrawWheat(t,i,j,ground,s);}
                 if(t.road)
                 {
                     var road=RoadPicture(t);if(road!=null)GUI.DrawTexture(ground,road);
@@ -458,7 +459,7 @@ namespace ParadigmRealm
                 if(t.terrain==7){double dfx,dfy,room;PixelArt.DrySpot(world.Hex,RiverMaskOf(t),(t.x*7+t.y*3)%3,out dfx,out dfy,out room);dry=new Vector2((float)(dfx-.5)*ground.width,(float)(dfy-.5)*ground.height);dryScale=Mathf.Clamp((float)room/15f,.42f,1f);}
                 // Grassland groves use eight variants so lone trees do not repeat in a pattern; none on farms, roads or cities.
                 // A farm replaces whatever stood on the tile (owner request), and cleared savanna or grassland has no trees left.
-                bool meadow=t.terrain==0;bool built=t.farm||t.road||viewCities.ContainsKey(t.y*width+t.x);bool bare=t.farm||t.cleared&&(meadow||t.terrain==16);
+                bool meadow=t.terrain==0;bool built=t.farm||t.road||viewCities.ContainsKey(t.y*width+t.x);bool hillFarm=t.farm&&t.terrain==2;bool bare=t.farm&&!hillFarm||t.cleared&&(meadow||t.terrain==16);
                 // Dry steppe shows its own ground and no picture (its supplied picture left straight lines; owner request, 9 Nov 2026).
                 var sprite=water||bare||meadow&&built||t.terrain==20||source.gateLink>0&&!GateWoodland(t.terrain)||CampShown(source,visible)||DenShown(source,visible)?null:IsoPicture(1,t.terrain,meadow?GroveVariant(t.x,t.y):IsoVariant(t.x,t.y));
                 // A gateway in woodland keeps the tile's trees round a small clearing (GateArt.cs, GateWoods).
@@ -482,9 +483,9 @@ namespace ParadigmRealm
                 else if(sprite!=null){if(portOf!=null)treeScale=.82f;else if(hamlet)treeScale=.5f;/* farmsteads at half size: their houses match the city's buildings (owner request, 9 Nov 2026) */
                     // No two hills are the same size or sit in quite the same place on their tile, so a range does not line up in rows
                     // (owner report, 10 Nov 2026).
-                    float hillX=dry.x,hillY=dry.y;if(t.terrain==7)treeScale*=Mathf.Max(.8f,dryScale);if(t.terrain==2&&!hamlet&&portOf==null){int hv=(t.x*92821+t.y*68917)&0x7fffffff;treeScale=.9f+(hv%19)/100f;hillX=((hv/19%9)-4)*.9f*s;hillY=((hv/171%7)-3)*.7f*s;}
+                    float hillX=dry.x,hillY=dry.y;if(t.terrain==7)treeScale*=Mathf.Max(.8f,dryScale);if(t.terrain==2&&!hamlet&&portOf==null){int hv=(t.x*92821+t.y*68917)&0x7fffffff;treeScale=.9f+(hv%19)/100f;hillX=((hv/19%9)-4)*.9f*s;hillY=((hv/171%7)-3)*.7f*s;if(hillFarm){treeScale*=.7f;hillX=hillX*.5f-5*s;hillY-=10*s;}}
                     DrawScenery(new Rect(sx-PixelArt.AX*s*treeScale+hillX,gy-PixelArt.AY*s*treeScale+hillY,64*s*treeScale,64*s*treeScale),sprite,t,i,j,s,visible&&t.seen,!hamlet&&portOf==null);
-                    if(t.terrain==2&&!hamlet&&portOf==null&&t.seen)DrawHillWoods(source,sx+hillX,gy+hillY,s);}
+                    if(t.terrain==2&&!hamlet&&portOf==null&&t.seen&&!hillFarm)DrawHillWoods(source,sx+hillX,gy+hillY,s);}
                 if(portOf!=null&&!portOf.portLinked&&portOf.owner==0){var warn=new Rect(sx+8*s,gy-22*s,9*s,9*s);Fill(warn,new Color(.85f,.2f,.15f,.92f));GUI.Label(warn,"!",small);}
                 var improvement=new Rect(sx-18*s,gy-22*s,36*s,36*s);
                 // Mines and forts are drawn at the map's angle and sized to their tile (owner request, 9 Nov 2026); the old upright pictures are the fallback.

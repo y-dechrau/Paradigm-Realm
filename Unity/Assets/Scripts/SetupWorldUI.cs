@@ -125,6 +125,8 @@ public partial class RealmGame {
   setupBarbarians=SetupTick(1124,422,110,setupBarbarians);
   SetupWrite(new Rect(1124,446,500,44),setupBarbarians?"War camps appear in unclaimed land from turn "+BarbarianRules.CampsFrom+" and send out raiders. Burn a camp for gold.":"No barbarians.",text);
   tutorialOn=SetupTick(1124,497,200,tutorialOn);
+  // The picture's own second line named the guide the owner had removed; it is painted out of the picture and written here.
+  SetupWrite(new Rect(1124,521,500,24),"Your adviser talks you through the first turns.",text);
   // ---------- the summary, and how rivals behave, in the bar ----------
   for(int i=0;i<AiProfiles.Names.Length;i++){var r=i==0?new Rect(1169,750,223,33):new Rect(1400,750,216,33);if(SetupOption(r,AiProfiles.Names[i],setupProfile==i))setupProfile=i;if(r.Contains(Event.current.mousePosition))hint=AiProfiles.Texts[i]+" Difficulty bonuses are set separately.";}
   SetupWrite(new Rect(62,hint==""?752:749,880,hint==""?30:38),hint==""?SetupSummary():hint,hint==""?new GUIStyle(setText){fontSize=21,wordWrap=false}:text,10);

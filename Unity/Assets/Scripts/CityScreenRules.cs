@@ -37,6 +37,23 @@ public partial class World {
   if(c==null||result!="")return false;var q=building?c.buildingQueue:c.queue;int j=index+dir;if(index<0||index>=q.Count||j<0||j>=q.Count)return false;
   int keep=q[index];q[index]=q[j];q[j]=keep;return true;
  }
+ // Owner request, 13 Dec 2026: "a means of cancelling the current unit/building production at the loss of the invested resources".
+ // The item in progress on a line is given up: its shields are lost, and so are the gold a building was paid for at its start and
+ // any timber or stone already put into it. Nothing is lost on an item no work has gone into yet (its payment comes back, as when
+ // it is replaced). The next item on the line, if any, takes its place.
+ public int[] AbandonLoss(City c,bool building){
+  if(c==null)return new[]{0,0,0,0};int p=building?c.buildingProject:c.build,done=building?c.buildingProduction:c.production;if(p<0||done<=0)return new[]{0,0,0,0};
+  if(building)return new[]{done,c.paidFor==p?c.paidGold:0,c.paidFor==p?c.paidTimber:0,c.paidFor==p?c.paidStone:0};
+  return new[]{done,0,c.unitMatFor==p+1?c.unitTimber:0,c.unitMatFor==p+1?c.unitStone:0};}
+ public bool AbandonProject(City c,bool building){
+  if(c==null||result!="")return false;int p=building?c.buildingProject:c.build;if(p<0)return false;
+  bool worked=(building?c.buildingProduction:c.production)>0;
+  if(worked){if(building){if(c.paidFor==p){c.paidFor=-1;c.paidGold=c.paidTimber=c.paidStone=0;}}else if(c.unitMatFor==p+1){c.unitMatFor=0;c.unitTimber=c.unitStone=0;}}
+  // The item in progress itself, never a later copy of it on the line (ChatGPT's review: a unit can be queued twice).
+  if(building){c.buildingProduction=0;c.buildingProject=c.buildingQueue.Count>0?c.buildingQueue[0]:-1;if(c.buildingQueue.Count>0)c.buildingQueue.RemoveAt(0);c.waitingGold=false;}
+  else{c.production=0;c.build=NextUnitLine(c);}
+  SettleBuilding(c);return true;}
+ public static string LossWords(int[] loss){var parts=new List<string>();string[] n={"shields","gold","timber","stone"};for(int k=0;k<4;k++)if(loss[k]>0)parts.Add(loss[k]+" "+n[k]);return parts.Count==0?"nothing":string.Join(", ",parts.ToArray());}
  public bool RemoveQueued(City c,bool building,int index){if(c==null||result!="")return false;var q=building?c.buildingQueue:c.queue;if(index<0||index>=q.Count)return false;q.RemoveAt(index);return true;}
  // What a building would add to the city as it stands now: the change in food, shields, science, gold and faith, and the tiles
  // whose yield it raises. It is tried on the city for a moment and taken away again. Null for a unit or a building it has.

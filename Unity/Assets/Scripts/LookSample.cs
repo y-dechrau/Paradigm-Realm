@@ -104,25 +104,28 @@ public partial class RealmGame {
   // same way. A town founded or lost out of sight must not show in the trees (ChatGPT's review, 13 Dec 2026).
   int cell=t.y*world.Width+t.x;City here;Colony settled;
   bool town=viewCities.TryGetValue(cell,out here)&&(here.owner==0||visible)||!visible&&(!string.IsNullOrEmpty(t.rememberedCity)||!string.IsNullOrEmpty(source.rememberedCity))||viewColonies.TryGetValue(cell,out settled)&&(settled.owner==0||visible);
-  bool wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4;
-  if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove||town&&!wood&&!hill)return false;
+  bool wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4,dry=t.terrain==16;
+  if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove&&!dry||town&&!wood&&!hill&&!dry)return false;
   // A town in the woods keeps the trees behind it; one on a hill stands on plain ground (the hill would hide under it).
-  if(lookPhase==1){if(wood)LookForest(t,sx,gy,s,town);else if(bog)LookMarsh(t,sx,gy,s);else if(hill){if(!town)LookHill(source,t,sx,gy,s);}else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else LookGrove(t,sx,gy,s);return true;}
-  if(visible&&t.seen&&ambientPass&&!grove&&!hill&&!crag&&!town)DrawAirLife(peak?LookPeakRect(t,sx,gy,s):new Rect(sx-32*s,gy-40*s,64*s,64*s),t,i,j,s);
+  if(lookPhase==1){if(wood)LookForest(t,sx,gy,s,town);else if(bog)LookMarsh(t,sx,gy,s);else if(hill){if(!town)LookHill(source,t,sx,gy,s);}else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else if(dry){if(!town)LookSavanna(t,sx,gy,s);}else LookGrove(t,sx,gy,s);return true;}
+  if(visible&&t.seen&&ambientPass&&!grove&&!hill&&!crag&&!town&&!dry)DrawAirLife(peak?LookPeakRect(t,sx,gy,s):new Rect(sx-32*s,gy-40*s,64*s,64*s),t,i,j,s);
   return true;
  }
- // The three kinds of wood drawn as a canopy: woodland, arctic forest and jungle.
- static bool LookWooded(int terrain){return terrain==1||terrain==13||terrain==11;}
+ // The kinds of wood drawn as a canopy: woodland, arctic forest, jungle and (third batch) mangrove.
+ static bool LookWooded(int terrain){return terrain==1||terrain==13||terrain==11||terrain==19;}
  // Six places on a tile for a clump of trees, back to front, and the middle of each of the six edges (E, SE, SW, W, NW, NE).
  static readonly float[] LookSlotX={-17,15,-1,-19,14,1},LookSlotY={-9,-10,-2,6,7,12};
  static readonly int[] LookEdgeX={32,16,-16,-32,-16,16},LookEdgeY={0,15,15,0,-15,-15};
  static readonly int[][] LookSlots={new[]{0,1,5},new[]{0,1,3,4},new[]{0,1,2,3,4},new[]{0,1,2,3,4,5}};
  static readonly string[] LookConifer={"wood-0","wood-2","tree-0","tree-1","wood-0","wood-1"},LookLeafy={"wood-3","wood-4","tree-3","tree-4","wood-3","wood-1"},LookMixed={"wood-1","wood-3","wood-0","tree-2","wood-4","wood-2","tree-5","wood-1"};
  static readonly string[] LookSnowy={"snow-0","snow-1","snow-2","snow-4","snow-0","snow-2","snow-3","snow-1","snow-5"},LookJungle={"jungle-0","jungle-1","jungle-4","jungle-0","jungle-3","jungle-4","jungle-2","jungle-1","jungle-5"};
+ static readonly string[] LookMangrove={"mangrove-0","mangrove-1","mangrove-3","mangrove-2","mangrove-4","mangrove-1","mangrove-5","mangrove-3"};
+ // Savanna (third batch): mostly lone acacias and dry grass, here and there a clump or a baobab.
+ static readonly string[] LookDry={"savanna-0","savanna-4","savanna-1","savanna-3","savanna-0","savanna-4","savanna-5","savanna-0","savanna-3","savanna-2","savanna-4"};
  static readonly string[] LookBog={"marsh-2","marsh-4","marsh-0","marsh-2","marsh-5","marsh-4","marsh-1","marsh-3","marsh-2","marsh-4"};
  // Arctic forest is snowy spruce, jungle its own trees; in woodland whole stretches are conifer, leafy or mixed.
- static string[] LookWoodSet(int terrain,int x,int y){if(terrain==13)return LookSnowy;if(terrain==11)return LookJungle;float mood=Mathf.PerlinNoise(x*.11f+3.7f,y*.11f+9.1f);return mood<.38f?LookConifer:mood>.6f?LookLeafy:LookMixed;}
- static bool LookSmallClump(string name){return name[0]=='t'||name=="snow-5"||name=="jungle-5";}
+ static string[] LookWoodSet(int terrain,int x,int y){if(terrain==13)return LookSnowy;if(terrain==11)return LookJungle;if(terrain==19)return LookMangrove;float mood=Mathf.PerlinNoise(x*.11f+3.7f,y*.11f+9.1f);return mood<.38f?LookConifer:mood>.6f?LookLeafy:LookMixed;}
+ static bool LookSmallClump(string name){return name[0]=='t'||name=="snow-5"||name=="jungle-5"||name=="mangrove-5";}
  readonly bool[] lookOpen=new bool[6];readonly int[] lookNear=new int[6];
  // Woodland as a canopy: three to six clumps a tile (fewer when zoomed out), leaning over the tile's edge where the neighbour is
  // woodland too and drawn in from an open edge, so the wood's outline is ragged. Whole stretches are conifer, leafy or mixed.
@@ -156,6 +159,18 @@ public partial class RealmGame {
   LookPut(LookArt(kinds[h%6]),sx+(-10+(h>>4)%7)*s,gy+(-4+(h>>8)%5)*s,(21+(h>>12)%5)*s);
   if((h>>16)%3!=0)LookPut(LookArt(kinds[(h>>18)%6]),sx+(8+(h>>21)%7)*s,gy+(5+(h>>24)%5)*s,(19+(h>>27)%5)*s);
  }
+ // Savanna (owner, 13 Dec 2026: "savanah does not match the new aesthetic"): two or three acacias, thorn and dry grass to a
+ // tile, well apart, so it reads as open country with trees and never as a wood.
+ void LookSavanna(Tile t,float sx,float gy,float s)
+ {
+  int count=s>=1f?3:2,h0=LookHash(t.x,t.y,61);
+  for(int n=0;n<count;n++)
+  {
+   int q=(h0+n*2)%6;if(t.road&&(q==2||q==5))continue;int h=LookHash(t.x,t.y,70+q);string name=LookDry[(h>>5)%LookDry.Length];
+   float w=name=="savanna-4"?24f:name=="savanna-0"?27f:name=="savanna-2"?26f:30f;
+   LookPut(LookArt(name),sx+(LookSlotX[q]+(h%9-4)*.9f)*s,gy+(LookSlotY[q]+((h>>4)%7-3)*.8f)*s,w*s*(count==2?1.15f:1f)*(.85f+((h>>20)%30)/100f));
+  }
+ }
  // Bog: willows, swamp trees, reeds and rushes, thinner than a wood so the wet ground shows between them.
  void LookMarsh(Tile t,float sx,float gy,float s)
  {
@@ -178,9 +193,12 @@ public partial class RealmGame {
  void LookHill(Tile source,Tile t,float sx,float gy,float s)
  {
   int h=LookHash(t.x,t.y,17);float w=64*s*(1f+(h%17)/100f)*(s<=.5f?1.08f:1f),dx=((h>>5)%7-3)*s,dy=(13+(h>>9)%4)*s;
+  // A farmed hill is still a hill (owner, 13 Dec 2026: "farming on a hill should not remove the hill"): it stands smaller at the
+  // back of its tile, with the fields on the slope in front of it.
+  if(t.farm){w*=.7f;dx=dx*.5f-5*s;dy=-1*s;}
   LookShade(sx+dx+w*.06f,gy+dy-w*.07f,w*.95f,w*.3f,.36f);
   LookPut(LookArt("hill-"+((h>>12)%6)),sx+dx,gy+dy,w,.03f);
-  if(!World.HillWoods(source))return;
+  if(t.farm||!World.HillWoods(source))return;
   for(int k=0;k<2;k++){if(k==1&&(h>>16)%3==0)continue;LookPut(LookArt(source.woods==2?"jungle-5":"tree-"+((h>>(18+k*3))%6)),sx+dx+(k==0?-17:16)*s,gy+dy+(2+k*2)*s,(source.woods==2?19:17)*s);}
  }
  // Mountains as a range: the picture follows how many of the six neighbours are mountain too. In the heart of a range a towering

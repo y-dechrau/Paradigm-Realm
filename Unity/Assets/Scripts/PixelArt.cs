@@ -1478,11 +1478,15 @@ namespace ParadigmRealm
                 else if(t!=3&&t!=10&&t!=14&&t!=15&&t!=17&&t!=18)
                 {
                     if(t==1||t==13||t==11)c=MixC(Shade(c,.76),Rgb(18,50,36),.22);
+                    else if(t==19)c=MixC(Shade(c,.84),Rgb(16,58,50),.2);// mangrove: the floor of a wood, but wet
                     c=Shade(c,.9+.2*n);
                     if(n>.5)c=MixC(c,Rgb(228,216,92),(n-.5)*.28);else c=MixC(c,Rgb(22,86,78),(.5-n)*.26);
                     // Quiet grass (ChatGPT's review of the first pictures): the lime highlights and pale flower specks are drawn
                     // towards a warm meadow green, so that trees and towns stand out from the ground.
-                    if(t==0||t==2||t==16){int r=R(c),g=G(c),bl=B(c);uint calm=MixC(Rgb(80,128,54),Rgb(126,160,66),n);bool speck=Math.Min(r,Math.Min(g,bl))>150||g>200;c=MixC(c,calm,speck?.74:.36);}
+                    // Owner's play report, 13 Dec 2026 (grassland and savanna did not match the new trees and towns): grassland
+                    // is drawn further towards the meadow green, and savanna has its own dry gold and olive instead of sharing it.
+                    if(t==0||t==2){int r=R(c),g=G(c),bl=B(c);uint calm=MixC(Rgb(74,124,52),Rgb(120,156,64),n);bool speck=Math.Min(r,Math.Min(g,bl))>150||g>200;c=MixC(c,calm,speck?.82:.52);}
+                    else if(t==16){int r=R(c),g=G(c),bl=B(c);uint calm=MixC(Rgb(122,124,56),Rgb(178,162,78),n);bool speck=Math.Min(r,Math.Min(g,bl))>150||g>200;c=MixC(c,calm,speck?.8:.5);}
                 }
                 cv.Set(x,y,c);
             }
