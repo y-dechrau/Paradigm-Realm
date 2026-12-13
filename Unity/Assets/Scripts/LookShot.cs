@@ -106,7 +106,7 @@ namespace ParadigmRealm { public partial class RealmGame {
    {var hills=world.tiles.Where(n=>n.realm==0&&(n.terrain==2&&n.woods==0||n.terrain==0)&&n.gateLink==0&&!n.village&&n.resource==0&&!world.cities.Any(c=>c.x==n.x&&c.y==n.y)&&world.Distance(n.x,n.y,focus.x,focus.y)>=2&&world.Distance(n.x,n.y,focus.x,focus.y)<=7).OrderBy(n=>(n.terrain==2?0:100)+world.Distance(n.x,n.y,focus.x,focus.y)).Take(3).ToList();
     foreach(var n in hills){n.terrain=2;n.farm=true;n.rememberedTerrain=2;n.rememberedFarm=true;lookHillFarms++;}}
    isoWidth=64;FocusTile(focus.x,focus.y);TileYieldsForShots(true);yield return Frames(40);Probe("tile yields are drawn on the map when switched on ("+tileYieldsDrawn+" tiles)",tileYieldsDrawn>20);yield return Shot(folder,"look-64-yields.bmp",10);
-   isoWidth=32;FocusTile(focus.x,focus.y);yield return Frames(40);yield return Shot(folder,"look-32-yields.bmp",10);
+   isoWidth=32;FocusTile(focus.x,focus.y);yield return Frames(40);Probe("zoomed far out no yield figures are drawn ("+tileYieldsDrawn+")",tileYieldsDrawn==0);yield return Shot(folder,"look-32-yields.bmp",10);
    TileYieldsForShots(false);isoWidth=64;FocusTile(focus.x,focus.y);yield return Frames(20);Probe("and not when switched off ("+tileYieldsDrawn+")",tileYieldsDrawn==0);
    var hf=world.tiles.Where(n=>n.realm==0&&n.terrain==2&&n.farm).OrderBy(n=>world.Distance(n.x,n.y,focus.x,focus.y)).FirstOrDefault();
    Probe("the stretch has farmed hills ("+lookHillFarms+")",hf!=null);

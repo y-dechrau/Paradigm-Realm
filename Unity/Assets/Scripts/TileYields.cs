@@ -6,7 +6,7 @@ namespace ParadigmRealm {
 // (the yield icons toggle beside the mini-map; Y here, and the fourth button beside the mini-map): every tile you have seen (the open ocean apart) shows
 // what a citizen working it would bring, one small icon for each point of food, shields and trade, the same icons and the same
 // figures (World.TileYield) as the city screen's land and the tile card. A resource you cannot yet recognise adds nothing, so the
-// overlay gives nothing away; city tiles are left clear. Zoomed far out the icons give way to three small coloured figures.
+// overlay gives nothing away; city tiles are left clear. Zoomed far out, where a tile is too small for icons, nothing is drawn.
 // The choice is kept between sessions (PlayerPrefs "RealmTileYields"). Drawing only.
 public partial class RealmGame {
  bool? tileYieldsPref;internal int tileYieldsDrawn;readonly Tile yieldScratch=new Tile();GUIStyle yieldDigit;
@@ -14,7 +14,7 @@ public partial class RealmGame {
   set{tileYieldsPref=value;if(!devRun){try{PlayerPrefs.SetInt("RealmTileYields",value?1:0);}catch{}}}}
  // For test runs: shows or hides them without touching the saved choice.
  internal void TileYieldsForShots(bool on){tileYieldsPref=on;}
- void ToggleTileYields(){TileYieldsOn=!TileYieldsOn;status=TileYieldsOn?"Tile yields shown. Press Y to hide them.":"Tile yields hidden.";}
+ void ToggleTileYields(){TileYieldsOn=!TileYieldsOn;status=TileYieldsOn?(isoWidth<48?"Tile yields are on: zoom in to see them. Press Y to hide them.":"Tile yields shown. Press Y to hide them."):"Tile yields hidden.";}
  internal int[] ShownTileYield(Tile t){var v=world.TileYield(t);if(t.resource>0&&!world.ResourceKnown(0,t.resource)){v[0]-=World.ResourceFood[t.resource];v[1]-=World.ResourceShields[t.resource];v[2]-=World.ResourceTrade[t.resource];}return v;}
  static readonly string[] YieldDigits={"0","1","2","3","4","5","6","7","8","9"};
  static readonly Color[] YieldInk={new Color(.62f,.95f,.45f),new Color(1f,.7f,.38f),new Color(1f,.88f,.35f)};
@@ -23,7 +23,10 @@ public partial class RealmGame {
   tileYieldsDrawn=0;if(!TileYieldsOn||cityScreen||world==null||Event.current.type!=EventType.Repaint)return;
   if(yieldPips==null)DrawYieldPips(new Rect(0,0,0,0),new[]{0,0,0});// loads the icons
   if(yieldDigit==null)yieldDigit=new GUIStyle(small){fontSize=10,alignment=TextAnchor.MiddleCenter,wordWrap=false,fontStyle=FontStyle.Bold,padding=new RectOffset(0,0,0,0)};
-  bool icons=s>=.75f;float size=Mathf.Clamp(Mathf.Round(13*s),11,22),step=Mathf.Round(size*.5f),gap=Mathf.Round(size*.25f);var keep=GUI.color;
+  // Zoomed far out nothing is drawn (owner, 13 Dec 2026: a map covered in small figures is off-putting); the yields come back
+  // as soon as the map is zoomed in again.
+  if(s<.75f)return;
+  bool icons=true;float size=Mathf.Clamp(Mathf.Round(13*s),11,22),step=Mathf.Round(size*.5f),gap=Mathf.Round(size*.25f);var keep=GUI.color;
   foreach(var cell in isoCells)
   {
    var source=world.At((int)cell.x,(int)cell.y);if(source==null||source.realm!=viewRealm||!source.seen)continue;
