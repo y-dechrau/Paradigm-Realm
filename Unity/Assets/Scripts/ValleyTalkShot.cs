@@ -4,8 +4,9 @@ using System.Linq;
 using UnityEngine;
 namespace ParadigmRealm {
 // Development aid (27 Nov 2026): "-hudShot <folder> -valleyOnly" plays the valley encounter in the built game at 1280 x 800:
-// the neighbour's call answered by a real click, the talk, asking why, a counteroffer of timber, and the map ten turns later.
-// The farmland case follows: asking why there gets the land, and timber is refused. PROBE lines say what was tested.
+// the neighbour's call answered by a real click, the talk, asking why, promising to leave the place, and the map twelve turns
+// later. The farmland case follows: asking why gets the land, Show the land and Back to the talk are pressed. Since 13 Dec 2026
+// no talk about land names timber or offers a timber answer, and both cases check it. PROBE lines say what was tested.
 public partial class RealmGame {
  IEnumerator ValleyTalkShots(string folder){
   Directory.CreateDirectory(folder);tutorialOn=false;tutorialStep=-1;guide=false;
@@ -21,21 +22,18 @@ public partial class RealmGame {
    yield return Shot(folder,"valley-"+variant+"-talk.bmp",20);
    valleyWhy=true;yield return Frames(10);Debug.Log("PROBE "+variant+" why: "+world.ValleyWhy(issue));yield return Shot(folder,"valley-"+variant+"-why.bmp",20);
    if(variant=="lasting"){
-    counterPer=4;counterTurns=12;yield return Frames(10);yield return Shot(folder,"valley-lasting-counter.bmp",20);
-    {var alt=world.BestOtherSite(1,issue.site,ValleyTuning.KeepRadius+3);Debug.Log("PROBE lasting: neighbour's best other site "+(alt==null?"none":world.Distance(alt.x,alt.y,s.x,s.y)+" tiles from the ford, score "+alt.score));}
-    valleyReply=world.AgreeSupplyCounter(issue,counterPer,counterTurns);foreach(var u in world.units.Where(u=>u.owner==1&&u.type==0))Debug.Log("PROBE lasting: after agreeing, neighbour settler "+(u.hasOrder?"bound "+world.Distance(u.destinationX,u.destinationY,s.x,s.y)+" tiles from the ford":"has no order"));Debug.Log("PROBE lasting answer: "+valleyReply);Probe("lasting: the counteroffer is accepted",issue.status==4);
+    // The land is wanted for its woods: the talk still never names timber and has no timber answer (owner, 13 Dec 2026).
+    Probe("lasting: a talk about land wanted for its woods never names timber",!world.LandTalkWords(issue).ToLowerInvariant().Contains("timber"));
+    string agreed=world.AcceptValley(issue);valleyReply=agreed==""?"Agreed.":agreed;Probe("lasting: promising to leave the ford is agreed and paid",issue.status==1&&world.valleyAccords.Any(a=>a.keeper==0&&a.site==issue.site));
     yield return Frames(10);yield return Shot(folder,"valley-lasting-agreed.bmp",20);valleyTalk=-1;
-    // Settle the ford yourself, then play on: where does the neighbour settle?
-    var mine=world.units.First(u=>u.owner==0&&u.type==0);mine.x=s.x;mine.y=s.y;mine.moves=1;var town=world.Found(mine);Probe("lasting: you found a town at the ford with no promise broken",town!=null&&world.valleyAccords.All(a=>a.status!=2));
-    for(int k=0;k<12;k++){world.nations[0].faith=0;EndTurn();while(turnRunning)yield return null;yield return Frames(2);ClosePrompts();world.rivalCalls.Clear();world.nations[0].faith=0;foreach(var u in world.units.Where(u=>u.owner==1&&u.type==0))Debug.Log("PROBE lasting turn "+world.turn+": neighbour settler at "+world.Distance(u.x,u.y,s.x,s.y)+" tiles from the ford"+(u.hasOrder?", bound "+world.Distance(u.destinationX,u.destinationY,s.x,s.y)+" tiles from it":", no order"));}
+    Probe("lasting: your Settler is warned off the promised land",world.KeepPromiseWarning(0,s.x,s.y)!="");
+    for(int k=0;k<12;k++){world.nations[0].faith=0;EndTurn();while(turnRunning)yield return null;yield return Frames(2);ClosePrompts();world.rivalCalls.Clear();world.nations[0].faith=0;}
     var theirs=world.cities.Where(c=>c.owner==1).ToList();Debug.Log("PROBE lasting: neighbour towns "+string.Join("; ",theirs.Select(c=>c.name+" at "+world.Distance(c.x,c.y,s.x,s.y)+" tiles from the ford").ToArray()));
-    var acc=world.valleyAccords.First(a=>a.supplier==0);Debug.Log("PROBE lasting: deliveries "+acc.delivered+", missed "+acc.missed+", status "+acc.status);
-    Probe("lasting: no town of theirs at the ford",!theirs.Any(c=>world.Distance(c.x,c.y,s.x,s.y)<=ValleyTuning.KeepRadius));
+    Probe("lasting: twelve turns on no promise is broken",world.valleyAccords.All(a=>a.status!=2));
     isoWidth=64;FocusTile(s.x,s.y);yield return Frames(30);yield return Shot(folder,"valley-lasting-12-turns-later.bmp",20);
    }else{
-    int each;bool ok;string judged=world.JudgeSupplyCounter(issue,5,20,out each,out ok);Debug.Log("PROBE farmland counter: "+judged);Probe("farmland: timber does not buy off a leader who wants the land",!ok);
-    counterPer=5;counterTurns=20;yield return Frames(10);yield return Shot(folder,"valley-farmland-counter.bmp",20);
-    Probe("farmland: no timber answer is offered, and the talk never names timber",!ValleyCounterShown(issue)&&!(issue.opening+world.ValleyWhy(issue)).ToLowerInvariant().Contains("timber"));
+
+    Probe("farmland: the talk never names timber",!world.LandTalkWords(issue).ToLowerInvariant().Contains("timber"));
     // Show the land, then come back to the leader with a real click on the bar (owner request, 13 Dec 2026).
     ShowValleyLand(issue);yield return Frames(20);Probe("farmland: 'Show the land' steps the talk aside and shows the way back",!ValleyTalkOpen()&&ValleyMarkBarShown());yield return Shot(folder,"valley-farmland-land.bmp",20);
     {var bar=ValleyMarkBarRect;var back=wideMatrix.MultiplyPoint3x4(new Vector3(bar.xMax-194,bar.y+27,0));yield return ClickAt(back.x,back.y);yield return Frames(10);}

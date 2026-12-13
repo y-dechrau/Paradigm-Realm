@@ -22,7 +22,7 @@ public static class ValleyTalksChecks {
   // 2. It raises the matter in play, once; asking why gives grounded reasons.
   var w=lastW;for(int k=0;k<ValleyTuning.RaiseEvery&&w.OpenIssue(1)==null;k++)w.EndTurn();var issue=w.OpenIssue(1);
   Check(issue!=null&&issue.kind==2&&issue.opening.Contains("settlers"),"the neighbour raises the ford in play, naming your settlers ("+(issue==null?"none":issue.opening)+")");
-  string why=w.ValleyWhy(issue);Check(why.StartsWith("Its woods"),"asked why, it speaks of the woods ("+why+" | "+w.ValleyReasoningText(1)+" | turn "+w.turn+")");
+  string why=w.ValleyWhy(issue);Check(!w.LandTalkWords(issue).ToLowerInvariant().Contains("timber"),"a talk about land wanted for its woods never names timber (owner, 13 Dec 2026: "+w.LandTalkWords(issue)+")");Check(why.StartsWith("Its woods"),"asked why, it speaks of the woods ("+why+" | "+w.ValleyReasoningText(1)+" | turn "+w.turn+")");
   {var rep=UnityEngine.JsonUtility.FromJson<World>(UnityEngine.JsonUtility.ToJson(w));int before=rep.Issues2().Count;rep.EndTurn();rep.EndTurn();Check(rep.Issues2().Count==before,"ending turns does not repeat the approach");}
   // 3. A counteroffer changes its settlement decision: you supply timber, it settles elsewhere.
   int each;bool ok;string answer=w.JudgeSupplyCounter(issue,1,3,out each,out ok);Check(!ok,"too little, too short is refused ("+answer+")");
@@ -40,7 +40,7 @@ public static class ValleyTalksChecks {
   int t0=copy.nations[0].timber;copy.EndTurn();var cb=copy.valleyAccords.First(a=>a.id==acc.id);Check(cb.delivered+cb.missed<=ca.delivered+ca.missed+1,"a reloaded game delivers at most once more per turn");
   // 5. A broken promise is remembered with the place and the payment.
   var f=World.ValleyTalkScenario("farmland");for(int k=0;k<ValleyTuning.RaiseEvery&&f.OpenIssue(1)==null;k++)f.EndTurn();var fi=f.OpenIssue(1);Check(fi!=null&&fi.motive==1,"the farmland case raises the ford for its land");
-  Check(f.ValleyWhy(fi).StartsWith("The land"),"asked why, it speaks of the land");Check(!World.ValleyCounterOffered(fi)&&!(fi.opening+f.ValleyWhy(fi)+f.JudgeSupplyCounter(fi,5,20,out each,out ok)).ToLowerInvariant().Contains("timber"),"a talk about farmland never names timber, and no timber answer is offered (owner, 13 Dec 2026)");int g=f.JudgeSupplyCounter(fi,5,20,out each,out ok).Length;Check(!ok,"timber does not buy off a leader who wants farmland");
+  Check(f.ValleyWhy(fi).StartsWith("The land"),"asked why, it speaks of the land");Check(!f.LandTalkWords(fi).ToLowerInvariant().Contains("timber"),"a talk about farmland never names timber (owner, 13 Dec 2026)");int g=f.JudgeSupplyCounter(fi,5,20,out each,out ok).Length;Check(!ok,"timber does not buy off a leader who wants farmland");
   int gold0=f.gold;Check(f.AcceptValley(fi)==""&&f.gold>gold0,"you can accept the payment and promise");var fs=f.tiles[fi.site];Check(f.KeepPromiseWarning(0,fs.x,fs.y)!="","your settlers are warned of the promise at the ford");
   var settler=f.units.FirstOrDefault(u=>u.owner==0&&u.type==0);settler.x=fs.x;settler.y=fs.y;settler.moves=1;int op0=f.OpinionMod(1,0,OpinionMods.Broken);var town=f.Found(settler);
   Check(town!=null&&f.valleyAccords.Any(a=>a.status==2)&&f.OpinionMod(1,0,OpinionMods.Broken)<op0&&f.supplyRecords.Any(r=>r.receiver==1&&r.broken>0),"settling the ford anyway breaks the promise and they remember it");

@@ -7,13 +7,14 @@ namespace ParadigmRealm {
 // place and supply timber for a number of turns; or sell timber now), or decline. Every term is shown before anyone commits,
 // and a promise to leave land unsettled is never a transfer of ownership.
 // Owner's review, 13 Dec 2026: "Show the land" leaves a bar over the map with the way back to the talk (ValleyMarkBar); and a talk
-// about land speaks of the land and what it gives: the question is "Why this land?", and the timber answer is offered only where
-// the land is wanted for its woods (ValleyCounterShown), never where it is wanted for farming.
+// about land speaks of the land and what it gives: the question is "Why this land?", and no talk about land names timber or
+// offers a timber answer, whether the land is wanted for farming or for its woods (the owner's word the same day: "Remove it
+// everywhere"). Timber can still be traded through "Your own terms" and sold when a leader asks to buy it.
 public partial class RealmGame {
- int valleyTalk=-1,valleyMarkId=-1,counterPer=2,counterTurns=8;bool valleyWhy,valleyMarked;string valleyReply="";
+ int valleyTalk=-1,valleyMarkId=-1;bool valleyWhy,valleyMarked;string valleyReply="";
  bool ValleyTalkOpen(){return valleyTalk>=0&&world!=null&&world.IssueById(valleyTalk)!=null;}
  void OpenValleyTalk(int partner){var issue=world.AskAboutValley(partner);if(issue==null){OpenCompose(partner);composeReply=world.ValleyNothingToSay(partner);return;}
-  valleyTalk=issue.id;valleyWhy=false;valleyReply="";valleyMarked=false;detailsScreen="";var n=world.AssessValley(partner);counterPer=Mathf.Clamp((n.shortfall+5)/6,1,6);counterTurns=8;ResetMapGesture();}
+  valleyTalk=issue.id;valleyWhy=false;valleyReply="";valleyMarked=false;detailsScreen="";ResetMapGesture();}
  // The land in question, outlined on the map while the talk is open or marked.
  void DrawValleyTiles(float s){
   if(composeWith>0&&composeArea.Count>0&&(composePicking||ComposeOpen())){var old2=GUI.color;float p2=.6f+.4f*Mathf.Sin(Time.realtimeSinceStartup*3f);
@@ -25,8 +26,6 @@ public partial class RealmGame {
    if(!ValleyTalkOpen()&&issue.status!=0){valleyMarked=false;return;}markSite=issue.site;}var old=GUI.color;float pulse=.6f+.4f*Mathf.Sin(Time.realtimeSinceStartup*3f);
   foreach(var t in world.KeepTiles(markSite,ValleyTuning.KeepRadius)){float sx,sy;IsoScreen(t.x,t.y,out sx,out sy);sy-=Lift(t.x,t.y,s);GUI.color=t.y*world.Width+t.x==markSite?new Color(1f,.85f,.3f,.55f+.45f*pulse):new Color(1f,.85f,.3f,.35f);GUI.DrawTexture(TileRect(sx,sy,s),SelectionPicture());}
   GUI.color=old;}
- // Your timber for their claim is an answer only where the land is wanted for its woods.
- internal static bool ValleyCounterShown(ValleyIssue issue){return World.ValleyCounterOffered(issue);}
  // "Show the land": the talk steps aside, the land is outlined, and a bar over the map offers the way back to the leader.
  void ShowValleyLand(ValleyIssue issue){valleyMarked=true;valleyMarkId=issue.id;var s=world.tiles[issue.site];FocusTile(s.x,s.y);valleyTalk=-1;status="The land "+world.NationName(issue.owner)+" means is outlined on the map. 'Back to the talk' above the map returns to the leader.";}
  // Above a leader's call box (CallRect starts at y 170) and below the research card, so neither is covered.
@@ -63,19 +62,11 @@ public partial class RealmGame {
   else if(issue.kind==1)line("Their terms: you sell "+issue.amount+" timber now (you have "+world.nations[0].timber+"); they pay "+issue.gold+" gold. Nothing else changes.",text);
   else line("Their terms: you promise to leave "+place+" unsettled: "+tiles.Count+" tiles within "+ValleyTuning.KeepRadius+" of it, marked on the map. They pay "+issue.gold+" gold now. It is a promise, not a transfer: the land stays nobody's, and if you settle there you break your word.",text);
   // Buttons.
-  float by=box.yMax-214;Color navy=new Color(.1f,.16f,.3f),teal=new Color(.07f,.38f,.4f),red=new Color(.45f,.08f,.07f);float bw=(w-20)/3;
+  float by=box.yMax-108;Color navy=new Color(.1f,.16f,.3f),teal=new Color(.07f,.38f,.4f),red=new Color(.45f,.08f,.07f);float bw=(w-20)/3;
   if(issue.status==0){
    if(!valleyWhy&&DipButton(new Rect(x,by,bw,36),issue.kind==1?"What is it for?":"Why this land?",navy)){valleyWhy=true;GUIUtility.ExitGUI();}
    if(issue.site>=0&&DipButton(new Rect(x+bw+10,by,bw,36),"Show the land",navy)){ShowValleyLand(issue);GUIUtility.ExitGUI();}
    if(DipButton(new Rect(x+2*(bw+10),by,bw,36),issue.kind==1?"Sell it":"Promise (+"+issue.gold+" gold)",teal)){string why=world.AcceptValley(issue);valleyReply=why==""?"Agreed.":why;GUIUtility.ExitGUI();}
-   // Your own terms: settle it yourself and supply timber instead.
-   if(ValleyCounterShown(issue)){float cy=by+46;GUI.Label(new Rect(x,cy,186,30),"Or: we settle it and supply",new GUIStyle(text){fontSize=13,alignment=TextAnchor.MiddleLeft,wordWrap=false});
-    if(DipButton(new Rect(x+190,cy,30,30),"-",navy))counterPer=Mathf.Max(1,counterPer-1);GUI.Label(new Rect(x+224,cy,80,30),counterPer+" timber",new GUIStyle(text){alignment=TextAnchor.MiddleCenter});if(DipButton(new Rect(x+306,cy,30,30),"+",navy))counterPer=Mathf.Min(10,counterPer+1);
-    GUI.Label(new Rect(x+340,cy,68,30),"a turn, for",new GUIStyle(text){fontSize=13,alignment=TextAnchor.MiddleCenter,wordWrap=false});
-    if(DipButton(new Rect(x+408,cy,30,30),"-",navy))counterTurns=Mathf.Max(2,counterTurns-1);GUI.Label(new Rect(x+442,cy,70,30),counterTurns+" turns",new GUIStyle(text){alignment=TextAnchor.MiddleCenter});if(DipButton(new Rect(x+514,cy,30,30),"+",navy))counterTurns=Mathf.Min(30,counterTurns+1);
-    int each;bool ok;string judged=world.JudgeSupplyCounter(issue,counterPer,counterTurns,out each,out ok);
-    var jr=new Rect(x,cy+40,w,52);var js=new GUIStyle(said){fontSize=13};while(js.fontSize>10&&js.CalcHeight(new GUIContent(judged),jr.width)>jr.height)js.fontSize--;GUI.Label(jr,judged,js);
-    if(DipButton(new Rect(x+w-200,cy,200,36),"Propose these terms",teal)){valleyReply=world.AgreeSupplyCounter(issue,counterPer,counterTurns);GUIUtility.ExitGUI();}}
    if(DipButton(new Rect(box.x+28,box.yMax-56,180,38),"Decline",red)){world.DeclineValley(issue);valleyReply=world.NationName(o)+": “Then we will do as we must.”";GUIUtility.ExitGUI();}
   }
   if(DipButton(new Rect(box.xMax-28-180,box.yMax-56,180,38),"Close",navy)){valleyTalk=-1;GUIUtility.ExitGUI();}
