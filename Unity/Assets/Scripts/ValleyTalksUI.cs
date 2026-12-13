@@ -9,7 +9,8 @@ namespace ParadigmRealm {
 // Owner's review, 13 Dec 2026: "Show the land" leaves a bar over the map with the way back to the talk (ValleyMarkBar); and a talk
 // about land speaks of the land and what it gives: the question is "Why this land?", and no talk about land names timber or
 // offers a timber answer, whether the land is wanted for farming or for its woods (the owner's word the same day: "Remove it
-// everywhere"). Timber can still be traded through "Your own terms" and sold when a leader asks to buy it.
+// everywhere"). "Your own terms" opened from a talk about land offers the two land proposals only ("Hide them there"); timber
+// is still traded through Court > Land and timber and sold when a leader asks to buy it.
 public partial class RealmGame {
  int valleyTalk=-1,valleyMarkId=-1;bool valleyWhy,valleyMarked;string valleyReply="";
  bool ValleyTalkOpen(){return valleyTalk>=0&&world!=null&&world.IssueById(valleyTalk)!=null;}
@@ -70,7 +71,7 @@ public partial class RealmGame {
    if(DipButton(new Rect(box.x+28,box.yMax-56,180,38),"Decline",red)){world.DeclineValley(issue);valleyReply=world.NationName(o)+": “Then we will do as we must.”";GUIUtility.ExitGUI();}
   }
   if(DipButton(new Rect(box.xMax-28-180,box.yMax-56,180,38),"Close",navy)){valleyTalk=-1;GUIUtility.ExitGUI();}
-  if(DipButton(new Rect(box.xMax-28-180-200,box.yMax-56,190,38),"Your own terms",navy)){OpenCompose(o);composeSite=issue.site;composeArea=world.ProposalArea(issue.site,null);GUIUtility.ExitGUI();}
+  if(DipButton(new Rect(box.xMax-28-180-200,box.yMax-56,190,38),"Your own terms",navy)){bool land=issue.kind==2;OpenCompose(o);composeLandOnly=land;if(land&&composeKind>1)composeKind=0;composeSite=issue.site;composeArea=world.ProposalArea(issue.site,null);GUIUtility.ExitGUI();}
  }
 }
 }
@@ -85,7 +86,7 @@ namespace ParadigmRealm {
 // Your own proposal (owner request, 27 Nov 2026): choose what you propose, the place (picked on the map), the amounts and the gold,
 // read the leader's answer before committing, then propose. Opened from Court > Land and timber, or from a talk in progress.
 public partial class RealmGame {
- int composeWith=-1,composeKind,composeSite=-1,composeAmount=3,composeTurns=8,composeGold=20;bool composePicking;string composeReply="";
+ int composeWith=-1,composeKind,composeSite=-1,composeAmount=3,composeTurns=8,composeGold=20;bool composePicking,composeLandOnly;string composeReply="";
  // The land you deal for is painted on the map (owner request, 27 Nov 2026): press on a tile and drag across the land you want;
  // starting on a chosen tile and dragging removes tiles instead. Land only, at most ProposalKinds.MaxArea tiles. Right-click,
  // Done or Escape finishes; the middle button still pans the map and the wheel still zooms.
@@ -123,9 +124,12 @@ public partial class RealmGame {
   if(DipButton(new Rect(r.xMax-108,r.y+10,96,34),"Done",teal)){FinishComposeArea();GUIUtility.ExitGUI();}
   GUI.enabled=was;}
  bool ComposeOpen(){return composeWith>0&&world!=null&&!composePicking;}
- void OpenCompose(int partner){composeWith=partner;composePicking=false;composePainting=false;composeArea.Clear();composeSite=-1;composeJudgeKey=null;composeReply="";valleyTalk=-1;detailsScreen="";ResetMapGesture();}
+ // composeLandOnly: opened from a talk about land, the composer offers the two land proposals only, with no timber choice
+ // (owner, 13 Dec 2026: "Hide them there"). From the Court, or from a leader's request to buy timber, all four are offered.
+ void OpenCompose(int partner){composeWith=partner;composeLandOnly=false;composePicking=false;composePainting=false;composeArea.Clear();composeSite=-1;composeJudgeKey=null;composeReply="";valleyTalk=-1;detailsScreen="";ResetMapGesture();}
  // A left click on the map while choosing a place names it (Click calls this first).
  bool ComposePick(int x,int y){return composePicking;}// painting is handled by ComposeAreaInput; a stray click while marking does nothing else
+ internal int ComposeKindsShown(){return composeLandOnly?2:4;}
  void DrawCompose(){
   GUI.enabled=true;DiplomacyStyles();HudStyles();int o=composeWith;var nation=world.nations[o];
   Fill(FullCanvas,new Color(0,0,0,.45f));var box=new Rect(150,70,980,660);DipPanel(box,.98f);
@@ -134,7 +138,7 @@ public partial class RealmGame {
   var text=new GUIStyle(dipRow){fontSize=15,wordWrap=true,alignment=TextAnchor.UpperLeft};var said=new GUIStyle(text){fontStyle=FontStyle.Italic};
   Color navy=new Color(.1f,.16f,.3f),teal=new Color(.07f,.38f,.4f),gold=new Color(.45f,.36f,.12f);float x=box.x+200,w=box.width-228,y=box.y+62;
   // What kind.
-  float kw=(w-30)/4;for(int k=0;k<4;k++){var kr=new Rect(x+k*(kw+10),y,kw,40);if(DipButton(kr,"",composeKind==k?teal:navy)){composeKind=k;composeReply="";}var ks=new GUIStyle(text){fontSize=13,alignment=TextAnchor.MiddleCenter};GUI.Label(kr,ProposalKinds.Names[k],ks);}
+  int kinds=ComposeKindsShown();if(composeKind>=kinds)composeKind=0;float kw=(w-10*(kinds-1))/kinds;for(int k=0;k<kinds;k++){var kr=new Rect(x+k*(kw+10),y,kw,40);if(DipButton(kr,"",composeKind==k?teal:navy)){composeKind=k;composeReply="";}var ks=new GUIStyle(text){fontSize=13,alignment=TextAnchor.MiddleCenter};GUI.Label(kr,ProposalKinds.Names[k],ks);}
   y+=52;
   if(composeKind<=1){{var pr=new Rect(x,y,w-200,32);var ps=new GUIStyle(text);string pt="Land: "+(composeArea.Count>0?world.AreaName(o,composeArea)+", marked on the map":"none marked yet");while(ps.fontSize>11&&ps.CalcHeight(new GUIContent(pt),pr.width)>pr.height)ps.fontSize--;GUI.Label(pr,pt,ps);}
    if(DipButton(new Rect(x+w-190,y,190,32),composeArea.Count>0?"Change on map":"Mark on map",navy)){composePicking=true;composePainting=false;status="Drag across the land you want.";var c0=composeArea.Count>0?world.tiles[world.AreaCentre(composeArea)]:null;if(c0!=null)FocusTile(c0.x,c0.y);GUIUtility.ExitGUI();}y+=40;

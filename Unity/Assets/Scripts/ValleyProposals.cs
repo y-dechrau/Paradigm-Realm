@@ -31,7 +31,7 @@ public partial class World {
   if(best!=null){var alt=BestOtherSite(o,bestCell);int gain=alt==null?best.score:best.score-alt.score;if(gain>0){stake+=gain;parts.Add("it holds a better town site than any other we know");}}
   // Its woods, if they are short of timber.
   var n=AssessValley(o);var woods=seen.Where(c=>Wooded(tiles[c])).ToList();
-  if((n.shortfall>0||n.longShort>0)&&woods.Count>=2){int g=woods.Max(c=>CampBenefit(o,tiles[c],0,0));if(g>0){stake+=g*ValleyTuning.GoldPerTurnSaved;parts.Add("its woods would end our timber shortage "+g+" turns sooner");}}
+  if((n.shortfall>0||n.longShort>0)&&woods.Count>=2){int g=woods.Max(c=>CampBenefit(o,tiles[c],0,0));if(g>0){stake+=g*ValleyTuning.GoldPerTurnSaved;parts.Add("its woods would end our shortage of wood "+g+" turns sooner");}}
   why=parts.Count==0?"We had no plans for that land.":Cap(string.Join(", and ",parts.ToArray()))+".";return stake;
  }
  public string JudgeProposal(int o,int kind,int cell,int amount,int turns,int gold,out bool accept){return JudgeProposal(o,kind,cell<0?null:ProposalArea(cell,null),amount,turns,gold,out accept);}
