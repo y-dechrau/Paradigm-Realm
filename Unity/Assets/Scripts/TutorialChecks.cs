@@ -16,7 +16,7 @@ public static class TutorialChecks {
   Check(Text("found").Contains("Found, or B")&&!Enumerable.Range(0,n).Any(i=>RealmGame.LessonBody(i).Contains("or F.")),"a city is founded with Found or B (there is no F key)");
   Check(Text("ages").Contains("six great")&&Text("ages").Contains("four of the six")&&TechnologyCatalog.PerEra==6&&World.EraThreshold==4,"an age is complete with four of its six keystones");
   Check(new[]{"Road","Farm","Mine"}.All(j=>World.JobNames.Contains(j)),"the Worker jobs named exist");
-  Check(Text("victory").Contains("Transcendence")&&Text("victory").Contains("faith")&&Text("victory").Contains("every rival capital")&&Text("victory").Contains("pact"),"all four victories are named");
+  Check(Text("victory").Contains("Transcendence")&&Text("victory").Contains("faith")&&Text("victory").Contains("every rival capital")&&!Text("victory").Contains("pact"),"all three victories are named, and no pact wins");
   Check(Text("build").Contains("Military > Forces"),"soldiers are raised on Military > Forces, not in cities");
   // The guide character was removed (owner request, 12 Dec 2026): plain words, no name, no drunk voice.
   Check(!Enumerable.Range(0,n).Any(i=>RealmGame.LessonBody(i).Contains("Divus")||RealmGame.LessonBody(i).Contains("*hic*")||RealmGame.LessonBody(i).Contains("wine")),"no lesson speaks in the removed guide's voice");

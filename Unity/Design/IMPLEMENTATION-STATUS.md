@@ -2,6 +2,16 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner request 13 Dec: the Concord victory removed (no save version change)
+
+The owner's words: "remove the concord pact". Asked the same day whether Concord should be made harder, the owner first said to leave it, then had it taken out. Not hand-played.
+
+- **No pact wins a game.** `UpdateConcord`, `concordTurns`, `ConcordTarget` and `ConcordTargetFor` are gone from `Victory.cs`, and the turn no longer counts pacts. The ways to win are Conquest, Transcendence and, with modern rules, Religion. Entries below that describe Concord describe the past. Never bring it back unasked.
+- **Screens and lessons.** The Victory screen has one bar fewer (`VictoryText` returns two lines, three with modern rules: religion is now index 2) and says "Three ways to win" (two when religion is switched off). The last tutorial lesson names three victories.
+- **Older saves.** `World.RetireConcord` (called on loading, beside `RetireMegatheriums`) reopens a game that had ended by Concord, or was being played on after one, and leaves a note saying why. The owner's turn-87 game therefore opens as a game in play. Any other ending is left alone.
+- **Diplomatic trait.** Its only effect was a shorter Concord (15 turns). It now gives +2 influence every turn (`World.DiplomaticInfluence`, in `InfluencePerTurn`), for the player and for rivals. This replacement was Claude's choice so the trait is not empty: the owner has been told and may change it.
+- **Checks.** `FoundationChecks.VictoryChecks` (pacts with every rival for 30 turns win nothing, two bars, `RetireConcord`), `EmpireChecks` (bars, the trait), `ContentChecks`, `FaithRealmChecks`, `TutorialChecks` (three victories, no pact). `-hudShot <folder> -reportOnly -reportSave <file>` now also handles a save that is not decided and photographs its Victory screen.
+
 ## Owner reports 12 Dec, evening: eight play reports (no save version change; `World.outcome`, `outcomeTurn` load empty)
 
 From the owner's own game (seven screenshots), discussed with ChatGPT before the work (its answer was checked against the code; what was and was not taken is in the owner's report of that day). Not hand-played.
@@ -16,7 +26,7 @@ From the owner's own game (seven screenshots), discussed with ChatGPT before the
 - **Divus Maximus removed** from the game at the owner's word: lessons, prompts, the god prompt and the favour note are plain words from "Your adviser"; no picture, face or toast is drawn; the welcome card is a plain panel; a hidden lesson leaves a "Show lesson" button; the lesson panel now sits just below the research card (`LessonTop` 104: at y 44 it covered the end of the card and cut its text on most displays); `-cheerShot` is gone. His pictures were moved out of the build to `Unity/Private/Guide-removed-2026-12-12` (private, never pushed). Lesson ids and saved progress are unchanged. Earlier entries below describe him as he was.
 - **Farms set into their land** (`FarmGround.cs`, `FarmEraArt.FarmOnLand`): each farm picture's own olive lawn is found from the picture (flooded from its edge, never through a one-pixel gap into a tree), its dark rim removed, the lawn dissolved raggedly toward the edge and what is left tinted 72% toward the average colour of the land the farm stands on (`PixelArt.GroundAverage`), keeping its light and dark. One copy per picture and kind of land, at most one made a frame. `-oldFarmLand` shows the old look. Mines, forts and camps are unchanged.
 - **Checks:** `TwelfthDecemberChecks` (from `ContentChecks`), `TutorialChecks`; `-hudShot <folder> -reportOnly` photographs and probes all of it (19 probes, passed at 1920 x 1080 and 1280 x 800; pictures in `Unity/Documentation/Play-Reports-2026-12-12`). With `-reportSave <file>` it loads that save instead: a copy of the owner's turn-87 save opened on the Victory panel, Keep playing reopened it and turn 88 ran.
-- **Owner decision 13 Dec:** Concord was won on turn 87 with three non-aggression pacts held twenty turns. Claude and ChatGPT both recommended asking for defensive pacts with every surviving rival; the owner chose to leave the rule as it is. Do not change it unasked.
+- **Owner decision 13 Dec:** Concord was won on turn 87 with three non-aggression pacts held twenty turns. Claude and ChatGPT both recommended asking for defensive pacts with every surviving rival; the owner first chose to leave the rule as it was, then had the Concord victory removed altogether (see 13 Dec above).
 
 ## Owner brief 12 Dec: interface redesign, stages 1 to 6 (no save version change)
 

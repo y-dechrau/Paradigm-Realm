@@ -10,9 +10,9 @@ public static class TwelfthDecemberChecks {
   // The end of a game.
   {var w=World.New(1212,"End",0,1,1,0,1,2,2,hex:true);
    Check(!w.PlayOn()&&!w.PlayedOn,"a game that has not ended cannot be 'played on'");
-   w.result="Concord victory! Every surviving civilisation stands with you in friendship.";w.concordTurns=20;int at=w.turn;
+   w.result="Transcendence victory! Your civilisation has become something new.";int at=w.turn;
    Check(World.IsWin(w.result)&&w.PlayOnReason()==""&&w.PlayOn(),"a won game can be played on");
-   Check(w.result==""&&w.PlayedOn&&w.outcomeTurn==at&&World.IsWin(w.outcome)&&w.concordTurns==0,"the outcome is written down and the game is open again");
+   Check(w.result==""&&w.PlayedOn&&w.outcomeTurn==at&&World.IsWin(w.outcome),"the outcome is written down and the game is open again");
    Check(!World.IsWin("Your civilisation has fallen."),"a defeat is not a win");
    w.result="Your civilisation has fallen.";w.units.RemoveAll(u=>u.owner==0);w.cities.RemoveAll(c=>c.owner==0);
    Check(w.PlayerFallen()&&w.PlayOnReason()!=""&&!w.PlayOn(),"a fallen civilisation cannot play on");}

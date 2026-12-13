@@ -12,8 +12,8 @@ namespace ParadigmRealm { public partial class RealmGame {
  IEnumerator SaveReportShots(string folder,string save){
   Directory.CreateDirectory(folder);tutorialOn=false;tutorialStep=-1;guide=false;LoadFile(save);activeSavePath=null;mainMenu=false;nameSetup=false;hasSession=true;
   Probe("the save loads",world!=null);if(world==null){Application.Quit();yield break;}
-  Debug.Log("PROBEINFO save turn "+world.turn+", result '"+world.result+"', concord turns "+world.concordTurns);
-  yield return Frames(40);bool decided=GameEnded();if(decided)Probe("a save of a decided game opens on the end-of-game panel",GameEndOpen());yield return Shot(folder,"save-1-opens.bmp",20);
+  Debug.Log("PROBEINFO save turn "+world.turn+", result '"+world.result+"', outcome '"+world.outcome+"'");
+  yield return Frames(40);bool decided=GameEnded();if(decided)Probe("a save of a decided game opens on the end-of-game panel",GameEndOpen());else Probe("the save opens as a game in play, with no end-of-game panel",!GameEndOpen()&&!world.PlayedOn);yield return Shot(folder,"save-1-opens.bmp",20);
   gameEndHidden=true;yield return Frames(20);yield return Shot(folder,"save-2-map.bmp",20);
   detailsScreen="Atlas";legendsOpen=false;viewRealm=0;yield return Frames(90);yield return Shot(folder,"save-3-globe.bmp",20);
   globeLon+=1.4f;globeLat=.3f;yield return Frames(60);yield return Shot(folder,"save-3-globe-turned.bmp",20);
@@ -21,10 +21,11 @@ namespace ParadigmRealm { public partial class RealmGame {
    Debug.Log("PROBEINFO world "+r+" "+World.RealmNames[r]+": found by you "+world.WorldFoundByYou(r));
    legendsOpen=true;legendsWorld=r;legendsPeople=-1;yield return Frames(15);yield return Shot(folder,"save-4-legends-"+r+".bmp",10);}
   legendsOpen=false;detailsScreen="";gameEndHidden=false;
-  if(decided){int at=world.turn;yield return Frames(5);Probe("Keep playing reopens it",world.PlayOn()&&!GameEnded());yield return Frames(10);
+  {int at=world.turn;yield return Frames(5);if(decided){Probe("Keep playing reopens it",world.PlayOn()&&!GameEnded());yield return Frames(10);}
    RequestEndTurn();yield return Frames(4);if(endTurnList){endTurnList=false;EndTurn();}
    for(int f=0;f<4000&&(turnRunning||world.turn==at);f++)yield return null;
    Probe("and the next turn runs (turn "+at+" to "+world.turn+") with no victory ending it",world.turn==at+1&&world.result=="");yield return Frames(20);yield return Shot(folder,"save-5-next-turn.bmp",20);}
+  detailsScreen="Victory";detailsScroll=Vector2.zero;yield return Frames(20);{float[] bars;var lines=world.VictoryText(out bars);Probe("the Victory screen has no Concord bar ("+lines.Length+" bars)",!lines.Any(l=>l.Contains("Concord")));}yield return Shot(folder,"save-6-victory.bmp",10);
   Application.Quit();
  }
  IEnumerator ReportShots(string folder){
@@ -84,7 +85,7 @@ namespace ParadigmRealm { public partial class RealmGame {
    world.researchPrompts.Clear();tutorialOn=false;tutorialStep=-1;tutorialLesson=-1;
    PlayerPrefs.SetInt("RealmTutorialOn",keepOn);PlayerPrefs.SetInt("RealmTutorialStep",keepStep);PlayerPrefs.SetString("RealmTutorialLessons",keepDone);PlayerPrefs.Save();}
   // The end of the game: said on a panel, and it can be played on.
-  world.result="Concord victory! Every surviving civilisation stands with you in friendship.";world.concordTurns=20;yield return Frames(12);
+  world.result="Transcendence victory! Your civilisation has become something new.";yield return Frames(12);
   Probe("a decided game opens the end-of-game panel",GameEnded()&&GameEndOpen()&&PromptOpen());yield return Shot(folder,"report-9-game-end.bmp",10);
   gameEndHidden=true;yield return Frames(12);Probe("Look at the map hides it and leaves GAME DECIDED on the button",GameEnded()&&!GameEndOpen());yield return Shot(folder,"report-9-game-decided.bmp",10);
   gameEndHidden=false;yield return Frames(4);int turnAt=world.turn;Probe("Keep playing reopens the game",world.PlayOn()&&world.result==""&&world.PlayedOn&&!GameEnded());

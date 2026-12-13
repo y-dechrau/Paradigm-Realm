@@ -657,8 +657,8 @@ static void FaithDesignChecks(){
     {int o=Enumerable.Range(1,w.civCount-1).First(x=>w.cities.Any(c=>c.owner==x)&&w.nations[x].founded<0);var cap=w.cities.Where(c=>c.owner==o).OrderBy(c=>c.id).First();World.Grow(cap);for(int k=0;k<cap.faithPressure.Length;k++)cap.faithPressure[k]=0;cap.faithPressure[3]=2000;w.UpdateMajorityForChecks(cap);w.met[o]=true;
      Check(w.StateReligion(o)==3&&w.OpinionLines(o,0).Any(l=>l.Key.StartsWith("Shares our faith")&&l.Value==10),"a shared faith is +10 opinion, and named");
      int auth=f.authority;me.faith=100;Check(w.Condemn(0,4)||w.CondemnReason(0,4)=="Nobody follows it.","condemning a heresy works when it has followers");}
-    // Victory has a fourth bar.
-    {float[] progress;var lines=w.VictoryText(out progress);string line;float p=w.ReligiousProgress(0,out line);Check(lines.Length==4&&progress.Length==4&&p>=0f&&p<=1f&&line.Contains("% of the world"),"religious victory is measured");}
+    // Religion is the third victory bar.
+    {float[] progress;var lines=w.VictoryText(out progress);string line;float p=w.ReligiousProgress(0,out line);Check(lines.Length==3&&progress.Length==3&&p>=0f&&p<=1f&&line.Contains("% of the world"),"religious victory is measured");}
     // Older saves gain the new records.
     {var old=World.New(312,natives:false,rations:true);old.version=35;old.faithRecords=null;foreach(var c in old.cities)c.faithPressure=new int[ReligionCatalog.FoundableCount];old.UpgradeSave();Check(old.version==World.SaveVersion&&old.faithRecords!=null&&old.Valid(),"version 35 saves upgrade to 37");}
 }

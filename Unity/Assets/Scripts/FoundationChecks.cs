@@ -222,17 +222,18 @@ namespace ParadigmRealm
         {
             var w=World.New(31,"Victory Test",0,1,1,0,1,1,4);
             var rivals=w.SurvivingRivals();
-            Require(rivals.Count==3&&w.concordTurns==0,"four civilisations start with three surviving rivals");
+            Require(rivals.Count==3,"four civilisations start with three surviving rivals");
+            // The Concord victory was removed (owner, 13 Dec 2026): a pact with every rival wins nothing, however long it is kept.
             foreach(int o in rivals){w.Relation(0,o).contact=true;w.met[o]=true;w.Relation(0,o).pacts|=1<<Pacts.NonAggression;}
-            for(int i=0;i<World.ConcordTarget-1;i++){w.turn++;w.UpdateConcord();}
-            Require(w.concordTurns==World.ConcordTarget-1&&w.result=="","concord counts consecutive turns without winning early");
-            w.Relation(0,rivals[0]).pacts=0;w.turn++;w.UpdateConcord();
-            Require(w.concordTurns==0,"a lapsed friendship resets the count");
-            w.Relation(0,rivals[0]).pacts|=1<<Pacts.NonAggression;
-            for(int i=0;i<World.ConcordTarget;i++){w.turn++;w.UpdateConcord();}
-            Require(w.result.StartsWith("Concord"),"twenty consecutive turns of friendship win");
+            for(int i=0;i<30;i++){w.turn++;w.UpdateProjects();}
+            Require(w.result=="","pacts with every rival, however long kept, do not win the game");
             float[] progress;var text=w.VictoryText(out progress);
-            Require(text.Length==3&&progress.Length==3&&progress[2]==1f,"victory screen reports three bars");
+            Require(text.Length==2&&progress.Length==2&&text[0].StartsWith("Conquest")&&text[1].StartsWith("Transcendence"),"victory screen reports two bars, none for Concord");
+            // A save that had ended by Concord, or was being played on after it, opens again; any other ending is left alone.
+            const string old="Concord victory! Every surviving civilisation stands with you in friendship.";
+            w.result=old;Require(w.RetireConcord()&&w.result==""&&!w.PlayedOn,"a game ended by the removed Concord victory is open again on loading");
+            w.outcome=old;w.outcomeTurn=7;Require(w.RetireConcord()&&!w.PlayedOn&&w.outcomeTurn==0,"a game played on after Concord has no outcome left, so other victories count again");
+            w.result="Transcendence victory! Your civilisation has become something new.";Require(!w.RetireConcord()&&w.result!="","any other ending is left as it was");w.result="";
             var lone=World.New(32,"Lone",0,1,1,0,1,1,3);lone.units.RemoveAll(a=>a.owner>0);lone.cities.RemoveAll(a=>a.owner>0);
             Require(lone.SurvivingRivals().Count==0,"eliminated rivals no longer count");
             var growth=World.New(33,"Growth",0,1,1,0,1,1,3);var city=growth.Found(growth.units.First(a=>a.owner==0&&a.type==0));

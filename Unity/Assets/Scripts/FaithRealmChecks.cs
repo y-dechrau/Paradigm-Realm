@@ -36,7 +36,7 @@ public static class FaithRealmChecks {
    // Off: no progress, no count and no result, whatever the faith holds.
    v.religiousVictory=World.FaithOff;p=v.ReligiousProgress(0,out line);Check(p==0f&&line.Contains("Switched off"),"switched off, the bar stays empty and says why");
    v.nations[0].faithHold=999;v.UpdateReligiousVictory();Check(v.result=="","switched off, no faith wins however long it has held");
-   {float[] bars;var text=v.VictoryText(out bars);Check(text.Length==4&&text[3].Contains("Switched off")&&bars[3]==0f,"the victory screen says religion is switched off");}}
+   {float[] bars;var text=v.VictoryText(out bars);Check(text.Length==3&&text[2].Contains("Switched off")&&bars[2]==0f,"the victory screen says religion is switched off");}}
  }
 }
 }

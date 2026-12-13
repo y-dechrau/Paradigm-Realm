@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEngine;
 namespace ParadigmRealm {
 // The end of a game, said plainly (owner report, 12 Dec 2026: "turn stuck, the End Turn has changed to transparent and user cannot
-// interact with it"). The owner's game had been won on turn 87 by Concord (a pact with every rival for twenty turns), but nothing on
+// interact with it"). The owner's game had been won on turn 87 by Concord (a victory since removed, see Victory.cs), but nothing on
 // screen said so: the only sign was the status line, which the next hover overwrote, and an End Turn button that had faded.
 //  - When a game is decided, a panel on the map says Victory or Defeat and how, with the turn.
 //  - Keep playing: the outcome is written down (World.outcome, saved) and the game goes on for as long as the player likes. From
@@ -18,7 +18,7 @@ public partial class World {
  public static bool IsWin(string text){return !string.IsNullOrEmpty(text)&&text.Contains("victory!");}
  public string PlayOnReason(){if(result=="")return "The game has not ended.";if(PlayerFallen())return "Your civilisation has fallen: there is nothing left to rule.";return "";}
  public bool PlayOn(){
-  if(PlayOnReason()!="")return false;outcome=result;outcomeTurn=turn;result="";concordTurns=0;
+  if(PlayOnReason()!="")return false;outcome=result;outcomeTurn=turn;result="";
   Note("The game was decided on turn "+turn+" ("+outcome+") and you chose to play on. No victory ends it now.");return true;}
 }
 public partial class RealmGame {

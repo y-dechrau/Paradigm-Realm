@@ -30,7 +30,7 @@ public static class CivilisationCatalog {
   "+1 food in every city",
   "+1 content citizen in every city",
   "Wonders and Transcendence stages cost a fifth less",
-  "Concord victory needs 15 turns instead of 20",
+  "+2 influence every turn",
   "+1 science in every city",
   "+1 defence for your units inside your borders",
   "+1 production in every city",
@@ -155,7 +155,8 @@ public partial class World {
   if(Friends(0,other))return who+": \"Welcome back, friend. Our people remember your kindness.\"";
   return who+": \""+(n.civ>=0&&n.civ<CivilisationCatalog.Count?CivilisationCatalog.Greetings[n.civ].Trim('"'):"We greet you, stranger. Let us see what kind of neighbour you will be.")+"\"";
  }
- public int ConcordTargetFor(int owner){return HasTrait(owner,TraitDiplomatic)?15:ConcordTarget;}
+ // Diplomatic: was a shorter Concord victory until that victory was removed (13 Dec 2026).
+ public const int DiplomaticInfluence=2;
  // Building and training cost for this city's owner: Monumental cuts wonders and Transcendence stages by a fifth,
  // Expansionist cuts Settlers by a third.
  // Owner request (31 Oct): in the Dawn Age, buildings (not units, wonders or projects) take twice as long to build.

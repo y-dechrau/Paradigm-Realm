@@ -3,30 +3,31 @@ using System.Collections.Generic;
 using System.Linq;
 namespace ParadigmRealm
 {
-    // 16-bit plan Stage 6 (CORE-DESIGN-16BIT.md): three ways to win, shown as three bars.
+    // 16-bit plan Stage 6 (CORE-DESIGN-16BIT.md): ways to win, each shown as a bar.
     // Conquest: hold every rival capital, or eliminate every rival (rivals can win the same way).
     // Transcendence: a three-stage project (300, 400, 500 shields) built in one city of size 8 or more that knows Computing;
     // each stage then activates over 10 turns (5 with the Transcendence technology). Losing that city loses the project.
-    // Concord: a non-aggression or defensive pact with every surviving rival for ConcordTarget turns in a row.
+    // Religion (modern rules): FaithWorld.cs.
+    // Concord (a pact with every surviving rival for twenty turns in a row) was removed on the owner's word, 13 Dec 2026: no pact wins
+    // a game. Never bring it back unasked. A save that had ended by it is opened again on loading (RetireConcord).
     public partial class World
     {
-        public const int ConcordTarget=20,ProjectSize=8,ProjectActivationBase=10;
-        public int concordTurns;
+        public const int ProjectSize=8,ProjectActivationBase=10;
         public bool Survives(int owner){return cities.Any(c=>c.owner==owner)||units.Any(u=>u.owner==owner);}
-        // The home world's rivals: the native peoples of the parallel worlds are not needed for Concord or conquest.
+        // The home world's rivals: the native peoples of the parallel worlds are not needed for conquest.
         public List<int> SurvivingRivals(){var list=new List<int>();for(int o=1;o<civCount;o++)if(Survives(o)&&!CivilisationCatalog.IsNative(nations[o].civ))list.Add(o);return list;}
         public City Capital(int owner){int id=nations[owner].capital;return id<0?null:cities.Find(c=>c.id==id);}
         // A rival counts as conquered by owner when it is eliminated or owner holds its capital.
         public bool Conquered(int owner,int rival){if(!Survives(rival))return true;var cap=Capital(rival);return cap!=null&&cap.owner==owner;}
         public bool ConquestAchieved(int owner){if(!Survives(owner))return false;bool any=false;for(int o=0;o<civCount;o++){if(o==owner)continue;// Home civilisations need not conquer the native peoples of the parallel worlds.
 if(CivilisationCatalog.IsNative(nations[o].civ)&&!CivilisationCatalog.IsNative(nations[owner].civ))continue;any=true;if(!Conquered(owner,o))return false;}return any;}
-        // Called once per turn after diplomacy has advanced.
-        public void UpdateConcord()
+        // On loading: a game that had ended by the removed Concord victory, or was being played on after one, is an open game again.
+        public bool RetireConcord()
         {
-            if(result!=""||PlayedOn)return;
-            var alive=SurvivingRivals();
-            if(alive.Count>0&&alive.All(o=>HasContact(0,o)&&Friends(0,o)))concordTurns++;else concordTurns=0;
-            if(concordTurns>=ConcordTargetFor(0))result="Concord victory! Every surviving civilisation stands with you in friendship.";
+            bool ended=result!=null&&result.StartsWith("Concord"),playedOn=outcome!=null&&outcome.StartsWith("Concord");
+            if(!ended&&!playedOn)return false;
+            if(ended)result="";if(playedOn){outcome="";outcomeTurn=0;}
+            Note("The Concord victory has been removed from the game, so this game is open again.");return true;
         }
 
         // ---------- Transcendence project ----------
@@ -92,18 +93,17 @@ if(CivilisationCatalog.IsNative(nations[o].civ)&&!CivilisationCatalog.IsNative(n
         // Progress figures for the Victory screen. Each is 0..1 with a one-line explanation.
         public string[] VictoryText(out float[] progress)
         {
-            progress=new float[modernRules?4:3];string faithLine="";if(modernRules)progress[3]=ReligiousProgress(0,out faithLine);
+            progress=new float[modernRules?3:2];string faithLine="";if(modernRules)progress[2]=ReligiousProgress(0,out faithLine);
             // Counted as the rule counts them (ConquestAchieved): the peoples of the parallel worlds need not be conquered, and their number is not given away here.
             var toConquer=Enumerable.Range(1,Math.Max(0,civCount-1)).Where(o=>!(CivilisationCatalog.IsNative(nations[o].civ)&&!CivilisationCatalog.IsNative(nations[0].civ))).ToList();int rivals=toConquer.Count,held=toConquer.Count(o=>Conquered(0,o));
             progress[0]=rivals==0?1f:held/(float)rivals;
             progress[1]=ProjectProgress(0);
-            progress[2]=Math.Min(1f,concordTurns/(float)ConcordTargetFor(0));
             int leader=-1;float best=0;for(int o=1;o<civCount;o++){float p=ProjectProgress(o);if(p>best){best=p;leader=o;}}
             string rivalLine=leader<0?"No rival has begun.":(HasContact(0,leader)?NationName(leader):"An unknown rival")+": "+ProjectStatus(leader)+".";
             return new[]{
                 "Conquest: "+held+" of "+rivals+" rivals conquered (their capital held by you, or eliminated). A rival holding every capital, yours included, wins instead.",
                 "Transcendence: "+ProjectStatus(0)+". Three stages of 300, 400 and 500 shields in one city of size "+ProjectSize+" or more with Computing; each activates over "+ActivationTurns(0)+" turns. Losing the city loses the project. "+rivalLine,
-                "Concord: "+concordTurns+" of "+ConcordTargetFor(0)+" turns in a row with a non-aggression or defensive pact with every surviving rival. A broken pact or a rival you have not met resets the count.","Religion: "+faithLine}.Take(progress.Length).ToArray();
+                "Religion: "+faithLine}.Take(progress.Length).ToArray();
         }
     }
 }

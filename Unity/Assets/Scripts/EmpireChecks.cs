@@ -267,7 +267,7 @@ public static class EmpireChecks {
   Check(w.civilisationName=="Sahel Empire"&&w.nations[0].civ==4&&w.HasTrait(0,World.TraitMonumental)&&w.HasTrait(0,World.TraitDiplomatic),"premade civilisation chosen with its traits");
   var rivals=Enumerable.Range(1,w.civCount-1).Select(o=>w.nations[o].civ).ToList();Check(rivals.All(c=>c>=0&&c!=4)&&rivals.Distinct().Count()==rivals.Count,"rivals are other premade civilisations, no repeats");
   Check(w.cities.Select(c=>c.name.ToLowerInvariant()).Distinct().Count()==w.cities.Count&&w.CityNameProblem(w.cities[0].name)!=""&&w.CityNameProblem(" ")!="","every city has its own name; repeats and blanks are refused");
-  Check(w.ConcordTargetFor(0)==15,"Diplomatic: Concord in 15 turns");
+  {int with=w.InfluencePerTurn(0);var kept=w.nations[0].traits;w.nations[0].traits=new[]{-1,-1};int without=w.InfluencePerTurn(0);w.nations[0].traits=kept;Check(with==without+World.DiplomaticInfluence&&World.DiplomaticInfluence==2&&CivilisationCatalog.TraitTexts[World.TraitDiplomatic].Contains("+2 influence"),"Diplomatic: +2 influence every turn");}
   // Custom civilisation: own name, leader, portrait and two different traits.
   w=World.New(91);Check(!w.SetPlayerCivilisation(-1,"Ember Clans","Chief Oru",13,3,3),"a custom civilisation needs two different traits");
   Check(w.SetPlayerCivilisation(-1,"Ember Clans","Chief Oru",13,2,8)&&w.civilisationName=="Ember Clans"&&w.nations[0].leader=="Chief Oru"&&w.nations[0].portrait==13&&w.HasTrait(0,World.TraitAgrarian)&&w.HasTrait(0,World.TraitIndustrious)&&w.Valid(),"custom civilisation with chosen traits");
@@ -353,7 +353,7 @@ public static class EmpireChecks {
   // Version 13 saves gain capitals and empty projects.
   w=World.New(80,natives:false);var keep=w.cities.First(a=>a.owner==1);w.version=13;foreach(var nn in w.nations){nn.capital=-5;nn.projectStage=2;nn.projectActivation=3;}w.UpgradeSave();
   Check(w.version==World.SaveVersion&&w.nations[1].capital==keep.id&&w.nations.All(nn=>nn.projectStage==0&&nn.projectActivation==0)&&w.nations[0].capital==-1&&w.Valid(),"version 13 saves gain capitals and empty projects");
-  float[] bars;var text=w.VictoryText(out bars);Check(text.Length==(w.modernRules?4:3)&&text.Length==bars.Length&&bars.All(v=>v>=0&&v<=1)&&text[1].Contains("Computing"),"three victory bars, four with modern rules (religion)");
+  float[] bars;var text=w.VictoryText(out bars);Check(text.Length==(w.modernRules?3:2)&&text.Length==bars.Length&&bars.All(v=>v>=0&&v<=1)&&text[1].Contains("Computing")&&!text.Any(t=>t.Contains("Concord")),"two victory bars, three with modern rules (religion); none for Concord");
  }
  // Stage 4: deterministic combat (CORE-DESIGN-16BIT.md).
  static World War(){var w=Setup();w.met[1]=true;w.SetWar(1,true);foreach(var t in w.tiles){t.terrain=0;t.fort=false;t.road=false;}w.units.RemoveAll(u=>u.owner==1&&w.cities.All(c=>c.x!=u.x||c.y!=u.y));return w;}
