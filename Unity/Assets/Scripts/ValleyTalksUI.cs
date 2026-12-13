@@ -6,6 +6,9 @@ namespace ParadigmRealm {
 // leader says what they want; you can ask why, see the land on the map, accept, answer with your own terms (you settle the
 // place and supply timber for a number of turns; or sell timber now), or decline. Every term is shown before anyone commits,
 // and a promise to leave land unsettled is never a transfer of ownership.
+// Owner's review, 13 Dec 2026: "Show the land" leaves a bar over the map with the way back to the talk (ValleyMarkBar); and a talk
+// about land speaks of the land and what it gives: the question is "Why this land?", and the timber answer is offered only where
+// the land is wanted for its woods (ValleyCounterShown), never where it is wanted for farming.
 public partial class RealmGame {
  int valleyTalk=-1,valleyMarkId=-1,counterPer=2,counterTurns=8;bool valleyWhy,valleyMarked;string valleyReply="";
  bool ValleyTalkOpen(){return valleyTalk>=0&&world!=null&&world.IssueById(valleyTalk)!=null;}
@@ -17,9 +20,30 @@ public partial class RealmGame {
    foreach(int c in composeArea){var t=world.tiles[c];if(t.realm!=viewRealm)continue;float sx,sy;IsoScreen(t.x,t.y,out sx,out sy);sy-=Lift(t.x,t.y,s);GUI.color=new Color(1f,.85f,.3f,composePicking?.45f+.4f*p2:.6f);GUI.DrawTexture(TileRect(sx,sy,s),SelectionPicture());}
    GUI.color=old2;return;}
   int markSite=composeWith>0&&composeSite>=0?composeSite:-1;
-  if(markSite<0){if(!ValleyTalkOpen()&&!valleyMarked)return;var issue=world.IssueById(ValleyTalkOpen()?valleyTalk:valleyMarkId);if(issue==null||issue.site<0)return;markSite=issue.site;}var old=GUI.color;float pulse=.6f+.4f*Mathf.Sin(Time.realtimeSinceStartup*3f);
+  if(markSite<0){if(!ValleyTalkOpen()&&!valleyMarked)return;var issue=world.IssueById(ValleyTalkOpen()?valleyTalk:valleyMarkId);if(issue==null||issue.site<0)return;
+   // A matter that is settled, refused or withdrawn is no longer outlined once its talk is shut (ChatGPT's review, 13 Dec 2026).
+   if(!ValleyTalkOpen()&&issue.status!=0){valleyMarked=false;return;}markSite=issue.site;}var old=GUI.color;float pulse=.6f+.4f*Mathf.Sin(Time.realtimeSinceStartup*3f);
   foreach(var t in world.KeepTiles(markSite,ValleyTuning.KeepRadius)){float sx,sy;IsoScreen(t.x,t.y,out sx,out sy);sy-=Lift(t.x,t.y,s);GUI.color=t.y*world.Width+t.x==markSite?new Color(1f,.85f,.3f,.55f+.45f*pulse):new Color(1f,.85f,.3f,.35f);GUI.DrawTexture(TileRect(sx,sy,s),SelectionPicture());}
   GUI.color=old;}
+ // Your timber for their claim is an answer only where the land is wanted for its woods.
+ internal static bool ValleyCounterShown(ValleyIssue issue){return World.ValleyCounterOffered(issue);}
+ // "Show the land": the talk steps aside, the land is outlined, and a bar over the map offers the way back to the leader.
+ void ShowValleyLand(ValleyIssue issue){valleyMarked=true;valleyMarkId=issue.id;var s=world.tiles[issue.site];FocusTile(s.x,s.y);valleyTalk=-1;status="The land "+world.NationName(issue.owner)+" means is outlined on the map. 'Back to the talk' above the map returns to the leader.";}
+ // Above a leader's call box (CallRect starts at y 170) and below the research card, so neither is covered.
+ Rect ValleyMarkBarRect{get{return new Rect(MapW/2-320,106,640,54);}}
+ internal bool ValleyMarkBarShown(){if(!valleyMarked||world==null||ValleyTalkOpen()||composeWith>0||cityScreen||detailsScreen!=""||researchScreen)return false;var i=world.IssueById(valleyMarkId);return i!=null&&i.status==0&&i.site>=0;}
+ void BackToValleyTalk(){valleyTalk=valleyMarkId;valleyMarked=false;detailsScreen="";ResetMapGesture();}// the open talk outlines the land itself
+ // A press on the bar belongs to its buttons, not to the map under it (called from the map's input, as ComposeAreaInput is).
+ bool ValleyMarkInput(Event e){return ValleyMarkBarShown()&&ValleyMarkBarRect.Contains(e.mousePosition);}
+ void DrawValleyMarkBar(){
+  if(!ValleyMarkBarShown())return;DiplomacyStyles();Wide();var r=ValleyMarkBarRect;bool was=GUI.enabled;GUI.enabled=true;var issue=world.IssueById(valleyMarkId);var nation=world.nations[issue.owner];
+  Fill(new Rect(r.x-2,r.y-2,r.width+4,r.height+4),new Color(.86f,.7f,.39f,.9f));Fill(r,new Color(.04f,.06f,.13f,.97f));
+  var st=new GUIStyle(dipRow){fontSize=14,wordWrap=true,alignment=TextAnchor.MiddleLeft};string who=string.IsNullOrEmpty(nation.leader)?world.NationName(issue.owner):nation.leader;
+  string words="The land "+who+" means is outlined in gold.";var tr=new Rect(r.x+12,r.y+4,r.width-306,r.height-8);while(st.fontSize>11&&st.CalcHeight(new GUIContent(words),tr.width)>tr.height)st.fontSize--;GUI.Label(tr,words,st);
+  Color navy=new Color(.1f,.16f,.3f),teal=new Color(.07f,.38f,.4f);
+  if(DipButton(new Rect(r.xMax-286,r.y+10,184,34),"Back to the talk",teal)){BackToValleyTalk();GUIUtility.ExitGUI();}
+  if(DipButton(new Rect(r.xMax-94,r.y+10,84,34),"Done",navy)){valleyMarked=false;GUIUtility.ExitGUI();}
+  GUI.enabled=was;}
  void DrawValleyTalk(){
   GUI.enabled=true;DiplomacyStyles();HudStyles();var issue=world.IssueById(valleyTalk);if(issue==null){valleyTalk=-1;return;}int o=issue.owner;var nation=world.nations[o];
   Fill(FullCanvas,new Color(0,0,0,.45f));var box=new Rect(150,70,980,660);DipPanel(box,.98f);
@@ -30,7 +54,7 @@ public partial class RealmGame {
   float x=box.x+200,w=box.width-228,y=box.y+62;
   Action<string,GUIStyle> line=(s,st)=>{float h=st.CalcHeight(new GUIContent(s),w);GUI.Label(new Rect(x,y,w,h),s,st);y+=h+8;};
   line("“"+issue.opening+"”",said);
-  if(valleyWhy){line("You: “"+(issue.kind==1?"What do you need it for?":"Is it the land you want, or the timber?")+"”",you);line("“"+world.ValleyWhy(issue)+"”",said);}
+  if(valleyWhy){line("You: “"+(issue.kind==1?"What do you need it for?":"Why do you want this land?")+"”",you);line("“"+world.ValleyWhy(issue)+"”",said);}
   if(valleyReply!="")line(valleyReply,said);
   // The terms on the table, exactly.
   y+=4;Fill(new Rect(x,y,w,1),new Color(.86f,.7f,.39f,.6f));y+=8;
@@ -41,11 +65,11 @@ public partial class RealmGame {
   // Buttons.
   float by=box.yMax-214;Color navy=new Color(.1f,.16f,.3f),teal=new Color(.07f,.38f,.4f),red=new Color(.45f,.08f,.07f);float bw=(w-20)/3;
   if(issue.status==0){
-   if(!valleyWhy&&DipButton(new Rect(x,by,bw,36),issue.kind==1?"What is it for?":"Land or timber?",navy)){valleyWhy=true;GUIUtility.ExitGUI();}
-   if(issue.site>=0&&DipButton(new Rect(x+bw+10,by,bw,36),"Show the land",navy)){valleyMarked=true;valleyMarkId=issue.id;var s=world.tiles[issue.site];FocusTile(s.x,s.y);valleyTalk=-1;status="The land "+world.NationName(o)+" means is marked on the map. Open the talk again from Diplomacy > Land and timber.";GUIUtility.ExitGUI();}
+   if(!valleyWhy&&DipButton(new Rect(x,by,bw,36),issue.kind==1?"What is it for?":"Why this land?",navy)){valleyWhy=true;GUIUtility.ExitGUI();}
+   if(issue.site>=0&&DipButton(new Rect(x+bw+10,by,bw,36),"Show the land",navy)){ShowValleyLand(issue);GUIUtility.ExitGUI();}
    if(DipButton(new Rect(x+2*(bw+10),by,bw,36),issue.kind==1?"Sell it":"Promise (+"+issue.gold+" gold)",teal)){string why=world.AcceptValley(issue);valleyReply=why==""?"Agreed.":why;GUIUtility.ExitGUI();}
    // Your own terms: settle it yourself and supply timber instead.
-   if(issue.kind==2){float cy=by+46;GUI.Label(new Rect(x,cy,186,30),"Or: we settle it and supply",new GUIStyle(text){fontSize=13,alignment=TextAnchor.MiddleLeft,wordWrap=false});
+   if(ValleyCounterShown(issue)){float cy=by+46;GUI.Label(new Rect(x,cy,186,30),"Or: we settle it and supply",new GUIStyle(text){fontSize=13,alignment=TextAnchor.MiddleLeft,wordWrap=false});
     if(DipButton(new Rect(x+190,cy,30,30),"-",navy))counterPer=Mathf.Max(1,counterPer-1);GUI.Label(new Rect(x+224,cy,80,30),counterPer+" timber",new GUIStyle(text){alignment=TextAnchor.MiddleCenter});if(DipButton(new Rect(x+306,cy,30,30),"+",navy))counterPer=Mathf.Min(10,counterPer+1);
     GUI.Label(new Rect(x+340,cy,68,30),"a turn, for",new GUIStyle(text){fontSize=13,alignment=TextAnchor.MiddleCenter,wordWrap=false});
     if(DipButton(new Rect(x+408,cy,30,30),"-",navy))counterTurns=Mathf.Max(2,counterTurns-1);GUI.Label(new Rect(x+442,cy,70,30),counterTurns+" turns",new GUIStyle(text){alignment=TextAnchor.MiddleCenter});if(DipButton(new Rect(x+514,cy,30,30),"+",navy))counterTurns=Mathf.Min(30,counterTurns+1);

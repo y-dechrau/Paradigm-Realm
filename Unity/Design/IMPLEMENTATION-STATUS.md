@@ -2,6 +2,31 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner review 13 Dec: the sample's second batch, land talks, fortified units (no save version change)
+
+The owner played the `-newLook` sample and sent seven points. ChatGPT (read-only) reviewed the changes; its findings are listed at the end.
+
+**The sample (still only with `-newLook`; read `Unity/Design/New-Look-Sample-2026-12-13/second-batch/README.md`).**
+- *Towns by age* ("this look isnt suitable for the prehistoric ancient times. its more suited for the medieval times"): `LookTownName` picks the picture from `CityVisualEra`: before bronze a camp of hide tents, thatched huts and log palisades (`dawn-*`); with bronze or iron a mud-brick town with tiled roofs and temples (`classic-*`); from feudalism the blue-roofed medieval town. Later ages keep the medieval pictures for now.
+- *No grass between the buildings*: every new town picture stands on its own earth or paving, and the three first-batch walled towns had the see-through ground inside their walls filled (`cut.ps1`, `FillYards`).
+- *Snowy trees and marsh in the green trees' style*: arctic forest (`snow-*`), bog (`marsh-*`) and, for the same reason, jungle (`jungle-*`) are drawn as the green woods are (`LookForest`, `LookMarsh`); where two kinds of wood meet each lends the other trees.
+- *Hills in the mountains' style*: `hill-*` in the mountains' rock under grass (`LookHill`); the rocky coastline's stone stacks are replaced by the same rock (`LookCrag`).
+- *Taller mountains*: `peak-*` (about as tall as wide) in the heart of a range and for a lone mountain, and every mountain drawn wider (`LookPeakPlan`).
+- Art: eight SpriteCook sheets, 144 credits, 2,796 left. `-hudShot <folder> -lookOnly -newLook` now photographs the play zoom in three ages (`look-64-dawn`, `look-64-classic`, `look-64`) and checks a town's picture follows its owner's age and that all 70 pictures load.
+- Not covered still: mangrove, savanna, desert, tundra ground, volcanoes, farms, roads, units, the other worlds. Towns still overhang their tile.
+
+**Land talks (`ValleyTalksUI.cs`, `ValleyTalks.cs`; in every game).**
+- "Show the land" now leaves a bar over the map naming the leader, with **Back to the talk** (the talk reopens with what was said kept) and **Done** (`ShowValleyLand`, `DrawValleyMarkBar`, `ValleyMarkBarShown`); Escape also dismisses it. The bar takes its presses before any map handler (`HandleMapInput`), and the outline is dropped when the matter is settled, refused or withdrawn.
+- A talk about land speaks of the land ("remove the word timber"): the question is "Why this land?"; where the land is wanted for farming no timber answer is offered and nothing the leader says names timber (`World.ValleyCounterOffered`, `LandGives` names soil, fresh water, the sea, woods and stone the leader has seen). Where a leader wants the land for its woods, supplying timber instead is still offered, since timber is what that land gives; timber purchases and the player's own "Land and timber" proposals (owner request, 27 Nov) are unchanged. **This reading awaits the owner's word.**
+
+**Fortified units (`Wildlife.cs`, `Barbarians.cs`; in every game).** A fortified unit struck by a wild animal or a raider stays fortified (before, either attack ended the stance and left the unit idle); another civilisation's attack never ended it. A rival moving its own fortified soldier is the AI ordering otherwise, and is unchanged. Still ending the stance, by design: being set down outside closed borders (`Trespass.cs`) and being carried as cargo.
+
+**Checks.** `ThirteenthDecemberChecks` (fortified against animal, raider and rival; sentry and routes as before), `ValleyTalksChecks` (a farmland talk never names timber); `-hudShot <folder> -valleyOnly` presses Show the land and Back to the talk with a real click.
+
+**ChatGPT's review (taken unless said):** clicks could have reached the map under the new bar (move mode, road plotting) and the outline could stay after the talk ended: both fixed. It found no other place where an attack ends fortification, and suggested that a rival's fortified soldier should not wander at random: tried and taken out again, because in the rivals' pacing check one rival then took 172 turns to finish its first age (limit 145), and a rival moving its own unit is not an attack undoing the order. It agreed with the reading of "remove the word timber" and with keeping the peaks' height; its suggestion to fade a peak that hides a unit or town was not built (units are drawn over scenery; a town directly behind a peak is rare in the pictures) and is offered to the owner. It asked which land the owner meant by marsh: bog has the new art, mangrove keeps its old picture.
+
+Not hand-played.
+
 ## Owner request 13 Dec: a sample of the owner's target look, behind a switch (no save change)
 
 The owner attached a picture (a dense, saturated pixel-art world map) and asked "how hard would it be to change the game graphical look to look like the attached? have a chat between you and chatgpt", then "ok please build a sample, work with chatgpt". **It is a sample, off by default: the game looks as before unless it is started with `-newLook`.** Nothing in the rules reads it, saves are identical, no existing picture was changed. Read `Unity/Design/New-Look-Sample-2026-12-13/README.md`. Not hand-played.

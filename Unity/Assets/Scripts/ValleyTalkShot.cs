@@ -17,7 +17,7 @@ public partial class RealmGame {
    Debug.Log("PROBE "+variant+" reasoning: "+world.ValleyReasoningText(1));
    var s=world.tiles[issue.site];FocusTile(s.x,s.y);yield return Frames(20);yield return Shot(folder,"valley-"+variant+"-call.bmp",20);
    // Answer the call with a real click.
-   var call=CallRect;yield return ClickAt(call.x+64+60,call.y+66+12);yield return Frames(15);Probe(variant+": clicking Answer opens the talk",ValleyTalkOpen());
+   var call=CallRect;{var at=wideMatrix.MultiplyPoint3x4(new Vector3(call.x+64+60,call.y+66+12,0));yield return ClickAt(at.x,at.y);}yield return Frames(15);Probe(variant+": clicking Answer opens the talk",ValleyTalkOpen());
    yield return Shot(folder,"valley-"+variant+"-talk.bmp",20);
    valleyWhy=true;yield return Frames(10);Debug.Log("PROBE "+variant+" why: "+world.ValleyWhy(issue));yield return Shot(folder,"valley-"+variant+"-why.bmp",20);
    if(variant=="lasting"){
@@ -34,7 +34,12 @@ public partial class RealmGame {
     isoWidth=64;FocusTile(s.x,s.y);yield return Frames(30);yield return Shot(folder,"valley-lasting-12-turns-later.bmp",20);
    }else{
     int each;bool ok;string judged=world.JudgeSupplyCounter(issue,5,20,out each,out ok);Debug.Log("PROBE farmland counter: "+judged);Probe("farmland: timber does not buy off a leader who wants the land",!ok);
-    counterPer=5;counterTurns=20;yield return Frames(10);yield return Shot(folder,"valley-farmland-counter.bmp",20);valleyTalk=-1;
+    counterPer=5;counterTurns=20;yield return Frames(10);yield return Shot(folder,"valley-farmland-counter.bmp",20);
+    Probe("farmland: no timber answer is offered, and the talk never names timber",!ValleyCounterShown(issue)&&!(issue.opening+world.ValleyWhy(issue)).ToLowerInvariant().Contains("timber"));
+    // Show the land, then come back to the leader with a real click on the bar (owner request, 13 Dec 2026).
+    ShowValleyLand(issue);yield return Frames(20);Probe("farmland: 'Show the land' steps the talk aside and shows the way back",!ValleyTalkOpen()&&ValleyMarkBarShown());yield return Shot(folder,"valley-farmland-land.bmp",20);
+    {var bar=ValleyMarkBarRect;var back=wideMatrix.MultiplyPoint3x4(new Vector3(bar.xMax-194,bar.y+27,0));yield return ClickAt(back.x,back.y);yield return Frames(10);}
+    Probe("farmland: 'Back to the talk' returns to the leader with what was said kept",ValleyTalkOpen()&&valleyTalk==issue.id&&valleyWhy);yield return Shot(folder,"valley-farmland-back.bmp",20);valleyTalk=-1;valleyMarked=false;
    }
   }
   // Your own terms (27 Nov 2026): the composer with a place named, then a timber purchase; and a plain pact answered in the call box.
@@ -58,7 +63,7 @@ public partial class RealmGame {
    foreach(var o in world.offers.Where(o=>o.to==0&&o.status==0))o.status=2;
    var pact=new DiplomaticOffer{id=world.nextDiplomaticId++,from=1,to=0,kind=Pacts.Kind[Pacts.NonAggression],created=world.turn,expires=world.turn+5,status=0};world.offers.Add(pact);
    world.rivalCalls.Add(new RivalCall{from=1,offer=pact.id,text="offers a non-aggression pact."});yield return Frames(10);Probe("call: a plain pact is answered in the box",World.PlainPact(pact));yield return Shot(folder,"valley-call-pact.bmp",10);
-   var call=CallRect;yield return ClickAt(call.x+64+40,call.y+66+12);yield return Frames(5);Probe("call: Accept agrees the pact ("+pact.status+")",pact.status==1&&world.Pact(0,1,Pacts.NonAggression));
+   var call=CallRect;{var at=wideMatrix.MultiplyPoint3x4(new Vector3(call.x+64+40,call.y+66+12,0));yield return ClickAt(at.x,at.y);}yield return Frames(5);Probe("call: Accept agrees the pact ("+pact.status+")",pact.status==1&&world.Pact(0,1,Pacts.NonAggression));
    yield return Shot(folder,"valley-call-pact-accepted.bmp",10);}
   Application.Quit();
  }

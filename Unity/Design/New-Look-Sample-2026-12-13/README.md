@@ -25,10 +25,16 @@ exactly as before. Nothing in the rules reads it, saves are the same either way,
   the tile painter in `IsoRenderer.cs`, the test in `LookShot.cs`.
 - Pictures of the result, old beside new: `Unity/Documentation/New-Look-Sample-2026-12-13`.
 
+## Second batch, the same day
+
+After playing the sample the owner asked for towns that suit the early ages, no grass inside a town, snowy and marsh trees in
+the green trees' style, hills in the mountains' style and taller mountains. That art and how it is used is in
+`second-batch/README.md` (41 more pieces; `open-0`, `open-1` and `walled-0..2` were replaced by it).
+
 ## What the sample does not cover
 
-Jungle, arctic forest, hills, desert, savanna, bog, farms, roads, resources, units, the city screen, the other worlds and the
-interface keep the art they have. Towns ignore the age. The new trees do not sway. No cliffs (the owner's rule of 10 November:
+Desert, savanna, tundra ground, mangrove, volcanoes, farms, roads, resources, units, the city screen, the other worlds and the
+interface keep the art they have. Towns after the Medieval Age keep the medieval pictures. The new trees do not sway. No cliffs (the owner's rule of 10 November:
 only the rocky coastline has a cliff).
 
 ## To take it out

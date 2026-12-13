@@ -14,11 +14,16 @@ namespace ParadigmRealm {
 //    neighbours to the sides and a little below and is still covered by the rows in front. Within a row all the new scenery is
 //    gathered and drawn from the back by where its feet stand (ChatGPT's review), then each tile's improvements, town and units.
 //    Unexplored tiles are blacked out again afterwards, so nothing leaning over the edge of the known world shows under the mist.
-//    Arctic forest keeps its snowy pines (no snowy trees were made for the sample).
 //  - Art: Resources/Look (SpriteCook, with the owner's picture as the style reference): tree-0..5, wood-0..5, massif-0..3, ridge-0..3,
-//    foot-0..5, walled-0..2, open-0..1. A town is shown walled only when it has walls (ChatGPT's review: painted walls would mislead).
+//    foot-0..5, walled-0..2, open-0..2. A town is shown walled only when it has walls (ChatGPT's review: painted walls would mislead).
+//  - Second batch (owner's review of the sample, 13 Dec 2026: "i like the new design, but this look isnt suitable for the prehistoric
+//    ancient times ... it doesnt make sense that there should be grass in between the buildings ... the snowy trees and marsh need to
+//    have the same style as the green trees ... the hills art style is different to the mountains ... the mountains should be
+//    taller"): snow-0..5 (arctic forest), marsh-0..5 (bog), jungle-0..5, hill-0..5, peak-0..3 (tall peaks), and towns by the owner's
+//    age, each on its own earth or paving: dawn-open-0..1, dawn-walled-0..2 (hide tents, thatched huts, log palisades),
+//    classic-open-0..1, classic-walled-0..2 (mud brick, tiled roofs, temples), and the medieval ones from the Middle Ages on.
 //  - Knowingly different from earlier owner requests, inside the sample only: towns overhang their tile (9 Nov: "fit inside its own
-//    tile") and ignore the age; the wind does not sway the new trees.
+//    tile"); the wind does not sway the new trees.
 // Test: "-hudShot <folder> -lookOnly" with and without "-newLook" (LookShot.cs).
 public partial class RealmGame {
  bool LookOnMap{get{return NewLook.On&&!cityScreen&&world!=null&&world.Hex;}}
@@ -94,37 +99,49 @@ public partial class RealmGame {
  // are queued; in the usual phase the tile's falling leaves, birds and snow plumes are added, as DrawScenery does.
  bool LookScenery(Tile source,Tile t,int i,int j,float sx,float gy,float s,bool visible)
  {
-  if(source.gateLink>0||viewCities.ContainsKey(t.y*world.Width+t.x)||LookArt("wood-0")==null)return false;
-  bool wood=t.terrain==1,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4;
-  if(!wood&&!peak&&!grove)return false;
-  if(lookPhase==1){if(wood)LookForest(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else LookGrove(t,sx,gy,s);return true;}
-  if(visible&&t.seen&&ambientPass&&!grove)DrawAirLife(peak?LookPeakRect(t,sx,gy,s):new Rect(sx-32*s,gy-40*s,64*s,64*s),t,i,j,s);
+  if(source.gateLink>0||LookArt("wood-0")==null)return false;
+  bool town=viewCities.ContainsKey(t.y*world.Width+t.x),wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4;
+  if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove||town&&!wood&&!hill)return false;
+  // A town in the woods keeps the trees behind it; one on a hill stands on plain ground (the hill would hide under it).
+  if(lookPhase==1){if(wood)LookForest(t,sx,gy,s,town);else if(bog)LookMarsh(t,sx,gy,s);else if(hill){if(!town)LookHill(source,t,sx,gy,s);}else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else LookGrove(t,sx,gy,s);return true;}
+  if(visible&&t.seen&&ambientPass&&!grove&&!hill&&!crag&&!town)DrawAirLife(peak?LookPeakRect(t,sx,gy,s):new Rect(sx-32*s,gy-40*s,64*s,64*s),t,i,j,s);
   return true;
  }
+ // The three kinds of wood drawn as a canopy: woodland, arctic forest and jungle.
+ static bool LookWooded(int terrain){return terrain==1||terrain==13||terrain==11;}
  // Six places on a tile for a clump of trees, back to front, and the middle of each of the six edges (E, SE, SW, W, NW, NE).
  static readonly float[] LookSlotX={-17,15,-1,-19,14,1},LookSlotY={-9,-10,-2,6,7,12};
  static readonly int[] LookEdgeX={32,16,-16,-32,-16,16},LookEdgeY={0,15,15,0,-15,-15};
  static readonly int[][] LookSlots={new[]{0,1,5},new[]{0,1,3,4},new[]{0,1,2,3,4},new[]{0,1,2,3,4,5}};
  static readonly string[] LookConifer={"wood-0","wood-2","tree-0","tree-1","wood-0","wood-1"},LookLeafy={"wood-3","wood-4","tree-3","tree-4","wood-3","wood-1"},LookMixed={"wood-1","wood-3","wood-0","tree-2","wood-4","wood-2","tree-5","wood-1"};
- readonly bool[] lookOpen=new bool[6];
+ static readonly string[] LookSnowy={"snow-0","snow-1","snow-2","snow-4","snow-0","snow-2","snow-3","snow-1","snow-5"},LookJungle={"jungle-0","jungle-1","jungle-4","jungle-0","jungle-3","jungle-4","jungle-2","jungle-1","jungle-5"};
+ static readonly string[] LookBog={"marsh-2","marsh-4","marsh-0","marsh-2","marsh-5","marsh-4","marsh-1","marsh-3","marsh-2","marsh-4"};
+ // Arctic forest is snowy spruce, jungle its own trees; in woodland whole stretches are conifer, leafy or mixed.
+ static string[] LookWoodSet(int terrain,int x,int y){if(terrain==13)return LookSnowy;if(terrain==11)return LookJungle;float mood=Mathf.PerlinNoise(x*.11f+3.7f,y*.11f+9.1f);return mood<.38f?LookConifer:mood>.6f?LookLeafy:LookMixed;}
+ static bool LookSmallClump(string name){return name[0]=='t'||name=="snow-5"||name=="jungle-5";}
+ readonly bool[] lookOpen=new bool[6];readonly int[] lookNear=new int[6];
  // Woodland as a canopy: three to six clumps a tile (fewer when zoomed out), leaning over the tile's edge where the neighbour is
  // woodland too and drawn in from an open edge, so the wood's outline is ragged. Whole stretches are conifer, leafy or mixed.
- void LookForest(Tile t,float sx,float gy,float s)
+ void LookForest(Tile t,float sx,float gy,float s,bool town)
  {
-  int[] slots=LookSlots[s>=1.5f?3:s>=1f?2:s>=.75f?1:0];float mood=Mathf.PerlinNoise(t.x*.11f+3.7f,t.y*.11f+9.1f),grow=slots.Length==3?1.16f:1f;
-  string[] set=mood<.38f?LookConifer:mood>.6f?LookLeafy:LookMixed;
-  for(int k=0;k<6;k++){int nt=IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]));lookOpen[k]=!(nt==1||nt==13);}
+  int[] slots=LookSlots[s>=1.5f?3:s>=1f?2:s>=.75f?1:0];float grow=slots.Length==3?1.16f:1f;
+  string[] set=LookWoodSet(t.terrain,t.x,t.y);
+  for(int k=0;k<6;k++){int nt=IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]));lookNear[k]=nt;lookOpen[k]=!LookWooded(nt);}
   // Not a carpet (ChatGPT's review): here and there a glade, where a tile keeps about half its clumps, and one tile in four
   // loses a clump; clumps differ in size by a third.
   bool glade=Mathf.PerlinNoise(t.x*.41f+11.3f,t.y*.41f+5.9f)>.62f;int tileHash=LookHash(t.x,t.y,31),drop=slots.Length>3&&tileHash%4==0?slots[(tileHash>>3)%slots.Length]:-1;
   foreach(int q in slots)
   {
+   if(town&&q>1)continue;// behind the town only
    if(t.road&&(q==2||q==5))continue;// the trail stays in sight down the middle
-   int h=LookHash(t.x,t.y,q);if(q==drop||glade&&(h>>9)%2==0)continue;float px=LookSlotX[q]+(h%9-4)*.9f,py=LookSlotY[q]+((h>>4)%7-3)*.8f;
+   int h=LookHash(t.x,t.y,q);if(!town&&(q==drop||glade&&(h>>9)%2==0))continue;float px=LookSlotX[q]+(h%9-4)*.9f,py=LookSlotY[q]+((h>>4)%7-3)*.8f;
    int edge=0;float best=-1e9f;for(int k=0;k<6;k++){float d=px*LookEdgeX[k]+py*1.6f*LookEdgeY[k];if(d>best){best=d;edge=k;}}
-   if(lookOpen[edge]){if(q!=2&&(h>>8)%2==0)continue;px*=.7f;py*=.7f;}
-   string name=set[(h>>11)%set.Length];if(set!=LookConifer&&(h>>16)%13==0)name="wood-5";
-   float w=(name[0]=='w'?43f:27f)*s*grow*(.82f+((h>>20)%34)/100f);
+   if(town){px*=1.25f;py-=4;}
+   else if(lookOpen[edge]){if(q!=2&&(h>>8)%2==0)continue;px*=.7f;py*=.7f;}
+   // Where two kinds of wood meet, each lends the other some of its trees, so the line between them is not a tile's edge.
+   var use=set;if(!lookOpen[edge]&&lookNear[edge]!=t.terrain&&(h>>13)%5<2)use=LookWoodSet(lookNear[edge],t.x,t.y);
+   string name=use[(h>>11)%use.Length];if((use==LookLeafy||use==LookMixed)&&(h>>16)%13==0)name="wood-5";
+   float w=(LookSmallClump(name)?27f:use==LookJungle?46f:43f)*s*grow*(.82f+((h>>20)%34)/100f);
    LookPut(LookArt(name),sx+px*s,gy+py*s,w);
   }
  }
@@ -135,15 +152,46 @@ public partial class RealmGame {
   LookPut(LookArt(kinds[h%6]),sx+(-10+(h>>4)%7)*s,gy+(-4+(h>>8)%5)*s,(21+(h>>12)%5)*s);
   if((h>>16)%3!=0)LookPut(LookArt(kinds[(h>>18)%6]),sx+(8+(h>>21)%7)*s,gy+(5+(h>>24)%5)*s,(19+(h>>27)%5)*s);
  }
- // Mountains as a range: the picture follows how many of the six neighbours are mountain too. In the heart of a range a tall snowy
- // massif a tile and a half wide; along its flanks lower rock; a lone mountain a single peak. Foothill rocks where open land lies to
- // the south, and a soft shadow to the south-east (the light is from the north-west everywhere).
+ // Bog: willows, swamp trees, reeds and rushes, thinner than a wood so the wet ground shows between them.
+ void LookMarsh(Tile t,float sx,float gy,float s)
+ {
+  int count=s>=1f?4:s>=.75f?3:2,h0=LookHash(t.x,t.y,41);
+  for(int n=0;n<count;n++)
+  {
+   int q=(h0+n*5)%6;if(t.road&&(q==2||q==5))continue;int h=LookHash(t.x,t.y,50+q);string name=LookBog[(h>>5)%LookBog.Length];
+   bool tree=name=="marsh-0"||name=="marsh-1"||name=="marsh-3"||name=="marsh-5";
+   LookPut(LookArt(name),sx+(LookSlotX[q]+(h%9-4)*.9f)*s,gy+(LookSlotY[q]+((h>>4)%7-3)*.8f)*s,(tree?31f:23f)*s*(count==2?1.15f:1f)*(.85f+((h>>20)%30)/100f));
+  }
+ }
+ // The rocky coastline: two or three outcrops of the foothills' rock (its old stone stacks were in the old style).
+ void LookCrag(Tile t,float sx,float gy,float s)
+ {
+  int h=LookHash(t.x,t.y,23);float[] px={-13,12,-1},py={-5,2,10};
+  for(int k=0;k<3;k++){if(k==2&&(h&1)==0)continue;LookPut(LookArt("foot-"+((h>>(3+k*4))%6)),sx+(px[k]+(h>>(15+k*3))%5-2)*s,gy+(py[k]+(h>>(24+k))%3)*s,(k==2?24:29)*s*(s<=.5f?1.15f:1f));}
+ }
+ // Hills in the mountains' own rock under grass (owner: "the hills art style is different to the mountains"), no two the same
+ // size or in quite the same place; a wooded hill keeps a stand or two of its trees at its foot.
+ void LookHill(Tile source,Tile t,float sx,float gy,float s)
+ {
+  int h=LookHash(t.x,t.y,17);float w=64*s*(1f+(h%17)/100f)*(s<=.5f?1.08f:1f),dx=((h>>5)%7-3)*s,dy=(13+(h>>9)%4)*s;
+  LookShade(sx+dx+w*.06f,gy+dy-w*.07f,w*.95f,w*.3f,.36f);
+  LookPut(LookArt("hill-"+((h>>12)%6)),sx+dx,gy+dy,w,.03f);
+  if(!World.HillWoods(source))return;
+  for(int k=0;k<2;k++){if(k==1&&(h>>16)%3==0)continue;LookPut(LookArt(source.woods==2?"jungle-5":"tree-"+((h>>(18+k*3))%6)),sx+dx+(k==0?-17:16)*s,gy+dy+(2+k*2)*s,(source.woods==2?19:17)*s);}
+ }
+ // Mountains as a range: the picture follows how many of the six neighbours are mountain too. In the heart of a range a towering
+ // snowy peak; along its flanks peaks, massifs and here and there lower rock; a lone mountain a single peak. Foothill rocks where
+ // open land lies to the south, and a soft shadow to the south-east (the light is from the north-west everywhere).
+ // Taller since the owner's review (13 Dec 2026: "the mountains should be taller"): the peak pictures stand about as high as they
+ // are wide, where the massifs of the first batch are three quarters as high.
  int LookPeakKin(Tile t){int m=0;for(int k=0;k<6;k++)if(IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]))==5)m++;return m;}
  void LookPeakPlan(Tile t,float s,out string name,out float w,out float dx,out float dy)
  {
-  int m=LookPeakKin(t),h=LookHash(t.x,t.y,11);bool tall=m>=3||m==0||(h&1)==0||s<=.5f;// zoomed out, snowy peaks read better than low rock
-  name=(tall?"massif-":"ridge-")+((h>>3)&3);
-  w=64*s*(tall?(m>=4?1.5f:m==0?1.16f:1.32f):1.36f)*(.94f+((h>>6)%13)/100f)*(s<=.5f?1.1f:1f);dx=((h>>10)%7-3)*s;dy=(15+(h>>14)%4)*s;
+  int m=LookPeakKin(t),h=LookHash(t.x,t.y,11);bool far=s<=.5f;
+  // 2 a towering peak, 1 a massif, 0 low rock (one flank tile in four; never zoomed out, where snowy peaks read better).
+  int kind=m>=3||m==0?2:(h&3)==0&&!far?0:(h&4)==0?2:1;
+  name=(kind==2?"peak-":kind==1?"massif-":"ridge-")+((h>>3)&3);
+  w=64*s*(kind==2?(m>=4?1.62f:m==3?1.5f:m==0?1.26f:1.4f):kind==1?1.56f:1.36f)*(.94f+((h>>6)%13)/100f)*(far?1.1f:1f);dx=((h>>10)%7-3)*s;dy=(15+(h>>14)%4)*s;
  }
  Rect LookPeakRect(Tile t,float sx,float gy,float s){string name;float w,dx,dy;LookPeakPlan(t,s,out name,out w,out dx,out dy);var tex=LookArt(name);float h=tex==null?w:w*tex.height/tex.width;return new Rect(sx+dx-w/2,gy+dy-h,w,h);}
  void LookPeak(Tile t,float sx,float gy,float s)
@@ -161,8 +209,15 @@ public partial class RealmGame {
  }
 
  // ---------- towns ----------
- // A walled picture only for a town that has walls: a wooden palisade and tower to size 3, a walled town to 7, a castle city above.
- Texture2D LookTownArt(City c){return LookArt(c.walls?(c.pop<=3?"walled-0":c.pop<=7?"walled-1":"walled-2"):(c.pop<=7?"open-0":"open-1"));}
+ // A town's picture follows its owner's age, as the old town pictures do (CityVisualEra: before bronze a camp of hide tents or
+ // a village of thatched huts; from bronze to iron mud brick, tiled roofs and temples; from feudalism the blue-roofed towns of the
+ // first batch). Owner's review, 13 Dec 2026: "this look isnt suitable for the prehistoric ancient times. its more suited for the
+ // medieval times". Later ages have no pictures of their own yet and keep the medieval ones.
+ // A walled picture only for a town that has walls: a palisade to size 3, a walled town to 7, a great walled city above.
+ // Every town picture has its own earth, paving or cobbles between the buildings (owner: no grass between them).
+ internal string LookTownName(City c){int era=CityVisualEra(c.owner);string age=era<=0?"dawn-":era<=2?"classic-":"";
+  if(c.walls)return age+(c.pop<=3?"walled-0":c.pop<=7?"walled-1":"walled-2");return age+(c.pop<=3?"open-0":c.pop<=7||age!=""?"open-1":"open-2");}
+ Texture2D LookTownArt(City c){return LookArt(LookTownName(c));}
  static float LookTownWidth(City c){return c.walls?(c.pop<=3?.92f:c.pop<=7?1.22f:1.5f):(c.pop<=3?.86f:c.pop<=7?1.22f:1.5f);}
  // A little larger when zoomed out, so a town stays readable.
  Rect LookTownRect(City c,float sx,float gy,float s){var art=LookTownArt(c);if(art==null)return SettlementRect(sx,gy,s);float w=64*s*LookTownWidth(c)*(s<=.5f?1.22f:s<=.75f?1.1f:1f),h=w*art.height/art.width,bottom=gy+Mathf.Min(w*.27f,30*s);return new Rect(sx-w/2,bottom-h,w,h);}

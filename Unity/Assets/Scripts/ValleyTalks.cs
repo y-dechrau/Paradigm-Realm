@@ -134,13 +134,21 @@ public partial class World {
  // "Why?" The answer reveals what moves them; how much depends on the leader's candour (loyal, ungreedy leaders say more).
  public string ValleyWhy(ValleyIssue issue){
   var n=AssessValley(issue.owner);int candour=(Flavour(issue.owner,DiplomacyFlavours.Loyalty)+10-Flavour(issue.owner,DiplomacyFlavours.Greed))/2;
-  if(issue.motive==1){string s="The land. "+Cap(PlaceName(issue.owner,issue.site))+" can feed a town; our other sites are poorer.";if(candour>=5)s+=" Timber we have"+(n.shortfall==0?" enough of.":" a use for, but that is not why.");return s;}
-  string s2="The timber. "+(n.use?"We are building "+n.useText+". ":"");
+  // A talk about land speaks of the land and what it gives (owner's review, 13 Dec 2026): a candid leader names what is there.
+  if(issue.motive==1){string s="The land. "+Cap(PlaceName(issue.owner,issue.site))+" can feed a town; our other sites are poorer.";if(candour>=5){string gives=LandGives(issue.owner,issue.site);if(gives!="")s+=" It has "+gives+".";}return s;}
+  string s2=(issue.kind==2?"Its woods. ":"The timber. ")+(n.use?"We are building "+n.useText+". ":"");
   if(candour>=4)s2+=n.shortfall>0?"By turn "+(turn+n.worstTurn)+" our builders need "+n.usedBy+" timber and we will have "+n.haveBy+"."+(n.longShort>n.shortfall?" It does not get better: "+n.longShort+" short over "+ValleyTuning.LongHorizon+" turns.":""):"For now we have enough.";
   if(candour>=6)s2+=" "+(n.alternativeGain>0?"There is "+n.alt+", but it is poorer.":"Our own lands have little to fell.");
   if(issue.kind==2&&n.landGain<ValleyTuning.LandMargin)s2+=" Our hills can feed another town; it is the wood we lack.";
   return s2;
  }
+ // What a place offers a town, in a leader's words, from what that leader has seen of it: soil, water, the sea, woods, stone.
+ public string LandGives(int owner,int site){if(site<0)return "";var s=tiles[site];var known=nations[owner].known;var near=TilesAround(s.x,s.y,2).Where(t=>known==null||known[t.y*Width+t.x]).ToList();
+  int soil=near.Count(t=>t.terrain==0||t.terrain==7||t.terrain==16),woods=near.Count(Wooded),hills=near.Count(t=>t.terrain==2);bool fresh=near.Any(t=>t.terrain==7||t.terrain==6),sea=near.Any(t=>t.terrain==4||t.terrain==12);
+  var parts=new List<string>();if(soil>=4)parts.Add("good soil for fields");if(fresh)parts.Add("fresh water");if(sea)parts.Add("the sea beside it");if(woods>=3)parts.Add("woods for building");if(hills>=2)parts.Add("hills for stone");
+  if(parts.Count==0)return "";if(parts.Count==1)return parts[0];return string.Join(", ",parts.Take(parts.Count-1).ToArray())+" and "+parts[parts.Count-1];}
+ // Your timber for their claim is an answer only where the land is wanted for its woods, never where it is wanted for farming.
+ public static bool ValleyCounterOffered(ValleyIssue issue){return issue!=null&&issue.status==0&&issue.kind==2&&issue.motive==0;}
  // Accepting their terms as they stand.
  public string AcceptValley(ValleyIssue issue){
   if(issue.status!=0)return "That offer is no longer open.";int o=issue.owner;
@@ -156,7 +164,7 @@ public partial class World {
  // Their answer weighs: does it cover the shortfall in time, do they trust you to deliver, and what else could they do.
  public string JudgeSupplyCounter(ValleyIssue issue,int perTurn,int turns,out int goldEach,out bool accept){
   goldEach=0;accept=false;int o=issue.owner;var n=AssessValley(o);
-  if(issue.motive==1){return NationName(o)+": \"Timber is welcome, but it is the farmland we need. "+Cap(PlaceName(o,issue.site))+" would feed a town; your wood cannot.\"";}
+  if(issue.motive==1){return NationName(o)+": \"It is the land itself we need. "+Cap(PlaceName(o,issue.site))+" would feed a town; nothing you could send us would.\"";}
   int total=perTurn*turns;int within=perTurn*Math.Min(turns,ValleyTuning.Horizon);
   var rec=Record(o,0);int trust=Trust(o,0)+rec.delivered*2-rec.missed*5-rec.broken*15+Flavour(o,DiplomacyFlavours.Loyalty);
   // Would the deliveries get its work done as soon as the place would?

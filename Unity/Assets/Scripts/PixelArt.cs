@@ -1477,7 +1477,7 @@ namespace ParadigmRealm
                 else if(t==5){c=MixC(c,Rgb(108,102,96),.5);c=Shade(c,.9+.16*n);}
                 else if(t!=3&&t!=10&&t!=14&&t!=15&&t!=17&&t!=18)
                 {
-                    if(t==1||t==13)c=MixC(Shade(c,.76),Rgb(18,50,36),.22);
+                    if(t==1||t==13||t==11)c=MixC(Shade(c,.76),Rgb(18,50,36),.22);
                     c=Shade(c,.9+.2*n);
                     if(n>.5)c=MixC(c,Rgb(228,216,92),(n-.5)*.28);else c=MixC(c,Rgb(22,86,78),(.5-n)*.26);
                     // Quiet grass (ChatGPT's review of the first pictures): the lime highlights and pale flower specks are drawn

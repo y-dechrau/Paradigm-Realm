@@ -88,11 +88,12 @@ public partial class World {
    if(next==null)return;raider.x=next.x;raider.y=next.y;
   }
  }
- void RaiderStrikes(Raider raider,Unit prey){
+ internal void RaiderStrikes(Raider raider,Unit prey){
   int atk=RaiderAttack(raider),def=Strength(prey,null,true);prey.hp-=Damage(atk,def);if(Power[prey.type]>0)raider.hp-=Damage(def,atk);
-  prey.fortified=false;if(!prey.hasOrder&&!prey.exploring)CancelOrder(prey);
+  // A fortified unit stays fortified when struck (owner request, 13 Dec 2026); others without a route are shaken out of their work.
+  bool holds=prey.fortified;if(!holds&&!prey.hasOrder&&!prey.exploring)CancelOrder(prey);
   string name=BarbarianRules.Names[raider.mounted];
-  if(prey.owner==0)Note(prey.hp<=0?"A "+name+" killed your "+UnitName(prey)+".":"A "+name+" attacked your "+UnitName(prey)+".");
+  if(prey.owner==0)Note(prey.hp<=0?"A "+name+" killed your "+UnitName(prey)+".":"A "+name+" attacked your "+UnitName(prey)+(holds?"; it holds its position.":"."));
   else{var paid=Contract(CampOf(raider));if(paid!=null&&paid.payer==0&&prey.owner==paid.target)Note("Your hired barbarians "+(prey.hp<=0?"killed":"attacked")+" a "+UnitName(prey)+" of "+NationName(prey.owner)+".");}
   if(prey.hp<=0){units.Remove(prey);DrownStranded();}else if(raider.hp<=0){Victory(prey);if(prey.owner==0)Note("Your "+UnitName(prey)+" cut down the "+name+".");}
  }

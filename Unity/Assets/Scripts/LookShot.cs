@@ -10,11 +10,26 @@ namespace ParadigmRealm { public partial class RealmGame {
  // of the home world near the start with the best mix of woodland, mountains, grassland and sea ("-lookSeed N" for another world).
  // On it stand three of the player's towns (a walled city of 10, an open town of 6, a palisaded village of 3) with farms, roads
  // and units, and a rival town for a border; a strip to the east is left unexplored and land out of sight is remembered under mist.
+ // Second batch (13 Dec 2026): patches of arctic forest, bog, jungle and hills are laid on the stretch, and the play-zoom picture
+ // is taken in three ages (look-64-dawn, look-64-classic, then the medieval look-64 as before), since a town's picture follows
+ // its owner's age.
  // Each look is run in its own process (ChatGPT's review: the ground and town caches do not know the switch).
  const string LookSampleSeed="401";const int LookSampleSize=2;
- // The sample has pictures for temperate land only, so on its stretch of map jungle stands in as woodland and savanna, dry steppe
- // and desert as grassland (the shapes of the land are the generator's own; only the kind of growth is changed, for the pictures).
+ // The sample has no pictures for dry land, so on its stretch of map savanna, dry steppe and desert stand in as grassland, and
+ // jungle as woodland so the stretch is the one photographed before (the shapes of the land are the generator's own; only the
+ // kind of growth is changed, for the pictures). Patches of the second batch's lands are then laid on it (LookSamplePatches).
  static int LookSampleLand(int terrain){return terrain==11?1:terrain==16||terrain==20||terrain==3?0:terrain;}
+ // Arctic forest on tundra to the north-west, bog to the south-east, jungle in the woods east of the capital, hills to the south-west.
+ void LookSamplePatches(Tile focus,System.Func<Tile,int> east){
+  foreach(var n in world.tiles){if(n.realm!=0||n.gateLink!=0||PixelArt.IsWater(n.terrain)||n.terrain==5||n.terrain==17||n.terrain==7)continue;int dx=east(n),dy=n.y-focus.y;
+   if(world.Distance(n.x,n.y,focus.x,focus.y)>14)continue;
+   if(dx<=-4&&dy<=-4)n.terrain=n.terrain==1?13:n.terrain==0?8:n.terrain;
+   else if(dx>=3&&dx<=7&&dy>=4&&dy<=7&&(n.terrain==0||n.terrain==1))n.terrain=9;
+   else if(dx>=4&&dy>=1&&dy<=3&&n.terrain==1)n.terrain=11;
+   else if(dx<=-4&&dx>=-8&&dy>=3&&dy<=6&&n.terrain==0&&(n.x+n.y*3)%3!=0){n.terrain=2;n.woods=(n.x*5+n.y)%4==0?1:0;}}
+ }
+ // The player's (and the rival's) age as the town pictures read it: 0 before bronze, 1 with bronze and iron, 2 with feudalism.
+ void LookSampleAge(int age){string[] ids={"bronze","iron","feudalism"};for(int o=0;o<world.civCount&&o<world.nations.Length;o++)for(int k=0;k<3;k++){int ix=TechnologyCatalog.Index(ids[k]);if(ix<0)continue;bool on=age>=2||age==1&&k<2;if(world.nations[o].tech!=null&&ix<world.nations[o].tech.Length)world.nations[o].tech[ix]=on;if(o==0&&world.tech!=null&&ix<world.tech.Length)world.tech[ix]=on;}}
  // The grassland tile of the home world whose surroundings (23 x 19 tiles) best mix woodland, mountains, open land and sea.
  Tile LookBestSpot(out int bestScore){
   Tile focus=null;bestScore=int.MinValue;
@@ -39,6 +54,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   int bestScore;Tile focus=LookBestSpot(out bestScore);if(focus==null){var home=world.units.First(u=>u.owner==0);focus=world.At(home.x,home.y);}
   foreach(var n in world.tiles)if(n.realm==0&&world.Distance(n.x,n.y,focus.x,focus.y)<=34&&n.gateLink==0)n.terrain=LookSampleLand(n.terrain);
   int W=world.Width;System.Func<Tile,int> east=n=>{int d=n.x-focus.x;if(world.Sphere){d=((d%W)+W)%W;if(d>W/2)d-=W;}return d;};
+  LookSamplePatches(focus,east);
   // Three towns of the player's, at least five tiles apart, the first where the view is centred.
   var made=new List<City>();int[] pops={10,6,3};int refused=0;
   foreach(var spot in world.tiles.Where(n=>n.realm==0&&(n.terrain==0||n.terrain==1)&&n.owner<0&&n.gateLink==0&&!n.village&&world.Distance(n.x,n.y,focus.x,focus.y)<=8&&!world.units.Any(u=>u.x==n.x&&u.y==n.y)).OrderBy(n=>world.Distance(n.x,n.y,focus.x,focus.y)*10+(n.terrain==0?0:5)).ToList()){
@@ -66,8 +82,11 @@ namespace ParadigmRealm { public partial class RealmGame {
   foreach(var n in world.tiles)if(n.realm==0){n.seen=world.Distance(n.x,n.y,focus.x,focus.y)<=30&&east(n)<=14;if(n.seen){n.rememberedTerrain=n.terrain;n.rememberedResource=n.resource;n.rememberedOwner=n.owner;n.rememberedRoad=n.road;n.rememberedFarm=n.farm;n.rememberedMine=n.mine;n.rememberedFort=n.fort;}}
   gateScene=null;miniBuilt=-99;cityId=-1;selected=-1;cityScreen=false;
   Debug.Log("PROBE info: look "+tag+", seed "+seedText+", view centred on "+focus.x+","+focus.y+" (score "+bestScore+"), "+made.Count+" towns, "+world.units.Count(u=>u.owner==0)+" units");
-  foreach(int pass in new[]{64,32,128,-64}){
-   int wide=Mathf.Abs(pass);string name="look-"+wide+(pass<0?"-mist":"")+"-"+tag;
+  var townNames=new List<string>();
+  // 1064 and 2064: the play zoom in the Dawn Age and with bronze and iron; every other picture is medieval, as the first batch's were.
+  foreach(int pass in new[]{1064,2064,64,32,128,-64}){
+   int age=pass>=2000?1:pass>=1000?0:2,wide=Mathf.Abs(pass)%1000;string name="look-"+wide+(age==0?"-dawn":age==1?"-classic":"")+(pass<0?"-mist":"")+"-"+tag;
+   LookSampleAge(age);if(made.Count>0)townNames.Add(LookTownName(made[0]));
    if(pass<0){if(sat>=0)world.nations[0].tech[sat]=hadSat;world.Reveal();}
    isoWidth=wide;FocusTile(focus.x,focus.y);float until=Time.realtimeSinceStartup+(wide==32?9:6);while(Time.realtimeSinceStartup<until){gateScene=null;cityId=-1;cityScreen=false;selected=-1;yield return null;}
    // A discovery made as the land came into view (a gateway seen) may have moved the view: centre it again.
@@ -77,7 +96,9 @@ namespace ParadigmRealm { public partial class RealmGame {
    if(pass==64){Probe("the new scenery is drawn only with the switch ("+lookSprites+")",NewLook.On?lookSprites>0:lookSprites==0);Probe("units are drawn over the scenery ("+isoUnitDraws.Count+")",isoUnitDraws.Count>0);}
    if(pass==32)Probe("unexplored land is blacked out again after the scenery ("+lookBlackedOut+")",NewLook.On?lookBlackedOut>0:lookBlackedOut==0);
    yield return Shot(folder,name+".bmp",20);}
-  string[] art={"tree-0","tree-1","tree-2","tree-3","tree-4","tree-5","wood-0","wood-1","wood-2","wood-3","wood-4","wood-5","massif-0","massif-1","massif-2","massif-3","ridge-0","ridge-1","ridge-2","ridge-3","foot-0","foot-1","foot-2","foot-3","foot-4","foot-5","walled-0","walled-1","walled-2","open-0","open-1"};
+  Probe("a town's picture follows its owner's age ("+string.Join(", ",townNames.Distinct().ToArray())+")",townNames.Distinct().Count()==3);
+  string[] art={"snow-0","snow-1","snow-2","snow-3","snow-4","snow-5","marsh-0","marsh-1","marsh-2","marsh-3","marsh-4","marsh-5","jungle-0","jungle-1","jungle-2","jungle-3","jungle-4","jungle-5","hill-0","hill-1","hill-2","hill-3","hill-4","hill-5","peak-0","peak-1","peak-2","peak-3",
+   "dawn-open-0","dawn-open-1","dawn-walled-0","dawn-walled-1","dawn-walled-2","classic-open-0","classic-open-1","classic-walled-0","classic-walled-1","classic-walled-2","open-2","tree-0","tree-1","tree-2","tree-3","tree-4","tree-5","wood-0","wood-1","wood-2","wood-3","wood-4","wood-5","massif-0","massif-1","massif-2","massif-3","ridge-0","ridge-1","ridge-2","ridge-3","foot-0","foot-1","foot-2","foot-3","foot-4","foot-5","walled-0","walled-1","walled-2","open-0","open-1"};
   Probe("every picture of the new look loads ("+art.Count(n=>LookArt(n)!=null)+" of "+art.Length+")",art.All(n=>LookArt(n)!=null));
   Application.Quit();
  }
