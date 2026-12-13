@@ -45,6 +45,11 @@ namespace ParadigmRealm
         // A label whose font shrinks (down to minimum) until the whole text fits the box (owner request: nothing cut off).
         // Whether text fits one line of the given width at the style's size or smaller, down to minimum.
         static bool FitsOneLine(string text,GUIStyle style,float width,int minimum){var s=new GUIStyle(style){wordWrap=false,fontSize=minimum};return s.CalcSize(new GUIContent(text)).x<=width;}
+        // One line while it stays readable (minOne), otherwise wrapped inside the box and shrunk until it fits: never past the edge
+        // (owner rule: no text cut or running off its panel; the Worker's "Auto-developing: on the way to ..." line did, 13 Dec 2026).
+        void FitLines(Rect r,string text,GUIStyle style,int minOne=11,int minimum=8){var s=new GUIStyle(style){wordWrap=false,clipping=TextClipping.Overflow,alignment=TextAnchor.MiddleLeft};var g=new GUIContent(text);int top=s.fontSize;
+            while(s.fontSize>minOne&&s.CalcSize(g).x>r.width)s.fontSize--;if(s.CalcSize(g).x<=r.width){GUI.Label(r,g,s);return;}
+            s.wordWrap=true;s.fontSize=Mathf.Min(top,minOne+1);while(s.fontSize>minimum&&s.CalcHeight(g,r.width)>r.height)s.fontSize--;GUI.Label(r,g,s);}
         void FitLabel(Rect r,string text,GUIStyle style,int minimum=9){var s=new GUIStyle(style){wordWrap=false,clipping=TextClipping.Overflow};while(s.fontSize>minimum&&s.CalcSize(new GUIContent(text)).x>r.width)s.fontSize--;GUI.Label(r,text,s);}
         // Clicks and the mouse wheel reach the map only where no widget is drawn over it.
         bool OverHud(Vector2 p){foreach(var r in hudRects)if(r.Contains(p))return true;return false;}
@@ -317,12 +322,12 @@ namespace ParadigmRealm
                 var art=UnitPicture(u);GUI.DrawTexture(new Rect(picture.x+4,picture.y+2,picture.width-8,picture.height-4),art,ScaleMode.ScaleToFit,true);
                 FitLabel(new Rect(tx,r.y+8,tw-6,24),world.UnitName(u).ToUpper(),hudTitle);
                 Bar(new Rect(tx,r.y+36,tw-6,8),u.hp/10f,u.hp>6?UiAccent:u.hp>3?new Color(.95f,.75f,.3f):new Color(.9f,.3f,.25f));
-                DrawIcon(PixelArt.IconRoad,new Rect(tx,r.y+52,20,20));GUI.Label(new Rect(tx+26,r.y+52,120,22),"Movement",hudLabel);GUI.Label(new Rect(tx,r.y+52,tw-8,22),u.moves+" / "+world.MaxMoves(u),hudNumber);
-                DrawIcon(PixelArt.IconMilitary,new Rect(tx,r.y+76,20,20));GUI.Label(new Rect(tx+26,r.y+76,120,22),"Strength",hudLabel);GUI.Label(new Rect(tx,r.y+76,tw-8,22),World.Attack[u.type]+" / "+World.Defence[u.type],hudNumber);
+                DrawIcon(PixelArt.IconRoad,new Rect(tx,r.y+49,20,20));GUI.Label(new Rect(tx+26,r.y+49,120,22),"Movement",hudLabel);GUI.Label(new Rect(tx,r.y+49,tw-8,22),u.moves+" / "+world.MaxMoves(u),hudNumber);
+                DrawIcon(PixelArt.IconMilitary,new Rect(tx,r.y+70,20,20));GUI.Label(new Rect(tx+26,r.y+70,120,22),"Strength",hudLabel);GUI.Label(new Rect(tx,r.y+70,tw-8,22),World.Attack[u.type]+" / "+World.Defence[u.type],hudNumber);
                 // What the unit is doing, on its own line (owner request), with the time left for jobs and journeys; rank below.
                 string doing=world.Activity(u);if(!u.unfed&&(u.job>0||u.hasOrder))doing+=" — "+world.Remaining(u);if(u.stack!=0)doing=world.StackOf(u).Count+" in stack: "+doing;
-                FitLabel(new Rect(tx,r.y+97,tw-8,20),doing,new GUIStyle(hudLabel){fontSize=13,normal={textColor=UiGold}});
-                FitLabel(new Rect(tx,r.y+117,tw-8,16),World.RankText(u)+world.GearText(u),hudSmall,8);
+                FitLines(new Rect(tx,r.y+91,tw-8,27),doing,new GUIStyle(hudLabel){fontSize=13,normal={textColor=UiGold}});
+                FitLabel(new Rect(tx,r.y+118,tw-8,16),World.RankText(u)+world.GearText(u),hudSmall,8);
                 DrawUnitActions(u,new Rect(r.x+10,r.y+136,r.width-20,56));
             }
             else if(c!=null)

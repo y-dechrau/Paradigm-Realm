@@ -12,6 +12,10 @@ The owner's words: "remove the concord pact". Asked the same day whether Concord
 - **Diplomatic trait.** Its only effect was a shorter Concord (15 turns). It now gives +2 influence every turn (`World.DiplomaticInfluence`, in `InfluencePerTurn`), for the player and for rivals. Claude proposed it so the trait is not empty and the owner approved it the same day. Premade civilisations with the trait: Sahel Empire, Hellenic League, Persia, India; several parallel-world peoples have it too.
 - **Checks.** `FoundationChecks.VictoryChecks` (pacts with every rival for 30 turns win nothing, two bars, `RetireConcord`), `EmpireChecks` (bars, the trait), `ContentChecks`, `FaithRealmChecks`, `TutorialChecks` (three victories, no pact). `-hudShot <folder> -reportOnly -reportSave <file>` now also handles a save that is not decided and photographs its Victory screen.
 
+## Owner approval 13 Dec: the unit card's activity line stays inside the card (no save change)
+
+The gold line saying what a unit is doing ("Auto-developing: on the way to build a road — Approx. 1 turns remaining") ran past the card's right edge. `FitLines` (`HudTheme.cs`) keeps a text on one line while it is readable and otherwise wraps it inside its box and shrinks it until it fits; the unit card uses it, with the Movement and Strength rows drawn a little closer to make room for two lines. Use `FitLines` wherever a one-line label can be long. `World.Remaining` says "1 turn", not "1 turns". Checked in the build on a copy of the owner's turn-87 save at 1920 x 1080 and 1280 x 800. Not hand-played.
+
 ## Owner reports 12 Dec, evening: eight play reports (no save version change; `World.outcome`, `outcomeTurn` load empty)
 
 From the owner's own game (seven screenshots), discussed with ChatGPT before the work (its answer was checked against the code; what was and was not taken is in the owner's report of that day). Not hand-played.
