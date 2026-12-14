@@ -11,7 +11,10 @@ The owner sent four screenshots of version 0.29 with these orders:
 
 ## What is in this folder
 
-- `sheets/`: the eleven SpriteCook sheets as they came (model gemini-nano-banana-3, 18 credits each, 198 in all; 2,400 left).
+- `sheets/`: the first eleven SpriteCook sheets as they came (model gemini-nano-banana-3, 18 credits each, 198 in all).
+- `sheets-same-hill/`: the crown design redrawn on one hill, which is what the game uses (five more sheets, 90 credits;
+  2,310 left). The medieval sheet is a time-lapse of a single hill; the classical and dawn sheets are edits of it with only
+  the buildings changed. `rejected/` holds two tries where the hill still grew. The first crown sheets in `sheets/` are unused.
 - `cut.ps1`: cuts the sheets into pieces and writes the ones the game uses to `Assets/Resources/Look`. It uses
   `..\New-Look-Sample-2026-12-13\slice.ps1`.
 - `pieces-as-cut/`: every piece before it was fitted.
@@ -37,9 +40,10 @@ the game loads `hilltown-<age><open|walled>-<n>`.
 
 - A town whose tile is a hill, on the grey-rock or grassy hill art, is drawn with a hill-town picture
   (`LookSample.cs`: `LookHillTown`, `LookTownArt`, `LookTownWidth`, `LookTownRect`). No flat clearing or hearth smoke is
-  drawn under it. Every hill town is drawn at one width (owner, 14 Dec: "it doesnt make sense that as the city grows so does
-  the hill"): the hill stays one size and a larger town covers more of it and builds higher. The pictures themselves
-  still give larger towns a somewhat steeper, taller hill; true same-hill art would need each set redrawn from one hill.
+  drawn under it. **The hill never changes size** (owner, 14 Dec: "it doesnt make sense that as the city grows so does the
+  hill"): all eighteen pictures show the same hill at the same scale, and a larger town covers more of it, from the summit
+  down to the foot. Each is sized by its own pixels (`LookTownRect`), so do not scale hill towns by population. Every age
+  has a large unwalled town on the hill (`LookHillTownName`).
 - A town on a hill in dry or snowy country keeps the flat-town picture for now: there is no ochre or snow hill-town art
   yet. That is a decision for the owner (two more sheets each).
 - A town the player only remembers (under the mist) is drawn as before, now with its hill beneath it.

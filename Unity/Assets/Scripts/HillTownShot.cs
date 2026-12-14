@@ -40,7 +40,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   var names=new List<string>();
   foreach(int pass in new[]{1064,2064,64,128,32}){
    int age=pass>=2000?1:pass>=1000?0:2,wide=pass%1000;string name="hill-"+wide+(age==0?"-dawn":age==1?"-classic":"");
-   LookSampleAge(age);foreach(var c in made)if(LookHillTown(c))names.Add("hilltown-"+LookTownName(c));
+   LookSampleAge(age);foreach(var c in made)if(LookHillTown(c))names.Add(LookHillTownName(c));
    isoWidth=wide;FocusTile(focus.x,focus.y);float until=Time.realtimeSinceStartup+5;while(Time.realtimeSinceStartup<until){gateScene=null;cityId=-1;cityScreen=false;selected=-1;yield return null;}
    isoWidth=wide;FocusTile(focus.x,focus.y);yield return Frames(90);yield return Shot(folder,name+".bmp",20);}
   Probe("towns on hills are drawn as hill towns ("+made.Count(c=>LookHillTown(c))+" of "+made.Count(c=>world.At(c.x,c.y).terrain==2)+")",made.Count>0&&made.Where(c=>world.At(c.x,c.y).terrain==2).All(c=>LookHillTown(c))&&made.Any(c=>LookHillTown(c)));

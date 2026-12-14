@@ -389,13 +389,15 @@ public partial class RealmGame {
  // size. The chief building crowns the summit and the houses step down the slope (the "crown" design; the terraced and ring
  // designs are in Design/Hill-Towns-2026-12-14 for the owner to choose from). It is as wide as the hill it replaces and grows
  // with the town; no clearing is drawn under it. A town on a river tile or on any other land is unchanged.
- internal bool LookHillTown(City c){if(c==null||!LookOnMap)return false;var at=world.At(c.x,c.y);return at!=null&&at.terrain==2&&LookArt("hilltown-"+LookTownName(c))!=null;}
+ // The hill-town pictures have a large unwalled town in every age (the level-ground set has one only for the medieval age).
+ internal string LookHillTownName(City c){string name=LookTownName(c);if(!c.walls&&c.pop>7&&name.EndsWith("open-1")){string big="hilltown-"+name.Substring(0,name.Length-1)+"2";if(LookArt(big)!=null)return big;}return "hilltown-"+name;}
+ internal bool LookHillTown(City c){if(c==null||!LookOnMap)return false;var at=world.At(c.x,c.y);return at!=null&&at.terrain==2&&LookArt(LookHillTownName(c))!=null;}
  // Whether the town the player sees on this tile is drawn as a hill town (never one known only by memory).
  bool LookHillTownShown(Tile n,bool visible){City c;return viewCities.TryGetValue(n.y*world.Width+n.x,out c)&&(c.owner==0||visible)&&LookHillTown(c);}
- Texture2D LookTownArt(City c){return LookHillTown(c)?LookArt("hilltown-"+LookTownName(c)):LookArt(LookTownName(c));}
- float LookTownWidth(City c){/* owner, 14 Dec 2026: "it doesnt make sense that as the city grows so does the hill". The hill is the land and stays one size; a larger town covers more of it and builds higher, never wider */if(LookHillTown(c))return 1.3f;return c.walls?(c.pop<=3?.92f:c.pop<=7?1.22f:1.5f):(c.pop<=3?.86f:c.pop<=7?1.22f:1.5f);}
+ Texture2D LookTownArt(City c){return LookHillTown(c)?LookArt(LookHillTownName(c)):LookArt(LookTownName(c));}
+ float LookTownWidth(City c){/* owner, 14 Dec 2026: "it doesnt make sense that as the city grows so does the hill". The hill is the land and stays one size; a larger town covers more of it and builds higher, never wider */if(LookHillTown(c))return 1.15f;return c.walls?(c.pop<=3?.92f:c.pop<=7?1.22f:1.5f):(c.pop<=3?.86f:c.pop<=7?1.22f:1.5f);}
  // A little larger when zoomed out, so a town stays readable. A hill town stands with its foot where the hill's was.
- Rect LookTownRect(City c,float sx,float gy,float s){var art=LookTownArt(c);if(art==null)return SettlementRect(sx,gy,s);bool onHill=LookHillTown(c);float w=64*s*LookTownWidth(c)*(s<=.5f?(onHill?1.1f:1.22f):s<=.75f?(onHill?1.05f:1.1f):1f),h=w*art.height/art.width;/* a towering citadel is held to about two tiles of height, so it does not bury the land behind it */if(onHill&&h>122*s){w*=122*s/h;h=122*s;}float bottom=gy+(onHill?Mathf.Min(w*.24f,25*s):Mathf.Min(w*.27f,30*s));return new Rect(sx-w/2,bottom-h,w,h);}
+ Rect LookTownRect(City c,float sx,float gy,float s){var art=LookTownArt(c);if(art==null)return SettlementRect(sx,gy,s);bool onHill=LookHillTown(c);/* every hill-town picture is the same hill at the same scale (133 pixels wide as drawn), so each is sized by its own pixels and the hill never changes size */float w=64*s*LookTownWidth(c)*(onHill?art.width/133f:1f)*(s<=.5f?(onHill?1.1f:1.22f):s<=.75f?(onHill?1.05f:1.1f):1f),h=w*art.height/art.width;/* a towering citadel is held to about two tiles of height, so it does not bury the land behind it */if(onHill&&h>122*s){w*=122*s/h;h=122*s;}float bottom=gy+(onHill?Mathf.Min(w*.24f,25*s):Mathf.Min(w*.27f,30*s));return new Rect(sx-w/2,bottom-h,w,h);}
  Rect TownRect(City c,float sx,float gy,float s){return LookOnMap?LookTownRect(c,sx,gy,s):SettlementRect(sx,gy,s);}
  // The name plate hangs 24 units below this height; under a larger town it moves down with the town's foot.
  float TownPlateY(City c,float sx,float gy,float s){return LookOnMap?Mathf.Max(gy,LookTownRect(c,sx,gy,s).yMax-21*s):gy;}

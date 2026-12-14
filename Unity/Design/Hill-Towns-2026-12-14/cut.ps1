@@ -27,9 +27,12 @@ function Cut-Towns($sheet,$folder,$prefix,$names){
   foreach($join in 6,4,3,2,1){Get-ChildItem $folder -Filter '_t-*.png' | Remove-Item; $n=[Slicer]::Run((Join-Path $sheets $sheet),$tmp,$join,300); if($n -eq $names.Count){"${sheet}: joined over $join"; break}}
   if($n -ne $names.Count){throw "$sheet cut into $n pieces, expected $($names.Count)"}
   for($i=0;$i -lt $n;$i++){Move-Item -Force "$tmp$i.png" (Join-Path $folder "$prefix$($names[$i]).png")}}
-Cut-Towns 'dawn-crown.png' $cut 'hilltown-dawn-' $five
-Cut-Towns 'classic-crown.png' $cut 'hilltown-classic-' $five
-Cut-Towns 'medieval-crown.png' $cut 'hilltown-' $six
+# The crown design redrawn on ONE hill (owner, 14 Dec 2026: "it doesnt make sense that as the city grows so does the hill"): the
+# medieval sheet is a time-lapse of a single hill, and the classical and dawn sheets are edits of it with only the buildings
+# changed, so all eighteen pieces share the same hill. The first crown sheets, where the hill grew, stay in 'sheets' unused.
+Cut-Towns '..\sheets-same-hill\dawn-crown.png' $cut 'hilltown-dawn-' $six
+Cut-Towns '..\sheets-same-hill\classic-crown.png' $cut 'hilltown-classic-' $six
+Cut-Towns '..\sheets-same-hill\medieval-crown.png' $cut 'hilltown-' $six
 Cut-Towns 'dawn-terraced.png' $opt 'terraced-dawn-' $five
 Cut-Towns 'classic-terraced.png' $opt 'terraced-classic-' $five
 Cut-Towns 'medieval-terraced.png' $opt 'terraced-' $six

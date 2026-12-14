@@ -26,7 +26,10 @@ the work, read-only.
   screenshots read by eye. **Not verified:** not hand-played; no whole-game playtest, so the effect of flatter land on
   wars and pace is unmeasured beyond the two check games; the Ashen Waste still has rocky ground without an ocean
   (two orc peoples are written round it; owner to decide).
-- SpriteCook: 198 credits, 2,400 left.
+- **Later the same day:** the owner pointed out that the hill grew with the town. The crown set was redrawn on one
+  identical hill for all sizes and ages (`Design/Hill-Towns-2026-12-14/sheets-same-hill`); hill towns are no longer scaled by
+  population.
+- SpriteCook: 288 credits, 2,310 left.
 
 ## Owner orders 13 Dec, evening: terrain styles, fluid biomes, joined farmland and roads (no save version change)
 
