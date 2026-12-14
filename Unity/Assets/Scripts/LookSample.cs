@@ -393,7 +393,7 @@ public partial class RealmGame {
  // Whether the town the player sees on this tile is drawn as a hill town (never one known only by memory).
  bool LookHillTownShown(Tile n,bool visible){City c;return viewCities.TryGetValue(n.y*world.Width+n.x,out c)&&(c.owner==0||visible)&&LookHillTown(c);}
  Texture2D LookTownArt(City c){return LookHillTown(c)?LookArt("hilltown-"+LookTownName(c)):LookArt(LookTownName(c));}
- float LookTownWidth(City c){if(LookHillTown(c))return c.pop<=3?1.1f:c.pop<=7?1.34f:1.58f;return c.walls?(c.pop<=3?.92f:c.pop<=7?1.22f:1.5f):(c.pop<=3?.86f:c.pop<=7?1.22f:1.5f);}
+ float LookTownWidth(City c){/* owner, 14 Dec 2026: "it doesnt make sense that as the city grows so does the hill". The hill is the land and stays one size; a larger town covers more of it and builds higher, never wider */if(LookHillTown(c))return 1.3f;return c.walls?(c.pop<=3?.92f:c.pop<=7?1.22f:1.5f):(c.pop<=3?.86f:c.pop<=7?1.22f:1.5f);}
  // A little larger when zoomed out, so a town stays readable. A hill town stands with its foot where the hill's was.
  Rect LookTownRect(City c,float sx,float gy,float s){var art=LookTownArt(c);if(art==null)return SettlementRect(sx,gy,s);bool onHill=LookHillTown(c);float w=64*s*LookTownWidth(c)*(s<=.5f?(onHill?1.1f:1.22f):s<=.75f?(onHill?1.05f:1.1f):1f),h=w*art.height/art.width;/* a towering citadel is held to about two tiles of height, so it does not bury the land behind it */if(onHill&&h>122*s){w*=122*s/h;h=122*s;}float bottom=gy+(onHill?Mathf.Min(w*.24f,25*s):Mathf.Min(w*.27f,30*s));return new Rect(sx-w/2,bottom-h,w,h);}
  Rect TownRect(City c,float sx,float gy,float s){return LookOnMap?LookTownRect(c,sx,gy,s):SettlementRect(sx,gy,s);}

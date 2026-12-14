@@ -37,7 +37,9 @@ the game loads `hilltown-<age><open|walled>-<n>`.
 
 - A town whose tile is a hill, on the grey-rock or grassy hill art, is drawn with a hill-town picture
   (`LookSample.cs`: `LookHillTown`, `LookTownArt`, `LookTownWidth`, `LookTownRect`). No flat clearing or hearth smoke is
-  drawn under it. A very tall citadel is held to about two tiles of height.
+  drawn under it. Every hill town is drawn at one width (owner, 14 Dec: "it doesnt make sense that as the city grows so does
+  the hill"): the hill stays one size and a larger town covers more of it and builds higher. The pictures themselves
+  still give larger towns a somewhat steeper, taller hill; true same-hill art would need each set redrawn from one hill.
 - A town on a hill in dry or snowy country keeps the flat-town picture for now: there is no ochre or snow hill-town art
   yet. That is a decision for the owner (two more sheets each).
 - A town the player only remembers (under the mist) is drawn as before, now with its hill beneath it.
