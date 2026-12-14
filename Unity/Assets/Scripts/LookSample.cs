@@ -382,8 +382,15 @@ public partial class RealmGame {
  // medieval times". Later ages have no pictures of their own yet and keep the medieval ones.
  // A walled picture only for a town that has walls: a palisade to size 3, a walled town to 7, a great walled city above.
  // Every town picture has its own earth, paving or cobbles between the buildings (owner: no grass between them).
- internal string LookTownName(City c){int era=CityVisualEra(c.owner);string age=era<=0?"dawn-":era<=2?"classic-":"";
-  if(c.walls)return age+(c.pop<=3?"walled-0":c.pop<=7?"walled-1":"walled-2");return age+(c.pop<=3?"open-0":c.pop<=7||age!=""?"open-1":"open-2");}
+ // Late ages (owner, 14 Dec 2026: "what would a late game city look like?"): from the Industrial Age a town is brick terraces,
+ // mills and chimneys; from the Modern Age (and in the Dimensional Age) concrete, glass towers and asphalt. The age is the
+ // owner's completed ages (World.Era), remembered for the turn; lookLateTest is for the screen tests only.
+ [System.NonSerialized] internal int lookLateTest=-1;int[] lookLateOf;int lookLateTurn=-1;World lookLateWorld;
+ int LookLateAge(int owner){if(lookLateTest>=0)return lookLateTest;if(owner<0||owner>=world.civCount)return 0;if(lookLateOf==null||lookLateWorld!=world||lookLateOf.Length!=world.civCount||lookLateTurn!=world.turn){lookLateWorld=world;lookLateOf=new int[world.civCount];for(int o=0;o<lookLateOf.Length;o++)lookLateOf[o]=-1;lookLateTurn=world.turn;}
+  if(lookLateOf[owner]<0){int e=world.Era(owner);lookLateOf[owner]=e>=4?2:e>=3?1:0;}return lookLateOf[owner];}
+ internal string LookTownName(City c){int era=CityVisualEra(c.owner),late=LookLateAge(c.owner);string age=era<=0?"dawn-":era<=2?"classic-":"";
+  if(late==2&&LookArt("modern-open-0")!=null)age="modern-";else if(late>=1&&LookArt("industrial-open-0")!=null)age="industrial-";bool early=age=="dawn-"||age=="classic-";
+  if(c.walls)return age+(c.pop<=3?"walled-0":c.pop<=7?"walled-1":"walled-2");return age+(c.pop<=3?"open-0":c.pop<=7||early?"open-1":"open-2");}
  // A town on a hill (owner, 14 Dec 2026: "if a player/ai builds a city on a hill the hill should remain and the city should adapt
  // to the hill"): one picture of the hill with the town built on it, `hilltown-` before the town's usual name, for each age and
  // size. The chief building crowns the summit and the houses step down the slope (the "crown" design; the terraced and ring

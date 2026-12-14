@@ -29,7 +29,10 @@ the work, read-only.
 - **Later the same day:** the owner pointed out that the hill grew with the town. The crown set was redrawn on one
   identical hill for all sizes and ages (`Design/Hill-Towns-2026-12-14/sheets-same-hill`); hill towns are no longer scaled by
   population.
-- SpriteCook: 288 credits, 2,310 left.
+- **Late ages, the same day:** Industrial and Modern towns have pictures of their own, on hills and on level ground
+  (`industrial-*`, `modern-*`, `hilltown-industrial-*`, `hilltown-modern-*`; `LookLateAge`). Before, every town from
+  feudalism on looked medieval. Screen-tested, not played into those ages.
+- SpriteCook: 414 credits, 2,184 left.
 
 ## Owner orders 13 Dec, evening: terrain styles, fluid biomes, joined farmland and roads (no save version change)
 

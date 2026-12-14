@@ -38,12 +38,12 @@ namespace ParadigmRealm { public partial class RealmGame {
   gateScene=null;miniBuilt=-99;cityId=-1;selected=-1;cityScreen=false;ClearIso();lookStyleLog=new HashSet<string>();
   Debug.Log("PROBE info: hill towns, seed "+seedText+", view centred on "+focus.x+","+focus.y+", "+made.Count+" towns, "+made.Count(c=>world.At(c.x,c.y).terrain==2)+" on hills");
   var names=new List<string>();
-  foreach(int pass in new[]{1064,2064,64,128,32}){
-   int age=pass>=2000?1:pass>=1000?0:2,wide=pass%1000;string name="hill-"+wide+(age==0?"-dawn":age==1?"-classic":"");
-   LookSampleAge(age);foreach(var c in made)if(LookHillTown(c))names.Add(LookHillTownName(c));
+  foreach(int pass in new[]{1064,2064,3064,4064,3128,4128,64,128,32}){
+   int age=pass>=4000?4:pass>=3000?3:pass>=2000?1:pass>=1000?0:2,wide=pass%1000;string name="hill-"+wide+(age==0?"-dawn":age==1?"-classic":age==3?"-industrial":age==4?"-modern":"");lookLateTest=age==3?1:age==4?2:0;
+   LookSampleAge(Mathf.Min(age,2));foreach(var c in made){if(LookHillTown(c))names.Add(LookHillTownName(c));else names.Add(LookTownName(c));}ClearIso();
    isoWidth=wide;FocusTile(focus.x,focus.y);float until=Time.realtimeSinceStartup+5;while(Time.realtimeSinceStartup<until){gateScene=null;cityId=-1;cityScreen=false;selected=-1;yield return null;}
    isoWidth=wide;FocusTile(focus.x,focus.y);yield return Frames(90);yield return Shot(folder,name+".bmp",20);}
-  Probe("towns on hills are drawn as hill towns ("+made.Count(c=>LookHillTown(c))+" of "+made.Count(c=>world.At(c.x,c.y).terrain==2)+")",made.Count>0&&made.Where(c=>world.At(c.x,c.y).terrain==2).All(c=>LookHillTown(c))&&made.Any(c=>LookHillTown(c)));
+  lookLateTest=-1;Probe("towns from the Industrial and Modern Ages have pictures of their own, on hills and on level ground ("+names.Count(x=>x.Contains("industrial-"))+" industrial, "+names.Count(x=>x.Contains("modern-"))+" modern)",names.Any(x=>x.StartsWith("hilltown-industrial-"))&&names.Any(x=>x.StartsWith("hilltown-modern-"))&&names.Any(x=>x.StartsWith("industrial-"))&&names.Any(x=>x.StartsWith("modern-")));Probe("towns on hills are drawn as hill towns ("+made.Count(c=>LookHillTown(c))+" of "+made.Count(c=>world.At(c.x,c.y).terrain==2)+")",made.Count>0&&made.Where(c=>world.At(c.x,c.y).terrain==2).All(c=>LookHillTown(c))&&made.Any(c=>LookHillTown(c)));
   Probe("a town on level ground keeps its own picture",made.Where(c=>world.At(c.x,c.y).terrain!=2).All(c=>!LookHillTown(c)));
   Probe("hill towns follow the owner's age and the town's size and walls ("+names.Distinct().Count()+" pictures used)",names.Distinct().Count()>=9);
   var styles=lookStyleLog.OrderBy(x=>x).ToArray();lookStyleLog=null;

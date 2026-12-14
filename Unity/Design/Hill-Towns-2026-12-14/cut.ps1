@@ -33,6 +33,13 @@ function Cut-Towns($sheet,$folder,$prefix,$names){
 Cut-Towns '..\sheets-same-hill\dawn-crown.png' $cut 'hilltown-dawn-' $six
 Cut-Towns '..\sheets-same-hill\classic-crown.png' $cut 'hilltown-classic-' $six
 Cut-Towns '..\sheets-same-hill\medieval-crown.png' $cut 'hilltown-' $six
+# Late ages (owner, 14 Dec 2026: "what would a late game city look like?"): Industrial and Modern towns, on the same hill
+# (edits of the medieval same-hill sheet) and on level ground.
+Cut-Towns '..\sheets-late-ages\industrial-hill.png' $cut 'hilltown-industrial-' $six
+Cut-Towns '..\sheets-late-ages\modern-hill.png' $cut 'hilltown-modern-' $six
+Cut-Towns '..\sheets-late-ages\industrial-level.png' $cut 'industrial-' $six
+# modern-level.png is modern-level-2048.png (drawn full size; SpriteCook's pixel mode kept returning it too small) scaled to 560.
+Cut-Towns '..\sheets-late-ages\modern-level.png' $cut 'modern-' $six
 Cut-Towns 'dawn-terraced.png' $opt 'terraced-dawn-' $five
 Cut-Towns 'classic-terraced.png' $opt 'terraced-classic-' $five
 Cut-Towns 'medieval-terraced.png' $opt 'terraced-' $six
@@ -40,9 +47,10 @@ Cut-Towns 'medieval-ring.png' $opt 'ring-' $six
 foreach($pair in @(@('hills-wooded','hillwood-'),@('hills-snow-wooded','hillsnowwood-'),@('hills-jungle','hilljungle-'),@('downs-wooded','downwood-'))){
   $n=[Slicer]::Run((Join-Path $sheets ($pair[0]+'.png')),(Join-Path $cut $pair[1]),4,300); if($n -ne 6){throw "$($pair[0]) cut into $n pieces, expected 6"}}
 foreach($f in Get-ChildItem $cut -Filter *.png){
-  if($f.Name -like 'hilltown-*'){[HillLift]::Lift($f.FullName,(Join-Path $look $f.Name),1.1,1.12,0.02)}else{Copy-Item -Force $f.FullName (Join-Path $look $f.Name)}}
+  if($f.Name -match '^(hilltown|industrial|modern)-'){[HillLift]::Lift($f.FullName,(Join-Path $look $f.Name),1.1,1.12,0.02)}else{Copy-Item -Force $f.FullName (Join-Path $look $f.Name)}}
 # Contact sheets to judge by eye.
 [Slicer]::Sheet(((Get-ChildItem $cut -Filter 'hilltown-*.png' | Sort-Object Name).FullName),(Join-Path $here 'overview-crown.png'),220)
+[Slicer]::Sheet(((Get-ChildItem $cut -Filter 'industrial-*.png' | Sort-Object Name).FullName + (Get-ChildItem $cut -Filter 'modern-*.png' | Sort-Object Name).FullName),(Join-Path $here 'overview-late-level.png'),220)
 [Slicer]::Sheet(((Get-ChildItem $opt -Filter 'terraced-*.png' | Sort-Object Name).FullName),(Join-Path $here 'overview-terraced.png'),220)
 [Slicer]::Sheet(((Get-ChildItem $opt -Filter 'ring-*.png' | Sort-Object Name).FullName),(Join-Path $here 'overview-ring.png'),220)
 [Slicer]::Sheet(((Get-ChildItem $cut -Filter '*wood-*.png' | Sort-Object Name).FullName + (Get-ChildItem $cut -Filter 'hilljungle-*.png' | Sort-Object Name).FullName),(Join-Path $here 'overview-wooded-hills.png'),150)

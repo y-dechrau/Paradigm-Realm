@@ -81,3 +81,24 @@ order cannot change it; lakes and oceans are grouped the same way (sea, coral an
 not counted across water; a row of yield icons wider than its tile becomes figures; the hill is drawn under a remembered
 town; a wrong comment fixed. Not taken: counting hills near every city site and gateway sites (the checks that depend on
 them pass); a decision on jungle against snow on a hill (snow wins, as cold country does elsewhere).
+
+## Late ages: Industrial and Modern towns (owner, 14 Dec: "what would a late game city look like?")
+
+Until now every town from feudalism on wore the medieval picture, however advanced its owner. Now:
+
+- **Industrial Age** (`industrial-*`, `hilltown-industrial-*`): red-brick terraces with slate roofs, mills and smoking
+  chimneys, a town hall with a clock tower, a railway station in the largest.
+- **Modern Age and the Dimensional Age** (`modern-*`, `hilltown-modern-*`): houses and apartment blocks, blue glass towers
+  and skyscrapers, asphalt streets, a stadium in the largest.
+- Six pictures each, on the hill and on level ground: three sizes without walls, three with. A town that has walls keeps
+  them as old stone walls round the newer town.
+- The hill sets are edits of the medieval same-hill sheet, so the hill is still the identical hill.
+- The age is the owner's completed ages (`World.Era` 3 and 4 or more; `LookLateAge`, `LookTownName` in `LookSample.cs`).
+  Nothing else changes: drawing only.
+- Sheets in `sheets-late-ages/`; `overview-late-level.png` shows the level-ground sets. SpriteCook's pixel mode returned
+  the modern level-ground sheet too small three times (`rejected/` has the first); the one used was drawn full size
+  (`modern-level-2048.png`) and scaled down, so it is a little smoother than the rest.
+- Seven sheets, 126 credits; 2,184 left.
+- Checked in `-hudShot <folder> -hillOnly` (`hill-64-industrial`, `hill-64-modern`, `hill-128-*`). Not hand-played: no
+  game has been played into those ages to see the change happen.
+- Not done: the city screen's own pictures and towns remembered under the mist still use the older art.
