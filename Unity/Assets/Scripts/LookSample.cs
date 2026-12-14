@@ -152,7 +152,10 @@ public partial class RealmGame {
   bool gate=source.gateLink>0;if(gate&&!wood)return false;
   if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove&&!dry&&!sand&&!steppe&&!waste)return false;
   // Nothing grows on a town's tile (owner, the same report: "trees should not be able to occupy a city tile").
-  if(LookTownKnown(source,visible))return true;
+  // A hill keeps standing under a town (owner, 14 Dec 2026: "the hill should remain and the city should adapt to the hill"): a
+  // town in sight, or the player's own, is drawn as a hill town, hill and all (LookTownArt); under a town only remembered
+  // through the mist, which has no such picture, the hill itself is drawn.
+  if(LookTownKnown(source,visible)&&!(hill&&!LookHillTownShown(source,visible)))return true;
   if(lookPhase==1)
   {
    LookBegin(source,t,sx,gy,s);
@@ -326,7 +329,18 @@ public partial class RealmGame {
   // back of its tile, with the fields on the slope in front of it.
   if(t.farm){w*=.7f;dx=dx*.5f-5*s;dy=-1*s;}
   LookShade(sx+dx+w*.06f,gy+dy-w*.07f,w*.95f,w*.3f,.36f);
-  string kind=LookHillKind(t);LookStyle(kind);LookPut(LookArt(kind+((h>>12)%6)),sx+dx,gy+dy,w,.03f);
+  string kind=LookHillKind(t);
+  // A wooded hill is one picture, its trees growing on it as they do on a real hill: thick in the hollows and on the lower
+  // slopes, the crags and the top left bare (owner, 14 Dec 2026: "integrate woodland onto suitable hill designs"). Jungle on
+  // any hill but a snowy one, forest on grey rock, on downs and under snow; a dry sandstone hill has no such picture and
+  // keeps a stand or two of trees at its foot, as before.
+  if(!t.farm&&World.HillWoods(source))
+  {
+   string wooded=kind=="hillsnow-"?"hillsnowwood-":source.woods==2?"hilljungle-":kind=="hill-"?"hillwood-":kind=="down-"?"downwood-":null;
+   var grown=wooded==null?null:LookArt(wooded+((h>>12)%6));
+   if(grown!=null){LookStyle(wooded);LookPut(grown,sx+dx,gy+dy,w*(wooded=="hilljungle-"?1.04f:1f),.03f);return;}
+  }
+  LookStyle(kind);LookPut(LookArt(kind+((h>>12)%6)),sx+dx,gy+dy,w,.03f);
   if(t.farm||!World.HillWoods(source))return;
   for(int k=0;k<2;k++){if(k==1&&(h>>16)%3==0)continue;LookPut(LookArt(source.woods==2?"jungle-5":kind=="hillsnow-"?"snow-5":"tree-"+((h>>(18+k*3))%6)),sx+dx+(k==0?-17:16)*s,gy+dy+(2+k*2)*s,(source.woods==2?19:17)*s);}
  }
@@ -370,10 +384,18 @@ public partial class RealmGame {
  // Every town picture has its own earth, paving or cobbles between the buildings (owner: no grass between them).
  internal string LookTownName(City c){int era=CityVisualEra(c.owner);string age=era<=0?"dawn-":era<=2?"classic-":"";
   if(c.walls)return age+(c.pop<=3?"walled-0":c.pop<=7?"walled-1":"walled-2");return age+(c.pop<=3?"open-0":c.pop<=7||age!=""?"open-1":"open-2");}
- Texture2D LookTownArt(City c){return LookArt(LookTownName(c));}
- static float LookTownWidth(City c){return c.walls?(c.pop<=3?.92f:c.pop<=7?1.22f:1.5f):(c.pop<=3?.86f:c.pop<=7?1.22f:1.5f);}
- // A little larger when zoomed out, so a town stays readable.
- Rect LookTownRect(City c,float sx,float gy,float s){var art=LookTownArt(c);if(art==null)return SettlementRect(sx,gy,s);float w=64*s*LookTownWidth(c)*(s<=.5f?1.22f:s<=.75f?1.1f:1f),h=w*art.height/art.width,bottom=gy+Mathf.Min(w*.27f,30*s);return new Rect(sx-w/2,bottom-h,w,h);}
+ // A town on a hill (owner, 14 Dec 2026: "if a player/ai builds a city on a hill the hill should remain and the city should adapt
+ // to the hill"): one picture of the hill with the town built on it, `hilltown-` before the town's usual name, for each age and
+ // size. The chief building crowns the summit and the houses step down the slope (the "crown" design; the terraced and ring
+ // designs are in Design/Hill-Towns-2026-12-14 for the owner to choose from). It is as wide as the hill it replaces and grows
+ // with the town; no clearing is drawn under it. A town on a river tile or on any other land is unchanged.
+ internal bool LookHillTown(City c){if(c==null||!LookOnMap)return false;var at=world.At(c.x,c.y);return at!=null&&at.terrain==2&&LookArt("hilltown-"+LookTownName(c))!=null;}
+ // Whether the town the player sees on this tile is drawn as a hill town (never one known only by memory).
+ bool LookHillTownShown(Tile n,bool visible){City c;return viewCities.TryGetValue(n.y*world.Width+n.x,out c)&&(c.owner==0||visible)&&LookHillTown(c);}
+ Texture2D LookTownArt(City c){return LookHillTown(c)?LookArt("hilltown-"+LookTownName(c)):LookArt(LookTownName(c));}
+ float LookTownWidth(City c){if(LookHillTown(c))return c.pop<=3?1.1f:c.pop<=7?1.34f:1.58f;return c.walls?(c.pop<=3?.92f:c.pop<=7?1.22f:1.5f):(c.pop<=3?.86f:c.pop<=7?1.22f:1.5f);}
+ // A little larger when zoomed out, so a town stays readable. A hill town stands with its foot where the hill's was.
+ Rect LookTownRect(City c,float sx,float gy,float s){var art=LookTownArt(c);if(art==null)return SettlementRect(sx,gy,s);bool onHill=LookHillTown(c);float w=64*s*LookTownWidth(c)*(s<=.5f?(onHill?1.1f:1.22f):s<=.75f?(onHill?1.05f:1.1f):1f),h=w*art.height/art.width;/* a towering citadel is held to about two tiles of height, so it does not bury the land behind it */if(onHill&&h>122*s){w*=122*s/h;h=122*s;}float bottom=gy+(onHill?Mathf.Min(w*.24f,25*s):Mathf.Min(w*.27f,30*s));return new Rect(sx-w/2,bottom-h,w,h);}
  Rect TownRect(City c,float sx,float gy,float s){return LookOnMap?LookTownRect(c,sx,gy,s):SettlementRect(sx,gy,s);}
  // The name plate hangs 24 units below this height; under a larger town it moves down with the town's foot.
  float TownPlateY(City c,float sx,float gy,float s){return LookOnMap?Mathf.Max(gy,LookTownRect(c,sx,gy,s).yMax-21*s):gy;}

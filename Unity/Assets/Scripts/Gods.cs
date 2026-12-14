@@ -150,7 +150,7 @@ public partial class World {
   var w=World.New(seed,"Harvest Test",0,1,1,0,1,2,3,hex:true,natives:false,rations:true);w.lifeways=true;w.gods=true;
   var cap=w.Found(w.units.First(u=>u.owner==0&&u.type==0));cap.pop=2;cap.food=0;
   w.nations[0].pantheon=0;w.nations[0].faith=20;var g=w.GodOf(0);g.lastTechs=w.nations[0].tech.Count(a=>a);g.lastTechTurn=w.turn;
-  var site=w.tiles.Where(t=>t.realm==0&&!PixelArt.IsWater(t.terrain)&&!IsImpassable(t.terrain)&&t.owner<0&&w.NearRiver(t)&&w.Distance(t.x,t.y,cap.x,cap.y)>=4&&w.Distance(t.x,t.y,cap.x,cap.y)<=7).OrderBy(t=>w.Distance(t.x,t.y,cap.x,cap.y)).ThenBy(t=>t.y*w.Width+t.x).FirstOrDefault();
+  var site=w.tiles.Where(t=>t.realm==0&&!PixelArt.IsWater(t.terrain)&&!IsImpassable(t.terrain)&&t.owner<0&&w.Distance(t.x,t.y,cap.x,cap.y)>=4&&w.Distance(t.x,t.y,cap.x,cap.y)<=7).OrderByDescending(t=>w.NearRiver(t)?1:0)/* by a river where the land has one near (14 Dec 2026: the new geography may not) */.ThenBy(t=>w.Distance(t.x,t.y,cap.x,cap.y)).ThenBy(t=>t.y*w.Width+t.x).FirstOrDefault();
   if(site!=null){var scout=w.units.FirstOrDefault(u=>u.owner==0&&u.type==3);if(scout!=null){scout.x=site.x;scout.y=site.y;}else w.Add(0,3,site.x,site.y);}
   for(int o=1;o<w.civCount;o++)if(w.nations[o].pantheon<0)w.nations[o].pantheon=o%ReligionCatalog.PantheonNames.Length;
   w.Reveal();return w;}

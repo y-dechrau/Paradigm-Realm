@@ -2,6 +2,32 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Owner orders 14 Dec: towns on hills, wooded hills, fainter yields, true geography (no save version change)
+
+The owner sent four screenshots of 0.29. Read `Design/Hill-Towns-2026-12-14/README.md` for all of it. ChatGPT reviewed
+the work, read-only.
+
+- **A town on a hill keeps the hill** (drawing only). On grey-rock and grassy hills the town is one picture of a town
+  grown on its hill (`hilltown-*`, the "crown" design, three ages; `LookHillTown`). Two more designs, terraced and ring,
+  are in `Design/Hill-Towns-2026-12-14/options` for the owner's choice and are not in the game. Dry and snowy hills keep
+  the flat-town picture until art is ordered.
+- **Wooded hills** are one picture with the trees on the hill (`hillwood-`, `downwood-`, `hillsnowwood-`, `hilljungle-`).
+- **Tile yields** are smaller and fainter, after Civilization VI (`TileYields.cs`: 8 units, 74% strength, a faint shade).
+- **Rocky coastline only beside the ocean**, on high or ice-scraped ground, mostly on headlands (`WorldClimate.cs` coast
+  pass, `OceanTiles`, `RockyCoastsNeedOcean`, called last in `World.New`). New worlds only.
+- **Hills are a tenth of the land**, not a fifth (`LevelUplands`: foothills, old worn ranges, lone outliers; peaks at
+  most about 6%). Measured over 30 worlds with `Editor/TerrainCensus.cs`: hills 21.3% to 9.9%, largest block 879 to 121
+  tiles, rocky coast tiles not beside the sea 767 to 0. New worlds only; flat maps keep their hills.
+- **Checks.** `HillWoodsChecks` holds both geography rules. Seven checks that leaned on one particular old map were
+  made to hold on any land (capital income, worker flight, the valley-talk and granary and gods scenarios, opinion
+  play-out); two whole-game checks were changed and say why (pace is judged only for rivals still standing; the army
+  bar is three quarters). `PR_CHECK_ALL=1` lists every failing content check instead of stopping at the first.
+- **Verified:** Unity checks pass; build; `-hudShot <folder> -hillOnly` (6 probes) and `-lookOnly` pass at 1920 x 1080,
+  screenshots read by eye. **Not verified:** not hand-played; no whole-game playtest, so the effect of flatter land on
+  wars and pace is unmeasured beyond the two check games; the Ashen Waste still has rocky ground without an ocean
+  (two orc peoples are written round it; owner to decide).
+- SpriteCook: 198 credits, 2,400 left.
+
 ## Owner orders 13 Dec, evening: terrain styles, fluid biomes, joined farmland and roads (no save version change)
 
 The owner wrote: "there should be multiple sprite styles for tiles i.e. hills, deserts, mountains, steppes" and then "the way

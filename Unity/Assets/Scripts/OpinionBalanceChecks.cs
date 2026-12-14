@@ -8,14 +8,17 @@ public static class OpinionBalanceChecks {
  static void Check(bool ok,string what){if(!ok)throw new Exception("Opinion balance: "+what);}
  public static string Report="";
  static void Turns(World w,int n){for(int k=0;k<n;k++)w.EndTurn();}
+ // The same with nobody answering for the player: offers put to the empty seat are taken back before they lapse, so that an
+ // unanswered offer is not counted as a refusal (14 Dec 2026: how many a neighbour makes depends on the map).
+ static void Quiet(World w,int n){for(int k=0;k<n;k++){foreach(var o in w.offers.Where(o=>o.to==0&&o.status==0))o.status=3;w.EndTurn();}}
  public static void Run(){
   var sb=new StringBuilder();
   // Idle contact: met, at peace, nothing done.
-  var idle=World.ValleyTalkScenario("plenty");idle.valleyIssues.Clear();Turns(idle,50);int idleOp=idle.Opinion(1,0),idleTrust=idle.Trust(1,0);
+  var idle=World.ValleyTalkScenario("plenty");idle.valleyIssues.Clear();Quiet(idle,50);int idleOp=idle.Opinion(1,0),idleTrust=idle.Trust(1,0);
   sb.AppendLine("idle, turn "+idle.turn+": "+idle.RelationshipBreakdown(1,0));
   Check(Math.Abs(idleOp)<=20,"fifty turns of idle contact stay near neutral ("+idleOp+")");
   // A valuable fulfilled agreement: timber delivered for twelve turns.
-  var kept=World.ValleyTalkScenario("lasting");var issue=kept.AskAboutValley(1);Check(issue!=null,"the lasting shortage opens a talk");kept.AgreeSupplyCounter(issue,3,12);Turns(kept,50);
+  var kept=World.ValleyTalkScenario("lasting");var issue=kept.AskAboutValley(1);Check(issue!=null,"the lasting shortage opens a talk");kept.AgreeSupplyCounter(issue,3,12);Quiet(kept,50);
   int keptOp=kept.Opinion(1,0),keptTrust=kept.Trust(1,0);sb.AppendLine("fulfilled agreement, turn "+kept.turn+": "+kept.RelationshipBreakdown(1,0)+" | "+string.Join(", ",kept.TrustHistory(1,0).ToArray()));
   Check(keptTrust>=idleTrust+OpinionTuning.FulfilledTrust/2,"a fulfilled agreement earns trust ("+keptTrust+" against idle "+idleTrust+")");
   Check(keptOp>idleOp,"and warmth ("+keptOp+" against idle "+idleOp+" | KEPT "+kept.RelationshipBreakdown(1,0)+" | IDLE "+idle.RelationshipBreakdown(1,0)+")");

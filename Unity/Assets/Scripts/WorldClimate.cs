@@ -96,9 +96,9 @@ namespace ParadigmRealm
         void SmallSeasToLakes(int limit)
         {
             int n=tiles.Length;var seen=new bool[n];
-            for(int i=0;i<n;i++){if(seen[i]||tiles[i].terrain!=4)continue;var part=new List<int>();var q=new Queue<int>();q.Enqueue(i);seen[i]=true;
-                while(q.Count>0){int k=q.Dequeue();part.Add(k);foreach(int j in SphereNeighbours(k))if(!seen[j]&&tiles[j].terrain==4){seen[j]=true;q.Enqueue(j);}}
-                if(part.Count<limit)foreach(int k in part)tiles[k].terrain=6;}
+            for(int i=0;i<n;i++){int ti=tiles[i].terrain;if(seen[i]||ti!=4&&ti!=12&&ti!=14)continue;var part=new List<int>();var q=new Queue<int>();q.Enqueue(i);seen[i]=true;
+                while(q.Count>0){int k=q.Dequeue();part.Add(k);foreach(int j in SphereNeighbours(k)){int tj=tiles[j].terrain;if(!seen[j]&&(tj==4||tj==12||tj==14)){seen[j]=true;q.Enqueue(j);}}}
+                if(part.Count<limit)foreach(int k in part)if(tiles[k].terrain!=14)tiles[k].terrain=6;}
         }
         // Realistic neighbours (Whittaker biome model): neighbouring land tiles may differ by at most one temperature step
         // (polar, cold, temperate, hot) and dry land may not touch wet land. Where they clash, the hotter tile is cooled one step
@@ -216,16 +216,30 @@ namespace ParadigmRealm
             CapMountainRanges(hn,tb);
             // Volcanic ground on warm high hills, with a deterministic hash choosing a few clusters.
             for(int i=0;i<n;i++){var t=tiles[i];if(t.terrain==2&&tb[i]>=3&&hn[i]>.6&&Lattice(s+5,i%W/3,i/W/3,0)>.9)t.terrain=17;}
+            // High ground as it was first laid out: rivers still rise there after the uplands are levelled.
+            var upland=new bool[n];for(int i=0;i<n;i++){int tt=tiles[i].terrain;upland[i]=tt==2||tt==5||tt==17;}
+            LevelUplands(s,hn,tb,mb,land);
             // Coasts: low ground beside the sea becomes rocky shoreline where hills are near, mangrove in the wet tropics.
+            // Small enclosed waters are lakes, not sea; only water joined to a real ocean counts as one below.
+            var ocean=OceanTiles(true);var was=new int[n];for(int i=0;i<n;i++)was[i]=tiles[i].terrain;/* the coast is judged from the land as it stood, so the order tiles are visited in cannot change the result */
             for(int i=0;i<n;i++)
             {
                 var t=tiles[i];if(Barren(t.terrain))continue;
-                bool coast=false,highNear=false;
-                foreach(int j in SphereNeighbours(i)){int tj=tiles[j].terrain;if(tj==4||tj==12||tj==14)coast=true;if(tj==2||tj==5||tj==17)highNear=true;}
+                bool coast=false,highNear=false,soft=false;int open=0;
+                foreach(int j in SphereNeighbours(i)){int tj=was[j];if(tj==4||tj==12||tj==14)coast=true;if(ocean[j])open++;if(tj==2||tj==5||tj==15||tj==17)highNear=true;if(tj==9||tj==19)soft=true;}
                 if(!coast)continue;
                 if(t.terrain==11||(tb[i]>=6&&mb[i]>=5&&t.terrain!=2))t.terrain=19;
-                // Rocky shores only where high ground meets the sea (cliffs), or on some cold coasts (owner request: fewer).
-                else if(highNear&&Lattice(s+13,i%W,i/W,1)<.55||tb[i]<=1&&Lattice(s+17,i%W,i/W,1)<.3)t.terrain=18;
+                // Rocky coastline (owner, 14 Dec 2026: "rocky coastline can only exist where land meets an ocean"). A cliffed, rocky
+                // shore is cut by ocean waves into hard, high ground: so it needs the open ocean beside it (never a lake, a river or a
+                // small enclosed sea, whose waves are too weak), high ground at its back (hills, mountains, a volcano, or land that itself
+                // stands well above the sea), and exposure: a headland with the ocean on two or more sides, seldom the sheltered head of a
+                // bay. Low coasts where rivers and tides lay down mud and sand (bog, mangrove) have none. Cold coasts scraped bare by ice
+                // (fjords and skerries) are rocky without the high ground.
+                else if(open>0&&!soft&&t.terrain!=9)
+                {
+                    bool relief=highNear||hn[i]>.34,cold=tb[i]<=1;double roll=Lattice(s+13,i%W,i/W,1);
+                    if(relief&&(open>=2?roll<.6:roll<.15)||!relief&&cold&&open>=2&&Lattice(s+17,i%W,i/W,1)<.3)t.terrain=18;
+                }
             }
             // Coral reefs grow in shallow warm water; ice sheets cap cold seas (already set above).
             for(int i=0;i<n;i++)
@@ -234,7 +248,67 @@ namespace ParadigmRealm
                 if(Lattice(s+29,i%W,i/W,2)>.45)t.terrain=12;
             }
             MakeLakes(s,land,dist,hn,tb);
-            MakeRivers(s,land,hn,mb);
+            MakeRivers(s,land,hn,mb,upland);
+        }
+        // Landforms in the proportions of the real world (owner, 14 Dec 2026: "hills dominate the vast majority of the map which isnt
+        // the case for the world in real life"). The first pass made every stretch of high ground hills, so plateaus and whole
+        // interiors were hills (a fifth of all land on average, a third on small maps, in unbroken blocks of hundreds of tiles). On
+        // Earth most land is level, high or low: plains, basins and tablelands. Hills are found in three places, and are kept in
+        // those: as foothills flanking a mountain range (thick beside it, thinning two tiles out, in lobes with valleys between);
+        // as the worn-down stumps of old ranges (a few compact uplands far from today's plate edges, like the Appalachians or the
+        // Urals); and as rare lone outliers on the plains. Every other high tile becomes the level land of its own climate, which
+        // on a plateau is cooler and usually drier than the lowland beside it (steppe, grassland, tundra). Impassable peaks are
+        // held to about a sixteenth of the land; the lowest of any beyond that become foothills.
+        void LevelUplands(int s,double[] hn,int[] tb,int[] mb,bool[] land)
+        {
+            int n=tiles.Length,W=Width,landCount=0;var peaks=new List<int>();
+            for(int i=0;i<n;i++){if(!land[i])continue;landCount++;if(IsMountain(tiles[i].terrain))peaks.Add(i);}
+            int most=Math.Max(6,landCount*6/100);
+            if(peaks.Count>most)foreach(int k in peaks.OrderByDescending(k=>hn[k]).ThenBy(k=>k).Skip(most))tiles[k].terrain=tb[k]>0?2:8;
+            // Steps to the nearest peak or volcano, up to three.
+            var far=new int[n];var queue=new Queue<int>();
+            for(int i=0;i<n;i++){int tt=tiles[i].terrain;if(IsMountain(tt)||tt==17){far[i]=0;queue.Enqueue(i);}else far[i]=9;}
+            while(queue.Count>0){int i=queue.Dequeue();if(far[i]>=3)continue;foreach(int j in SphereNeighbours(i))if(land[j]&&far[j]>far[i]+1){far[j]=far[i]+1;queue.Enqueue(j);}}/* over land only: an island across a strait from a range is not its foothills */
+            for(int i=0;i<n;i++)
+            {
+                var t=tiles[i];if(t.terrain!=2)continue;
+                double px,py,pz;SpherePoint(i%W,i/W,out px,out py,out pz);
+                double lobe=Fbm(s+301,px*11+4,py*11+4,pz*11+4,2),old=Fbm(s+317,px*3.4+6,py*3.4+6,pz*3.4+6,2),worn=Fbm(s+331,px*9+2,py*9+2,pz*9+2,2);
+                bool keep=far[i]==1?lobe>.36:far[i]==2?lobe>.6:false;
+                if(!keep&&old>.66&&worn>.45)keep=true;
+                if(!keep&&Lattice(s+337,i%W,i/W,7)<.012)keep=true;
+                if(keep)continue;
+                int b=BiomeFor(tb[i],mb[i]);if(b==3&&tb[i]>=4&&mb[i]==0&&WastelandNoise(s,i%W,i/W)>.62)b=10;
+                t.terrain=b;
+            }
+        }
+        // Which water tiles belong to a real ocean. Sea, coral and sea ice joined together are one body; a body of fewer than
+        // about a sixtieth of the map's tiles (never fewer than 30) is an enclosed sea or less. With settle, a body too small even
+        // for that (a dozen tiles on a Small map) is turned into a lake, as geography names it.
+        bool[] OceanTiles(bool settle)
+        {
+            int n=tiles.Length,limit=Math.Max(30,n/60),pond=Math.Max(6,n/250);var seen=new bool[n];var ocean=new bool[n];
+            for(int i=0;i<n;i++)
+            {
+                int ti=tiles[i].terrain;if(seen[i]||tiles[i].realm!=0||ti!=4&&ti!=12&&ti!=14)continue;
+                var part=new List<int>();var q=new Queue<int>();q.Enqueue(i);seen[i]=true;
+                while(q.Count>0){int k=q.Dequeue();part.Add(k);foreach(int j in SphereNeighbours(k)){int tj=tiles[j].terrain;if(!seen[j]&&(tj==4||tj==12||tj==14)){seen[j]=true;q.Enqueue(j);}}}
+                if(part.Count>=limit)foreach(int k in part)ocean[k]=true;
+                else if(settle&&part.Count<pond)foreach(int k in part)if(tiles[k].terrain!=14)tiles[k].terrain=6;
+            }
+            return ocean;
+        }
+        // Last of all, once lakes, rivers and inland seas are settled: a rocky coastline that no longer has the ocean beside it
+        // goes back to the land of its climate.
+        internal void RockyCoastsNeedOcean()
+        {
+            var ocean=OceanTiles(false);
+            for(int i=0;i<tiles.Length;i++)
+            {
+                var t=tiles[i];if(t.terrain!=18||t.realm!=0)continue;bool open=false;foreach(int j in SphereNeighbours(i))if(ocean[j]){open=true;break;}
+                if(open)continue;
+                t.terrain=climateTemperature!=null&&i<climateTemperature.Length?BiomeFor(climateTemperature[i],climateMoisture[i]):0;
+            }
         }
 
         // Land resources where they occur on Earth (owner request, 31 Oct): metal ores in hills and volcanic ground, strongest
@@ -337,13 +411,13 @@ namespace ParadigmRealm
         }
 
         // Rivers start on high ground in wet country and run downhill until they meet the sea, a lake or another river.
-        void MakeRivers(int s,bool[] land,double[] hn,int[] mb)
+        void MakeRivers(int s,bool[] land,double[] hn,int[] mb,bool[] upland)
         {
             // Owner request (31 Oct): more rivers, following the land: each rises on a hill or mountain (or right beside one), runs
             // steepest-downhill and ends in the sea, a lake or another river; a river trapped in a hollow ends in a new lake there.
             int n=tiles.Length,wanted=Math.Max(3,land.Count(l=>l)/45);
             var sources=new List<int>();
-            for(int i=0;i<n;i++){if(!land[i]||hn[i]<.3||mb[i]<2||tiles[i].terrain==15)continue;int tt=tiles[i].terrain;bool high=tt==2||tt==5||tt==17||SphereNeighbours(i).Any(j=>tiles[j].terrain==5||tiles[j].terrain==2);if(high)sources.Add(i);}
+            for(int i=0;i<n;i++){if(!land[i]||hn[i]<.3||mb[i]<2||tiles[i].terrain==15)continue;int tt=tiles[i].terrain;bool high=upland[i]||tt==2||tt==5||tt==17||SphereNeighbours(i).Any(j=>tiles[j].terrain==5||tiles[j].terrain==2||upland[j]);if(high)sources.Add(i);}
             sources.Sort((a,b)=>{int c=Lattice(s+61,a%Width,a/Width,5).CompareTo(Lattice(s+61,b%Width,b/Width,5));return c!=0?c:a.CompareTo(b);});
             int made=0;
             foreach(int source in sources)
@@ -444,7 +518,7 @@ namespace ParadigmRealm
             for(int attempt=0;attempt<8;attempt++)
             {
                 int s=seed*7919+attempt*104729+12345;
-                BuildClimateWorld(s);if(mapType==4)SmallSeasToLakes(Math.Max(6,tiles.Length/60));
+                BuildClimateWorld(s);if(mapType==4)SmallSeasToLakes(Math.Max(6,tiles.Length/60));RockyCoastsNeedOcean();
                 if(ChooseSphereStarts(sx,sy,attempt==7))return;
             }
         }

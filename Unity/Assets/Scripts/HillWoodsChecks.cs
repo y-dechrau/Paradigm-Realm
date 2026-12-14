@@ -5,6 +5,10 @@ namespace ParadigmRealm {
 public static class HillWoodsChecks {
  static void Check(bool ok,string what){if(!ok)throw new Exception("Wooded hills: "+what);}
  public static void Run(){
+  // The owner's geography (14 Dec 2026): a rocky coastline only where land meets the sea, and hills a small part of the land.
+  foreach(int seed in new[]{331,332,333}){var g=World.New(seed,"Geography",0,1,1,0,seed%3,2,3,hex:true,natives:false,rations:true);var home=g.tiles.Where(t=>t.realm==0).ToList();var sea=home.Where(t=>t.terrain==4||t.terrain==12||t.terrain==14).ToList();
+   var stray=home.Where(t=>t.terrain==18&&!sea.Any(o=>g.Distance(o.x,o.y,t.x,t.y)<=1)).ToList();Check(stray.Count==0,"every rocky coastline has the sea beside it (seed "+seed+": "+stray.Count+" do not)");
+   int land=home.Count(t=>!PixelArt.IsWater(t.terrain)),high=home.Count(t=>t.terrain==2);Check(high>0&&high*5<land,"hills are well under a fifth of the land (seed "+seed+": "+high+" of "+land+")");}
   var w=World.New(331,"Hills",0,1,1,0,2,2,3,hex:true,natives:false,rations:true);var hills=w.tiles.Where(t=>t.terrain==2).ToList();var wooded=hills.Where(World.HillWoods).ToList();
   Check(wooded.Count>0&&wooded.Count<hills.Count,"some hills are wooded ("+wooded.Count+" of "+hills.Count+")");Check(w.tiles.All(t=>t.woods==0||t.terrain==2),"only hills carry woods");
   Check(wooded.Any(t=>t.woods==2)||!w.tiles.Any(t=>t.terrain==11),"jungle hills appear where there is jungle");

@@ -13,7 +13,7 @@ namespace ParadigmRealm {
 public static class ValleyVariants{public static readonly string[] Names={"plenty","short","lasting","alternative","farmland"};}
 public partial class World {
  public static World ValleyTalkScenario(string variant="lasting",int seed=2701){
-  for(int attempt=0;attempt<16;attempt++){
+  for(int attempt=0;attempt<40;attempt++){
    int at=seed+attempt;var w=World.WithOldResources(()=>World.New(at,"Riverfold",0,1,1,0,1,2,2,hex:true,natives:false,rations:true));w.EnableMaterials();
    var cap=w.Found(w.units.First(u=>u.owner==0&&u.type==0));if(cap==null)continue;
    // The ford: woods by a river, unclaimed, 4-6 tiles from your capital.
@@ -35,7 +35,16 @@ public partial class World {
    // What the neighbour knows: its own surroundings and your land in view of its scout or traders.
    foreach(var t in w.tiles)if(w.Distance(t.x,t.y,rival.x,rival.y)<=8||w.Distance(t.x,t.y,cap.x,cap.y)<=3)w.nations[1].known[t.y*w.Width+t.x]=true;
    foreach(var t in w.TilesAround(cap.x,cap.y,2).Where(t=>t.owner==0).Take(4))if(!Wooded(t)&&!IsWater(t.terrain)&&t.terrain!=2&&!(t.x==cap.x&&t.y==cap.y)){t.terrain=1;t.cleared=false;}
-   ApplyValleyVariant(w,variant,rival,site,cap);w.Reveal();return w;}
+   // The story needs a ford that is not, by the luck of the land, far better farmland than anywhere else the neighbour knows: with
+   // timber to spare it must have nothing to say. A map where it would speak anyway is passed over (14 Dec 2026, new geography).
+   {w.nations[1].timber=40;w.Reveal();if(variant!="farmland"&&w.AssessValley(1).decision!="silent")continue;}
+   ApplyValleyVariant(w,variant,rival,site,cap);w.Reveal();
+   // The farmland story is held to its own outcome in the same way: the ford must be worth asking for as land.
+   if(variant=="farmland"){var f=w.AssessValley(1);if(!(f.decision=="approach"&&f.kind==2&&f.motive==1))continue;
+    // ...and the neighbour must come to speak of it in play before its settler has simply gone elsewhere: tried on a copy.
+    var trial=UnityEngine.JsonUtility.FromJson<World>(UnityEngine.JsonUtility.ToJson(w));for(int i=0;i<w.nations.Length&&i<trial.nations.Length;i++)if(w.nations[i].known!=null)trial.nations[i].known=(bool[])w.nations[i].known.Clone();
+    for(int k=0;k<ValleyTuning.RaiseEvery&&trial.OpenIssue(1)==null;k++)trial.EndTurn();var raised=trial.OpenIssue(1);if(raised==null||raised.motive!=1)continue;}
+   return w;}
   return World.WithOldResources(()=>World.New(seed,"Riverfold",0,1,1,0,1,2,2,hex:true,natives:false,rations:true));
  }
  static void ApplyValleyVariant(World w,string v,City rival,Tile site,City cap){

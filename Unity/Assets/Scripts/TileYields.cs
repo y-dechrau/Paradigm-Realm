@@ -16,17 +16,21 @@ public partial class RealmGame {
  internal void TileYieldsForShots(bool on){tileYieldsPref=on;}
  void ToggleTileYields(){TileYieldsOn=!TileYieldsOn;status=TileYieldsOn?(isoWidth<48?"Tile yields are on: zoom in to see them. Press Y to hide them.":"Tile yields shown. Press Y to hide them."):"Tile yields hidden.";}
  internal int[] ShownTileYield(Tile t){var v=world.TileYield(t);if(t.resource>0&&!world.ResourceKnown(0,t.resource)){v[0]-=World.ResourceFood[t.resource];v[1]-=World.ResourceShields[t.resource];v[2]-=World.ResourceTrade[t.resource];}return v;}
+ // How strongly the icons and the shade behind them are drawn (1 is solid).
+ internal const float YieldFade=.74f,YieldPlate=.16f;
  static readonly string[] YieldDigits={"0","1","2","3","4","5","6","7","8","9"};
  static readonly Color[] YieldInk={new Color(.62f,.95f,.45f),new Color(1f,.7f,.38f),new Color(1f,.88f,.35f)};
  void DrawTileYields(float s)
  {
   tileYieldsDrawn=0;if(!TileYieldsOn||cityScreen||world==null||Event.current.type!=EventType.Repaint)return;
   if(yieldPips==null)DrawYieldPips(new Rect(0,0,0,0),new[]{0,0,0});// loads the icons
-  if(yieldDigit==null)yieldDigit=new GUIStyle(small){fontSize=10,alignment=TextAnchor.MiddleCenter,wordWrap=false,fontStyle=FontStyle.Bold,padding=new RectOffset(0,0,0,0)};
+  if(yieldDigit==null)yieldDigit=new GUIStyle(small){fontSize=9,alignment=TextAnchor.MiddleCenter,wordWrap=false,fontStyle=FontStyle.Bold,padding=new RectOffset(0,0,0,0)};
   // Zoomed far out nothing is drawn (owner, 13 Dec 2026: a map covered in small figures is off-putting); the yields come back
   // as soon as the map is zoomed in again.
   if(s<.75f)return;
-  bool icons=true;float size=Mathf.Clamp(Mathf.Round(13*s),11,22),step=Mathf.Round(size*.5f),gap=Mathf.Round(size*.25f);var keep=GUI.color;
+  // Smaller and fainter (owner, 14 Dec 2026: "make these symbols smaller and fainter. use civilisation as a guide"): as in
+  // Civilization VI the icons are small marks low on the tile that the land shows through, on only the faintest shade (YieldPlate) so they can be read on snow and sand.
+  bool icons=true;float size=Mathf.Clamp(Mathf.Round(8*s),7,13),step=Mathf.Max(3,Mathf.Round(size*.55f)),gap=Mathf.Max(2,Mathf.Round(size*.3f));var keep=GUI.color;
   foreach(var cell in isoCells)
   {
    var source=world.At((int)cell.x,(int)cell.y);if(source==null||source.realm!=viewRealm||!source.seen)continue;
@@ -42,17 +46,19 @@ public partial class RealmGame {
    var v=ShownTileYield(t);if(v[0]<=0&&v[1]<=0&&v[2]<=0)continue;
    float cx=cell.z,cy=cell.w+7*s;
    // More than five of a kind would not fit a tile as icons, so such a tile is given in figures.
-   if(icons&&v[0]<=5&&v[1]<=5&&v[2]<=5)
+   float rowWidth=0;{int kinds0=0;for(int k=0;k<3;k++){int n=Math.Min(5,Math.Max(0,v[k]));if(n>0){rowWidth+=size+(n-1)*step;kinds0++;}}rowWidth+=(kinds0-1)*gap;}
+   // ...and so is a tile whose row of icons would be wider than the tile itself.
+   if(icons&&v[0]<=5&&v[1]<=5&&v[2]<=5&&rowWidth<=54*s)
    {
     float width=0;int kinds=0;for(int k=0;k<3;k++){int n=Math.Min(5,Math.Max(0,v[k]));if(n>0){width+=size+(n-1)*step;kinds++;}}width+=(kinds-1)*gap;
     float x=Mathf.Round(cx-width/2),y=Mathf.Round(cy-size/2);
-    GUI.color=new Color(.02f,.04f,.08f,visible?.5f:.38f);GUI.DrawTexture(new Rect(x-3,y-2,width+6,size+4),IsoPicture(4,8,0));GUI.color=visible?Color.white:new Color(1,1,1,.72f);
-    for(int k=0;k<3;k++){int n=Math.Min(5,Math.Max(0,v[k]));if(n==0)continue;for(int q=0;q<n;q++){if(yieldPips[k]!=null)GUI.DrawTexture(new Rect(x+q*step,y,size,size),yieldPips[k]);else{GUI.color=YieldInk[k];GUI.DrawTexture(new Rect(x+q*step,y+2,size-4,size-4),Texture2D.whiteTexture);GUI.color=Color.white;}}x+=size+(n-1)*step+gap;}
+    GUI.color=new Color(.02f,.04f,.08f,visible?YieldPlate:YieldPlate*.7f);GUI.DrawTexture(new Rect(x-2,y-1,width+4,size+2),IsoPicture(4,8,0));GUI.color=new Color(1,1,1,visible?YieldFade:YieldFade*.66f);
+    for(int k=0;k<3;k++){int n=Math.Min(5,Math.Max(0,v[k]));if(n==0)continue;for(int q=0;q<n;q++){if(yieldPips[k]!=null)GUI.DrawTexture(new Rect(x+q*step,y,size,size),yieldPips[k]);else{var was=GUI.color;GUI.color=new Color(YieldInk[k].r,YieldInk[k].g,YieldInk[k].b,was.a);GUI.DrawTexture(new Rect(x+q*step,y+2,size-4,size-4),Texture2D.whiteTexture);GUI.color=was;}}x+=size+(n-1)*step+gap;}
    }
    else
    {
-    float w=30;GUI.color=new Color(.02f,.04f,.08f,.6f);GUI.DrawTexture(new Rect(cx-w/2-3,cy-8,w+6,16),IsoPicture(4,8,0));
-    for(int k=0;k<3;k++){GUI.color=visible?YieldInk[k]:YieldInk[k]*.8f;int n=Math.Min(9,Math.Max(0,v[k]));GUI.Label(new Rect(cx-w/2+k*10,cy-7,10,14),YieldDigits[n],yieldDigit);}
+    float w=27;GUI.color=new Color(.02f,.04f,.08f,.3f);GUI.DrawTexture(new Rect(cx-w/2-3,cy-7,w+6,14),IsoPicture(4,8,0));
+    for(int k=0;k<3;k++){var ink=YieldInk[k];ink.a=visible?.85f:.6f;GUI.color=ink;int n=Math.Min(9,Math.Max(0,v[k]));GUI.Label(new Rect(cx-w/2+k*9,cy-7,9,14),YieldDigits[n],yieldDigit);}
    }
    tileYieldsDrawn++;
   }
