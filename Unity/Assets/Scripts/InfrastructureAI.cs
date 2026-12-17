@@ -30,13 +30,19 @@ namespace ParadigmRealm {
   [NonSerialized] Dictionary<int,List<Tile>> ownedTiles;[NonSerialized] int ownedTilesTurn=-1;
   List<Tile> TilesOwnedBy(int owner){if(ownedTiles==null||ownedTilesTurn!=turn){ownedTiles=new Dictionary<int,List<Tile>>();ownedTilesTurn=turn;foreach(var t in tiles){if(t.owner<0)continue;List<Tile> list;if(!ownedTiles.TryGetValue(t.owner,out list)){list=new List<Tile>();ownedTiles[t.owner]=list;}list.Add(t);}}List<Tile> found;return ownedTiles.TryGetValue(owner,out found)?found:new List<Tile>();}
   [NonSerialized] bool aiRoadOk,aiCityRoadOk;[NonSerialized] HashSet<int> aiCityRoads=new HashSet<int>();const int RoadsPerCity=8;
+  // Whether an idle worker looks for work this turn; the search is the costliest part of a crowded turn.
+  //  - Workers of a world behind a sealed gateway: one turn in four, since nobody can see them.
+  //  - Every other civilisation's, once the early rush of building is over: one turn in three. A people that itself plans only one turn in
+  //    three is spared this: both counts being threes, a worker whose number did not match its people's was never asked again (two in
+  //    three of them, until 17 Dec 2026). That is a people at rest (SealedRest), one of a sleeping world (DormantSkips), and a quiet one
+  //    (QuietPeoples.cs). Any new count here must share no factor with the pace its people plans at.
+  internal bool WorkerLooks(Unit u,bool quiet){
+   if(u.owner==0)return true;bool far=IsNativeNation(u.owner);if(gatesLocked&&far&&(turn+u.id)%4!=0)return false;
+   return turn<=80||far&&(gatesLocked?SealedPace(u.owner)||Dormant(u.owner):quiet)||(turn+u.id)%3==0;
+  }
   void ImproveAI(Unit u){
    if(u.moves<=0)return;
-   // Idle sealed workers look for work one turn in four: nobody can see them, and the search is the costliest part of a crowded turn.
-   bool quiet=planningQuiet&&!gatesLocked&&IsNativeNation(u.owner);if(gatesLocked&&IsNativeNation(u.owner)&&(turn+u.id)%4!=0)return;
-   // Home rivals likewise, once the early rush of building is over: one turn in three. A quiet people (QuietPeoples.cs) plans no oftener than
-   // that already, so its workers look every time it plans; one time in four left them with a third of the farms.
-   if(u.owner!=0&&turn>80&&!quiet&&(turn+u.id)%3!=0)return;
+   if(!WorkerLooks(u,planningQuiet))return;
    // Short of timber or stone, a rival worker may set up a camp where it saves the most (SiteCompetition.cs), now and then.
    if(u.owner!=0&&(turn+u.id)%5==0&&P("camps",()=>CampAI(u)))return;
    // What the whole empire works and needs is the same for each of its workers this turn, so it is found once.

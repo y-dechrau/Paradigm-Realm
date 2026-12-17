@@ -1,0 +1,21 @@
+     start turn 200 home rivals: alive 3; quiet 0; at war 3; cities 22, size 249; workers 32, soldiers 60; farms and mines 36, roads 89; technologies 18.7; gold 154; met by you 0
+     start turn 200 distant peoples: alive 70; quiet 0; at war 0; cities 315, size 2239; workers 468, soldiers 837; farms and mines 75, roads 824; technologies 15.3; gold 41142; met by you 0
+open | turn 220 | average 1543 ms, slowest 1906 | home rivals 419, shared 405, other worlds 719 [1:147 2:129 3z:77 4z:71 5z:91 6:129 7z:77] | one core each at best 971 ms
+     cities home 26 / other 317; units home 95 / other 1469; gates open 3; your cities 4; memory 36 MB
+     shared work religion 186, influence 47, sight 45, territory 36, your economy 30, animals and barbarians 27, rival diplomacy 13
+     decisions workers 105, war moves 85, end: empire orders 59, orders: fleeing 52, errands beyond gates 40, sight: first contacts 40, scouts 35
+     open turn 220 home rivals: alive 3; quiet 0; at war 3; cities 22, size 295; workers 29, soldiers 51; farms and mines 37, roads 95; technologies 21.3; gold 695; met by you 0
+     open turn 220 distant peoples: alive 70; quiet 0; at war 0; cities 317, size 3131; workers 472, soldiers 843; farms and mines 86, roads 872; technologies 18.0; gold 58860; met by you 0
+open | turn 240 | average 1682 ms, slowest 2104 | home rivals 534, shared 410, other worlds 738 [1:150 2:135 3z:82 4z:75 5z:89 6:132 7z:76] | one core each at best 1095 ms
+     cities home 28 / other 317; units home 108 / other 1422; gates open 3; your cities 4; memory 36 MB
+     shared work religion 188, influence 47, sight 45, territory 38, your economy 31, animals and barbarians 26, other -1 14
+     decisions workers 105, settlers 82, war moves 81, end: empire orders 58, errands beyond gates 53, orders: fleeing 52, settler (searching or resting) 50
+     open turn 240 home rivals: alive 3; quiet 0; at war 3; cities 24, size 322; workers 32, soldiers 54; farms and mines 39, roads 103; technologies 23.7; gold 494; met by you 0
+     open turn 240 distant peoples: alive 70; quiet 0; at war 0; cities 317, size 3492; workers 472, soldiers 844; farms and mines 102, roads 925; technologies 20.3; gold 82662; met by you 0
+open | turn 260 | average 1699 ms, slowest 1874 | home rivals 478, shared 416, other worlds 805 [1:149 2:138 3z:80 4:117 5z:92 6:135 7:94] | one core each at best 1043 ms
+     cities home 30 / other 318; units home 112 / other 1407; gates open 5; your cities 4; memory 37 MB
+     shared work religion 169, sight 49, territory 48, influence 47, your economy 34, other -1 24, animals and barbarians 23
+     decisions workers 104, scouts 88, explore: route found 66, end: empire orders 63, orders: fleeing 57, war moves 55, sight: first contacts 42
+     open turn 260 home rivals: alive 3; quiet 0; at war 3; cities 26, size 382; workers 38, soldiers 47; farms and mines 41, roads 113; technologies 26.3; gold 965; met by you 0
+     open turn 260 distant peoples: alive 70; quiet 0; at war 0; cities 318, size 3546; workers 472, soldiers 844; farms and mines 138, roads 971; technologies 23.0; gold 109645; met by you 0
+DONE

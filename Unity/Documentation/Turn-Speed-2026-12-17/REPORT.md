@@ -89,7 +89,7 @@ Two games played 100 turns on with every gateway open and every people met, slow
 Tried and left out: workers looking one time in four (farms fell to 191 against 606), and towns with nothing to build choosing at once
 (technology no better, most of the time saved lost). One pair of games each, with an automated player; not hand-played.
 
-**Found, not changed:** while a gateway is sealed, peoples plan when (turn+owner)%3 is 0 and after turn 80 their workers look for work
+**Found, changed in step 4:** while a gateway is sealed, peoples plan when (turn+owner)%3 is 0 and after turn 80 their workers look for work
 only when (turn+id)%3 is 0, so about two workers in three never look.
 
 ## Step 3: less redrawing (17 December 2026)
@@ -108,5 +108,19 @@ The picture was compared with the screen it was taken from: no pixel differs out
 once. The autosave wait (turn 60 of the owner's save, 1.19 s in all) also shows the picture. What is left is nearly all rules.
 
 Cost: the map stands still while a turn runs. Movement is played when it ends; the move log's limits (4,000 steps, 12 a unit) are as before.
+## Step 4: idle workers of the other worlds (17 December 2026)
+
+A repair of behaviour, not of speed: every distant worker now looks for work once in twelve turns while a gateway is sealed. One pair of
+games each, gateways kept as they were in the save, with an automated player:
+
+| Distant peoples, before and after | Owner's save, turn 150 | Late game, turn 260 |
+|---|---|---|
+| Farms and mines | 42, now 82 | 138, now 176 |
+| Roads | 666, now 882 | 971, now 1,013 |
+| Technologies, average | 10.7, now 10.5 | 23.0, now 23.0 |
+| Total city size | 1,913, now 1,915 | 3,546, now 3,554 |
+| Their share of End Turn, last 20 turns | 436, now 487 ms | 805, now 860 ms |
+
+Farms stay few for the number of cities. That has another cause, not looked into.
 Repeat: `-executeMethod ParadigmRealm.WorldsProbe.Run -probeOut <folder>` (add `-probeLate <save>` for the second table, `-probeState 4` for the six-against-seven run), and
 `ParadigmRealm.exe -turnProbe <save> <folder> -probeRuns 5` for the first.

@@ -15,6 +15,14 @@ public static class QuietPeoplesChecks {
   if(w.requests==null)w.requests=new System.Collections.Generic.List<DiplomaticRequest>();var r=new DiplomaticRequest{from=0,to=o,status=RequestStatus.Active};w.requests.Add(r);check(!w.Quiet(o),"and a promise to keep");w.requests.Remove(r);check(w.Quiet(o),"and it is quiet again afterwards");
   // Every unit's number comes round, whichever of the usual counts it goes by.
   foreach(int every in new[]{3,4,5})for(int id=0;id<every;id++){bool once=false;for(int t=100;t<100+13*every&&!once;t++){w.turn=t;once=w.QuietPlans(o)&&(t+id)%every==0;}check(once,"unit "+id+" of "+every+" gets its turn");}
+  // The same for workers while a gateway is sealed: at peace, at war with another distant people, and in a sleeping world.
+  w.gatesLocked=true;var other=Enumerable.Range(1,w.civCount-1).First(k=>k!=o&&w.IsNativeNation(k));var worker=new Unit{owner=o,type=1};
+  foreach(bool asleep in new[]{false,true})foreach(bool war in new[]{false,true})
+  {
+   w.dormantWorlds=asleep;if(war)w.Relation(o,other).atWar=true;
+   for(int id=0;id<12;id++){int looks=0;worker.id=id;for(int t=100;t<160;t++){w.turn=t;if(!w.DormantSkips(o)&&!w.SealedRest(o)&&w.WorkerLooks(worker,false))looks++;}check(looks==5,"distant worker "+id+" looks for work every twelfth turn (asleep "+asleep+", war "+war+": "+looks+" of 60)");}
+   if(war)w.Relation(o,other).atWar=false;
+  }
  }
 }
 }
