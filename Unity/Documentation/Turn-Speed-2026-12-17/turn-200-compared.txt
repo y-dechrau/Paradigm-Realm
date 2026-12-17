@@ -1,0 +1,21 @@
+gates as they are | turn 210 | average 1838 ms, slowest 2147 | home rivals 535, shared 560, other worlds 743 [1:155 2:135 3z:76 4z:72 5z:94 6:132 7z:79] | one core each at best 1250 ms
+     cities home 26 / other 317; units home 103 / other 1493; gates open 3; your cities 4; memory 125 MB
+     shared work religion 194, rival diplomacy 131, influence 66, sight 47, territory 40, your economy 32, animals and barbarians 27
+     decisions war moves 130, workers 105, end: empire orders 72, errands beyond gates 68, orders: fleeing 64, scouts 56, sight: first contacts 39
+gates as they are, but no world asleep | turn 210 | average 2032 ms, slowest 2134 | home rivals 512, shared 582, other worlds 938 [1:151 2:129 3:127 4:125 5:144 6:130 7:132] | one core each at best 1245 ms
+     cities home 26 / other 317; units home 103 / other 1493; gates open 3; your cities 4; memory 125 MB
+     shared work religion 196, rival diplomacy 129, territory 71, influence 64, sight 45, your economy 30, animals and barbarians 25
+     decisions war moves 125, workers 98, end: empire orders 81, orders: fleeing 72, errands beyond gates 67, scouts 56, sight: first contacts 38
+every gate open, nobody met | turn 210 | average 5210 ms, slowest 5544 | home rivals 502, shared 2211, other worlds 2498 [1:384 2:348 3:372 4:327 5:380 6:352 7:336] | one core each at best 3096 ms
+     cities home 26 / other 317; units home 103 / other 1391; gates open 7 (all); your cities 4; memory 126 MB
+     shared work rival diplomacy 986, sight 662, religion 182, your economy 155, territory 73, influence 64, other -1 54
+     decisions sight: first contacts 644, workers 539, end: empire orders 204, orders: fleeing 196, war moves 124, errands beyond gates 65, scouts 54
+every gate as it is, every people met | turn 210 | average 1784 ms, slowest 1867 | home rivals 507, shared 550, other worlds 727 [1:151 2:131 3z:76 4z:70 5z:92 6:128 7z:78] | one core each at best 1208 ms
+     cities home 26 / other 317; units home 103 / other 1493; gates open 3; your cities 4; memory 126 MB
+     shared work religion 188, rival diplomacy 136, influence 64, sight 46, territory 38, your economy 32, animals and barbarians 25
+     decisions war moves 123, workers 98, end: empire orders 70, errands beyond gates 67, orders: fleeing 62, scouts 54, sight: first contacts 38
+every gate open, every people met | turn 210 | average 3861 ms, slowest 4085 | home rivals 504, shared 1445, other worlds 1912 [1:291 2:265 3:285 4:250 5:294 6:270 7:257] | one core each at best 2244 ms
+     cities home 26 / other 317; units home 103 / other 1391; gates open 7 (all); your cities 4; memory 127 MB
+     shared work rival diplomacy 991, religion 182, territory 74, influence 63, sight 55, your economy 31, animals and barbarians 25
+     decisions workers 412, war moves 125, end: empire orders 79, orders: fleeing 71, errands beyond gates 64, scouts 53, sight: first contacts 37
+DONE

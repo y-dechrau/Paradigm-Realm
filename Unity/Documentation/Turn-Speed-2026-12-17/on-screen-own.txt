@@ -1,0 +1,68 @@
+load 553 ms: Game loaded.
+turn 50, 100872 tiles, 76 nations (70 parallel-world, 0 met), 181 cities, 437 units; gates open 0, locked True; viewing world 0; your units in other worlds 0
+worlds: 1 dormant (10 peoples); 2 awake (10 peoples); 3 dormant (10 peoples); 4 dormant (10 peoples); 5 dormant (10 peoples); 6 dormant (10 peoples); 7 dormant (10 peoples); 
+dormant peoples: 60, dormancy on: True
+idle frames: average 6.7 ms, slowest 14 ms
+autosave pieces: validation 5 ms (True), JSON 331 ms (43.6 MB), writing 97 ms; autosave every 10 turns
+minimap picture 83 ms, atlas picture 5 ms (each rebuilt every 3 s), full sight update 13 ms
+save make-up: tiles 39.9 MB, units 0.3 MB, nations 1.4 MB (largest nation 0.02 MB)
+   minimap repaints during and after: 3
+End Turn 1 (now turn 51): 1256 ms on screen, of which rules 773 ms; 17 frames, slowest 208 ms, over 50 ms: 14; units animating (most at once) 3
+   next 40 frames: average 12.2 ms, slowest 14 ms
+   293 ms  home nations
+   289 ms  parallel-world peoples
+   44 ms  step after 79 part 3 (world)
+   26 ms  step after 79 part 1 (world)
+   20 ms  step after 84 part 0 (world)
+   18 ms  step after 80 part 1 (world)
+   slowest peoples: Cogwrights of Tannik (world 7, dormant, 3 cities, 6 units) 25 ms; Gullet Monarchy (world 3, dormant, 3 cities, 7 units) 24 ms; Guild of Galleries (world 6, dormant, 4 cities, 6 units) 23 ms; Husk Granary League (world 6, dormant, 3 cities, 6 units) 20 ms; Starglass Votaries (world 1, dormant, 2 cities, 6 units) 20 ms; Greensward Commons (world 1, dormant, 3 cities, 8 units) 19 ms
+   decisions: settlers 221 ms, settler (ordered) 164 ms, settler: site search 78 ms, gateway errands 64 ms, settler (searching or resting) 57 ms, workers 34 ms
+   slowest single steps: 2 part 0 (Azure Crown) 105 ms; 2 part 103 (Azure Crown) 44 ms; 84 part 0 (world) 20 ms; 78 part 0 (world) 16 ms; 1 part 101 (Jade Dynasty) 16 ms; 3 part 0 (Oasis Sultanate) 16 ms; 86 part 0 (world) 13 ms; 1 part 102 (Jade Dynasty) 13 ms
+   minimap repaints during and after: 1
+End Turn 2 (now turn 52): 949 ms on screen, of which rules 651 ms; 17 frames, slowest 100 ms, over 50 ms: 9; units animating (most at once) 4
+   next 40 frames: average 15.2 ms, slowest 23 ms
+   323 ms  parallel-world peoples
+   150 ms  home nations
+   39 ms  step after 79 part 3 (world)
+   33 ms  step after 78 part 0 (world)
+   25 ms  step after 79 part 1 (world)
+   19 ms  step after 80 part 1 (world)
+   slowest peoples: Graveback Herds (world 3, dormant, 4 cities, 8 units) 33 ms; Parasol Garden Union (world 6, dormant, 2 cities, 8 units) 31 ms; Frostpeak Reavers (world 7, dormant, 3 cities, 6 units) 29 ms; Thornhunt Clans (world 1, dormant, 3 cities, 5 units) 29 ms; Alder Menders (world 4, dormant, 2 cities, 7 units) 20 ms; Slag Field Scrapsmiths (world 2, 3 cities, 8 units) 17 ms
+   decisions: settlers 170 ms, settler (searching or resting) 94 ms, settler: site search 89 ms, settler (ordered) 76 ms, gateway errands 67 ms, workers 37 ms
+   slowest single steps: 2 part 103 (Azure Crown) 50 ms; 78 part 0 (world) 33 ms; 2 part 0 (Azure Crown) 26 ms; 69 part 100 (Thornhunt Clans) 24 ms; 57 part 101 (Graveback Herds) 20 ms; 75 part 100 (Frostpeak Reavers) 15 ms; 60 part 0 (Parasol Garden Union) 15 ms; 3 part 0 (Oasis Sultanate) 13 ms
+   minimap repaints during and after: 1
+End Turn 3 (now turn 53): 771 ms on screen, of which rules 598 ms; 19 frames, slowest 73 ms, over 50 ms: 5; units animating (most at once) 3
+   next 40 frames: average 13.9 ms, slowest 21 ms
+   254 ms  parallel-world peoples
+   181 ms  home nations
+   37 ms  step after 79 part 3 (world)
+   24 ms  step after 79 part 1 (world)
+   20 ms  step after 80 part 1 (world)
+   14 ms  step after 87 part 1 (world)
+   slowest peoples: Ledger Houses of Guldmar (world 7, dormant, 3 cities, 6 units) 24 ms; Ash Gardeners of Lowvale (world 2, dormant, 3 cities, 5 units) 18 ms; Antlered Oak Order (world 6, dormant, 2 cities, 6 units) 17 ms; Karrag Ring Champions (world 2, dormant, 3 cities, 6 units) 17 ms; The Marching Bivouac (world 6, dormant, 3 cities, 7 units) 15 ms; Bog Oak Holdfast (world 4, dormant, 2 cities, 6 units) 15 ms
+   decisions: settlers 164 ms, settler (searching or resting) 138 ms, settler: site search 75 ms, gateway errands 67 ms, settler (ordered) 26 ms, settler: keep or drop its order 22 ms
+   slowest single steps: 2 part 100 (Azure Crown) 58 ms; 2 part 103 (Azure Crown) 52 ms; final 14 ms; 86 part 0 (world) 14 ms; 14 part 0 (Ash Gardeners of Lowvale) 14 ms; 35 part 0 (Karrag Ring Champions) 12 ms; 3 part 0 (Oasis Sultanate) 12 ms; 68 part 0 (Ledger Houses of Guldmar) 11 ms
+   minimap repaints during and after: 1
+End Turn 4 (now turn 54): 741 ms on screen, of which rules 555 ms; 21 frames, slowest 61 ms, over 50 ms: 2; units animating (most at once) 4
+   next 40 frames: average 10.1 ms, slowest 17 ms
+   322 ms  parallel-world peoples
+   72 ms  home nations
+   39 ms  step after 79 part 3 (world)
+   25 ms  step after 79 part 1 (world)
+   19 ms  step after 80 part 1 (world)
+   14 ms  step after 87 part 1 (world)
+   slowest peoples: Under-Road Lampwalkers (world 7, dormant, 3 cities, 8 units) 30 ms; Husk Granary League (world 6, dormant, 4 cities, 5 units) 22 ms; Gullet Monarchy (world 3, dormant, 4 cities, 6 units) 21 ms; Cogwrights of Tannik (world 7, dormant, 4 cities, 5 units) 21 ms; Reef Terrace Gardeners (world 5, dormant, 3 cities, 8 units) 20 ms; Greensward Commons (world 1, dormant, 4 cities, 8 units) 20 ms
+   decisions: settlers 135 ms, settler (searching or resting) 71 ms, settler (ordered) 64 ms, settler: site search 54 ms, workers 54 ms, settler: order to a site 12 ms
+   slowest single steps: 25 part 0 (Husk Granary League) 14 ms; 86 part 0 (world) 14 ms; 87 part 2 (world) 12 ms; 40 part 0 (Under-Road Lampwalkers) 10 ms; 67 part 0 (Amberpot Fellowship) 10 ms; 40 part 100 (Under-Road Lampwalkers) 10 ms; 34 part 100 (Greensward Commons) 9 ms; 84 part 0 (world) 9 ms
+   minimap repaints during and after: 1
+End Turn 5 (now turn 55): 802 ms on screen, of which rules 618 ms; 24 frames, slowest 55 ms, over 50 ms: 2; units animating (most at once) 2
+   next 40 frames: average 9.0 ms, slowest 15 ms
+   366 ms  parallel-world peoples
+   73 ms  home nations
+   37 ms  step after 79 part 3 (world)
+   30 ms  step after 78 part 0 (world)
+   26 ms  step after 79 part 1 (world)
+   20 ms  step after 80 part 1 (world)
+   slowest peoples: Parasol Garden Union (world 6, dormant, 2 cities, 8 units) 39 ms; Graveback Herds (world 3, dormant, 4 cities, 9 units) 36 ms; Slag Field Scrapsmiths (world 2, dormant, 4 cities, 10 units) 29 ms; Paperhall Republic (world 6, dormant, 3 cities, 6 units) 25 ms; Driftseed Wayfarers (world 1, dormant, 3 cities, 6 units) 22 ms; Alder Menders (world 4, dormant, 3 cities, 6 units) 20 ms
+   decisions: settlers 170 ms, settler (ordered) 115 ms, settler: site search 97 ms, settler (searching or resting) 55 ms, workers 50 ms, end: empire orders 31 ms
+   slowest single steps: 78 part 0 (world) 30 ms; 57 part 101 (Graveback Herds) 20 ms; 60 part 100 (Parasol Garden Union) 18 ms; 60 part 0 (Parasol Garden Union) 14 ms; 42 part 100 (Slag Field Scrapsmiths) 14 ms; 33 part 100 (Graven Bench Lawspeakers) 13 ms; 48 part 0 (Driftseed Wayfarers) 13 ms; 86 part 0 (world) 12 ms

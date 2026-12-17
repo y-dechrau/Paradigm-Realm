@@ -1,0 +1,57 @@
+OWNER'S SAVE turn 50, 100872 tiles, 76 nations
+own save, as it is | turn 60 | average 596 ms, slowest 844 | home rivals 123, shared 166, other worlds 307 [1z:38 2:45 3z:49 4z:31 5z:38 6z:58 7z:49] | one core each at best 346 ms
+     cities home 17 / other 211; units home 52 / other 480; gates open 0; your cities 2; memory 123 MB
+     decisions settlers 155, settler (searching or resting) 83, settler (ordered) 72, settler: site search 66, workers 40, gateway errands 27, end: empire orders 20
+own save, all open | turn 60 | average 1044 ms, slowest 1218 | home rivals 138, shared 307, other worlds 599 [1:85 2:68 3:101 4:57 5:78 6:105 7:105] | one core each at best 550 ms
+     cities home 17 / other 213; units home 55 / other 546; gates open 7 (all); your cities 2; memory 238 MB
+     decisions settlers 150, workers 110, settler (searching or resting) 79, settler (ordered) 71, settler: site search 63, end: empire orders 22, sight: parallel peoples 15
+NEW GAME 100872 tiles, 74 nations
+shut | turn 21 | average 150 ms, slowest 200 | home rivals 20, shared 64, other worlds 66 [1z:8 2z:14 3z:10 4z:8 5z:9 6z:8 7z:9] | one core each at best 98 ms
+     cities home 6 / other 72; units home 19 / other 183; gates open 0; your cities 1; memory 172 MB
+     decisions settlers 11, settler (ordered) 8, invasions 5, sight: parallel peoples 4, settler: site search 4, workers 4, settler (searching or resting) 4
+shut | turn 41 | average 305 ms, slowest 517 | home rivals 45, shared 107, other worlds 153 [1z:20 2z:31 3z:21 4z:20 5z:20 6z:21 7z:20] | one core each at best 183 ms
+     cities home 11 / other 141; units home 33 / other 290; gates open 0; your cities 3; memory 173 MB
+     decisions settlers 73, settler (searching or resting) 48, settler (ordered) 25, settler: site search 23, workers 7, scouts 5, settler: keep or drop its order 5
+shut | turn 61 | average 502 ms, slowest 764 | home rivals 123, shared 141, other worlds 238 [1z:33 2z:38 3z:35 4z:23 5z:27 6:40 7z:41] | one core each at best 305 ms
+     cities home 16 / other 210; units home 62 / other 507; gates open 1; your cities 4; memory 174 MB
+     decisions settlers 149, settler (ordered) 87, settler: site search 68, settler (searching or resting) 62, workers 25, settler: keep or drop its order 17, scouts 11
+shut | turn 81 | average 830 ms, slowest 1168 | home rivals 200, shared 207, other worlds 423 [1z:60 2z:68 3z:73 4z:44 5z:53 6:68 7z:57] | one core each at best 481 ms
+     cities home 17 / other 285; units home 70 / other 804; gates open 1; your cities 4; memory 175 MB
+     decisions settlers 134, workers 95, settler (ordered) 68, settler (searching or resting) 66, settler: site search 53, war moves 39, settler: keep or drop its order 15
+shut | turn 100 | average 1043 ms, slowest 1373 | home rivals 278, shared 301, other worlds 463 [1z:61 2:85 3z:71 4z:52 5z:62 6:85 7z:48] | one core each at best 665 ms
+     cities home 21 / other 306; units home 81 / other 1126; gates open 2; your cities 4; memory 175 MB
+     decisions settlers 142, settler (searching or resting) 78, settler: site search 69, workers 67, settler (ordered) 63, war moves 56, settler: keep or drop its order 31
+shut | turn 120 | average 1015 ms, slowest 1160 | home rivals 194, shared 354, other worlds 467 [1z:59 2:87 3z:65 4z:54 5z:70 6:84 7z:49] | one core each at best 634 ms
+     cities home 21 / other 313; units home 85 / other 1262; gates open 2; your cities 4; memory 266 MB
+     decisions workers 74, war moves 45, settlers 24, end: empire orders 22, sight: first contacts 22, orders: fleeing 19, settler (ordered) 15
+shut | turn 140 | average 1196 ms, slowest 1398 | home rivals 372, shared 361, other worlds 463 [1z:56 2:89 3z:60 4z:52 5z:69 6:86 7z:51] | one core each at best 822 ms
+     cities home 22 / other 314; units home 78 / other 1322; gates open 2; your cities 4; memory 267 MB
+     decisions war moves 91, workers 74, settlers 52, settler (ordered) 36, sight: first contacts 31, end: empire orders 27, orders: fleeing 25
+shut | turn 160 | average 1146 ms, slowest 1262 | home rivals 276, shared 379, other worlds 491 [1:70 2:94 3z:61 4z:53 5z:67 6:92 7z:54] | one core each at best 748 ms
+     cities home 22 / other 314; units home 80 / other 1374; gates open 3; your cities 4; memory 267 MB
+     decisions workers 67, war moves 45, scouts 37, end: empire orders 35, orders: fleeing 34, sight: first contacts 32, explore: route found 28
+shut | turn 180 | average 1243 ms, slowest 1430 | home rivals 282, shared 418, other worlds 544 [1:103 2:101 3z:64 4z:54 5z:67 6:98 7z:57] | one core each at best 803 ms
+     cities home 22 / other 315; units home 99 / other 1524; gates open 3; your cities 4; memory 267 MB
+     decisions workers 67, end: empire orders 52, orders: fleeing 49, war moves 36, sight: first contacts 30, scouts 30, hunting barbarians 30
+shut | turn 200 | average 1591 ms, slowest 2022 | home rivals 523, shared 464, other worlds 605 [1:114 2:112 3z:70 4z:60 5z:74 6:112 7z:62] | one core each at best 1100 ms
+     cities home 26 / other 315; units home 103 / other 1522; gates open 3; your cities 4; memory 268 MB
+     decisions settlers 122, workers 97, settler (ordered) 87, war moves 85, scouts 72, explore: route found 45, end: empire orders 44
+opened only now | turn 210 | average 3641 ms, slowest 3816 | home rivals 466, shared 1320, other worlds 1855 [1:285 2:257 3:278 4:242 5:284 6:261 7:249] | one core each at best 2070 ms
+     cities home 26 / other 317; units home 103 / other 1391; gates open 7 (all); your cities 4; memory 473 MB
+     decisions workers 395, war moves 113, end: empire orders 70, orders: fleeing 64, errands beyond gates 59, scouts 49, sight: first contacts 34
+all open since 100 | turn 120 | average 2556 ms, slowest 2815 | home rivals 197, shared 1075, other worlds 1285 [1:186 2:186 3:203 4:169 5:201 6:170 7:169] | one core each at best 1474 ms
+     cities home 21 / other 315; units home 82 / other 1315; gates open 7 (all); your cities 4; memory 412 MB
+     decisions workers 305, war moves 59, end: empire orders 34, settlers 32, orders: fleeing 31, settler (ordered) 24, sight: first contacts 23
+all open since 100 | turn 140 | average 2960 ms, slowest 3241 | home rivals 398, shared 1176, other worlds 1386 [1:194 2:204 3:226 4:188 5:209 6:182 7:183] | one core each at best 1800 ms
+     cities home 21 / other 316; units home 82 / other 1363; gates open 7 (all); your cities 4; memory 412 MB
+     decisions workers 365, war moves 108, settlers 57, end: empire orders 43, scouts 41, settler (ordered) 39, orders: fleeing 39
+all open since 100 | turn 160 | average 3153 ms, slowest 3360 | home rivals 262, shared 1237, other worlds 1655 [1:230 2:241 3:275 4:234 5:236 6:220 7:219] | one core each at best 1773 ms
+     cities home 21 / other 316; units home 73 / other 1392; gates open 7 (all); your cities 4; memory 413 MB
+     decisions workers 420, war moves 51, end: empire orders 46, orders: fleeing 43, errands beyond gates 34, sight: first contacts 33, scouts 27
+all open since 100 | turn 180 | average 3532 ms, slowest 3817 | home rivals 327, shared 1309, other worlds 1896 [1:270 2:263 3:317 4:289 5:265 6:251 7:240] | one core each at best 1952 ms
+     cities home 23 / other 318; units home 79 / other 1403; gates open 7 (all); your cities 4; memory 414 MB
+     decisions workers 454, settlers 52, end: empire orders 44, orders: fleeing 42, settler (ordered) 38, war moves 37, sight: first contacts 34
+all open since 100 | turn 200 | average 3699 ms, slowest 3909 | home rivals 284, shared 1365, other worlds 2051 [1:291 2:290 3:332 4:323 5:281 6:268 7:266] | one core each at best 1980 ms
+     cities home 23 / other 318; units home 72 / other 1403; gates open 7 (all); your cities 4; memory 414 MB
+     decisions workers 478, war moves 70, end: empire orders 58, orders: fleeing 54, sight: first contacts 29, scouts 24, sight: parallel peoples 18
+DONE

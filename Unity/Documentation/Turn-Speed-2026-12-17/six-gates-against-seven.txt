@@ -1,0 +1,9 @@
+every gate open, every people met | turn 210 | average 3723 ms, slowest 4197 | home rivals 494, shared 1370, other worlds 1859 [1:282 2:257 3:277 4:244 5:288 6:261 7:250] | one core each at best 2152 ms
+     cities home 26 / other 317; units home 103 / other 1391; gates open 7 (all); your cities 4; memory 126 MB
+     shared work rival diplomacy 954, religion 170, territory 69, sight 53, influence 46, your economy 30, animals and barbarians 25
+     decisions workers 404, war moves 120, end: empire orders 74, orders: fleeing 67, errands beyond gates 62, scouts 53, sight: first contacts 36
+six gates open, the seventh sealed, every people met | turn 210 | average 1848 ms, slowest 1923 | home rivals 479, shared 526, other worlds 843 [1:145 2:124 3z:72 4:118 5:137 6:122 7:125] | one core each at best 1150 ms
+     cities home 26 / other 317; units home 103 / other 1493; gates open 6; your cities 4; memory 126 MB
+     shared work religion 179, rival diplomacy 129, territory 55, influence 46, sight 43, your economy 28, animals and barbarians 25
+     decisions war moves 117, workers 95, end: empire orders 69, orders: fleeing 63, errands beyond gates 63, scouts 52, sight: first contacts 36
+DONE

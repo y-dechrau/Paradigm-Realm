@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Turn speed with every gateway open (17 December 2026; measured only, nothing changed in the game)
+
+Planned work: `Design/WORLDS-ONE-AT-A-TIME-2026-12-16.md` (the owner's talk of 16 December; ideas, none built). Its first step is done: at turn 200 on a Large globe End Turn takes 2.6 s on screen with 3 of 7 gateways open and 5.9 s with all open, and the last gateway alone doubles the rules' time. Read `Documentation/Turn-Speed-2026-12-17/REPORT.md`.
+
 ## Fields are the farms (17 December 2026; no save version change; drawing only)
 
 Built: the farm pictures are gone from level and river land; the field pattern itself is the farmland, redrawn at the screen's own resolution with whole plots, crop rows and hedges (`FarmFields.cs`, `FarmFieldsMap.cs`). Fields are cut round rivers, lakes, coasts and hills, and roads follow the hedges. Hill farms keep their terraces and farmhouse. Farms no longer change with the age. Pictures: `Design/Farm-Fields-2026-12-17`.

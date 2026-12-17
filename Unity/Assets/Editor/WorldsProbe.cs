@@ -1,0 +1,64 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+namespace ParadigmRealm {
+// Owner request, 17 Dec 2026 (step 1 of Design/WORLDS-ONE-AT-A-TIME-2026-12-16.md): how long is a late turn with every gateway
+// open? Plays one game with no drawing and the simple bot of PlaytestProbe in the player's seat, on the owner's own set-up (Large
+// globe, 4 home civilisations, 10 peoples a world), then plays it again from -probeSplit with every gateway open, and times both
+// by whose the time is, world by world. Saves of both are left in the folder, for -turnProbe to time in the real build.
+// Unity -batchmode -executeMethod ParadigmRealm.WorldsProbe.Run -probeOut <folder> [-probeTurns 200] [-probeSplit 100] [-probeSave <save>]
+public static class WorldsProbe {
+ static string Arg(string[] a,string k,string d){int i=Array.IndexOf(a,k);return i>=0&&i+1<a.Length?a[i+1]:d;}
+ static string folder;static StringBuilder log=new StringBuilder();
+ static void Say(string s){log.AppendLine(s);File.WriteAllText(Path.Combine(folder,"worlds.txt"),log.ToString());}
+ static World Load(string json){var w=SaveCompaction.FromSave(json);w.UpgradeSave();w.dormantWorlds=true;w.EnableMaterials();return w;}
+ static void OpenAll(World w,bool meet=true){foreach(var t in w.tiles.Where(x=>x.realm==0&&x.gateLink>0).ToList())w.OpenGate(t,"Probe:");w.gatesLocked=false;if(meet)for(int o=1;o<w.civCount;o++)if(w.IsNativeNation(o))w.met[o]=true;}
+ sealed class Tally{public double all,home,shared,slowest;public double[] realm=new double[World.RealmCount+1];public int turns;public Dictionary<string,double> parts=new Dictionary<string,double>();}
+ // The shared steps' names, as RealmProbe gives them.
+ static readonly string[] Shared={"","territory","your economy","religion","influence","diplomacy","victory checks","gateways and projects","animals and barbarians","sickness","sight","rival diplomacy"};
+ static void Turn(World w,Tally y){
+  var it=w.TurnSteps().GetEnumerator();var c=new Stopwatch();double turn=0;
+  while(true){c.Restart();bool more=it.MoveNext();double ms=c.Elapsed.TotalMilliseconds;turn+=ms;int who=more?it.Current%10000:-1;
+   if(who>=1&&who<w.civCount){if(w.IsNativeNation(who))y.realm[CivilisationCatalog.NativeRealm(w.nations[who].civ)]+=ms;else y.home+=ms;}else{y.shared+=ms;int s=who<0?-1:who-w.civCount;string k=s>0&&s<Shared.Length?Shared[s]:"other "+s;double had;y.parts.TryGetValue(k,out had);y.parts[k]=had+ms;}if(!more)break;}
+  y.all+=turn;y.slowest=Math.Max(y.slowest,turn);y.turns++;
+ }
+ static void Line(string name,World w,Tally y){
+  double n=Math.Max(1,y.turns),peoples=y.realm.Sum();
+  Say(name+" | turn "+w.turn+" | average "+(y.all/n).ToString("0")+" ms, slowest "+y.slowest.ToString("0")+" | home rivals "+(y.home/n).ToString("0")+", shared "+(y.shared/n).ToString("0")+", other worlds "+(peoples/n).ToString("0")+" ["+string.Join(" ",Enumerable.Range(1,World.RealmCount).Select(r=>r+(w.RealmAwake(r)?"":"z")+":"+(y.realm[r]/n).ToString("0")).ToArray())+"] | one core each at best "+((y.home+y.shared+y.realm.Max())/n).ToString("0")+" ms");
+  Say("     cities home "+w.cities.Count(c=>!w.IsNativeNation(c.owner))+" / other "+w.cities.Count(c=>w.IsNativeNation(c.owner))+"; units home "+w.units.Count(u=>!w.IsNativeNation(u.owner))+" / other "+w.units.Count(u=>w.IsNativeNation(u.owner))+"; gates open "+(w.openedGates==null?0:w.openedGates.Count)+(w.gatesLocked?"":" (all)")+"; your cities "+w.cities.Count(c=>c.owner==0)+"; memory "+(GC.GetTotalMemory(true)/1048576)+" MB");
+  Say("     shared work "+string.Join(", ",y.parts.OrderByDescending(p=>p.Value).Take(7).Select(p=>p.Key+" "+(p.Value/n).ToString("0")).ToArray()));
+  if(World.decisionTimes!=null){Say("     decisions "+string.Join(", ",World.decisionTimes.OrderByDescending(p=>p.Value).Take(7).Select(p=>p.Key+" "+(p.Value/n).ToString("0")).ToArray()));World.decisionTimes.Clear();}
+ }
+ static void Play(string name,World w,int until,int window){
+  var target=new Dictionary<int,int>();int wait=0;var y=new Tally();World.decisionTimes=new Dictionary<string,double>();
+  while(w.turn<until&&w.result==""){PlaytestProbe.Bot(w,target,ref wait);Turn(w,y);if(y.turns==window){Line(name,w,y);y=new Tally();}}
+  if(y.turns>0)Line(name,w,y);if(w.result!="")Say(name+" ended: "+w.result);
+ }
+ public static void Run(){
+  var a=Environment.GetCommandLineArgs();folder=Arg(a,"-probeOut","worlds-probe");Directory.CreateDirectory(folder);int turns=int.Parse(Arg(a,"-probeTurns","200")),split=int.Parse(Arg(a,"-probeSplit","100"));string save=Arg(a,"-probeSave","");
+  try{
+   // -probeLate <save>: ten turns of one late save in six states (-probeState N: from the Nth on), each loaded afresh, so only the state differs.
+   string late=Arg(a,"-probeLate","");if(late!=""){string json=File.ReadAllText(late);
+    for(int k=int.Parse(Arg(a,"-probeState","0"));k<6;k++){var v=Load(json);string[] names={"gates as they are","gates as they are, but no world asleep","every gate open, nobody met","every gate as it is, every people met","every gate open, every people met","six gates open, the seventh sealed, every people met"};if(k==1)v.dormantWorlds=false;if(k==2||k==4)OpenAll(v,k==4);if(k==5)foreach(var g in v.tiles.Where(x=>x.realm==0&&x.gateLink>0).ToList())if(v.openedGates==null||v.openedGates.Count<6)v.OpenGate(g,"Probe:");if(k==3||k==5)for(int o=1;o<v.civCount;o++)if(v.IsNativeNation(o))v.met[o]=true;Play(names[k],v,v.turn+10,10);}
+    Say("DONE");EditorApplication.Exit(0);return;}
+   if(save!=""){
+    string own=File.ReadAllText(save);var shut=Load(own);int from=shut.turn;Say("OWNER'S SAVE turn "+from+", "+shut.tiles.Length+" tiles, "+shut.civCount+" nations");
+    Play("own save, as it is",shut,from+10,10);var open=Load(own);OpenAll(open);File.WriteAllText(Path.Combine(folder,"own-open.json"),JsonUtility.ToJson(open));Play("own save, all open",open,from+10,10);}
+   var w=World.New(4242,"Probe",0,1,1,0,3,1,4,hex:true,peoplesPerWorld:10,level:DifficultyTable.Steward,wild:true,rations:true,animalShare:World.AnimalShares[3]);
+   w.barbarians=true;w.nationalForces=true;w.dormantWorlds=true;w.lifeways=true;w.EnableStatecraft();w.EnableGarrisons();w.EnableMaterials();w.EnableDimensions();
+   Say("NEW GAME "+w.tiles.Length+" tiles, "+w.civCount+" nations");
+   Play("shut",w,split,20);string at=JsonUtility.ToJson(w);
+   Play("shut",w,turns,20);string end=JsonUtility.ToJson(w);File.WriteAllText(Path.Combine(folder,"late-shut.json"),end);
+   {var now=Load(end);OpenAll(now);File.WriteAllText(Path.Combine(folder,"late-just-opened.json"),JsonUtility.ToJson(now));Play("opened only now",now,turns+10,10);}
+   {var b=Load(at);OpenAll(b);Play("all open since "+split,b,turns,20);File.WriteAllText(Path.Combine(folder,"late-open.json"),JsonUtility.ToJson(b));}
+   Say("DONE");
+  }catch(Exception e){Say("FAILED: "+e);}
+  EditorApplication.Exit(0);
+ }
+}
+}

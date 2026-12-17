@@ -73,7 +73,7 @@ public static class PlaytestProbe {
  }
  static string Short(Exception e){var lines=e.ToString().Split('\n').Select(x=>x.Trim()).Where(x=>x.Length>0).Take(5).ToArray();return string.Join(" | ",lines);}
  static void Once(HashSet<string> seen,int g,World w,string kind,string what){if(seen.Add(kind+what))Problem(g,w,kind,what);}
- static void Bot(World w,Dictionary<int,int> target,ref int settlerWait){
+ internal static void Bot(World w,Dictionary<int,int> target,ref int settlerWait){
   w.researchPrompts.Clear();w.buildPrompts.Clear();w.buildNotices.Clear();w.rivalCalls.Clear();w.newContacts.Clear();
   if(w.research<0||!w.AvailableTech(0).Contains(w.research)){var open=w.AvailableTech(0);if(open.Count>0)w.SelectResearch(open[(w.turn/7)%open.Count]);}
   int era=w.PendingEdict(0);if(era>=0)w.ChooseEdict(0,era,(w.seed+era)%3);
