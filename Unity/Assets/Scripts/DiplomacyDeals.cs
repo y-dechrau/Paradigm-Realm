@@ -159,11 +159,16 @@ public partial class World {
  // The city of b that a would claim first: the nearest one it knows to any city of its own.
  City ClaimTarget(int a,int b){City best=null;int bestD=int.MaxValue;var mine=cities.Where(c=>c.owner==a).ToList();if(mine.Count==0)return null;foreach(var c in cities){if(c.owner!=b||HasClaim(a,c.id)||!KnowsCity(a,c))continue;int d=mine.Min(m=>Distance(m.x,m.y,c.x,c.y));if(d<bestD||d==bestD&&best!=null&&c.id<best.id){bestD=d;best=c;}}return best;}
  public void DiplomacyAI(){foreach(int part in DiplomacyAISteps()){}}
+ // VisibleTo for a people whose units and cities are already to hand; keep the two in step.
+ bool SeesWith(int owner,int x,int y,List<Unit> own,List<City> towns){foreach(var u in own)if(Distance(x,y,u.x,u.y)<=SightRange(u)&&CanSee(u,At(x,y)))return true;foreach(var c in towns)if(Distance(x,y,c.x,c.y)<=3)return true;return Developed(owner,At(x,y));}
  // In steps (owner report, 15 Nov 2026: the end of a turn stuttered): the contact check, then each leader in turn.
  public System.Collections.Generic.IEnumerable<int> DiplomacyAISteps(){
   // Each pair looks for the other one turn in three, through lists sorted by owner: with sixty peoples this was a tenth of a turn.
   {var unitsOf=new List<Unit>[civCount];var citiesOf=new List<City>[civCount];for(int o=0;o<civCount;o++){unitsOf[o]=new List<Unit>();citiesOf[o]=new List<City>();}foreach(var u in units)if(u.owner>=0&&u.owner<civCount)unitsOf[u.owner].Add(u);foreach(var c in cities)citiesOf[c.owner].Add(c);
-   int scanned=0;foreach(var pair in diplomacy){if(++scanned%120==0)yield return 1;if(pair.a==0||pair.contact||(pair.a+pair.b+turn)%3!=0||SealedApart(pair.a,pair.b))continue;bool seen=false;foreach(var u in unitsOf[pair.b])if(VisibleTo(pair.a,u.x,u.y)){seen=true;break;}if(!seen)foreach(var c in citiesOf[pair.b])if(VisibleTo(pair.a,c.x,c.y)){seen=true;break;}if(!seen)foreach(var u in unitsOf[pair.a])if(VisibleTo(pair.b,u.x,u.y)){seen=true;break;}if(seen)pair.contact=true;}}
+   // Whoever looks, only their own units and cities are asked (17 Dec 2026): VisibleTo reads every unit in the game for each place, and with
+   // every gateway open and 74 peoples looking for each other that was a quarter of a late End Turn. Same answer, pair by pair.
+   var sky=new bool[civCount];for(int o=0;o<civCount;o++)sky[o]=HasTech(o,"satellites");Func<int,int,int,bool> sees=(o,x,y)=>o==0?VisibleTo(0,x,y):sky[o]||SeesWith(o,x,y,unitsOf[o],citiesOf[o]);
+   int scanned=0;foreach(var pair in diplomacy){if(++scanned%120==0)yield return 1;if(pair.a==0||pair.contact||(pair.a+pair.b+turn)%3!=0||SealedApart(pair.a,pair.b))continue;bool seen=false;foreach(var u in unitsOf[pair.b])if(sees(pair.a,u.x,u.y)){seen=true;break;}if(!seen)foreach(var c in citiesOf[pair.b])if(sees(pair.a,c.x,c.y)){seen=true;break;}if(!seen)foreach(var u in unitsOf[pair.a])if(sees(pair.b,u.x,u.y)){seen=true;break;}if(seen)pair.contact=true;}}
   yield return 1;
   for(int a=1;a<civCount;a++){if(turn%5!=a%5||!cities.Any(c=>c.owner==a))continue;PassageAI(a);
    for(int b=0;b<civCount;b++){if(!HasContact(a,b)||offers.Any(o=>o.status==0&&SamePair(o.from,o.to,a,b)))continue;var p=Relation(a,b);DiplomaticOffer offer=null;

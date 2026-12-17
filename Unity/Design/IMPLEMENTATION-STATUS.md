@@ -2,7 +2,15 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
-## Turn speed with every gateway open (17 December 2026; measured only, nothing changed in the game)
+## Desert sand in the new style (17 December 2026; built, checked in screenshots, not hand-played)
+
+Owner request 17 Dec, desert sand in the new tiles' style (no save change; drawing only): the striped, enlarged sand is replaced by calm sunlit sand with low swells, patches of fine ripples and a few stones, painted at the screen's own pixels on worker threads (`SandGround.cs` paints and knows no Unity types, `SandGroundMap.cs` caches one picture per desert tile and zoom, drawn under fields and roads). **Anything added must give neighbouring tiles the same pixels, meet itself round the world, and be gone at a side that faces other land** (`ToEnd`, `SandGroundChecks`); under it and on neighbours' tiles lies the same sand, plain (`PixelArt.LookBase`). Wind over desert and savanna is thin threads of sand (`sandrun`), not white streaks; snow and dust keep theirs. Dunes, mesas and other pictures are unchanged; square maps keep the old sand. ChatGPT reviewed code and pictures. Not hand-played.
+
+## First turn-speed fix (17 December 2026; built and measured, not hand-played)
+
+Owner order 17 Dec, first turn-speed fix (no rule or save change): rivals' search for new contacts reads only the onlooker's own units and cities (`SeesWith` in `DiplomacyDeals.cs`; **keep it in step with `World.VisibleTo`**). Games play out identically (72 turns compared by fingerprint with `WorldsProbe -probeSame`, which any speed-only change should pass); a turn-200 End Turn with every gateway open went from 5.9 to 4.5 s on screen. The `gatesLocked` jump for Workers and planning is still there.
+
+## Turn speed with every gateway open (17 December 2026; measurement before the fix)
 
 Planned work: `Design/WORLDS-ONE-AT-A-TIME-2026-12-16.md` (the owner's talk of 16 December; ideas, none built). Its first step is done: at turn 200 on a Large globe End Turn takes 2.6 s on screen with 3 of 7 gateways open and 5.9 s with all open, and the last gateway alone doubles the rules' time. Read `Documentation/Turn-Speed-2026-12-17/REPORT.md`.
 

@@ -20,7 +20,8 @@ public partial class RealmGame {
  // Small white shapes, tinted when drawn.
  Texture2D AmbientMark(string kind){
   Texture2D t;if(lifeArt.TryGetValue(kind,out t)&&t!=null)return t;int w=32,h=32;Func<double,double,double> ink=null;
-  if(kind=="wisp"){w=64;h=20;ink=(x,y)=>{double u=x/w,v=(y-h*.5-(u-.5)*7-Math.Sin(u*6)*1.2)/(4.6*Math.Sin(Math.PI*Math.Pow(u,.7))+.01);return Math.Abs(v)>1?0:(1-v*v*v*v)*Math.Min(1,1.5*Math.Sin(Math.PI*u));};}
+  if(kind=="sandrun"){w=96;h=20;ink=(x,y)=>{double m=0;for(int k=0;k<5;k++){double from=(k*37%5)*.11,to=from+.42+(k*23%4)*.07,u=((x/w)-from)/(to-from);if(u<=0||u>=1)continue;double mid=3+k*3.5+Math.Sin(x/w*5+k*.8)*1.1,thick=.95*Math.Sin(Math.PI*u)+.12;m=Math.Max(m,(1.15-Math.Abs(y-mid)/thick)*(k==1||k==3?1:.7));}return m;};}
+  else if(kind=="wisp"){w=64;h=20;ink=(x,y)=>{double u=x/w,v=(y-h*.5-(u-.5)*7-Math.Sin(u*6)*1.2)/(4.6*Math.Sin(Math.PI*Math.Pow(u,.7))+.01);return Math.Abs(v)>1?0:(1-v*v*v*v)*Math.Min(1,1.5*Math.Sin(Math.PI*u));};}
   else if(kind=="grains"){w=32;h=14;var pt=new[]{3.0,9,9,6,14,9.5,20,4.5,26,8};ink=(x,y)=>{double m=0;for(int k=0;k<5;k++){double dx=x-pt[k*2],dy=y-pt[k*2+1];m=Math.Max(m,1-(dx*dx+dy*dy)/1.9);}return m;};}
   else if(kind=="ring"){w=48;h=30;ink=(x,y)=>{double dx=(x-w/2.0)/(w/2.0-2),dy=(y-h/2.0)/(h/2.0-2),d=Math.Sqrt(dx*dx+dy*dy);return 1.25-Math.Abs(d-.88)/.11;};}
   else if(kind=="arc"){w=40;h=16;ink=(x,y)=>{double u=(x-w/2.0)/(w/2.0-1);if(Math.Abs(u)>=1)return 0;double mid=h-4-(1-u*u)*(h-7),th=3.1*(1-u*u)+.3;return 1.4-1.4*Math.Abs(y-mid)/th;};}
@@ -52,12 +53,15 @@ public partial class RealmGame {
  bool Cycle(Tile t,int what,float period,float duty,out float life,out int turn){float clock=ambientNow/(period*(.85f+.3f*H01(t.y,what,t.x)))+H01(t.x,t.y,what*7+1);turn=Mathf.FloorToInt(clock);float f=clock-turn;life=f/duty;return f<duty;}
  static float Swell(float life){return Mathf.Sin(Mathf.PI*Mathf.Clamp01(life));}
  Vector2 Spot(Tile t,int turn,int what,Rect g,float reach=1){float a=H01(t.x+turn*31,t.y,what)*Mathf.PI*2,r=Mathf.Sqrt(H01(t.y+turn*17,t.x,what+3))*reach;return new Vector2(g.center.x+Mathf.Cos(a)*r*g.width*.36f,g.center.y+Mathf.Sin(a)*r*g.height*.3f);}
+ static readonly Color SandLight=new Color(1f,.93f,.76f),SandShade=new Color(.71f,.49f,.3f);
  static readonly Color LifeWhite=new Color(.97f,.99f,1f),LifeSand=new Color(1f,.97f,.84f),LifeDust=new Color(.82f,.76f,.68f),LifeFoam=new Color(.9f,.97f,1f);
  // Blown sand, dust or snow: low streaks that run before the wind, faster in a gust.
  // The streak lies over its own shadow, so pale sand shows on sand and snow on snow.
  void Drifts(Tile t,int i,int j,Rect g,float s,Color ink,float strength,int n){
   var shade=t.terrain==3||t.terrain==20?new Color(.5f,.34f,.14f):t.terrain==10?new Color(.2f,.16f,.13f):new Color(.36f,.52f,.72f);var place=AmbientPlace(i,j);float gust=GustLean(place.x,place.y,0);
   for(int m=0;m<n;m++){float life;int turn;if(!Cycle(t,11+m,4.6f,.62f,out life,out turn))continue;var p=Spot(t,turn,m,g,.75f);float run=(life-.5f)*(20+8*gust)*s,x=p.x+run,y=p.y+run*.18f;float wide=(13+7*H01(turn,m,t.x))*s*(.8f+.4f*Swell(life));
+   // Over sand the wind carries thin threads of sand, in the sand's own colours (owner, 17 Dec 2026); the white streaks are for snow and dust.
+   if(t.terrain==3||t.terrain==20){wide*=1.15f;PutRow("sandrun",x+.5f*s,y+.7f*s,wide,wide*.21f,SandShade,Swell(life)*(strength*.42f+.1f*gust));PutRow("sandrun",x,y,wide,wide*.21f,SandLight,Swell(life)*(strength+.2f+.2f*gust));CountLife(t.terrain);continue;}
    PutRow("wisp",x+1.2f*s,y+1.7f*s,wide,wide*.28f,shade,Swell(life)*(strength+.12f*gust)*.75f);PutRow("wisp",x,y,wide,wide*.28f,ink,Swell(life)*(strength+.28f+.2f*gust));if(ambientLevel==2)PutRow("grains",x+4*s,y+1.5f*s,9*s,4*s,ink,Swell(life)*(strength+.3f*gust));CountLife(t.terrain);}}
  // Grass that bends as the gust passes and settles again: tufts rise out of the painted ground, so still grass is the picture alone.
  void Grass(Tile t,int i,int j,Rect g,float s,Color ink,int n,float lift=0){

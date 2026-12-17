@@ -52,7 +52,7 @@ public partial class RealmGame {
   }
   if(e.tex==null)return;Vector2 mid=(a+b)/2;float w=e.tex.width,h=e.tex.height;if(Math.Abs(e.scale-k)>.0005){w=(float)(w*k/e.scale);h=(float)(h*k/e.scale);}
   float x=Mathf.Round(mid.x-(float)(FarmFields.Side*k)),y=Mathf.Round(mid.y-(float)(FarmFields.High*k));Vector2 p=GUIUtility.ScreenToGUIPoint(new Vector2(x,y)),q=GUIUtility.ScreenToGUIPoint(new Vector2(x+w,y+h));GUI.DrawTexture(Rect.MinMaxRect(p.x,p.y,q.x,q.y),e.tex);fieldsDrawn++;
-  float now=Time.realtimeSinceStartup;if(now-fieldSwept>5&&fields.Count>2500){fieldSwept=now;var old=new List<int>();foreach(var f in fields)if(now-f.Value.used>8&&f.Value.job==null)old.Add(f.Key);foreach(int c in old){if(fields[c].tex!=null)Destroy(fields[c].tex);fields.Remove(c);}}
+  float now=Time.realtimeSinceStartup;if(now-fieldSwept>5&&fields.Count>2500){fieldSwept=now;var old=new List<int>();foreach(var f in fields)if(now-f.Value.used>8&&(f.Value.job==null||f.Value.job.IsCompleted))old.Add(f.Key);foreach(int c in old){if(fields[c].tex!=null)Destroy(fields[c].tex);fields.Remove(c);}}
  }
 }
 }

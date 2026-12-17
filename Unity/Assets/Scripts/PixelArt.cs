@@ -1409,7 +1409,7 @@ namespace ParadigmRealm
                     if(mixAt>98&&n!=t&&!IsWater(n)){mixAt=d;mixWith=n;}
                     if(d>4.5&&!water&&!seek&&shore>98&&border>98&&hillEdge<98)break;
                 }
-                uint c=Ground(t,gx,gy,frame);
+                uint c=look?LookBase(t,gx,gy,frame):Ground(t,gx,gy,frame);
                 // Hills: shaded relief (hillshading, light from the north-west), fading in from the hills' edge so they rise
                 // out of the surrounding grassland instead of sitting on it. Crests catch the light and hollows sit in shade.
                 // Lit from the north-west: faces turned that way are bright, the far side falls into olive shadow, crests catch the
@@ -1425,7 +1425,7 @@ namespace ParadigmRealm
                 if(!water)
                 {
                     // Dithered blend into the neighbouring biome, strongest at the border.
-                    if(look){if(mixWith>=0){c=HighTone(c,t);lookShare=LookBlend(t,mixWith,mixAt,gx,gy);if(lookShare>0)c=MixC(c,HighTone(Ground(mixWith,gx,gy,frame),mixWith),lookShare);}else{c=HighTone(c,t);lookShare=0;}}
+                    if(look){if(mixWith>=0){c=HighTone(c,t);lookShare=LookBlend(t,mixWith,mixAt,gx,gy);if(lookShare>0)c=MixC(c,HighTone(LookBase(mixWith,gx,gy,frame),mixWith),lookShare);}else{c=HighTone(c,t);lookShare=0;}}
                     else if(other>=0&&border<=3.6&&Bay(gx,gy)<(3.9-border)/4.6)c=Ground(other,gx,gy,frame);
                     // Shore lip: wet sand (or rock on rocky, mountain and volcanic ground), level with the water.
                     // Coasts as in the gallery maps: mostly grey rock cliffs (a visible face where the sea lies to the south, a

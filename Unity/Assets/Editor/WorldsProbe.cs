@@ -43,6 +43,12 @@ public static class WorldsProbe {
   var a=Environment.GetCommandLineArgs();folder=Arg(a,"-probeOut","worlds-probe");Directory.CreateDirectory(folder);int turns=int.Parse(Arg(a,"-probeTurns","200")),split=int.Parse(Arg(a,"-probeSplit","100"));string save=Arg(a,"-probeSave","");
   try{
    // -probeLate <save>: ten turns of one late save in six states (-probeState N: from the Nth on), each loaded afresh, so only the state differs.
+   // -probeSame <save>: the whole saved state's fingerprint after every turn, as it is and with every gateway open (nobody met, then
+   // everyone met). Run it before and after a change meant to alter speed only: the fingerprints must not differ.
+   string same=Arg(a,"-probeSame","");if(same!=""){string json=File.ReadAllText(same);int count=int.Parse(Arg(a,"-probeTurns","12"));for(int k=0;k<3;k++){var v=Load(json);if(k>0)OpenAll(v,k==2);var target=new Dictionary<int,int>();int wait=0;var sum=new Tally();
+     for(int n=0;n<count;n++){PlaytestProbe.Bot(v,target,ref wait);Turn(v,sum);using(var sha=System.Security.Cryptography.SHA256.Create())Say("state "+k+" turn "+v.turn+" "+BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(JsonUtility.ToJson(v)))).Replace("-","").Substring(0,24));}
+     Say("time "+k+": "+(sum.all/sum.turns).ToString("0")+" ms a turn");}
+    Say("DONE");EditorApplication.Exit(0);return;}
    string late=Arg(a,"-probeLate","");if(late!=""){string json=File.ReadAllText(late);
     for(int k=int.Parse(Arg(a,"-probeState","0"));k<6;k++){var v=Load(json);string[] names={"gates as they are","gates as they are, but no world asleep","every gate open, nobody met","every gate as it is, every people met","every gate open, every people met","six gates open, the seventh sealed, every people met"};if(k==1)v.dormantWorlds=false;if(k==2||k==4)OpenAll(v,k==4);if(k==5)foreach(var g in v.tiles.Where(x=>x.realm==0&&x.gateLink>0).ToList())if(v.openedGates==null||v.openedGates.Count<6)v.OpenGate(g,"Probe:");if(k==3||k==5)for(int o=1;o<v.civCount;o++)if(v.IsNativeNation(o))v.met[o]=true;Play(names[k],v,v.turn+10,10);}
     Say("DONE");EditorApplication.Exit(0);return;}

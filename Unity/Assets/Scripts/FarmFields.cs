@@ -52,7 +52,8 @@ public static class FarmFields
   for(int i=0;i<q.Length;i++){double dx=x-q[i].x,dy=(y-q[i].y)*Tall,d=dx*dx+dy*dy;if(d<d1){d2=d1;two=one;d1=d;one=i;}else if(d<d2){d2=d;two=i;}}
   double ax=q[one].x-q[two].x,ay=(q[one].y-q[two].y)*Tall;line=(d2-d1)/(2*Math.Sqrt(ax*ax+ay*ay)+1e-9);
  }
- static float RoomAt(Site s,double x,double y){if(s.room==null)return 99;double u=x+32+Room-.5,v=y+20+Room-.5;int i=(int)Math.Floor(u),j=(int)Math.Floor(v);i=i<0?0:i>RW-2?RW-2:i;j=j<0?0:j>RH-2?RH-2:j;u-=i;v-=j;u=u<0?0:u>1?1:u;v=v<0?0:v>1?1:v;var r=s.room;return (float)((r[j*RW+i]*(1-u)+r[j*RW+i+1]*u)*(1-v)+(r[(j+1)*RW+i]*(1-u)+r[(j+1)*RW+i+1]*u)*v);}
+ static float RoomAt(Site s,double x,double y){return s.room==null?99:RoomIn(s.room,x,y);}
+ public static float RoomIn(float[] r,double x,double y){double u=x+32+Room-.5,v=y+20+Room-.5;int i=(int)Math.Floor(u),j=(int)Math.Floor(v);i=i<0?0:i>RW-2?RW-2:i;j=j<0?0:j>RH-2?RH-2:j;u-=i;v-=j;u=u<0?0:u>1?1:u;v=v<0?0:v>1?1:v;return (float)((r[j*RW+i]*(1-u)+r[j*RW+i+1]*u)*(1-v)+(r[(j+1)*RW+i]*(1-u)+r[(j+1)*RW+i+1]*u)*v);}
  // What grows at a point of the tile: 0 wheat, 1 a green crop, 2 anything else; -1 where no field lies or on a hedge.
  public static int Grows(Site s,double x,double y){var l=s.laid as Layout;if(l==null)s.laid=l=Lay(s);int a,b;double line;At(l,x,y,out a,out b,out line);var p=l.plots[a];return !p.farm||line<1.8||RoomAt(s,x,y)<3.5?-1:p.kind<2?p.kind:2;}
  // Where a road would have to cross a crop: the inside of a plot, not the hedge line round it or open land (FarmKeepOff).
