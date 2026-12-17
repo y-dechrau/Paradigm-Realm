@@ -48,7 +48,7 @@ namespace ParadigmRealm { public partial class RealmGame {
     t.seen=true;t.terrain=lands[k++%lands.Length];t.woods=0;t.resource=0;t.farm=true;t.mine=false;t.fort=false;t.road=false;}
    world.Reveal();ClearIso();}
   foreach(int zoom in new[]{192,96}){isoWidth=zoom;FocusTile(home.x,home.y);yield return Frames(90);yield return Shot(folder,"report-6-farms-"+zoom+".bmp",30);}
-  Probe("farm pictures were set into their land ("+farmsSetInLand+")",farmsSetInLand>=6);
+  Probe("farms are drawn as fields ("+fieldsPainted+" painted)",fieldsPainted>=6&&farmsSetInLand==0);
   farmAgeForShots=2;yield return Frames(90);yield return Shot(folder,"report-6-farms-medieval.bmp",30);farmAgeForShots=-1;isoWidth=128;FocusTile(home.x,home.y);
   // A finished unit with no soldier in the realm: the advice names Military > Forces, never a Scout.
   world.nationalForces=true;world.units.RemoveAll(u=>u.owner==0&&World.CanGuardCity(u.type));world.buildNotices.Clear();world.buildNotices.Add(new BuildNotice{city=home.id,building=false,text=home.name+" trained Worker."});

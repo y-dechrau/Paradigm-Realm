@@ -22,7 +22,7 @@ public static partial class PixelArt {
  {
   string key=name+"."+mask;List<List<double[]>> lanes;double cx=HW/2.0,cy=HH/2.0;
   if(farmLanes.TryGetValue(key,out lanes)){var at=farmLaneHubs[key];hx=at[0];hy=at[1];return lanes;}
-  if(farmLanes.Count>500){farmLanes.Clear();farmLaneHubs.Clear();}
+  if(farmLanes.Count>3000){farmLanes.Clear();farmLaneHubs.Clear();}
   const double squash=1.25;var ex=new double[6];var ey=new double[6];for(int k=0;k<6;k++){ex[k]=cx+HexEdgeX[k];ey[k]=cy+HexEdgeY[k];}
   var arms=new List<int>();for(int k=0;k<6;k++)if((mask&(1<<k))!=0)arms.Add(k);lanes=new List<List<double[]>>();for(int k=0;k<6;k++)lanes.Add(new List<double[]>());
   Func<int,int,bool> on=(x,y)=>InHex(x+.5-HW/2.0,y+.5-HH/2.0,HW,-1.5);hx=cx;hy=cy;
@@ -47,7 +47,7 @@ public static partial class PixelArt {
  // The road picture of a farm tile, HW x HH.
  public static PixelCanvas FarmRoad(string name,double[] keepOff,int mask,int era,int fine=1)
  {
-  string key=name+"."+mask+"."+era+"."+fine;PixelCanvas cv;if(farmRoads.TryGetValue(key,out cv))return cv;if(farmRoads.Count>500)farmRoads.Clear();
+  string key=name+"."+mask+"."+era+"."+fine;PixelCanvas cv;if(farmRoads.TryGetValue(key,out cv))return cv;if(farmRoads.Count>40)farmRoads.Clear();
   double hx,hy;var lanes=FarmLanes(name,keepOff,mask,out hx,out hy);var ex=new double[6];var ey=new double[6];for(int k=0;k<6;k++){ex[k]=HW/2.0+HexEdgeX[k];ey[k]=HH/2.0+HexEdgeY[k];}
   cv=PaintRoad(HW,HH,HW/2.0,HH/2.0,ex,ey,mask,era,1.25,0,null,null,null,0,0,false,lanes,hx,hy,fine);farmRoads[key]=cv;return cv;
  }
@@ -57,14 +57,17 @@ public static partial class PixelArt {
  public static int FarmRoadCrossing(PixelCanvas road,double[] keepOff){int n=0;for(int y=0;y<HH;y++)for(int x=0;x<HW;x++)if((road.Get(x,y)>>24)!=0&&keepOff[y*HW+x]<=0)n++;return n;}
 }
 public partial class RealmGame {
- readonly Dictionary<string,double[]> farmKeepOffs=new Dictionary<string,double[]>();readonly Dictionary<string,Texture2D> farmRoadPictures=new Dictionary<string,Texture2D>();
+ readonly Dictionary<string,double[]> farmKeepOffs=new Dictionary<string,double[]>();readonly Dictionary<string,Texture2D> farmRoadPictures=new Dictionary<string,Texture2D>();int farmRoadFrame=-1;readonly System.Diagnostics.Stopwatch farmRoadClock=new System.Diagnostics.Stopwatch();
  FarmCut FarmCutOf(Texture2D plain){FarmCut cut;if(!farmCuts.TryGetValue(plain.name,out cut)){cut=new FarmCut{w=plain.width,h=plain.height};cut.px=FarmGround.Blend(ReadArtPixels(plain),cut.w,cut.h,out cut.lawn);farmCuts[plain.name]=cut;}return cut;}
  // Where the farm picture on this tile is solid (crops, fences, trees, buildings: everything but its lawn), laid on the tile
- // picture exactly as DrawTileGround places it (a hill farm is drawn at four fifths width, three pixels to the right). Null
+ // picture exactly as DrawTileGround placed it; since 17 Dec 2026, on level ground, where its plots are (FarmFields.Crops). Null
  // where the tile has no farm picture to go round. t is the tile as the player knows it.
  internal double[] FarmKeepOff(Tile t,out string name)
  {
   name=null;if(OldFarmLand||world==null||!world.Hex||t==null||!t.farm||t.terrain==7||PixelArt.IsWater(t.terrain))return null;
+  // The fields are the farm (FarmFields.cs): a road keeps to the hedges between the plots. A terraced hill keeps the hill's own road.
+  if(t.terrain==2&&ReliefOn)return null;
+  if(t.terrain!=2){var at=FieldsOf(world.At(t.x,t.y));if(at.site==null||!at.site.farm[6])return null;name="fields/"+(t.y*world.Width+t.x)+"/"+at.shape;double[] f;if(farmKeepOffs.TryGetValue(name,out f))return f;if(farmKeepOffs.Count>3000)farmKeepOffs.Clear();f=PixelArt.FarmKeepOff(FarmFields.Crops(at.site));farmKeepOffs[name]=f;return f;}
   var plain=FarmPicture(t);if(plain==null)return null;bool hill=t.terrain==2;name=plain.name+(hill?"/hill":"");double[] d;if(farmKeepOffs.TryGetValue(name,out d))return d;
   try
   {
@@ -85,7 +88,9 @@ public partial class RealmGame {
  {
   if(mask==0)return null;string name;var keepOff=FarmKeepOff(t,out name);if(keepOff==null)return null;int era=RoadEra(t);string key=name+"."+mask+"."+era;Texture2D tex;
   if(farmRoadPictures.TryGetValue(key,out tex))return tex;
-  if(farmRoadPictures.Count>400){foreach(var old in farmRoadPictures.Values)if(old!=null)Destroy(old);farmRoadPictures.Clear();}
+  // Each farm's road is its own, so they are made a few to a frame; the ordinary road stands in until then.
+  if(Time.frameCount!=farmRoadFrame){farmRoadFrame=Time.frameCount;farmRoadClock.Restart();}else if(farmRoadClock.ElapsedMilliseconds>=8)return null;
+  if(farmRoadPictures.Count>1000){foreach(var old in farmRoadPictures.Values)if(old!=null)Destroy(old);farmRoadPictures.Clear();}
   tex=SoftTexture(PixelArt.FarmRoad(name,keepOff,mask,era,PixelArt.RoadFine));farmRoadPictures[key]=tex;return tex;
  }
 }

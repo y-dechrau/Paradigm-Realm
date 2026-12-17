@@ -233,16 +233,16 @@ namespace ParadigmRealm
         static List<double[]> BankPath(double[] dist,Func<int,int,bool> onTile,int w,int h,double x0,double y0,double x1,double y1,double squash,double block=18,double outside=8)
         {
             Func<double,int,int> clamp=(v,max)=>Math.Max(0,Math.Min(max-1,(int)Math.Floor(v)));int sx=clamp(x0,w),sy=clamp(y0,h),gx=clamp(x1,w),gy=clamp(y1,h);
-            var cost=new double[w*h];var from=new int[w*h];var done=new bool[w*h];for(int i=0;i<cost.Length;i++){cost[i]=1e18;from[i]=-1;}cost[sy*w+sx]=0;
+            var cost=new double[w*h];var from=new int[w*h];var done=new bool[w*h];for(int i=0;i<cost.Length;i++){cost[i]=1e18;from[i]=-1;}cost[sy*w+sx]=0;var open=new SortedSet<(double,int)>{(0,sy*w+sx)};// cheapest first, then the lowest place
             while(true)
             {
-                int at=-1;double low=1e18;for(int i=0;i<cost.Length;i++)if(!done[i]&&cost[i]<low){low=cost[i];at=i;}
-                if(at<0||at==gy*w+gx)break;done[at]=true;int ax=at%w,ay=at/w;
+                if(open.Count==0)break;var first=open.Min;open.Remove(first);double low=first.Item1;int at=first.Item2;
+                if(at==gy*w+gx)break;done[at]=true;int ax=at%w,ay=at/w;
                 for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++)
                 {
                     if(dx==0&&dy==0)continue;int qx=ax+dx,qy=ay+dy;if(qx<0||qy<0||qx>=w||qy>=h)continue;int q=qy*w+qx;if(done[q])continue;
                     double near=dist[q],dear=near<=0?block:near<2.6?6:near<4.6?1.4:0;if(onTile!=null&&!onTile(qx,qy))dear+=outside;
-                    double step=Math.Sqrt(dx*dx+dy*dy*squash*squash)*(1+dear),c=low+step;if(c<cost[q]){cost[q]=c;from[q]=at;}
+                    double step=Math.Sqrt(dx*dx+dy*dy*squash*squash)*(1+dear),c=low+step;if(c<cost[q]){open.Remove((cost[q],q));cost[q]=c;from[q]=at;open.Add((c,q));}
                 }
             }
             var pts=new List<double[]>();for(int at=gy*w+gx;at>=0;at=from[at])pts.Add(new[]{at%w+.5,at/w+.5});pts.Reverse();
@@ -1532,56 +1532,8 @@ namespace ParadigmRealm
             else if(t==16){int r=R(c),g=G(c),bl=B(c);uint calm=MixC(Rgb(122,124,56),Rgb(178,162,78),n);bool speck=Math.Min(r,Math.Min(g,bl))>150||g>200;c=MixC(c,calm,speck?.8:.5);}
             return c;
         }
-        // ---------- continuous farmland (owner, 13 Dec 2026: tile developments should "blend into one another", after Carcassonne) ----------
-        // In Carcassonne a field is one region that runs on across the tiles. Here each farm was a picture in the middle of its
-        // own tile with grass all round, so neighbouring farms were separate islands. Now the ground of every farmed tile is
-        // farmland: irregular plots of wheat, green crops, plough and pasture with furrows and hedges between them, laid out by
-        // world pixel so that plots run across tile edges and two neighbouring farms are one stretch of fields. Its outer edge
-        // follows the same wandering line as a biome's border and breaks up raggedly into the land round it. The farm's own
-        // picture (farmstead and its fields) still stands on top. farms: bit k set where entry k of the block of nine is a farm.
+        // The fields' own tone, for what is left of a farm picture's lawn (square maps only; on hexagons the fields are the farm, FarmFields.cs).
         public static readonly uint FarmlandTone=Rgb(150,152,70);
-        const int FarmMargin=7;
-        static void Farmland(PixelCanvas cv,int farms,int ox,int oy)
-        {
-            var f9=new int[9];for(int k=0;k<9;k++)f9[k]=(farms>>k)&1;int W=HW+2*FarmMargin,H=HH+2*FarmMargin;var far=new float[W*H];bool all=farms==511;
-            if(all)for(int p=0;p<far.Length;p++)far[p]=99;
-            else
-            {
-                for(int y=0;y<H;y++)for(int x=0;x<W;x++)far[y*W+x]=WarpedHexTerrain(f9,ox+x-FarmMargin,oy+y-FarmMargin,x-FarmMargin-HW/2.0,y-FarmMargin-HH/2.0)==1?99:0;
-                for(int y=0;y<H;y++)for(int x=0;x<W;x++){int p=y*W+x;float d=far[p];if(x>0)d=Math.Min(d,far[p-1]+1);if(y>0){d=Math.Min(d,far[p-W]+1);if(x>0)d=Math.Min(d,far[p-W-1]+1.41f);if(x<W-1)d=Math.Min(d,far[p-W+1]+1.41f);}far[p]=d;}
-                for(int y=H-1;y>=0;y--)for(int x=W-1;x>=0;x--){int p=y*W+x;float d=far[p];if(x<W-1)d=Math.Min(d,far[p+1]+1);if(y<H-1){d=Math.Min(d,far[p+W]+1);if(x<W-1)d=Math.Min(d,far[p+W+1]+1.41f);if(x>0)d=Math.Min(d,far[p+W-1]+1.41f);}far[p]=d;}
-            }
-            for(int y=0;y<HH;y++)for(int x=0;x<HW;x++)
-            {
-                uint c=cv.Get(x,y);if((c>>24)==0)continue;double d=far[(y+FarmMargin)*W+x+FarmMargin];if(d<=0)continue;int gx=ox+x,gy=oy+y;
-                // The edge: nothing for the first pixel, then more and more of the field, the line pushed about by noise.
-                double edge=(d-1)/4.5+(VNoise(gx/6.0,gy/4.5,951)-.5)*.8+(Bay(gx,gy)-.5)*.18;if(edge<=.12)continue;
-                uint f=FarmPixel(gx,gy,c);cv.Set(x,y,edge>=1?f:MixC(c,f,edge));
-            }
-        }
-        // One pixel of farmland over ground colour c. Plots are the cells of a jittered grid about 17 x 11 pixels (five or six
-        // across a tile); a pixel belongs to the nearest cell's seed, and where the two nearest are almost equally near it is hedge.
-        static uint FarmPixel(int gx,int gy,uint c)
-        {
-            const double CW=17,CH=11;double u=gx/CW,v=gy/CH;int cu=(int)Math.Floor(u),cvv=(int)Math.Floor(v);double d1=1e9,d2=1e9;int ix=0,iy=0;
-            for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
-            {
-                int qx=cu+i,qy=cvv+j;double sx=(qx+.15+.7*Hsh(qx,qy,961))*CW,sy=(qy+.15+.7*Hsh(qx,qy,963))*CH,dx=gx+.5-sx,dy=(gy+.5-sy)*1.5,d=Math.Sqrt(dx*dx+dy*dy);
-                if(d<d1){d2=d1;d1=d;ix=qx;iy=qy;}else if(d<d2)d2=d;
-            }
-            double n=.62*VNoise(gx/88.0,gy/62.0,921)+.38*VNoise(gx/30.0,gy/21.0,923),grain=Hsh(gx,gy,965);
-            // Hedges and field banks between the plots, with gaps for gates.
-            if(d2-d1<1.5){if(Hsh(gx>>1,gy>>1,967)<.14)return MixC(c,Rgb(150,132,84),.5);return grain>.5?Rgb(44,84,40):Rgb(58,100,46);}
-            double kind=Hsh(ix,iy,969),turn=Hsh(ix,iy,971)*Math.PI,along=gx*Math.Cos(turn)+gy*1.5*Math.Sin(turn);bool furrow=((int)Math.Floor(along/1.7)&1)==0;
-            uint f;
-            if(kind<.34)f=furrow?Rgb(222,186,82):Rgb(198,160,62);// ripe wheat
-            else if(kind<.58)f=furrow?Rgb(112,156,62):Rgb(88,134,52);// green crop
-            else if(kind<.8)f=furrow?Rgb(146,110,70):Rgb(120,88,56);// plough
-            else f=MixC(c,Rgb(150,166,78),.55);// pasture and fallow: the land itself, a little sun-bleached
-            if(grain>.88)f=Shade(f,1.08);else if(grain<.1)f=Shade(f,.9);
-            return MixC(Shade(f,.9+.2*n),c,.14);
-        }
-
         // Hex layout: the world pixel of each tile follows its place on screen and the warped point looks up the nearest centre
         // among the tile and its six neighbours, so borders and coasts meander across the six edges.
         static bool hexCompose;
@@ -1638,7 +1590,7 @@ namespace ParadigmRealm
                 cv.Set(x,y,c);
             }
         }
-        public static PixelCanvas ComposeHex(int[] n9,int wx,int wy,int frame,int riverMask,int farms=0,int[] tones=null)
+        public static PixelCanvas ComposeHex(int[] n9,int wx,int wy,int frame,int riverMask,int[] tones=null)
         {
             lookToned=false;for(int k=0;k<9;k++){lookTones[k]=tones==null?-1:tones[k];if(lookTones[k]>0)lookToned=true;}lookDryPart=lookColdPart=0;
             lookBlend=false;for(int k=0;k<9;k++){int n=n9[k];if(n>=0&&n!=n9[4]&&!IsWater(n))lookBlend=true;}
@@ -1648,7 +1600,6 @@ namespace ParadigmRealm
             try{for(int y=0;y<HH;y++)for(int x=0;x<HW;x++)if(InHex(x+.5-HW/2.0,y+.5-HH/2.0,HW,.6)){if(lookToned)HighToneAt(x+.5-HW/2.0,y+.5-HH/2.0);cv.Set(x,y,GroundPixel(field,W,x+Margin,y+Margin,ox+x,oy+y,frame,n9,wx,wy));}}
             finally{hexCompose=false;}
             if(NewLook.On)LookGrade(cv,n9,wx,wy,ox,oy,frame);
-            if(NewLook.On&&farms!=0)Farmland(cv,farms,ox,oy);
             if(n9[4]==7)
             {
                 var ov=HexRiver(riverMask,(wx*7+wy*3)%3,frame);

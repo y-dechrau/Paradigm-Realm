@@ -194,14 +194,11 @@ namespace ParadigmRealm
             // Neighbours by grid step from the tile itself, so the same picture serves diagonal and staggered maps.
             for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){int n=IsoKnownTerrain(world.Step(t.x,t.y,dx,dy));if(dx==0&&dy==0)n=world.ShownTerrain(world.At(t.x,t.y),t.terrain);isoN9[(dy+1)*3+dx+1]=n;if(n>=0&&PixelArt.IsWater(n))anyWater=true;}
             mask=RiverMaskOf(t);
-            // Farmland (PixelArt.Farmland): which of the nine the player knows to be farmed, so neighbouring farms are painted as
-            // one stretch of fields. Not on river tiles (their farms are a patchwork cut round the water), towns or gateways.
-            int farms=0;long tone=0;
+            // Fields are not part of this picture: they are painted over it at the screen's own pixels (FarmFields.cs).
+            long tone=0;
             // Hills and mountains stand on ground of their climate (sand under sandstone hills, snow under snowy ones): LookClimate.
             if(world.Hex&&NewLook.On)for(int k=0;k<9;k++){isoTones[k]=-1;if(isoN9[k]!=2&&isoN9[k]!=5)continue;var high=world.Step(t.x,t.y,k%3-1,k/3-1);if(high==null)continue;isoTones[k]=GroundTone(high);tone=tone*37+(isoTones[k]+2)*(k+1);}
-            if(world.Hex&&NewLook.On)for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){bool own=dx==0&&dy==0;var n=own?world.At(t.x,t.y):world.Step(t.x,t.y,dx,dy);if(n==null||!n.seen||n.gateLink>0)continue;int land=isoN9[(dy+1)*3+dx+1];if(land<0||land==7||PixelArt.IsWater(land))continue;
-                bool inView=world.Visible(n.x,n.y);if(!(own?t.farm:inView?n.farm:n.rememberedFarm))continue;if(inView?viewCities.ContainsKey(n.y*world.Width+n.x):!string.IsNullOrEmpty(n.rememberedCity))continue;farms|=1<<((dy+1)*3+dx+1);}
-            int fr=anyWater||t.terrain==7&&((mask>>PixelArt.RiverDownShift)&7)!=0?frame:0;/* a river with a known outflow runs (PixelArt.FlowTint) */int sig=world.Hex?19:17;unchecked{foreach(int n in isoN9)sig=sig*31+n+1;sig=sig*31+mask;sig=sig*31+farms;sig=sig*31+(int)(tone^(tone>>32));}
+            int fr=anyWater||t.terrain==7&&((mask>>PixelArt.RiverDownShift)&7)!=0?frame:0;/* a river with a known outflow runs (PixelArt.FlowTint) */int sig=world.Hex?19:17;unchecked{foreach(int n in isoN9)sig=sig*31+n+1;sig=sig*31+mask;sig=sig*31+(int)(tone^(tone>>32));}
             // Zoomed in, the ground is drawn at twice the detail; zoomed out the plain picture looks better and costs less.
             bool sharp=cityScreen||isoWidth>=64;int index=t.y*world.Width+t.x;long key=((long)(uint)sig<<32)|(uint)(index*8+fr+(sharp?4:0));
             Texture2D tex;
@@ -211,7 +208,7 @@ namespace ParadigmRealm
                 Texture2D previous;
                 if(isoShown.TryGetValue(index,out previous)&&previous!=null)return previous;
             }
-            {var composed=world.Hex?PixelArt.ComposeHex(isoN9,t.x,t.y,fr,mask,farms,isoTones):PixelArt.ToDiamond(PixelArt.Compose(isoN9,t.x,t.y,fr,mask));tex=TileTexture(sharp?PixelArt.Scale2x(composed):composed);}
+            {var composed=world.Hex?PixelArt.ComposeHex(isoN9,t.x,t.y,fr,mask,isoTones):PixelArt.ToDiamond(PixelArt.Compose(isoN9,t.x,t.y,fr,mask));tex=TileTexture(sharp?PixelArt.Scale2x(composed):composed);}
             if(isoTiles.Count>=4000){long oldest=isoTileOrder.Dequeue();Texture2D gone;if(isoTiles.TryGetValue(oldest,out gone)){Destroy(gone);isoTiles.Remove(oldest);}}
             isoTiles[key]=tex;isoTileOrder.Enqueue(key);isoShown[index]=tex;return tex;
         }
@@ -422,7 +419,9 @@ namespace ParadigmRealm
                 var old=GUI.color;if(!visible)GUI.color=Remembered;
                 var ground=TileRect(sx,sy,s);
                 GUI.DrawTexture(ground,IsoGround(t,i,j,frame));
-                if(!water&&t.farm){var field=SpriteSlot("field-"+(IsoVariant(t.x,t.y)%3));if(t.terrain==7)GUI.DrawTexture(ground,RiverQuilt(t));else if(t.terrain==2&&ReliefOn){/* terraces on the slopes (HillRelief) */}else if(DrawFarmPicture(t,FarmRect(t,ground,s))){}else if(field!=null){float fw=ground.width*.86f,fh=fw*field.height/Mathf.Max(1,field.width);GUI.DrawTexture(new Rect(ground.center.x-fw/2,ground.center.y-fh/2,fw,fh),field,ScaleMode.StretchToFill,true);}else{var farm=IsoPicture(2,IsoVariant(t.x,t.y),0);if(farm!=null)GUI.DrawTexture(ground,farm);}if(visible&&life)DrawWheat(t,i,j,ground,s);}
+                if(world.Hex&&!water&&source.gateLink==0)DrawFields(source,ground);/* the fields are the farm (FarmFields.cs) */
+                if(!water&&t.farm&&world.Hex){if(visible&&life)DrawWheat(t,i,j,ground,s);}
+                else if(!water&&t.farm){var field=SpriteSlot("field-"+(IsoVariant(t.x,t.y)%3));if(t.terrain==7)GUI.DrawTexture(ground,RiverQuilt(t));else if(t.terrain==2&&ReliefOn){/* terraces on the slopes (HillRelief) */}else if(DrawFarmPicture(t,FarmRect(t,ground,s))){}else if(field!=null){float fw=ground.width*.86f,fh=fw*field.height/Mathf.Max(1,field.width);GUI.DrawTexture(new Rect(ground.center.x-fw/2,ground.center.y-fh/2,fw,fh),field,ScaleMode.StretchToFill,true);}else{var farm=IsoPicture(2,IsoVariant(t.x,t.y),0);if(farm!=null)GUI.DrawTexture(ground,farm);}if(visible&&life)DrawWheat(t,i,j,ground,s);}
                 if(t.road)
                 {
                     var road=RoadPicture(t);if(road!=null)GUI.DrawTexture(ground,road);
@@ -481,7 +480,7 @@ namespace ParadigmRealm
                 // With the new look nothing grows on a town's tile at all (owner, 13 Dec 2026, night).
                 if(townHere&&LookOnMap)sprite=null;
                 if(sprite!=null&&source.gateLink==0&&t.terrain!=7&&GateWoodland(t.terrain)&&!SceneryArt.OldCityFoot&&viewCities.ContainsKey(t.y*width+t.x))sprite=TownWoods(sprite);
-                City suburbOf;bool hamlet=false;if(!water&&!(t.farm&&t.terrain!=7&&FarmPicture(t)!=null)&&suburbCells.TryGetValue(t.y*width+t.x,out suburbOf)&&(visible||suburbOf.owner==0)){sprite=HamletTexture(suburbOf,t.x,t.y);hamlet=true;}
+                City suburbOf;bool hamlet=false;if(!water&&!(t.farm&&(world.Hex||t.terrain!=7&&FarmPicture(t)!=null))&&suburbCells.TryGetValue(t.y*width+t.x,out suburbOf)&&(visible||suburbOf.owner==0)){sprite=HamletTexture(suburbOf,t.x,t.y);hamlet=true;}
                 City portOf=null;if(!water&&portCells.TryGetValue(t.y*width+t.x,out portOf)&&(visible||portOf.owner==0))sprite=IsoPicture(7,0,0);else portOf=null;
                 // Savanna acacias are drawn at 60% so they read as scattered trees on grassland, not woodland (owner request).
                 // Grassland grove pictures hold two or three large trees; at 55% they match the trees in the forest pictures
