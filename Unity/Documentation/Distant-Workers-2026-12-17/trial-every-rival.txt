@@ -1,0 +1,55 @@
+     start turn 50 home rivals: alive 5; quiet 0; at war 0; cities 14, size 60; workers 11, soldiers 20; farms and mines 3, roads 14; technologies 1.6; gold 340; met by you 0
+       land still open to a farm 57, a mine 0, clearing 131; tiles worked by citizens 60, of which could be improved now 34; peoples with agriculture 3, mining 0, toolmaking 5, wheel 0
+     start turn 50 distant peoples: alive 70; quiet 0; at war 0; cities 165, size 709; workers 142, soldiers 220; farms and mines 3, roads 165; technologies 2.2; gold 5941; met by you 0
+       land still open to a farm 707, a mine 110, clearing 1181; tiles worked by citizens 681, of which could be improved now 352; peoples with agriculture 61, mining 18, toolmaking 70, wheel 7
+open | turn 70 | average 680 ms, slowest 936 | home rivals 121, shared 219, other worlds 340 [1z:39 2:54 3z:59 4:40 5z:39 6:52 7z:57] | one core each at best 398 ms
+     cities home 20 / other 251; units home 59 / other 628; gates open 2; your cities 3; memory 35 MB
+     shared work religion 65, your economy 54, other -1 30, influence 24, sight 15, animals and barbarians 10, territory 9
+     decisions settlers 152, settler (ordered) 78, settler (searching or resting) 74, settler: site search 64, end: empire orders 53, workers 50, orders: explorers (owner 0) 45
+     open turn 70 home rivals: alive 5; quiet 0; at war 0; cities 17, size 118; workers 19, soldiers 26; farms and mines 38, roads 34; technologies 2.4; gold 374; met by you 0
+       workers: working: Farm 71 (20%); standing where it was sent, work not begun 68 (19%); idle, nothing chosen 57 (16%); working: Clear woodland 56 (16%); walking 52 (14%); BEGUN Farm 36; working: Road 26 (7%); BEGUN Road 18; BEGUN Clear woodland 15; fleeing 15 (4%); working: Mine 2 (0%); BEGUN Mine 1
+       land still open to a farm 52, a mine 2, clearing 201; tiles worked by citizens 117, of which could be improved now 52; peoples with agriculture 4, mining 1, toolmaking 5, wheel 2
+     open turn 70 distant peoples: alive 70; quiet 0; at war 0; cities 251, size 1189; workers 293, soldiers 300; farms and mines 56, roads 307; technologies 3.1; gold 8148; met by you 0
+       workers: idle, nothing chosen 1952 (46%); walking 672 (15%); working: Clear woodland 551 (13%); standing where it was sent, work not begun 530 (12%); working: Farm 285 (6%); working: Road 203 (4%); BEGUN Road 84; BEGUN Farm 57; BEGUN Clear woodland 53; working: Mine 26 (0%); BEGUN Mine 6
+       land still open to a farm 1461, a mine 211, clearing 1727; tiles worked by citizens 1118, of which could be improved now 597; peoples with agriculture 70, mining 30, toolmaking 70, wheel 45
+open | turn 90 | average 1257 ms, slowest 1732 | home rivals 426, shared 343, other worlds 488 [1z:62 2:71 3z:74 4:84 5z:63 6:78 7z:55] | one core each at best 853 ms
+     cities home 22 / other 304; units home 69 / other 862; gates open 2; your cities 4; memory 36 MB
+     shared work religion 102, other -1 88, your economy 61, influence 33, sight 22, territory 15, animals and barbarians 11
+     decisions gateway errands 254, settlers 108, workers 98, end: your standing orders 84, end: empire orders 63, settler (searching or resting) 61, settler (ordered) 48
+     open turn 90 home rivals: alive 5; quiet 0; at war 2; cities 18, size 161; workers 22, soldiers 33; farms and mines 61, roads 71; technologies 4.2; gold 200; met by you 0
+       workers: idle, nothing chosen 99 (21%); walking 79 (17%); fleeing 69 (15%); standing where it was sent, work not begun 66 (14%); working: Clear woodland 46 (10%); working: Road 43 (9%); working: Farm 41 (9%); BEGUN Road 37; BEGUN Farm 18; BEGUN Clear woodland 11; working: Mine 11 (2%); BEGUN Mine 6
+       land still open to a farm 107, a mine 25, clearing 222; tiles worked by citizens 155, of which could be improved now 80; peoples with agriculture 5, mining 4, toolmaking 5, wheel 4
+     open turn 90 distant peoples: alive 70; quiet 0; at war 0; cities 304, size 1636; workers 390, soldiers 461; farms and mines 98, roads 628; technologies 4.7; gold 10290; met by you 0
+       workers: idle, nothing chosen 3806 (54%); walking 1183 (17%); standing where it was sent, work not begun 822 (11%); working: Road 653 (9%); BEGUN Road 281; working: Clear woodland 262 (3%); working: Farm 178 (2%); BEGUN Farm 38; working: Mine 19 (0%); unfed 17 (0%); BEGUN Clear woodland 14; BEGUN Mine 4
+       land still open to a farm 1902, a mine 639, clearing 2231; tiles worked by citizens 1554, of which could be improved now 875; peoples with agriculture 70, mining 64, toolmaking 70, wheel 69
+open | turn 110 | average 1123 ms, slowest 1375 | home rivals 213, shared 365, other worlds 544 [1z:66 2:80 3z:74 4:95 5z:72 6:100 7z:59] | one core each at best 678 ms
+     cities home 22 / other 316; units home 69 / other 991; gates open 2; your cities 4; memory 36 MB
+     shared work religion 144, your economy 94, influence 39, sight 27, territory 23, other -1 13, animals and barbarians 11
+     decisions workers 120, end: empire orders 95, orders: explorers (owner 0) 61, settlers 48, gateway errands 47, explore: route found 33, orders: fleeing 32
+     open turn 110 home rivals: alive 5; quiet 0; at war 2; cities 18, size 175; workers 24, soldiers 31; farms and mines 73, roads 94; technologies 6.0; gold 340; met by you 0
+       workers: walking 215 (47%); idle, nothing chosen 92 (20%); fleeing 37 (8%); standing where it was sent, work not begun 35 (7%); working: Road 28 (6%); BEGUN Road 23; working: Farm 20 (4%); working: Clear woodland 12 (2%); working: Mine 9 (2%); BEGUN Farm 9; BEGUN Mine 4; BEGUN Clear woodland 3
+       land still open to a farm 126, a mine 43, clearing 243; tiles worked by citizens 161, of which could be improved now 78; peoples with agriculture 5, mining 4, toolmaking 5, wheel 4
+     open turn 110 distant peoples: alive 70; quiet 0; at war 0; cities 316, size 1880; workers 438, soldiers 548; farms and mines 184, roads 900; technologies 6.7; gold 14134; met by you 0
+       workers: idle, nothing chosen 3841 (45%); walking 2537 (30%); standing where it was sent, work not begun 880 (10%); working: Road 612 (7%); working: Farm 367 (4%); BEGUN Road 235; working: Mine 95 (1%); BEGUN Farm 79; working: Clear woodland 54 (0%); BEGUN Mine 27; unfed 13 (0%); BEGUN Clear woodland 6
+       land still open to a farm 2199, a mine 795, clearing 2546; tiles worked by citizens 1614, of which could be improved now 791; peoples with agriculture 70, mining 70, toolmaking 70, wheel 70
+open | turn 130 | average 1714 ms, slowest 2281 | home rivals 857, shared 322, other worlds 535 [1z:64 2:75 3z:68 4:97 5z:74 6:95 7z:63] | one core each at best 1276 ms
+     cities home 22 / other 318; units home 73 / other 1011; gates open 2; your cities 4; memory 37 MB
+     shared work religion 152, influence 41, your economy 36, sight 30, territory 30, animals and barbarians 11, other -1 9
+     decisions gateway errands 610, workers 119, settlers 49, settler (ordered) 38, end: empire orders 35, orders: fleeing 34, sight: first contacts 31
+     open turn 130 home rivals: alive 4; quiet 0; at war 1; cities 18, size 182; workers 22, soldiers 40; farms and mines 87, roads 109; technologies 10.0; gold 598; met by you 0
+       workers: walking 203 (45%); idle, nothing chosen 89 (19%); fleeing 53 (11%); standing where it was sent, work not begun 32 (7%); working: Farm 28 (6%); working: Road 19 (4%); working: Clear woodland 19 (4%); BEGUN Road 14; BEGUN Farm 13; BEGUN Clear woodland 9; working: Mine 4 (0%); BEGUN Mine 2
+       land still open to a farm 128, a mine 43, clearing 244; tiles worked by citizens 166, of which could be improved now 75; peoples with agriculture 5, mining 4, toolmaking 5, wheel 4
+     open turn 130 distant peoples: alive 70; quiet 0; at war 0; cities 318, size 1945; workers 449, soldiers 556; farms and mines 300, roads 1114; technologies 9.4; gold 22860; met by you 0
+       workers: idle, nothing chosen 3860 (43%); walking 2861 (31%); standing where it was sent, work not begun 870 (9%); working: Road 503 (5%); working: Farm 484 (5%); working: Clear woodland 259 (2%); BEGUN Road 224; working: Mine 98 (1%); BEGUN Farm 97; BEGUN Clear woodland 37; BEGUN Mine 21; unfed 9 (0%)
+       land still open to a farm 2349, a mine 833, clearing 2704; tiles worked by citizens 1638, of which could be improved now 693; peoples with agriculture 70, mining 70, toolmaking 70, wheel 70
+open | turn 150 | average 1342 ms, slowest 1644 | home rivals 473, shared 324, other worlds 546 [1z:61 2:76 3z:71 4:100 5z:73 6:98 7z:67] | one core each at best 897 ms
+     cities home 22 / other 321; units home 74 / other 1062; gates open 2; your cities 4; memory 37 MB
+     shared work religion 153, influence 41, territory 34, sight 32, your economy 27, other -1 13, animals and barbarians 11
+     decisions gateway errands 292, workers 118, sight: first contacts 27, end: empire orders 26, settlers 25, orders: fleeing 25, settler (ordered) 23
+     open turn 150 home rivals: alive 4; quiet 0; at war 1; cities 18, size 196; workers 22, soldiers 39; farms and mines 106, roads 124; technologies 12.3; gold 1786; met by you 0
+       workers: walking 207 (47%); idle, nothing chosen 93 (21%); standing where it was sent, work not begun 40 (9%); working: Farm 34 (7%); fleeing 24 (5%); working: Road 20 (4%); BEGUN Farm 18; working: Clear woodland 18 (4%); BEGUN Road 17; BEGUN Clear woodland 9; working: Mine 4 (0%); BEGUN Mine 2
+       land still open to a farm 120, a mine 41, clearing 241; tiles worked by citizens 180, of which could be improved now 75; peoples with agriculture 5, mining 4, toolmaking 5, wheel 4
+     open turn 150 distant peoples: alive 70; quiet 0; at war 0; cities 321, size 1991; workers 454, soldiers 561; farms and mines 426, roads 1321; technologies 11.4; gold 32367; met by you 0
+       workers: idle, nothing chosen 3732 (41%); walking 3077 (33%); standing where it was sent, work not begun 924 (10%); working: Road 463 (5%); working: Farm 460 (5%); working: Clear woodland 324 (3%); BEGUN Road 199; BEGUN Farm 105; working: Mine 91 (1%); BEGUN Clear woodland 47; BEGUN Mine 23; unfed 3 (0%)
+       land still open to a farm 2330, a mine 782, clearing 2747; tiles worked by citizens 1677, of which could be improved now 662; peoples with agriculture 70, mining 70, toolmaking 70, wheel 70
+DONE
