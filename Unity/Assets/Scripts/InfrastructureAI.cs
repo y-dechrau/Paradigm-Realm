@@ -33,9 +33,10 @@ namespace ParadigmRealm {
   void ImproveAI(Unit u){
    if(u.moves<=0)return;
    // Idle sealed workers look for work one turn in four: nobody can see them, and the search is the costliest part of a crowded turn.
-   if(gatesLocked&&IsNativeNation(u.owner)&&(turn+u.id)%4!=0)return;
-   // Home rivals likewise, once the early rush of building is over: one turn in three.
-   if(u.owner!=0&&turn>80&&(turn+u.id)%3!=0)return;
+   bool quiet=planningQuiet&&!gatesLocked&&IsNativeNation(u.owner);if(gatesLocked&&IsNativeNation(u.owner)&&(turn+u.id)%4!=0)return;
+   // Home rivals likewise, once the early rush of building is over: one turn in three. A quiet people (QuietPeoples.cs) plans no oftener than
+   // that already, so its workers look every time it plans; one time in four left them with a third of the farms.
+   if(u.owner!=0&&turn>80&&!quiet&&(turn+u.id)%3!=0)return;
    // Short of timber or stone, a rival worker may set up a camp where it saves the most (SiteCompetition.cs), now and then.
    if(u.owner!=0&&(turn+u.id)%5==0&&P("camps",()=>CampAI(u)))return;
    // What the whole empire works and needs is the same for each of its workers this turn, so it is found once.

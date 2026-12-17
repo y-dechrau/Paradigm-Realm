@@ -63,6 +63,33 @@ is the same before and after (72 of 72; `-probeSame <save>`).
 | Rules only, nobody met | 5.42 s | 4.09 s |
 | On screen in the real build (average of five) | 5.90 s | 4.52 s |
 
-The owner's autosave (turn 50, gateways shut) hardly changes: 0.90 to 0.86 s on screen. Steps 2 and 3 above are not built.
+The owner's autosave (turn 50, gateways shut) hardly changes: 0.90 to 0.86 s on screen. Step 2 follows; step 3 is not built.
+## Slower pace for distant peoples, built the same day (owner: "Yes, next step", then "Yes, put it in" after seeing the cost)
+
+`QuietPeoples.cs`. Once every gateway is open, a people of another world is *quiet* while it is at war with nobody, owes nobody soldiers
+(an active request), has nobody outside its own world, and no home civilisation has a unit, city or colony in its world. A quiet people
+plans four turns in thirteen; its idle troops look round one of those times in four; its whole view is refreshed when it plans. Its
+economy, research and works in hand run every turn. Thirteen shares no factor with the counts of 3, 4 and 5 that units and caravans go
+by, so each gets its turn. Nothing depends on the camera, and no rule that reads `gatesLocked` was changed.
+
+On screen, turn 200, every gateway open: 4.52 to 3.72 s (average of five). With a gateway still sealed the game is unchanged (12 turns
+identical by fingerprint).
+
+Two games played 100 turns on with every gateway open and every people met, slower pace against full pace:
+
+| Distant peoples | Owner's save, turn 150 | Late game, turn 300 |
+|---|---|---|
+| Technologies, average | 11.7 against 12.7 | 28.7 against 30.6 |
+| Total city size | 1,754 against 1,859 | 4,192 against 4,571 |
+| Farms and mines | 449 against 606 | 765 against 764 |
+| Cities | 276 against 277 | 319 against 320 |
+| Soldiers | 483 against 490 | 848 against 850 |
+| End Turn over the 100 turns, no drawing | 1.16 against 1.57 s | 2.69 against 3.14 s |
+
+Tried and left out: workers looking one time in four (farms fell to 191 against 606), and towns with nothing to build choosing at once
+(technology no better, most of the time saved lost). One pair of games each, with an automated player; not hand-played.
+
+**Found, not changed:** while a gateway is sealed, peoples plan when (turn+owner)%3 is 0 and after turn 80 their workers look for work
+only when (turn+id)%3 is 0, so about two workers in three never look.
 Repeat: `-executeMethod ParadigmRealm.WorldsProbe.Run -probeOut <folder>` (add `-probeLate <save>` for the second table, `-probeState 4` for the six-against-seven run), and
 `ParadigmRealm.exe -turnProbe <save> <folder> -probeRuns 5` for the first.

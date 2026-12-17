@@ -358,7 +358,7 @@ namespace ParadigmRealm
         // 100,000 tiles for it at the end of every turn cost about 115 ms).
         System.Collections.Generic.IEnumerable<Tile> UnmetTerritory(){foreach(var c in cities){if(c.owner<=0||c.owner>=civCount||met[c.owner]||gatesLocked&&IsNativeNation(c.owner))continue;int r=TerritoryRadius(c)+1;for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){var t=StepIn(c.x,c.y,dx,dy,r);if(t!=null&&t.owner==c.owner)yield return t;}}}
         // Peoples behind sealed gates refresh their whole view every third turn; their own moves update it in between (21 Nov 2026).
-        public void Reveal(){for(int owner=0;owner<civCount;owner++){if(DormantSkips(owner))continue;if(processing&&gatesLocked&&IsNativeNation(owner)&&(turn+owner)%3!=0)continue;int o=owner;P(o==0?"sight: you":IsNativeNation(o)?"sight: parallel peoples":"sight: home rivals",()=>RevealOne(o,true));}P("sight: first contacts",()=>FirstContacts());}
+        public void Reveal(){for(int owner=0;owner<civCount;owner++){if(DormantSkips(owner))continue;if(processing&&gatesLocked&&IsNativeNation(owner)&&(turn+owner)%3!=0)continue;if(processing&&!gatesLocked&&!QuietPlans(owner)&&Quiet(owner))continue;int o=owner;P(o==0?"sight: you":IsNativeNation(o)?"sight: parallel peoples":"sight: home rivals",()=>RevealOne(o,true));}P("sight: first contacts",()=>FirstContacts());}
         // The player's move can reveal anyone; a rival's move can reveal only that rival. -1 checks everyone.
         // Seeing a civilisation's borders is a meeting too (owner request, 14 Nov 2026): a unit that brings any of its territory into
         // view makes first contact, and the talks open, as when one of its units or cities comes into view.
@@ -820,7 +820,7 @@ namespace ParadigmRealm
             // Each rival's turn comes in small steps (its economy, then a few cities or units at a time) so the screen keeps drawing
             // between them (owner report, 15 Nov 2026: the end of a turn stuttered). The world-wide steps are numbered after the
             // nations (civCount+1 onwards) so their timing can be told apart.
-            for(int owner=1;owner<civCount;owner++){if(DormantSkips(owner))continue;foreach(int part in ProcessNationSteps(owner))yield return owner+(10+part)*10000;yield return owner;if(!SealedRest(owner))foreach(int part in AISteps(owner))yield return owner+part*10000;if(workedMemo!=null)workedMemo.Clear();yield return owner;}
+            for(int owner=1;owner<civCount;owner++){if(DormantSkips(owner))continue;foreach(int part in ProcessNationSteps(owner))yield return owner+(10+part)*10000;yield return owner;planningQuiet=Quiet(owner);if(!SealedRest(owner)&&!(planningQuiet&&!QuietPlans(owner)))foreach(int part in AISteps(owner))yield return owner+part*10000;if(workedMemo!=null)workedMemo.Clear();yield return owner;}
             LifewaysTurn();GodsTurn();RebuildTerritory();yield return civCount+1;foreach(int part in ProcessNationSteps(0))yield return civCount+2+(10+part)*10000;yield return civCount+2;foreach(int part in UpdateReligionSteps())yield return civCount+3+part*10000;foreach(int part in SpreadInfluenceSteps())yield return civCount+4+part*10000;gold=nations[0].gold;tech=nations[0].tech;research=nations[0].research;science=research<0?0:nations[0].progress[research];turn++;AdvanceDiplomacy();ValleyTurn();yield return civCount+5;UpdateReligiousVictory();yield return civCount+6;OpenGatesByKnowledge();UpdateProjects();yield return civCount+7;AnimalsTurn();BarbariansTurn();yield return civCount+8;GraveSickness();yield return civCount+9;Reveal();yield return civCount+10;foreach(int part in DiplomacyAISteps())yield return civCount+11+part*10000;foreach(var u in units.Where(a=>a.owner==0&&a.hasOrder).ToList()){var mine=u;P("end: your standing orders",()=>ContinueOrder(mine));}P("end: world news",()=>NewsTurn(newsBefore));P("end: victory check",()=>CheckVictory());P("end: history",()=>RecordHistory());}finally{processing=false;}}
         // Sealed peoples at peace plan one turn in three: nobody can see them, and sixty of them were half of a late turn on a big map.
         bool SealedRest(int owner){return gatesLocked&&turn>=40&&IsNativeNation(owner)&&(turn+owner)%3!=0&&!AtWarWithAnyone(owner);}
@@ -838,7 +838,7 @@ namespace ParadigmRealm
                 if(Power[u.type]>0&&cities.Any(c=>c.owner==owner&&c.x==u.x&&c.y==u.y)&&!units.Any(a=>a.id!=u.id&&a.owner==owner&&Power[a.type]>0&&a.x==u.x&&a.y==u.y)){u.fortified=true;continue;}
                 if((u.type==4||u.type==9)&&RangedTargets(u).Count>0&&Ranged(u,RangedTargets(u)[0].id))continue;
                 // Sealed peoples at peace rouse their idle troops only now and then: nobody can see them, and it saves most of a crowded turn.
-                if(gatesLocked&&IsNativeNation(owner)&&(turn+u.id)%4!=0&&!AtWarWithAnyone(owner))continue;
+                if((gatesLocked||planningQuiet)&&IsNativeNation(owner)&&(turn+u.id)%4!=0&&!AtWarWithAnyone(owner))continue;
                 if(P("invasions",()=>JoinInvasion(u)))continue;
                 if(P("war moves",()=>WarUnitAI(u)))continue;
                 if(P("hunting animals",()=>HuntAnimalAI(u)))continue;

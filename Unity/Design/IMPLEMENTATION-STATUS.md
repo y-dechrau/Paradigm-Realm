@@ -2,13 +2,17 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Slower pace for distant peoples (17 December 2026; built and measured, not hand-played)
+
+Owner order 17 Dec, slower pace for distant peoples (no save change; **rule of pace only**): once the last gateway is open, a people of another world that is at peace, owes no soldiers, has nobody outside its world and nobody of the home world's in it is `Quiet` (`QuietPeoples.cs`) and plans four turns in thirteen; it wakes when any of that changes, never because of the camera. `gatesLocked` still decides every rule. A turn-200 End Turn with every gateway open: 4.5 to 3.7 s on screen. Cost, accepted by the owner: after 100 turns those peoples are 6-8% behind in technology and city size. Compare whole games with `WorldsProbe -probeGame` before changing the pace. Known and left alone: while a gateway is sealed about two in three of those peoples' workers never look for work after turn 80 (clashing turn counts in `SealedRest` and `ImproveAI`). Checks `QuietPeoplesChecks`. ChatGPT reviewed the plan. Not hand-played.
+
 ## Desert sand in the new style (17 December 2026; built, checked in screenshots, not hand-played)
 
 Owner request 17 Dec, desert sand in the new tiles' style (no save change; drawing only): the striped, enlarged sand is replaced by calm sunlit sand with low swells, patches of fine ripples and a few stones, painted at the screen's own pixels on worker threads (`SandGround.cs` paints and knows no Unity types, `SandGroundMap.cs` caches one picture per desert tile and zoom, drawn under fields and roads). **Anything added must give neighbouring tiles the same pixels, meet itself round the world, and be gone at a side that faces other land** (`ToEnd`, `SandGroundChecks`); under it and on neighbours' tiles lies the same sand, plain (`PixelArt.LookBase`). Wind over desert and savanna is thin threads of sand (`sandrun`), not white streaks; snow and dust keep theirs. Dunes, mesas and other pictures are unchanged; square maps keep the old sand. ChatGPT reviewed code and pictures. Not hand-played.
 
 ## First turn-speed fix (17 December 2026; built and measured, not hand-played)
 
-Owner order 17 Dec, first turn-speed fix (no rule or save change): rivals' search for new contacts reads only the onlooker's own units and cities (`SeesWith` in `DiplomacyDeals.cs`; **keep it in step with `World.VisibleTo`**). Games play out identically (72 turns compared by fingerprint with `WorldsProbe -probeSame`, which any speed-only change should pass); a turn-200 End Turn with every gateway open went from 5.9 to 4.5 s on screen. The `gatesLocked` jump for Workers and planning is still there.
+Owner order 17 Dec, first turn-speed fix (no rule or save change): rivals' search for new contacts reads only the onlooker's own units and cities (`SeesWith` in `DiplomacyDeals.cs`; **keep it in step with `World.VisibleTo`**). Games play out identically (72 turns compared by fingerprint with `WorldsProbe -probeSame`, which any speed-only change should pass); a turn-200 End Turn with every gateway open went from 5.9 to 4.5 s on screen.
 
 ## Turn speed with every gateway open (17 December 2026; measurement before the fix)
 

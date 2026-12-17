@@ -39,6 +39,8 @@ public static class WorldsProbe {
   while(w.turn<until&&w.result==""){PlaytestProbe.Bot(w,target,ref wait);Turn(w,y);if(y.turns==window){Line(name,w,y);y=new Tally();}}
   if(y.turns>0)Line(name,w,y);if(w.result!="")Say(name+" ended: "+w.result);
  }
+ static void Fate(string name,World w){foreach(bool native in new[]{false,true}){var who=Enumerable.Range(1,w.civCount-1).Where(o=>w.IsNativeNation(o)==native).ToArray();var alive=who.Where(o=>w.cities.Any(c=>c.owner==o)).ToArray();var set=new HashSet<int>(who);var towns=w.cities.Where(c=>set.Contains(c.owner)).ToList();
+  Say("     "+name+" turn "+w.turn+(native?" distant peoples: ":" home rivals: ")+"alive "+alive.Length+"; quiet "+who.Count(o=>w.Quiet(o))+"; at war "+alive.Count(o=>Enumerable.Range(0,w.civCount).Any(k=>w.AtWar(o,k)))+"; cities "+towns.Count+", size "+towns.Sum(c=>c.pop)+"; workers "+w.units.Count(u=>set.Contains(u.owner)&&u.type==1)+", soldiers "+who.Sum(o=>w.SoldierCount(o))+"; farms and mines "+w.tiles.Count(t=>set.Contains(t.owner)&&(t.farm||t.mine))+", roads "+w.tiles.Count(t=>set.Contains(t.owner)&&t.road)+"; technologies "+(alive.Length==0?0:alive.Average(o=>w.nations[o].tech.Count(x=>x))).ToString("0.0")+"; gold "+who.Sum(o=>w.nations[o].gold)+"; met by you "+who.Count(o=>w.met[o]));}}
  public static void Run(){
   var a=Environment.GetCommandLineArgs();folder=Arg(a,"-probeOut","worlds-probe");Directory.CreateDirectory(folder);int turns=int.Parse(Arg(a,"-probeTurns","200")),split=int.Parse(Arg(a,"-probeSplit","100"));string save=Arg(a,"-probeSave","");
   try{
@@ -49,6 +51,8 @@ public static class WorldsProbe {
      for(int n=0;n<count;n++){PlaytestProbe.Bot(v,target,ref wait);Turn(v,sum);using(var sha=System.Security.Cryptography.SHA256.Create())Say("state "+k+" turn "+v.turn+" "+BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(JsonUtility.ToJson(v)))).Replace("-","").Substring(0,24));}
      Say("time "+k+": "+(sum.all/sum.turns).ToString("0")+" ms a turn");}
     Say("DONE");EditorApplication.Exit(0);return;}
+   // -probeGame <save>: opens every gateway and plays on for -probeTurns, saying every 20 turns how long turns take and how the peoples do.
+   if(Arg(a,"-probeNoQuiet","")=="1")World.QuietOn=false;string game=Arg(a,"-probeGame","");if(game!=""){var v=Load(File.ReadAllText(game));OpenAll(v,Arg(a,"-probeMeet","1")=="1");int until=v.turn+int.Parse(Arg(a,"-probeTurns","100"));Fate("start",v);while(v.turn<until&&v.result==""){int to=Math.Min(until,v.turn+20);Play("open",v,to,20);Fate("open",v);}Say("DONE");EditorApplication.Exit(0);return;}
    string late=Arg(a,"-probeLate","");if(late!=""){string json=File.ReadAllText(late);
     for(int k=int.Parse(Arg(a,"-probeState","0"));k<6;k++){var v=Load(json);string[] names={"gates as they are","gates as they are, but no world asleep","every gate open, nobody met","every gate as it is, every people met","every gate open, every people met","six gates open, the seventh sealed, every people met"};if(k==1)v.dormantWorlds=false;if(k==2||k==4)OpenAll(v,k==4);if(k==5)foreach(var g in v.tiles.Where(x=>x.realm==0&&x.gateLink>0).ToList())if(v.openedGates==null||v.openedGates.Count<6)v.OpenGate(g,"Probe:");if(k==3||k==5)for(int o=1;o<v.civCount;o++)if(v.IsNativeNation(o))v.met[o]=true;Play(names[k],v,v.turn+10,10);}
     Say("DONE");EditorApplication.Exit(0);return;}
