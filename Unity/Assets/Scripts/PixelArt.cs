@@ -1414,7 +1414,9 @@ namespace ParadigmRealm
                 // out of the surrounding grassland instead of sitting on it. Crests catch the light and hollows sit in shade.
                 // Lit from the north-west: faces turned that way are bright, the far side falls into olive shadow, crests catch the
                 // light and each mound has a dark foot on its southern side, so the hills read as raised ground.
-                if(t==2){double m=Math.Min(1,(hillEdge>98?6:hillEdge)/4.5);double hc=HillDomes(gx,gy)*m,nw=HillDomes(gx-1,gy-1)*m,se=HillDomes(gx+1,gy+1)*m,up=HillDomes(gx,gy-2)*m;
+                // With the new look the hills are raised land of their own (HillRelief.cs), so the ground under them is plain.
+                if(t==2&&look){}
+                else if(t==2){double m=Math.Min(1,(hillEdge>98?6:hillEdge)/4.5);double hc=HillDomes(gx,gy)*m,nw=HillDomes(gx-1,gy-1)*m,se=HillDomes(gx+1,gy+1)*m,up=HillDomes(gx,gy-2)*m;
                     double shade=1+(se-nw)*4.6+(hc-.45)*.16;
                     c=MixC(c,Rgb(118,130,64),.22*m);if(hc>.8)c=MixC(c,Grass[4],.25);
                     if(shade<1)c=MixC(c,Rgb(84,96,52),Math.Min(.3,(1-shade)*.9));c=Shade(c,Math.Max(.72,Math.Min(1.3,shade)));}
@@ -1476,8 +1478,26 @@ namespace ParadigmRealm
         static bool lookBlend;static double lookShare;
         // The climate of the tile being painted, for its hills and mountains (1 dry, 2 cold; RealmGame.LookClimate): the ground of
         // a sandstone hill is sand and of a snowy hill snow, where it used to be a green patch in the desert or on the tundra.
-        static int lookHighTone;
-        static uint HighTone(uint c,int t){if(lookHighTone==0||t!=2&&t!=5)return c;return lookHighTone==1?MixC(c,t==2?Rgb(214,186,124):Rgb(170,122,86),t==2?.72:.5):t==2?MixC(c,Rgb(228,234,240),.76):c;}
+        // Each hill and mountain of the nine has its own tone, and the tones run into each other from one to the next (HighToneAt):
+        // with one tone to a tile, sand under a dry hill ended in a straight cut where a green one began.
+        static readonly int[] lookTones=new int[9];static bool lookToned;static readonly double[] lookDryShare=new double[4];static double lookDryPart,lookColdPart;
+        static void HighToneAt(double px,double py)
+        {
+            lookDryPart=lookColdPart=0;if(!lookToned)return;double sum=0;for(int k=0;k<4;k++)lookDryShare[k]=0;
+            for(int k=0;k<9;k++){if(lookTones[k]<0)continue;int dx=k%3-1,dy=k/3-1;double x=px-dx*HW-dy*HW/2.0,y=(py-dy*HR)*1.6,w=Math.Exp(-(x*x+y*y)/420);sum+=w;if((lookTones[k]&3)==1){lookDryPart+=w;lookDryShare[(lookTones[k]>>2)&3]+=w;}else if((lookTones[k]&3)==2)lookColdPart+=w;}
+            if(sum<=1e-12){lookDryPart=lookColdPart=0;return;}lookDryPart/=sum;lookColdPart/=sum;for(int k=0;k<4;k++)lookDryShare[k]/=sum;
+        }
+        // The ground of dry hills, by the country round them: sand, savanna, dry steppe, wasteland (they used to be sand everywhere,
+        // so red hills stood on yellow patches in the savanna).
+        public static readonly uint[] DryCover={Rgb(214,186,124),Rgb(162,150,74),Rgb(170,166,92),Rgb(128,110,88)};
+        static uint HighTone(uint c,int t)
+        {
+            if(t!=2&&t!=5||lookDryPart<.01&&lookColdPart<.01)return c;uint plain=c;
+            if(t==5)return MixC(c,Rgb(170,122,86),.5*lookDryPart);
+            double done=0;uint mix=0;for(int k=0;k<4;k++)if(lookDryShare[k]>0){done+=lookDryShare[k];mix=mix==0?DryCover[k]:MixC(mix,DryCover[k],lookDryShare[k]/done);}
+            if(lookColdPart>0){done+=lookColdPart;mix=mix==0?Rgb(228,234,240):MixC(mix,Rgb(228,234,240),lookColdPart/done);}
+            return MixC(plain,mix,.72*lookDryPart+.76*lookColdPart);
+        }
         static double LookBlend(int t,int other,double at,int gx,int gy)
         {
             double nz=(VNoise(gx/13.0,gy/9.0,941)-.5)*.62+(VNoise(gx/4.5,gy/3.5,943)-.5)*.2;
@@ -1490,8 +1510,12 @@ namespace ParadigmRealm
         {
             if(t<0||IsWater(t))return c;
             double n=.62*VNoise(gx/88.0,gy/62.0,921)+.38*VNoise(gx/30.0,gy/21.0,923);
-            if(t==5){if(lookHighTone!=1)c=MixC(c,Rgb(108,102,96),.5);return Shade(c,.9+.16*n);}
-            if(t==2&&lookHighTone!=0)return Shade(c,.92+.16*n);
+            if(t==5)return Shade(MixC(c,Rgb(108,102,96),.5*(1-lookDryPart)),.9+.16*n);
+            if(t==2){double toned=Math.Min(1,lookDryPart+lookColdPart);if(toned>.99)return Shade(c,.92+.16*n);if(toned>.01)return MixC(LookGreen(c,t,n),Shade(c,.92+.16*n),toned);}
+            return LookGreen(c,t,n);
+        }
+        static uint LookGreen(uint c,int t,double n)
+        {
             if(t==3||t==10||t==14||t==15||t==17||t==18)return c;
             if(t==1||t==13||t==11)c=MixC(Shade(c,.76),Rgb(18,50,36),.22);
             else if(t==19)c=MixC(Shade(c,.84),Rgb(16,58,50),.2);// mangrove: the floor of a wood, but wet
@@ -1614,14 +1638,14 @@ namespace ParadigmRealm
                 cv.Set(x,y,c);
             }
         }
-        public static PixelCanvas ComposeHex(int[] n9,int wx,int wy,int frame,int riverMask,int farms=0,int tone=0)
+        public static PixelCanvas ComposeHex(int[] n9,int wx,int wy,int frame,int riverMask,int farms=0,int[] tones=null)
         {
-            lookHighTone=tone;
+            lookToned=false;for(int k=0;k<9;k++){lookTones[k]=tones==null?-1:tones[k];if(lookTones[k]>0)lookToned=true;}lookDryPart=lookColdPart=0;
             lookBlend=false;for(int k=0;k<9;k++){int n=n9[k];if(n>=0&&n!=n9[4]&&!IsWater(n))lookBlend=true;}
             BuildOffsets();int W=HW+2*Margin,H=HH+2*Margin;var field=new int[W*H];int ox=(wx*2+(wy&1))*HW/2-HW/2,oy=wy*HR-HH/2;
             for(int y=0;y<H;y++)for(int x=0;x<W;x++)field[y*W+x]=WarpedHexTerrain(n9,ox+x-Margin,oy+y-Margin,x-Margin-HW/2.0,y-Margin-HH/2.0);
             var cv=new PixelCanvas(HW,HH);hexCompose=true;
-            try{for(int y=0;y<HH;y++)for(int x=0;x<HW;x++)if(InHex(x+.5-HW/2.0,y+.5-HH/2.0,HW,.6))cv.Set(x,y,GroundPixel(field,W,x+Margin,y+Margin,ox+x,oy+y,frame,n9,wx,wy));}
+            try{for(int y=0;y<HH;y++)for(int x=0;x<HW;x++)if(InHex(x+.5-HW/2.0,y+.5-HH/2.0,HW,.6)){if(lookToned)HighToneAt(x+.5-HW/2.0,y+.5-HH/2.0);cv.Set(x,y,GroundPixel(field,W,x+Margin,y+Margin,ox+x,oy+y,frame,n9,wx,wy));}}
             finally{hexCompose=false;}
             if(NewLook.On)LookGrade(cv,n9,wx,wy,ox,oy,frame);
             if(NewLook.On&&farms!=0)Farmland(cv,farms,ox,oy);

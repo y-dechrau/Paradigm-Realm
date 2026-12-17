@@ -1,0 +1,125 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using UnityEngine;
+namespace ParadigmRealm { public partial class RealmGame {
+ // The map's side of the hills (HillRelief.cs works out and paints the land; owner, 17 Dec 2026). One entry for every hill tile that
+ // has been drawn: its picture, the height of its ground, and places for buildings and trees on it. What stands on a hill stands
+ // on that ground, so founding, growing or losing a town never changes the hill itself.
+ // Pictures are painted on worker threads (about 6 ms each), so moving the map never waits for them; until a new one is ready the
+ // one before it stays. Nothing here reads land the player has not seen.
+ sealed class ReliefShown{public float due,used;public long sig,land;public Texture2D tex;public float left,top,w,h;public HillRelief.Ground ground;public float stand;public List<Vector3> town=new List<Vector3>(),trees=new List<Vector3>();public Task<uint[]> job;public long jobSig;}
+ readonly Dictionary<int,ReliefShown> reliefs=new Dictionary<int,ReliefShown>();World reliefWorld;int[] reliefJobs=new int[1];/* paintings under way; each worker counts itself out, so a tile that scrolls off the screen never holds a place. A new array when the pictures are thrown away */float reliefSwept;
+ internal int reliefPainted;
+ bool ReliefOn{get{return LookOnMap&&LookArt("build-medieval-0")!=null;}}
+ void ClearReliefs(){foreach(var e in reliefs.Values)if(e.tex!=null)Destroy(e.tex);reliefs.Clear();reliefJobs=new int[1];}
+ static int ReliefKindOf(string kind){return kind=="hillsnow-"?HillRelief.Snow:kind=="hilldry-"?HillRelief.Dry:kind=="down-"?HillRelief.Downs:HillRelief.Rock;}
+ // The country round a dry hill, which gives its ground: 0 sand, 1 savanna, 2 dry steppe, 3 wasteland (PixelArt.DryCover).
+ int ReliefDryLand(Tile t)
+ {
+  int sand=0,sav=0,steppe=0,waste=0;for(int k=0;k<6;k++){int n=IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]));if(n==3)sand++;else if(n==16)sav++;else if(n==20)steppe++;else if(n==10)waste++;}
+  int most=Mathf.Max(Mathf.Max(sand,sav),Mathf.Max(steppe,waste));return most==0||most==sand?0:most==sav?1:most==steppe?2:3;
+ }
+ uint ReliefCover(Tile t,int kind)
+ {
+  if(kind==HillRelief.Snow)return 0xffe0e7efu;if(kind==HillRelief.Dry)return PixelArt.DryCover[ReliefDryLand(t)];
+  return World.HillWoods(t)?(t.woods==2?0xff4f8038u:0xff5a8a3au):0xff62903cu;
+ }
+ // The age whose buildings a people's towns have.
+ string ReliefAge(int owner){string n=LookAgeName(owner);return n==""?"medieval":n.Substring(0,n.Length-1);}
+ static uint ReliefStreet(string age){return age=="dawn"?0xff94764cu:age=="classic"?0xffbaa074u:age=="medieval"?0xff9a8a6eu:age=="industrial"?0xff7c7268u:0xff74787cu;}
+ static int ReliefTownSize(City c){return c.pop<=3?3+c.pop:Mathf.Min(24,4+Mathf.RoundToInt(c.pop*1.6f));}
+ static float ReliefWallAt(City c){return c.pop<=3?16:c.pop<=7?21:26;}
+ ReliefShown ReliefOf(Tile source,Tile t)
+ {
+  if(reliefWorld!=world){ClearReliefs();reliefWorld=world;}
+  int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;ReliefShown e;if(!reliefs.TryGetValue(cell,out e)){e=new ReliefShown();reliefs[cell]=e;}e.used=now;
+  if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{ReliefTake(e,e.job.Result);e.sig=e.jobSig;}e.job=null;}
+  if(now<e.due||e.job!=null)return e;
+  var s=new HillRelief.Site{width=world.Sphere?world.Width:0};long sig=17;
+  for(int k=0;k<7;k++)
+  {
+   var n=k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);int nt=k==6?2:IsoKnownTerrain(n);
+   if(nt>=0&&PixelArt.IsWater(nt))s.wet|=1<<k;s.what[k]=nt==2?HillRelief.Hill:nt==5||nt==17?HillRelief.Mountain:HillRelief.None;
+   if(s.what[k]!=HillRelief.None){s.col[k]=n.x;s.row[k]=n.y;if(nt==2){s.kind[k]=ReliefKindOf(LookHillKind(n));s.cover[k]=ReliefCover(n,s.kind[k]);}}
+   unchecked{sig=sig*31+s.what[k]*8+s.kind[k];sig=sig*1000003+s.cover[k];}
+  }
+  unchecked{sig=sig*67+s.wet;}
+  if(sig!=e.land||e.ground==null){e.land=sig;e.ground=HillRelief.Survey(s);e.stand=e.ground.At(0,7);ReliefPlaces(source,e);}
+  bool visible=world.Visible(source.x,source.y);City c;if(viewCities.TryGetValue(cell,out c)&&(c.owner==0||visible)){string age=ReliefAge(c.owner);s.street=ReliefStreet(age);s.townAt=5.2f*Mathf.Sqrt(ReliefTownSize(c))+3;if(c.walls){s.wall=age=="dawn"?1:2;s.wallAt=ReliefWallAt(c);s.townAt=Math.Max(s.townAt,s.wallAt);}}
+  else s.farm=t.farm;
+  if(t.owner>=0&&t.owner<nations.Length){Color ink=nations[t.owner];s.wash=0xff000000u|(uint)(ink.r*255)<<16|(uint)(ink.g*255)<<8|(uint)(ink.b*255);}
+  Texture2D road=t.road?RoadPicture(t):null;
+  unchecked{sig=sig*31+s.street;sig=sig*31+(long)(s.townAt*10);sig=sig*31+s.wall;sig=sig*31+(long)s.wallAt;sig=sig*31+(s.farm?1:0);sig=sig*31+s.wash;sig=sig*31+(road==null?0:road.GetInstanceID());}
+  if(sig==e.sig&&e.tex!=null){e.due=now+.6f+(cell%13)*.03f;return e;}
+  if(System.Threading.Volatile.Read(ref reliefJobs[0])>=12)return e;
+  if(road!=null){var px=ReadArtPixels(road);int rw=road.width,rh=road.height;s.road=(x,y)=>{int ix=(int)((x+32)/64*rw),iy=(int)((y+20)/40*rh);return ix<0||iy<0||ix>=rw||iy>=rh?0u:px[iy*rw+ix];};}
+  var count=reliefJobs;System.Threading.Interlocked.Increment(ref count[0]);e.jobSig=sig;e.job=Task.Run(()=>{try{return HillRelief.Paint(s);}finally{System.Threading.Interlocked.Decrement(ref count[0]);}});
+  if(now-reliefSwept>5&&reliefs.Count>900){reliefSwept=now;var old=new List<int>();foreach(var p in reliefs)if(now-p.Value.used>8&&p.Value.job==null)old.Add(p.Key);foreach(int k in old){if(reliefs[k].tex!=null)Destroy(reliefs[k].tex);reliefs.Remove(k);}}
+  return e;
+ }
+ // A finished picture, trimmed to what is painted.
+ void ReliefTake(ReliefShown e,uint[] px)
+ {
+  int W=HillRelief.W,H=HillRelief.H,x0=W,y0=H,x1=-1,y1=-1;for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((px[y*W+x]>>24)!=0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  if(e.tex!=null){Destroy(e.tex);e.tex=null;}if(x1<0)return;x0=Mathf.Max(0,x0-1);y0=Mathf.Max(0,y0-1);x1=Mathf.Min(W-1,x1+1);y1=Mathf.Min(H-1,y1+1);
+  var cv=new PixelCanvas(x1-x0+1,y1-y0+1);for(int y=0;y<cv.h;y++)Array.Copy(px,(y0+y)*W+x0,cv.p,y*cv.w,cv.w);e.tex=SoftTexture(cv);e.tex.mipMapBias=-.5f;
+  float f=HillRelief.Fine;e.left=x0/f-HillRelief.Left;e.top=y0/f-HillRelief.Top;e.w=cv.w/f;e.h=cv.h/f;reliefPainted++;
+ }
+ // Places for buildings, the summit first and then outwards round it, and for trees, spread over the whole hill; none on a crag.
+ // Each is x, y from the tile's middle and the height of the ground there, in design pixels.
+ void ReliefPlaces(Tile source,ReliefShown e)
+ {
+  e.town.Clear();e.trees.Clear();var g=e.ground;int h=LookHash(source.x,source.y,211);float turn=(h%628)/100f,cx=g.SummitX*.5f,cy=g.SummitY*.5f;
+  e.town.Add(new Vector3(g.SummitX,g.SummitY+1,g.At(g.SummitX,g.SummitY+2)));
+  for(int pass=0;pass<2;pass++)for(int i=1;i<46;i++)
+  {
+   float r=5.3f*Mathf.Sqrt(i),a=turn+i*2.39996f,x=cx+r*Mathf.Cos(a),y=cy+r*Mathf.Sin(a)/1.6f;if(!ReliefInside(x,y,26))continue;float sx=x-g.SummitX,sy=(y-g.SummitY)*1.6f;if(sx*sx+sy*sy<72)continue;
+   bool steep=ReliefSteep(g,x,y)>.95f;if(steep!=(pass==1))continue;e.town.Add(new Vector3(x,y,g.At(x,y+1.2f)));
+  }
+  for(int i=0;i<15;i++){float r=7.6f*Mathf.Sqrt(i+.6f),a=turn+1+i*2.39996f,x=r*Mathf.Cos(a),y=r*Mathf.Sin(a)/1.6f;if(ReliefInside(x,y,30)&&ReliefSteep(g,x,y)<1.05f)e.trees.Add(new Vector3(x,y,g.At(x,y)));}
+ }
+ static bool ReliefInside(float x,float y,float reach){y*=1.6f;return Mathf.Abs(x)<=reach&&Mathf.Abs(x*.5f+y*.866f)<=reach&&Mathf.Abs(x*.5f-y*.866f)<=reach;}
+ static float ReliefSteep(HillRelief.Ground g,float x,float y){float dx=(g.At(x+1.5f,y)-g.At(x-1.5f,y))/3,dy=(g.At(x,y+1)-g.At(x,y-1))/3.2f;return Mathf.Sqrt(dx*dx+dy*dy);}
+ // How high things stand that are put in the middle of a hill tile (a mine, a resource's marker, a colony), in design pixels.
+ float ReliefStand(Tile source,Tile t){return ReliefOf(source,t).stand;}
+ // While a row's scenery is gathered: the hill tile's own share of the land, behind everything else of its row.
+ void ReliefPiece(Tile source,Tile t,float sx,float gy,float s)
+ {
+  var e=ReliefOf(source,t);if(e.tex==null)return;
+  lookPieces.Add(new LookPiece{r=new Rect(sx+e.left*s,gy+e.top*s,e.w*s,e.h*s),tex=e.tex,feet=gy-90*s,ink=GUI.color});
+ }
+ // What grows or is farmed on a hill, standing on its ground: the woods' own trees, or a farmhouse above its terraces.
+ void LookHill(Tile source,Tile t,float sx,float gy,float s)
+ {
+  string kind=LookHillKind(t);LookStyle(kind);var e=ReliefOf(source,t);if(e.tex==null)return;
+  if(t.farm){if(e.town.Count>3){string age=ReliefAge(t.owner>=0?t.owner:0);var at=e.town[1+LookHash(t.x,t.y,37)%3];var art=LookArt("build-"+age+"-"+LookHash(t.x,t.y,38)%4);if(art!=null)LookPut(art,sx+at.x*s,gy+at.y*s,13*s,.02f,at.z*s);}return;}
+  if(!World.HillWoods(source))return;
+  bool jungle=source.woods==2,snow=kind=="hillsnow-";LookStyle(snow?"hillsnowwood-":jungle?"hilljungle-":kind=="down-"?"downwood-":kind=="hilldry-"?"hilldrywood-":"hillwood-");
+  string[] set=snow?LookSnowy:jungle?LookJungle:LookWoodSet(1,t.x,t.y);int most=s>=1?11:s>=.75f?8:6;
+  for(int i=0;i<e.trees.Count&&i<most;i++)
+  {
+   int h=LookHash(t.x*16+i,t.y,39);if(t.road&&h%3==0)continue;var at=e.trees[i];string name=set[(h>>4)%set.Length];float w=(LookSmallClump(name)?15f:21f)*(.85f+((h>>12)%30)/100f)*(most==11?1f:most==8?1.12f:1.25f);
+   LookPut(LookArt(name),sx+at.x*s,gy+at.y*s,w*s,.05f,at.z*s);
+  }
+ }
+ // A town on a hill: separate buildings, each standing on the ground where it is, the great one on the summit and more down the
+ // slopes as the town grows, the steep faces left bare. A wall is painted with the land, round as much of the town as it holds.
+ internal int reliefTownDrawn;readonly List<LookPiece> reliefHouses=new List<LookPiece>();
+ void DrawHillTown(City c,Tile source,Tile t,float sx,float gy,float s)
+ {
+  var e=ReliefOf(source,t);if(e.ground==null)return;string age="build-"+ReliefAge(c.owner)+"-";var first=LookArt(age+"0");if(first==null)return;
+  float unit=(s<=.5f?14.5f:s<=.75f?13.2f:12.2f)/Mathf.Max(1,(first.width+LookArt(age+"1").width+LookArt(age+"2").width+LookArt(age+"3").width)/4f);
+  int size=ReliefTownSize(c),put=0;float cx=e.ground.SummitX*.5f,cy=e.ground.SummitY*.5f,wall=c.walls?ReliefWallAt(c):0;reliefHouses.Clear();
+  for(int i=0;i<e.town.Count&&put<size;i++)
+  {
+   var at=e.town[i];float dx=at.x-cx,dy=(at.y-cy)*1.6f,d=Mathf.Sqrt(dx*dx+dy*dy);if(i>0&&wall>0&&d>wall-5&&(dy>-4||d<wall+6))continue;// clear of the wall, and none before its front to hide it
+   int h=LookHash(source.x*32+i,source.y,57),kind=i==0?(c.pop<=3?5:c.pop<=7?6:7):c.pop>7&&put==3?6:c.pop>7&&put==7||c.pop>3&&put==4?5:put%5==2&&c.pop>3?4:h%4;
+   var art=LookArt(age+kind);if(art==null)continue;put++;float w=art.width*unit*(kind==7?1.28f:kind>=5?1.06f:.94f+(h>>6)%12/100f),high=w*art.height/art.width,fx=sx+at.x*s,fy=gy+(at.y-at.z)*s;
+   reliefHouses.Add(new LookPiece{r=new Rect(fx-w*s/2,fy-high*s+w*s*.16f,w*s,high*s),tex=art,feet=at.y});
+  }
+  reliefHouses.Sort(LookByFeet);var keep=GUI.color;
+  foreach(var p in reliefHouses){GUI.color=new Color(0,0,0,.42f*keep.a);GUI.DrawTexture(new Rect(p.r.x+p.r.width*.06f,p.r.yMax-p.r.width*.44f,p.r.width*1.12f,p.r.width*.5f),IsoPicture(4,8,0));GUI.color=keep;GUI.DrawTexture(p.r,p.tex);}
+  lookSprites+=reliefHouses.Count;reliefTownDrawn+=reliefHouses.Count;
+ }
+}}

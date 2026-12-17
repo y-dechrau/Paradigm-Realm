@@ -2,6 +2,12 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Hills as land (17 December 2026; no save version change; drawing only)
+
+Built: continuous hill relief in place of stamped hill pictures; towns on hills as separate buildings on the unchanged hill, with walls that follow the ground; terraced hill farms; blended ground tones; the city screen's growth sentence shown whole. Details in `Design/Hill-Relief-2026-12-17/README.md`.
+
+Verified: all rule checks (12 of 44,968 points along shared borders differ by more than three quarters of a pixel, worst 3.3), the Windows build, `-hillOnly` (9 probes) and `-lookOnly` (16 probes), and the screenshots by eye. ChatGPT reviewed plan and result; its faults (stalled painting, shared thread state, coastal joins, hidden front walls, smooth grass) were fixed. Not hand-played.
+
 ## Owner orders 14 Dec: towns on hills, wooded hills, fainter yields, true geography (no save version change)
 
 The owner sent four screenshots of 0.29. Read `Design/Hill-Towns-2026-12-14/README.md` for all of it. ChatGPT reviewed

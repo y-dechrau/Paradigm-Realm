@@ -83,7 +83,7 @@ public partial class RealmGame {
   GUI.Label(new Rect(x,y,w-120,24),"Size "+c.pop+(turns>0?"   →   "+(c.pop+1)+" in "+turns+(turns==1?" turn":" turns"):""),heading);
   GUI.Label(new Rect(x+w-130,y,130,24),c.food+" / "+need+" food",cityRight);y+=26;
   DrawBar(new Rect(x,y,w,10),c.food/(float)Math.Max(1,need),new Color(.45f,.75f,.35f));y+=14;
-  GUI.Label(new Rect(x,y,w,32),turns>0?World.PeopleText(world.CityPeople(c))+" people.  "+world.GrowthStatus(c):world.GrowthStatus(c),cityTiny);y+=34;
+  {string growth=turns>0?World.PeopleText(world.CityPeople(c))+" people.  "+world.GrowthStatus(c):world.GrowthStatus(c);float high=Mathf.Max(32,cityTiny.CalcHeight(new GUIContent(growth),w));GUI.Label(new Rect(x,y,w,high),growth,cityTiny);y+=high+2;}/* the whole sentence, however many lines */
   // Mood.
   int content=world.ContentCitizens(c),unhappy=world.UnhappyCitizens(c),workers=Math.Max(1,world.Workers(c));
   GUI.Label(new Rect(x,y,w-64,22),"Content "+content+"   Unhappy "+unhappy+(world.Disorder(c)?"   — disorder":"")+(world.ReligiousUnrest(c)>0?"   (religious unrest -"+world.ReligiousUnrest(c)+")":""),body);

@@ -37,7 +37,7 @@ public static void Run(){
     CityScreenChecks.Run();
     FantasyKingdomChecks.Run();
     ForcesChecks.Run();
-    HillWoodsChecks.Run();
+    HillWoodsChecks.Run();HillReliefChecks.Run(Check);
     DormantChecks.Run();
     BuildingMaterialsChecks.Run();MaterialEconomyChecks.Run();SiteChecks.Run();ValleyTalksChecks.Run();OpinionBalanceChecks.Run();LimitsAndTreasuryChecks.Run();VillageLureChecks.Run();GarrisonChecks.Run();AnimalRosterChecks.Run();FaithRealmChecks.Run();RealmHistoryChecks.Run();HeraldryChecks.Run();StageOneChecks.Run();GateSiteChecks.Run();SaveCompactionChecks.Run();WorldNewsChecks.Run();
     NegotiationChecks.Run();LifewaysChecks.Run();GodsChecks.Run();StatecraftChecks.Run();NovemberRequestChecks.Run();AmbientChecks.Run();

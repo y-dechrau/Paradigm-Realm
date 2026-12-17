@@ -13,6 +13,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   setupSize=LookSampleSize;mainMenu=false;nameSetup=false;
   seedText=seedAt>=0&&seedAt+1<args.Length?args[seedAt+1]:LookSampleSeed;guide=false;tutorialOn=false;tutorialStep=-1;StartGame();hasSession=true;guide=false;tutorialOn=false;tutorialStep=-1;yield return Frames(10);
   selected=-1;for(int k=0;k<world.met.Length;k++)world.met[k]=true;
+  yield return HillRangeShots(folder);
   int bestScore;Tile focus=LookBestSpot(out bestScore);if(focus==null){var home=world.units.First(u=>u.owner==0);focus=world.At(home.x,home.y);}
   int W=world.Width;System.Func<Tile,int> east=n=>{int d=n.x-focus.x;if(world.Sphere){d=((d%W)+W)%W;if(d>W/2)d-=W;}return d;};
   System.Func<Tile,bool> open=n=>n.realm==0&&n.gateLink==0&&!n.village&&!PixelArt.IsWater(n.terrain)&&n.terrain!=5&&n.terrain!=17&&n.terrain!=7;
@@ -55,10 +56,30 @@ namespace ParadigmRealm { public partial class RealmGame {
   // Out of sight: the towns are remembered under the mist and their hills still stand.
   if(sat>=0)world.nations[0].tech[sat]=hadSat;foreach(var u in world.units.Where(u=>u.owner==0).ToList())world.units.Remove(u);world.Reveal();
   isoWidth=64;FocusTile(focus.x,focus.y);yield return Frames(90);yield return Shot(folder,"hill-64-mist.bmp",20);
-  string[] art={"hilltown-dawn-open-0","hilltown-dawn-open-1","hilltown-dawn-walled-0","hilltown-dawn-walled-1","hilltown-dawn-walled-2","hilltown-classic-open-0","hilltown-classic-open-1","hilltown-classic-walled-0","hilltown-classic-walled-1","hilltown-classic-walled-2",
-   "hilltown-open-0","hilltown-open-1","hilltown-open-2","hilltown-walled-0","hilltown-walled-1","hilltown-walled-2"};
-  var all=art.ToList();foreach(string kind in new[]{"hillwood-","hillsnowwood-","hilljungle-","downwood-"})for(int k=0;k<6;k++)all.Add(kind+k);
-  Probe("every hill town and wooded hill picture loads ("+all.Count(n=>LookArt(n)!=null)+" of "+all.Count+")",all.All(n=>LookArt(n)!=null));
+  var all=new List<string>();foreach(string age in new[]{"dawn","classic","medieval","industrial","modern"})for(int k=0;k<8;k++)all.Add("build-"+age+"-"+k);
+  Probe("every building for a town on a hill loads ("+all.Count(n=>LookArt(n)!=null)+" of "+all.Count+")",all.All(n=>LookArt(n)!=null));
+  Probe("hills are painted as land ("+reliefPainted+" pictures) and towns on them as buildings ("+reliefTownDrawn+" drawn)",reliefPainted>50&&reliefTownDrawn>100);
   Application.Quit();
  }
+ // Ranges as the world made them, untouched (range-dry, range-green, range-cold at two zooms), and one hill photographed before a
+ // town is founded on it, just after, and grown large with a wall: the hill must be the same hill in all three (owner, 17 Dec 2026).
+ IEnumerator HillRangeShots(string folder){
+  int sat=TechnologyCatalog.Index("satellites");bool had=sat>=0&&world.nations[0].tech[sat];if(sat>=0)world.nations[0].tech[sat]=true;
+  foreach(var n in world.tiles)if(n.realm==0){n.seen=true;n.rememberedTerrain=n.terrain;}world.Reveal();foreach(var n in world.tiles)if(n.realm==0)n.seen=true;miniBuilt=-99;ClearIso();
+  System.Func<Tile,int> hills=n=>{int sum=0;for(int a=0;a<6;a++){var m=world.Step(n.x,n.y,World.HexDi[a],World.HexDj[a]);if(m==null)continue;if(m.terrain==2)sum+=2;for(int b=0;b<6;b++){var q=world.Step(m.x,m.y,World.HexDi[b],World.HexDj[b]);if(q!=null&&q.terrain==2)sum++;}}return sum;};
+  string[] kinds={"hilldry-","hill-","down-","hillsnow-"},names={"dry","green","downs","cold"};Tile green=null;
+  yield return HillHold(9);// the opening fade
+  for(int k=0;k<4;k++){
+   var spot=world.tiles.Where(n=>n.realm==0&&n.terrain==2&&n.y>6&&n.y<world.MainHeight-7&&LookHillKind(n)==kinds[k]).OrderByDescending(n=>hills(n)).FirstOrDefault();if(spot==null){Debug.Log("PROBE info: no "+names[k]+" range in this world");continue;}if(k==1)green=spot;
+   foreach(int wide in new[]{64,128}){isoWidth=wide;FocusTile(spot.x,spot.y);yield return HillHold(3);isoWidth=wide;FocusTile(spot.x,spot.y);yield return Frames(20);yield return Shot(folder,"range-"+wide+"-"+names[k]+".bmp",10);}}
+  if(green!=null){
+   isoWidth=128;FocusTile(green.x,green.y);yield return HillHold(2);yield return Shot(folder,"found-1-before.bmp",10);var was=ReliefOf(green,green);long land=was.land;float stand=was.stand;
+   var settler=world.Add(0,0,green.x,green.y);foreach(var u in world.units.Where(u=>u!=settler&&u.x==green.x&&u.y==green.y).ToList())world.units.Remove(u);var city=world.Found(settler);
+   if(city!=null){LookSampleAge(2);miniBuilt=-99;world.Reveal();isoWidth=128;FocusTile(green.x,green.y);yield return HillHold(3);FocusTile(green.x,green.y);isoWidth=128;yield return Frames(20);yield return Shot(folder,"found-2-after.bmp",10);
+    city.pop=11;city.walls=true;yield return HillHold(3);FocusTile(green.x,green.y);isoWidth=128;yield return Frames(20);yield return Shot(folder,"found-3-grown.bmp",10);
+    var now=ReliefOf(green,green);Probe("the hill is the same land before a town, after it and when it has grown",now.land==land&&Mathf.Approximately(now.stand,stand));world.cities.Remove(city);world.RebuildTerritory();}
+   else Debug.Log("PROBE info: no town could be founded on the range: "+world.FoundReason(settler));}
+  if(sat>=0)world.nations[0].tech[sat]=had;
+ }
+ IEnumerator HillHold(float seconds){float until=Time.realtimeSinceStartup+seconds;while(Time.realtimeSinceStartup<until){gateScene=null;cityId=-1;cityScreen=false;selected=-1;yield return null;}}
 }}
