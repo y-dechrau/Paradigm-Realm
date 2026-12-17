@@ -385,6 +385,6 @@ public partial class RealmGame {
  {
   if(!LookOnMap)return false;var art=LookTownArt(c);if(art==null)return false;
   var keep=GUI.color;GUI.color=new Color(0,0,0,.55f*keep.a);GUI.DrawTexture(new Rect(r.x+r.width*.02f,r.yMax-r.width*.4f,r.width*1.08f,r.width*.44f),IsoPicture(4,8,0));GUI.color=keep;
-  GUI.DrawTexture(r,art,ScaleMode.ScaleToFit,true);lookSprites++;return true;
+  DrawSharp(r,art);lookSprites++;return true;
  }
 }}

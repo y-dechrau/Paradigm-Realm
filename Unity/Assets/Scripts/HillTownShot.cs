@@ -58,6 +58,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   isoWidth=64;FocusTile(focus.x,focus.y);yield return Frames(90);yield return Shot(folder,"hill-64-mist.bmp",20);
   var all=new List<string>();foreach(string age in new[]{"dawn","classic","medieval","industrial","modern"})for(int k=0;k<8;k++)all.Add("build-"+age+"-"+k);
   Probe("every building for a town on a hill loads ("+all.Count(n=>LookArt(n)!=null)+" of "+all.Count+")",all.All(n=>LookArt(n)!=null));
+  Probe("towns are drawn pixel for pixel ("+sharpDrawn+" drawn sharp, "+sharpSoft+" while a copy was being made, "+sharpArt.Count+" copies)",sharpDrawn>1000&&sharpSoft*50<sharpDrawn);
   Probe("hills are painted as land ("+reliefPainted+" pictures) and towns on them as buildings ("+reliefTownDrawn+" drawn)",reliefPainted>50&&reliefTownDrawn>100);
   Application.Quit();
  }

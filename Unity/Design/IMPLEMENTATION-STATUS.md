@@ -2,6 +2,12 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Sharper towns (17 December 2026; no save version change; drawing only)
+
+Built: villages, towns, cities and the tribal village camp are imported at true size and drawn pixel for pixel at every zoom (`SharpArt.cs`, `Editor/TownArtImport.cs`), in their true proportions; hill towns show fewer, larger houses when zoomed out. Before and after: `Design/Hill-Relief-2026-12-17/screens/sharp-towns.png`.
+
+Verified: all rule checks, the Windows build, `-hillOnly` (10 probes) and `-lookOnly` (16 probes) at 1920 x 1080; map drawing time unchanged. Other display sizes not looked at. Not hand-played.
+
 ## Hills as land (17 December 2026; no save version change; drawing only)
 
 Built: continuous hill relief in place of stamped hill pictures; towns on hills as separate buildings on the unchanged hill, with walls that follow the ground; terraced hill farms; blended ground tones; the city screen's growth sentence shown whole. Details in `Design/Hill-Relief-2026-12-17/README.md`.

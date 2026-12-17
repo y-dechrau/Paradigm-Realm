@@ -109,17 +109,18 @@ namespace ParadigmRealm { public partial class RealmGame {
  void DrawHillTown(City c,Tile source,Tile t,float sx,float gy,float s)
  {
   var e=ReliefOf(source,t);if(e.ground==null)return;string age="build-"+ReliefAge(c.owner)+"-";var first=LookArt(age+"0");if(first==null)return;
-  float unit=(s<=.5f?14.5f:s<=.75f?13.2f:12.2f)/Mathf.Max(1,(first.width+LookArt(age+"1").width+LookArt(age+"2").width+LookArt(age+"3").width)/4f);
+  // Zoomed out, fewer and larger houses over the same ground: at their true number each was a smudge some fifteen pixels wide.
+  bool few=s<1.4f;float unit=(s<=.5f?18f:s<=.75f?17f:s<1.4f?15.6f:12.8f)/Mathf.Max(1,(first.width+LookArt(age+"1").width+LookArt(age+"2").width+LookArt(age+"3").width)/4f);
   int size=ReliefTownSize(c),put=0;float cx=e.ground.SummitX*.5f,cy=e.ground.SummitY*.5f,wall=c.walls?ReliefWallAt(c):0;reliefHouses.Clear();
   for(int i=0;i<e.town.Count&&put<size;i++)
   {
    var at=e.town[i];float dx=at.x-cx,dy=(at.y-cy)*1.6f,d=Mathf.Sqrt(dx*dx+dy*dy);if(i>0&&wall>0&&d>wall-5&&(dy>-4||d<wall+6))continue;// clear of the wall, and none before its front to hide it
    int h=LookHash(source.x*32+i,source.y,57),kind=i==0?(c.pop<=3?5:c.pop<=7?6:7):c.pop>7&&put==3?6:c.pop>7&&put==7||c.pop>3&&put==4?5:put%5==2&&c.pop>3?4:h%4;
-   var art=LookArt(age+kind);if(art==null)continue;put++;float w=art.width*unit*(kind==7?1.28f:kind>=5?1.06f:.94f+(h>>6)%12/100f),high=w*art.height/art.width,fx=sx+at.x*s,fy=gy+(at.y-at.z)*s;
+   var art=LookArt(age+kind);if(art==null)continue;put++;if(few&&put>4&&put%4==2)continue;float w=art.width*unit*(kind==7?1.08f:kind>=5?.92f:.94f+(h>>6)%3*.05f),high=w*art.height/art.width,fx=sx+at.x*s,fy=gy+(at.y-at.z)*s;
    reliefHouses.Add(new LookPiece{r=new Rect(fx-w*s/2,fy-high*s+w*s*.16f,w*s,high*s),tex=art,feet=at.y});
   }
   reliefHouses.Sort(LookByFeet);var keep=GUI.color;
-  foreach(var p in reliefHouses){GUI.color=new Color(0,0,0,.42f*keep.a);GUI.DrawTexture(new Rect(p.r.x+p.r.width*.06f,p.r.yMax-p.r.width*.44f,p.r.width*1.12f,p.r.width*.5f),IsoPicture(4,8,0));GUI.color=keep;GUI.DrawTexture(p.r,p.tex);}
+  foreach(var p in reliefHouses){GUI.color=new Color(0,0,0,.42f*keep.a);GUI.DrawTexture(new Rect(p.r.x+p.r.width*.06f,p.r.yMax-p.r.width*.44f,p.r.width*1.12f,p.r.width*.5f),IsoPicture(4,8,0));GUI.color=keep;DrawSharp(p.r,p.tex);}
   lookSprites+=reliefHouses.Count;reliefTownDrawn+=reliefHouses.Count;
  }
 }}
