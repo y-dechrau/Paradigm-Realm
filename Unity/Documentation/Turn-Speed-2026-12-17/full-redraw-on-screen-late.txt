@@ -1,0 +1,73 @@
+load 555 ms: Game loaded.
+turn 200, 100872 tiles, 74 nations (70 parallel-world, 70 met), 341 cities, 1625 units; gates open 7, locked False; viewing world 0; your units in other worlds 0
+worlds: 1 awake (10 peoples, home unit there, seen by 2); 2 awake (10 peoples, seen by 3); 3 awake (10 peoples); 4 awake (10 peoples); 5 awake (10 peoples); 6 awake (10 peoples, home unit there, seen by 1,2,3); 7 awake (10 peoples); 
+dormant peoples: 0, dormancy on: True
+idle frames: average 16.7 ms, slowest 25 ms
+autosave pieces: validation 6 ms (True), JSON 333 ms (44.4 MB), writing 106 ms; autosave every 10 turns
+minimap picture 84 ms, atlas picture 3 ms (each rebuilt every 3 s), full sight update 58 ms
+save make-up: tiles 39.9 MB, units 1.0 MB, nations 1.4 MB (largest nation 0.02 MB)
+   pictures taken 0, frames shown from them 0; 
+   minimap repaints during and after: 3
+End Turn 1 (now turn 201): 3539 ms on screen, of which rules 2596 ms; 70 frames, slowest 150 ms, over 50 ms: 27; units animating (most at once) 2
+   next 40 frames: average 36.6 ms, slowest 63 ms
+   1387 ms  parallel-world peoples
+   688 ms  home nations
+   97 ms  step after 77 part 1 (world)
+   77 ms  step after 85 part 1 (world)
+   71 ms  step after 75 part 0 (world)
+   66 ms  step after 77 part 3 (world)
+   slowest peoples: Ash Gardeners of Lowvale (world 2, 6 cities, 28 units) 53 ms; Under-Road Lampwalkers (world 7, 5 cities, 25 units) 50 ms; Sun Court Leapers (world 5, 6 cities, 29 units) 47 ms; Choir of Talons (world 3, 5 cities, 25 units) 46 ms; Glowgrove Lyceum (world 1, 2 cities, 13 units) 42 ms; Mangrove Tide League (world 4, 5 cities, 24 units) 41 ms
+   decisions: workers 401 ms, war moves 177 ms, scouts 121 ms, errands beyond gates 82 ms, explore: route found 81 ms, end: empire orders 76 ms
+   slowest single steps: 1 part 103 (Oasis Sultanate) 90 ms; 75 part 0 (world) 71 ms; 84 part 0 (world) 50 ms; 2 part 104 (Rising Isles) 39 ms; 1 part 109 (Oasis Sultanate) 39 ms; 82 part 0 (world) 33 ms; 1 part 0 (Oasis Sultanate) 28 ms; 18 part 100 (Glowgrove Lyceum) 28 ms
+   pictures taken 0, frames shown from them 0; 
+   minimap repaints during and after: 1
+End Turn 2 (now turn 202): 3938 ms on screen, of which rules 2474 ms; 49 frames, slowest 124 ms, over 50 ms: 49; units animating (most at once) 4
+   next 40 frames: average 31.5 ms, slowest 66 ms
+   1480 ms  parallel-world peoples
+   501 ms  home nations
+   100 ms  step after 77 part 1 (world)
+   75 ms  step after 85 part 1 (world)
+   71 ms  step after 77 part 3 (world)
+   64 ms  step after 75 part 0 (world)
+   slowest peoples: Tidehorn Wayfinders (world 5, 5 cities, 24 units) 103 ms; Graveback Herds (world 3, 6 cities, 30 units) 81 ms; Gullet Monarchy (world 3, 4 cities, 20 units) 73 ms; Mazewrights of Ombra (world 5, 6 cities, 28 units) 65 ms; Hollow Oak Anchorites (world 1, 6 cities, 27 units) 43 ms; Basalt Maw Holds (world 3, 6 cities, 26 units) 41 ms
+   decisions: workers 427 ms, war moves 114 ms, scouts 105 ms, settlers 85 ms, explore: route found 79 ms, settler (searching or resting) 72 ms
+   slowest single steps: 1 part 103 (Oasis Sultanate) 86 ms; 75 part 0 (world) 64 ms; 36 part 100 (Tidehorn Wayfinders) 64 ms; 84 part 0 (world) 48 ms; 1 part 109 (Oasis Sultanate) 38 ms; 13 part 101 (Graveback Herds) 28 ms; 76 part 0 (world) 26 ms; 82 part 0 (world) 23 ms
+   pictures taken 0, frames shown from them 0; 
+   minimap repaints during and after: 1
+End Turn 3 (now turn 203): 3598 ms on screen, of which rules 2387 ms; 47 frames, slowest 150 ms, over 50 ms: 47; units animating (most at once) 2
+   next 40 frames: average 29.5 ms, slowest 43 ms
+   1417 ms  parallel-world peoples
+   486 ms  home nations
+   92 ms  step after 77 part 1 (world)
+   69 ms  step after 85 part 1 (world)
+   68 ms  step after 75 part 0 (world)
+   64 ms  step after 77 part 3 (world)
+   slowest peoples: Coil Sovereignty (world 3, 5 cities, 25 units) 118 ms; Veil Strider Reaches (world 3, 4 cities, 17 units) 45 ms; Cypress Bench (world 4, 5 cities, 24 units) 43 ms; Twinjaw Burrow League (world 3, 4 cities, 18 units) 43 ms; Black Shingle Wreckers (world 2, 5 cities, 23 units) 42 ms; Skimmer Courts (world 6, 6 cities, 27 units) 41 ms
+   decisions: workers 435 ms, scouts 104 ms, explore: route found 82 ms, errands beyond gates 80 ms, end: empire orders 62 ms, orders: fleeing 58 ms
+   slowest single steps: 1 part 103 (Oasis Sultanate) 88 ms; 75 part 0 (world) 68 ms; 6 part 101 (Coil Sovereignty) 50 ms; 84 part 0 (world) 46 ms; 2 part 104 (Rising Isles) 40 ms; 1 part 109 (Oasis Sultanate) 36 ms; 82 part 0 (world) 35 ms; 6 part 101 (Coil Sovereignty) 33 ms
+   pictures taken 0, frames shown from them 0; 
+   minimap repaints during and after: 1
+End Turn 4 (now turn 204): 3440 ms on screen, of which rules 2327 ms; 45 frames, slowest 150 ms, over 50 ms: 45; units animating (most at once) 4
+   next 40 frames: average 30.5 ms, slowest 54 ms
+   1263 ms  parallel-world peoples
+   598 ms  home nations
+   92 ms  step after 77 part 1 (world)
+   68 ms  step after 85 part 1 (world)
+   68 ms  step after 75 part 0 (world)
+   61 ms  step after 77 part 3 (world)
+   slowest peoples: Ledger Houses of Guldmar (world 7, 5 cities, 20 units) 44 ms; Under-Road Lampwalkers (world 7, 5 cities, 25 units) 39 ms; Ash Gardeners of Lowvale (world 2, 6 cities, 28 units) 39 ms; Hollow Oak Anchorites (world 1, 6 cities, 26 units) 38 ms; Open Colonnade Thinkers (world 5, 4 cities, 21 units) 38 ms; Glowgrove Lyceum (world 1, 4 cities, 11 units) 38 ms
+   decisions: workers 331 ms, war moves 190 ms, scouts 108 ms, explore: route found 83 ms, end: empire orders 71 ms, orders: fleeing 66 ms
+   slowest single steps: 1 part 103 (Oasis Sultanate) 92 ms; 75 part 0 (world) 68 ms; 84 part 0 (world) 47 ms; 2 part 104 (Rising Isles) 37 ms; 82 part 0 (world) 22 ms; 2 part 102 (Rising Isles) 21 ms; 18 part 0 (Glowgrove Lyceum) 21 ms; 76 part 0 (world) 21 ms
+   pictures taken 0, frames shown from them 0; 
+   minimap repaints during and after: 1
+End Turn 5 (now turn 205): 3353 ms on screen, of which rules 2231 ms; 45 frames, slowest 135 ms, over 50 ms: 45; units animating (most at once) 2
+   next 40 frames: average 30.1 ms, slowest 38 ms
+   1354 ms  parallel-world peoples
+   408 ms  home nations
+   96 ms  step after 77 part 1 (world)
+   72 ms  step after 85 part 1 (world)
+   67 ms  step after 77 part 3 (world)
+   66 ms  step after 75 part 0 (world)
+   slowest peoples: Graveback Herds (world 3, 6 cities, 28 units) 93 ms; Lantern Moths (world 6, 5 cities, 23 units) 51 ms; Tidehorn Wayfinders (world 5, 5 cities, 23 units) 42 ms; Cogwrights of Tannik (world 7, 5 cities, 23 units) 42 ms; Basalt Maw Holds (world 3, 6 cities, 25 units) 38 ms; Sun Court Leapers (world 5, 6 cities, 28 units) 37 ms
+   decisions: workers 364 ms, war moves 119 ms, end: empire orders 63 ms, orders: fleeing 57 ms, errands beyond gates 38 ms, sight: first contacts 38 ms
+   slowest single steps: 75 part 0 (world) 66 ms; 84 part 0 (world) 48 ms; 2 part 104 (Rising Isles) 35 ms; 13 part 101 (Graveback Herds) 24 ms; 82 part 0 (world) 22 ms; 2 part 102 (Rising Isles) 18 ms; final 17 ms; 2 part 0 (Rising Isles) 16 ms

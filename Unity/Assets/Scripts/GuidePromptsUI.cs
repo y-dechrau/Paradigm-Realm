@@ -18,13 +18,15 @@ public partial class RealmGame {
  // Development aid: when set (by -frameProbe), how long each step of the turn took.
  List<KeyValuePair<string,double>> turnStepLog;
  System.Collections.IEnumerator RunTurn(){
-  var clock=System.Diagnostics.Stopwatch.StartNew();var steps=world.TurnSteps().GetEnumerator();turnStep=0;long slice=TurnSliceMs;
+  var clock=System.Diagnostics.Stopwatch.StartNew();var steps=world.TurnSteps().GetEnumerator();turnStep=0;long slice=TurnSliceMs;StillTurnBegan();
   while(true){
    long stepStart=clock.ElapsedTicks;
    bool more;try{more=steps.MoveNext();}catch(Exception e){Debug.LogException(e);status="The turn could not finish: "+e.Message;more=false;}
    int stepNow=more?steps.Current%10000:0,stepPart=more?steps.Current/10000:0;if(more)FreezeWatch.Step("after "+stepNow+" part "+stepPart+" (turn "+world.turn+")");else FreezeWatch.Step("");
    if(turnStepLog!=null)turnStepLog.Add(new KeyValuePair<string,double>((more?"step after "+stepNow+" part "+stepPart+" ("+(stepNow<world.civCount?world.NationName(stepNow):"world")+")":"final"),(clock.ElapsedTicks-stepStart)*1000.0/System.Diagnostics.Stopwatch.Frequency));
-   if(!more)break;turnStep=stepNow;if(clock.ElapsedMilliseconds>=slice){var frame=System.Diagnostics.Stopwatch.StartNew();yield return null;slice=TurnSlice(frame.Elapsed.TotalMilliseconds);clock.Reset();clock.Start();}
+   if(!more)break;turnStep=stepNow;if(clock.ElapsedMilliseconds>=slice){var frame=System.Diagnostics.Stopwatch.StartNew();
+    // A picture of the screen stands in for it while a long turn runs (TurnStill.cs); then a frame costs next to nothing and slices stay long.
+    if(StillWanted()){yield return new WaitForEndOfFrame();TakeStill();}else yield return null;slice=stillReady?StillSliceMs:TurnSlice(frame.Elapsed.TotalMilliseconds);clock.Reset();clock.Start();}
   }
   steps.Dispose();turnStep=world.civCount;
   if(AutoSaveDue()){string path=System.IO.Path.Combine(autoSaveFolder??Application.persistentDataPath,"earth-auto-"+(world.turn%3)+".json");var job=System.Threading.Tasks.Task.Run(()=>AtomicSave(path));while(!job.IsCompleted)yield return null;if(job.Exception!=null)world.Note("Autosave failed: "+job.Exception.GetBaseException().Message);}

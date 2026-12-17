@@ -15,7 +15,7 @@ public partial class RealmGame {
   var log=new StringBuilder();var clock=new Stopwatch();
   yield return Frames(5);tutorialOn=false;tutorialStep=-1;clock.Start();LoadFile(save);activeSavePath=null;autoSaveFolder=folder;log.AppendLine("load "+clock.ElapsedMilliseconds+" ms: "+status);
   if(world==null){File.WriteAllText(Path.Combine(folder,"turns.txt"),log.ToString());Application.Quit();yield break;}
-  QualitySettings.vSyncCount=0;Application.targetFrameRate=-1;mainMenu=false;nameSetup=false;
+  {var args=Environment.GetCommandLineArgs();QualitySettings.vSyncCount=args.Contains("-probeVsync")?1:0;stillInTests=!args.Contains("-probeNoStill");}Application.targetFrameRate=-1;mainMenu=false;nameSetup=false;
   int natives=Enumerable.Range(1,world.civCount-1).Count(o=>world.IsNativeNation(o)),metNatives=Enumerable.Range(1,world.civCount-1).Count(o=>world.IsNativeNation(o)&&world.met[o]);
   log.AppendLine("turn "+world.turn+", "+world.tiles.Length+" tiles, "+world.civCount+" nations ("+natives+" parallel-world, "+metNatives+" met), "+world.cities.Count+" cities, "+world.units.Count+" units; gates open "+(world.openedGates!=null?world.openedGates.Count:0)+", locked "+world.gatesLocked+"; viewing world "+viewRealm+"; your units in other worlds "+world.units.Count(u=>u.owner==0&&world.At(u.x,u.y).realm>0));
   {var sb2=new StringBuilder("worlds: ");for(int r=1;r<=World.RealmCount;r++){int peoples=Enumerable.Range(1,world.civCount-1).Count(o=>world.IsNativeNation(o)&&CivilisationCatalog.NativeRealm(world.nations[o].civ)==r);bool home=world.units.Any(u=>!world.IsNativeNation(u.owner)&&world.At(u.x,u.y).realm==r);string seenBy=string.Join(",",Enumerable.Range(0,world.civCount).Where(o=>!world.IsNativeNation(o)&&world.RealmDiscovered(o,r)).Select(o=>o.ToString()).ToArray());sb2.Append(r+(world.RealmAwake(r)?" awake":" dormant")+" ("+peoples+" peoples"+(home?", home unit there":"")+(seenBy!=""?", seen by "+seenBy:"")+"); ");}log.AppendLine(sb2.ToString());log.AppendLine("dormant peoples: "+Enumerable.Range(1,world.civCount-1).Count(o=>world.Dormant(o))+", dormancy on: "+world.dormantWorlds);}
@@ -35,10 +35,17 @@ public partial class RealmGame {
   for(int run=0;run<runs;run++){
    world.researchPrompts.Clear();world.buildPrompts.Clear();if(world.newContacts!=null)world.newContacts.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();gateScene=null;detailsScreen="";cityScreen=false;
    turnStepLog=new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string,double>>();clock.Restart();EndTurn();
-   var one=new Stopwatch();one.Start();var frames=new System.Collections.Generic.List<double>();int glides=0;
-   while(turnRunning){yield return null;frames.Add(one.Elapsed.TotalMilliseconds);one.Reset();one.Start();glides=Math.Max(glides,unitGlides.Count);}
+   var one=new Stopwatch();one.Start();var frames=new System.Collections.Generic.List<double>();int glides=0,panned=0;
+   stillFrames=stillsTaken=0;string look="";
+   while(turnRunning){
+    // Once: is the picture on screen the very screen it was taken from? Counted outside the End Turn button, where the bar moves.
+    if(run==1&&look==""&&stillReady&&stillFrames>2){yield return new WaitForEndOfFrame();int w=Screen.width,h=Screen.height;var now=new Texture2D(w,h,TextureFormat.RGB24,false);now.ReadPixels(new Rect(0,0,w,h),0,0);var p=now.GetPixels32();var q=still.GetPixels32();int off=0,bar=0;for(int i=0;i<p.Length;i++)if(p[i].r!=q[i].r||p[i].g!=q[i].g||p[i].b!=q[i].b){if(i%w>w*.8f&&i/w<h*.12f)bar++;else off++;}look="picture against screen: "+off+" pixels differ, "+bar+" more in the progress bar";WriteBmp(Path.Combine(folder,"still.bmp"),p,w,h);Destroy(now);}
+    // -probePan: in the third turn the map is panned for a moment while the picture is up.
+    if(run==2&&panned==0&&stillFrames>3&&Environment.GetCommandLineArgs().Contains("-probePan")){panned=1;float i0=camI;int shown=stillFrames;driftKeys=new Vector2(1,0);for(int k=0;k<6&&turnRunning;k++)yield return null;driftKeys=null;look+=" panned in mid-turn: the map moved "+(camI-i0).ToString("0.00")+" tiles, picture shown meanwhile "+(stillFrames-shown)+" frames";}
+    yield return null;frames.Add(one.Elapsed.TotalMilliseconds);one.Reset();one.Start();glides=Math.Max(glides,unitGlides.Count);}
    long total=clock.ElapsedMilliseconds;double sim=turnStepLog.Sum(s=>s.Value);
    var after=new System.Collections.Generic.List<double>();for(int k=0;k<40;k++){yield return null;after.Add(one.Elapsed.TotalMilliseconds);one.Reset();one.Start();glides=Math.Max(glides,unitGlides.Count);}
+   log.AppendLine("   pictures taken "+stillsTaken+", frames shown from them "+stillFrames+"; "+look);
    log.AppendLine("   minimap repaints during and after: "+miniRepaints);miniRepaints=0;
   log.AppendLine("End Turn "+(run+1)+" (now turn "+world.turn+"): "+total+" ms on screen, of which rules "+sim.ToString("0")+" ms; "+frames.Count+" frames, slowest "+(frames.Count>0?frames.Max():0).ToString("0")+" ms, over 50 ms: "+frames.Count(f=>f>50)+"; units animating (most at once) "+glides);
    log.AppendLine("   next 40 frames: average "+after.Average().ToString("0.0")+" ms, slowest "+after.Max().ToString("0")+" ms");

@@ -91,5 +91,22 @@ Tried and left out: workers looking one time in four (farms fell to 191 against 
 
 **Found, not changed:** while a gateway is sealed, peoples plan when (turn+owner)%3 is 0 and after turn 80 their workers look for work
 only when (turn+id)%3 is 0, so about two workers in three never look.
+
+## Step 3: less redrawing (17 December 2026)
+
+The whole map and interface were drawn afresh about 48 times in a late turn. Now one picture of the screen, taken a tenth of a second
+into the turn, stands in for it until the turn ends; only the progress bar is drawn live. The rules run the same steps in the same order.
+
+Average of five turns, same build, with the screen's refresh lock on as in play:
+
+| | Full redraw | Still picture | Of which rules |
+|---|---|---|---|
+| Turn 200, every gateway open | 3.57 s | 2.63 s | 2.40 s |
+| Owner's save, turn 50 | 0.88 s | 0.73 s | 0.61 s |
+
+The picture was compared with the screen it was taken from: no pixel differs outside the progress bar. A pan in mid-turn moved the map at
+once. The autosave wait (turn 60 of the owner's save, 1.19 s in all) also shows the picture. What is left is nearly all rules.
+
+Cost: the map stands still while a turn runs. Movement is played when it ends; the move log's limits (4,000 steps, 12 a unit) are as before.
 Repeat: `-executeMethod ParadigmRealm.WorldsProbe.Run -probeOut <folder>` (add `-probeLate <save>` for the second table, `-probeState 4` for the six-against-seven run), and
 `ParadigmRealm.exe -turnProbe <save> <folder> -probeRuns 5` for the first.
