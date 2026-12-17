@@ -42,7 +42,7 @@ namespace ParadigmRealm {
   }
   void ImproveAI(Unit u){
    if(u.moves<=0)return;
-   if(!WorkerLooks(u,planningQuiet))return;
+   if(!WorkerLooks(u,planningQuiet))return;u.sentJob=u.sentCell=0;
    // Short of timber or stone, a rival worker may set up a camp where it saves the most (SiteCompetition.cs), now and then.
    if(u.owner!=0&&(turn+u.id)%5==0&&P("camps",()=>CampAI(u)))return;
    // What the whole empire works and needs is the same for each of its workers this turn, so it is found once.
@@ -56,7 +56,7 @@ namespace ParadigmRealm {
      if(t.road){aiCityRoads.Remove(cell);continue;}
      if(u.x==t.x&&u.y==t.y){if(StartJob(u,1)){u.autoJob=1;return;}aiCityRoads.Remove(cell);continue;}
      if(Distance(u.x,u.y,t.x,t.y)>12)break;
-     if(Order(u,t.x,t.y)){u.autoJob=1;return;}aiCityRoads.Remove(cell);}
+     if(Order(u,t.x,t.y)){u.autoJob=1;SendToJob(u,t,1);return;}aiCityRoads.Remove(cell);}
    }
    // Tiles another of this people's workers has taken, and whether any enemy is in play at all, are worked out once.
    var taken=new HashSet<int>();foreach(var a in units)if(a.owner==u.owner&&a.type==1&&a.id!=u.id){if(a.job>0)taken.Add(a.y*Width+a.x);if(a.hasOrder)taken.Add(a.destinationY*Width+a.destinationX);}
@@ -98,7 +98,24 @@ namespace ParadigmRealm {
    }
    if(target==null)return;
    u.autoJob=chosenJob;if(u.x==target.x&&u.y==target.y)StartJob(u,chosenJob);
-   else if(!Order(u,target.x,target.y)&&u.owner==0){if(autoNoWay==null)autoNoWay=new Dictionary<int,int>();autoNoWay[target.y*Width+target.x]=turn+NoWayTurns;}
+   else if(Order(u,target.x,target.y))SendToJob(u,target,chosenJob);
+   else if(u.owner==0){if(autoNoWay==null)autoNoWay=new Dictionary<int,int>();autoNoWay[target.y*Width+target.x]=turn+NoWayTurns;}
+  }
+  // A rival worker begins the job it was sent for when it gets there (owner, 17 Dec 2026: "Every rival"). It used to stand there until its
+  // next turn to look for work (three turns, up to twelve in the other worlds) and then often chose another tile, so distant workers spent
+  // half their turns waiting (Documentation/Distant-Workers-2026-12-17). The job is bound to its tile, so an order that is cancelled, or
+  // ends somewhere else, begins nothing; a worker that flees and comes back still does what it was sent for.
+  public static bool BeginOnArrival=true;// off only in the measuring tool, to compare whole games (WorldsProbe -probeWait 1)
+  void SendToJob(Unit u,Tile t,int job){if(u.owner==0)return;u.sentJob=job;u.sentCell=t.y*Width+t.x;}
+  internal void BeginSentJobs(int owner){
+   if(owner==0||!BeginOnArrival)return;
+   foreach(var u in units.Where(a=>a.owner==owner&&a.type==1&&a.sentJob>0&&a.job==0&&a.nextJob==0&&!a.hasOrder&&a.flee==0&&!a.unfed&&a.moves>0&&a.sentCell==a.y*Width+a.x).ToList()){
+    int job=u.sentJob;u.sentJob=u.sentCell=0;
+    // Still wise? No enemy or beast it would run from, nobody already at work here, and a road only while the treasury can bear it.
+    if(!Guarded(u)&&(EnemyNear(u,FleeNear)||wildlife&&AnimalNear(u.x,u.y,FleeNear)&&!SafeFromBeasts(u)))continue;
+    if(units.Any(a=>a.id!=u.id&&a.owner==owner&&a.type==1&&a.job>0&&a.x==u.x&&a.y==u.y)||job==1&&Budget(owner)[2]<0&&nations[owner].gold<40)continue;
+    if(JobReason(u,job)=="")StartJob(u,job);
+   }
   }
   // A tile one of your auto-developing workers could not walk to is left alone for a while, instead of being chosen again every turn.
   [NonSerialized] Dictionary<int,int> autoNoWay;const int NoWayTurns=10;
