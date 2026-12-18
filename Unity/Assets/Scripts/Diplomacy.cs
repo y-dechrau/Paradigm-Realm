@@ -270,7 +270,7 @@ public partial class World {
   int since=a==p.a?p.rivalA:p.rivalB;if(since>=0&&turn-since>=Pacts.CauseDelay)return "Rivalry";
   if(HolyWarJustified(a,b))return "Holy war";
   if(Threat(a,b)>=50)return "Containing a threat";
-  return "";}
+  return MakeWayCause(a,b);}
  // Kept for the war prompt: true when war now would have a just cause.
  public bool FormalWarAvailable(int a,int b){return CasusBelli(a,b)!="";}
  public string CausePending(int a,int b){var p=Relation(a,b);if(p==null||CasusBelli(a,b)!="")return "";int best=-1;foreach(var c in claims)if(c.owner==a){var city=CityById(c.city);if(city!=null&&city.owner==b)best=Math.Max(best,c.turn);}int since=a==p.a?p.rivalA:p.rivalB;best=Math.Max(best,since);return best<0?"":"Just cause in "+Math.Max(1,Pacts.CauseDelay-(turn-best))+" turns.";}

@@ -22,6 +22,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   if(System.Environment.GetCommandLineArgs().Contains("-roadOnly")){yield return RoadShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-treasuryOnly")){yield return TreasuryShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-realmMenuOnly")){yield return RealmMenuShots(folder);yield break;}
+  if(System.Environment.GetCommandLineArgs().Contains("-makeWayOnly")){yield return MakeWayShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-borderOnly")){yield return BorderShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-resourceFilterOnly")){yield return ResourceFilterShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-campOnly")){yield return CampShots(folder);yield break;}

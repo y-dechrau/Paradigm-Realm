@@ -12,15 +12,16 @@ namespace ParadigmRealm {
 // and the threatened consequence). Refused requests carry the consequence only when the threat is credible. A request whose
 // target vanishes, or whose gateway changes hands, is Cancelled with no blame (an unavoidable interruption).
 public static class RequestKinds {
- public const int StopWar=0,Withdraw=1,JoinWar=2,DefendGate=3,Aid=4,Resource=5,Count=6;
- public static readonly string[] Names={"Stop a war","Withdraw troops","Join a war","Defend a gateway","Send aid","Share a resource"};
+ public const int StopWar=0,Withdraw=1,JoinWar=2,DefendGate=3,Aid=4,Resource=5,MakeWay=6,Count=7;
+ public static readonly string[] Names={"Stop a war","Withdraw troops","Join a war","Defend a gateway","Send aid","Share a resource","Make way"};
  public static readonly string[] Texts={
   "Make peace with the named civilisation before the deadline.",
   "Keep every soldier at least 4 tiles from the asker's cities for the whole term (a 2-turn grace to march out).",
   "Declare war on the named civilisation before the deadline (it must be an enemy of the asker).",
   "Keep a soldier within 2 tiles of the asker's gateway on at least half the turns of the term.",
   "Send the gold asked at once.",
-  "Share an improved, road-connected resource for the term (it arrives as an import, as in a trade deal; a cut road ends it with no blame)."};
+  "Share an improved, road-connected resource for the term (it arrives as an import, as in a trade deal; a cut road ends it with no blame).",
+  "Move every unit off the named place at once and keep off it for the whole term, so that the asker may stand there."};
  // Resources that can be shared: Wheat, Iron, Gold, Horses, Spices (the ones trade deals carry).
  public const int FirstShared=1,LastShared=5;
  // Distance from the asker's cities that troops must keep under a withdrawal.
@@ -63,6 +64,7 @@ public partial class World {
    case RequestKinds.Withdraw:if(TroopsNear(r.to,r.from,RequestKinds.WithdrawRange)==0)return "None of their soldiers are near your cities.";break;
    case RequestKinds.JoinWar:if(!AtWar(r.from,r.target))return "You are not at war with "+NationName(r.target)+".";if(AtWar(r.to,r.target))return "They are already at war with "+NationName(r.target)+".";if(Friends(r.to,r.target))return "A pact binds them to "+NationName(r.target)+".";break;
    case RequestKinds.DefendGate:{var g=GateTileOf(r);if(g==null||g.gateLink<=0||g.owner!=r.from)return "Choose a gateway on your own land.";if(!HasAccess(r.to,r.from)&&!Pact(r.to,r.from,Pacts.GateAccess))return "They need open borders or gate access to reach it.";break;}
+   case RequestKinds.MakeWay:{string why=MakeWayProblem(r);if(why!="")return why;break;}
    case RequestKinds.Aid:if(r.aid<=0)return "Ask for some gold.";if(Treasury(r.to)<r.aid)return "They do not have "+r.aid+" gold.";break;
    case RequestKinds.Resource:if(r.resource<RequestKinds.FirstShared||r.resource>RequestKinds.LastShared)return "Choose Wheat, Iron, Gold, Horses or Spices.";if(!HasDomesticResource(r.to,r.resource))return "They have no improved, road-connected "+ResourceNames[r.resource]+".";if(HasDomesticResource(r.from,r.resource))return "You already have your own "+ResourceNames[r.resource]+".";if(Embargoed(r.from,r.to))return "No dealings between rivals.";if(contracts.Any(c=>SamePair(c.from,c.to,r.from,r.to)))return "End the trade deal between you first (one deal per pair).";break;}
   if(requests.Any(x=>x.kind==r.kind&&x.from==r.from&&x.to==r.to&&(x.status==RequestStatus.Pending||x.status==RequestStatus.Active)))return "That request is already open.";
@@ -91,6 +93,7 @@ public partial class World {
    case RequestKinds.Withdraw:Part(lines,ref sum,"Troops to pull back ("+TroopsNear(to,from,RequestKinds.WithdrawRange)+")",-5-3*TroopsNear(to,from,RequestKinds.WithdrawRange));if(to!=0&&Ambition(to,from)>=50)Part(lines,ref sum,"They have designs on your land",-40);break;
    case RequestKinds.JoinWar:{Part(lines,ref sum,"Reluctance to go to war",-40);if(Threat(to,r.target)>=30||Rival(to,r.target)||Opinion(to,r.target)<=-30)Part(lines,ref sum,"They have their own quarrel with "+NationName(r.target),30);if(Opinion(to,r.target)>=40)Part(lines,ref sum,"They like "+NationName(r.target),-30);break;}
    case RequestKinds.DefendGate:Part(lines,ref sum,"A soldier kept far from home",-15);break;
+   case RequestKinds.MakeWay:MakeWayScore(r,lines,ref sum);break;
    case RequestKinds.Aid:Part(lines,ref sum,"Reluctance to give",-5);break;
    case RequestKinds.Resource:{Part(lines,ref sum,"Reluctance to share "+ResourceNames[r.resource],-10);int need=ResourceNeed(to,r.resource);if(UnitResource.Contains(r.resource)&&Threat(to,from)>=30)Part(lines,ref sum,"It would arm a power they fear",-30);if(AtWar(from,to)==false&&r.to!=0&&Ambition(to,from)>=50)Part(lines,ref sum,"They have designs on your land",-40);if(need>=180)Part(lines,ref sum,"They need it for their own war",-15);break;}}
   sum+=Feasibility(r,lines);
@@ -109,8 +112,8 @@ public partial class World {
  // Who opened the war between a and b, read from the war's record (the first line naming the declaration).
  bool WarStartedBy(int a,int b){var p=Relation(a,b);if(p==null||!AtWar(a,b))return false;return p.lastDeclarer==a;}
  public string DescribeRequest(DiplomaticRequest r){
-  string what=r.kind==RequestKinds.Resource?"share its "+(r.resource>0&&r.resource<ResourceNames.Length?ResourceNames[r.resource]:"resource"):r.kind==RequestKinds.StopWar?"make peace with "+NationName(r.target):r.kind==RequestKinds.Withdraw?"keep troops "+(RequestKinds.WithdrawRange+1)+" tiles from "+NationName(r.from)+"'s cities":r.kind==RequestKinds.JoinWar?"declare war on "+NationName(r.target):r.kind==RequestKinds.DefendGate?"defend the gateway at "+GateLabel(r):"send "+r.aid+" gold";
-  string s=NationName(r.from)+" asks "+NationName(r.to)+" to "+what+(r.kind==RequestKinds.Aid?"":r.kind==RequestKinds.Resource?" for "+r.duration+" turns":" within "+r.duration+" turns");
+  string what=r.kind==RequestKinds.Resource?"share its "+(r.resource>0&&r.resource<ResourceNames.Length?ResourceNames[r.resource]:"resource"):r.kind==RequestKinds.StopWar?"make peace with "+NationName(r.target):r.kind==RequestKinds.Withdraw?"keep troops "+(RequestKinds.WithdrawRange+1)+" tiles from "+NationName(r.from)+"'s cities":r.kind==RequestKinds.JoinWar?"declare war on "+NationName(r.target):r.kind==RequestKinds.DefendGate?"defend the gateway at "+GateLabel(r):r.kind==RequestKinds.MakeWay?"move its units off the "+(GateTileOf(r)==null?"place":LandmarkName(GateTileOf(r)))+" "+GateLabel(r)+" and keep off it":"send "+r.aid+" gold";
+  string s=NationName(r.from)+" asks "+NationName(r.to)+" to "+what+(r.kind==RequestKinds.Aid?"":r.kind==RequestKinds.Resource||r.kind==RequestKinds.MakeWay?" for "+r.duration+" turns":" within "+r.duration+" turns");
   var gives=new List<string>();if(r.gold>0)gives.Add(r.gold+" gold");if(r.endRivalry)gives.Add("an end to the rivalry");
   if(gives.Count>0)s+=", for "+string.Join(" and ",gives.ToArray());if(r.consequence>0)s+=". If not: "+RequestConsequence.Names[r.consequence];return s+".";}
  string GateLabel(DiplomaticRequest r){var g=GateTileOf(r);if(g==null)return "?";var near=cities.Where(c=>At(c.x,c.y).realm==g.realm).OrderBy(c=>Distance(c.x,c.y,g.x,g.y)).FirstOrDefault();return near==null?"("+g.x+", "+g.y+")":"near "+near.name;}
@@ -130,6 +133,7 @@ public partial class World {
   if(r.kind==RequestKinds.Aid){AddDiplomaticGold(r.to,-r.aid);AddDiplomaticGold(r.from,r.aid);Fulfil(r);return;}
   // Shared through the trade-deal contract, so a lost road or improvement ends it with no blame, like any resource deal.
   if(r.kind==RequestKinds.Resource){contracts.Add(new DiplomaticContract{id=nextDiplomaticId++,from=r.to,to=r.from,start=turn,end=turn+r.duration,giveResource=r.resource});networks=null;Fulfil(r);return;}
+  if(r.kind==RequestKinds.MakeWay){var g=GateTileOf(r);int left=g==null?0:StepAside(r.to,g);if(r.to==0&&g!=null)Note(left>0?"You agreed to leave the "+LandmarkName(g)+", but a unit has nowhere to step aside: move it yourself.":"Your units have stepped aside from the "+LandmarkName(g)+", as you agreed. Keep off it for "+r.duration+" turns.");}
   if(r.to!=0)CarryOut(r);
   CheckRequest(r);}
  void RefuseRequest(DiplomaticRequest r,int score){
@@ -175,6 +179,7 @@ public partial class World {
   switch(r.kind){
    case RequestKinds.StopWar:if(Gone(r.target)){Cancel(r,NationName(r.target)+" has fallen");return;}if(!AtWar(r.to,r.target)){Fulfil(r);GuaranteePeace(r);return;}if(turn>=r.deadline)Fail(r,"still at war with "+NationName(r.target));return;
    case RequestKinds.JoinWar:if(Gone(r.target)||!AtWar(r.from,r.target)&&!AtWar(r.to,r.target)){Cancel(r,"the war is over");return;}if(AtWar(r.to,r.target)){Fulfil(r);return;}if(turn>=r.deadline)Fail(r,"did not join the war");return;
+   case RequestKinds.MakeWay:CheckMakeWay(r);return;
    case RequestKinds.Withdraw:{int near=TroopsNear(r.to,r.from,RequestKinds.WithdrawRange);if(near>0&&turn-r.accepted>=RequestKinds.Grace){Fail(r,near+" soldier"+(near==1?"":"s")+" still near the cities");return;}if(turn>=r.deadline)Fulfil(r);return;}
    case RequestKinds.DefendGate:{var g=GateTileOf(r);if(g==null||g.owner!=r.from){Cancel(r,"the gateway changed hands");return;}if(turn>r.accepted&&GuardAt(r.to,g))r.served++;if(turn>=r.deadline){if(r.served*2>=r.duration)Fulfil(r);else Fail(r,"the gateway was left unguarded");}return;}}
  }
@@ -202,7 +207,7 @@ public partial class World {
   return false;}
  // ---------- the rivals ask ----------
  void RequestsAI(int a){
-  if(requests==null)return;
+  if(requests==null)return;MakeWayAI(a);
   for(int b=0;b<civCount;b++){if(b==a||!HasContact(a,b)||AtWar(a,b)||Gone(b))continue;
    // 1. At war and not winning: ask friends to join, or for gold.
    // Allies and friends are asked first; anyone with its own quarrel with the enemy may be asked to join.
@@ -224,6 +229,6 @@ public partial class World {
  void Ask(DiplomaticRequest r){if(r.to!=0&&RequestScore(r,null)<-60)return;ProposeRequest(r);}
  // A leader refused a resource in the last 20 turns values it more in deals (DiplomacyDepth.ResourceNeed).
  internal bool RefusedResource(int owner,int r){return requests!=null&&requests.Any(x=>x.from==owner&&x.kind==RequestKinds.Resource&&x.resource==r&&x.status==RequestStatus.Refused&&turn-x.created<=20);}
- internal bool RequestsValid(){if(requests==null)return false;var ids=new HashSet<int>();foreach(var r in requests)if(r==null||r.id<1||r.id>=nextDiplomaticId||!ids.Add(r.id)||r.from<0||r.to<0||r.from>=civCount||r.to>=civCount||r.from==r.to||r.kind<0||r.kind>=RequestKinds.Count||r.status<0||r.status>RequestStatus.Cancelled||r.duration<5||r.duration>30||r.answer==null||r.resource<0||r.resource>=ResourceNames.Length)return false;return true;}
+ internal bool RequestsValid(){if(requests==null)return false;var ids=new HashSet<int>();foreach(var r in requests)if(r==null||r.id<1||r.id>=nextDiplomaticId||!ids.Add(r.id)||r.from<0||r.to<0||r.from>=civCount||r.to>=civCount||r.from==r.to||r.kind<0||r.kind>=RequestKinds.Count||r.status<0||r.status>RequestStatus.Cancelled||r.duration<5||r.duration>30||r.answer==null||r.resource<0||r.resource>=ResourceNames.Length||r.kind==RequestKinds.MakeWay&&(r.gate<0||r.gate>=tiles.Length))return false;return true;}
 }
 }

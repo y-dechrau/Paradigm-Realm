@@ -2,6 +2,22 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Make way at a gateway (18 December 2026)
+
+Owner request: "if the players or the ai civ has a unit occupying a gate tile, there should be a diplomatic mechanism to enforce the unit to move to allow the civ initialising the diplomacy to occupy the tile themselves".
+
+**Built** (`GateMakeWay.cs`; hooks in `DiplomacyRequests.cs`, `Diplomacy.cs`, `DiplomacyRequestsUI.cs`):
+
+- A new request, "Make way", in the Court (leader > Requests). It lists the places where you can see that leader's unit standing.
+- If they agree, their units step off at once and keep off for 5, 10 or 20 turns.
+- Their answer is reckoned from: whose land it is on (+40 yours, -40 theirs), whether their own people are working on the seal (-25), opinion, trust, any payment you offer and any threat.
+- If they refuse, or go back, you have a just cause for war from three turns later, for up to 20 turns, while their unit is still there.
+- Rivals ask the same of you, and of each other, when their own Scout, Medic or Priest waits within two tiles. Accepting moves your units off automatically; a unit of yours standing there after two turns breaks your word.
+
+**Checked**: rule checks (`MakeWayChecks`: agree, refuse, cause for war and its lapse, a rival asking you, broken word); on screen the panel and the unit stepping aside (`-hudShot <folder> -makeWayOnly`).
+
+**Not checked**: rivals asking in a real game (how often, and whether it leads to wars); answering a rival's request through the screen by hand; a place with nowhere to step aside; long games. Every number is a first guess.
+
 ## Smooth borders and unit rings (18 December 2026)
 
 Owner report with a screenshot: "the civ border graphic and the circle below the characters are too blocky and dont match the aesthetic of the game".
