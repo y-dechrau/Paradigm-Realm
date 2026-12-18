@@ -168,14 +168,17 @@ namespace ParadigmRealm
             viewCities.Clear();foreach(var city in world.cities)viewCities[city.y*world.Width+city.x]=city;
             viewColonies.Clear();if(world.colonies!=null)foreach(var colony in world.colonies)viewColonies[colony.y*world.Width+colony.x]=colony;
             if(e.type==EventType.Repaint)BuildSuburbs();
+            int homeRealm=world.At(c.x,c.y).realm,rows=Mathf.Max(show,Mathf.CeilToInt((view.height/2+Mathf.Abs(cityMapScroll.y))/(tw*PixelArt.HR/PixelArt.HW))+2),cols=Mathf.Max(show,Mathf.CeilToInt((view.width/2+Mathf.Abs(cityMapScroll.x))/tw)+1);
             for(int pass=0;pass<2;pass++)
             // Diagonal layout, back to front by diagonal so scenery overlaps the tiles behind it.
             // Hex maps go row by row instead.
-            for(int sum=world.Hex?-show:-2*show;sum<=(world.Hex?show:2*show);sum++)for(int dx=-show;dx<=show;dx++)
+            // On a hexagon map the land is drawn out to the edges of the view at any zoom, not only the city's own land and one ring
+            // round it (owner report, 18 Dec 2026: zoomed out, the land stood alone on an empty panel).
+            for(int sum=world.Hex?-rows:-2*show;sum<=(world.Hex?rows:2*show);sum++)for(int first=world.Hex?-cols-Mathf.FloorToInt(sum/2f)-1:-show,last=world.Hex?cols-Mathf.FloorToInt(sum/2f)+1:show,dx=first;dx<=last;dx++)
             {
-                if(dx==-show&&LookOnMap)LookCityRow(s,pass==1);// the new look lays a row's scenery once the row in front has its ground
-                int dy=world.Hex?sum:sum-dx;if(dy<-show||dy>show)continue;
-                var t=world.StepIn(c.x,c.y,dx,dy,show);if(t==null||world.Distance(c.x,c.y,t.x,t.y)>show)continue;
+                if(dx==first&&LookOnMap)LookCityRow(s,pass==1);// the new look lays a row's scenery once the row in front has its ground
+                int dy=world.Hex?sum:sum-dx;if(!world.Hex&&(dy<-show||dy>show))continue;
+                var t=world.StepIn(c.x,c.y,dx,dy,world.Hex?9999:show);if(t==null||t.realm!=homeRealm||!world.Hex&&world.Distance(c.x,c.y,t.x,t.y)>show)continue;
                 float sx=world.Hex?cx+(dx+dy*.5f)*tw:cx+(dx-dy)*tw/2,sy=world.Hex?cy+dy*tw*PixelArt.HR/PixelArt.HW:cy+(dx+dy)*th/2;var r=new Rect(sx-tw/2,sy-th/2,tw,th);
                 if(r.xMax<0||r.x>view.width||r.yMax<0||r.y>view.height+th)continue;
                 bool ring=world.Distance(c.x,c.y,t.x,t.y)<=reach&&(dx!=0||dy!=0?workable.Contains(t):true),mine=t.owner==c.owner;
@@ -186,7 +189,7 @@ namespace ParadigmRealm
                     // The tile exactly as the main map paints it (farms, farmsteads, trees, mines, resources, the city).
                     if(LookOnMap){DrawTileGround(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy,s,frame,true);LookCityCell(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy);}else DrawTileScene(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy,s,frame);
                     // Once the view scrolls there is no soft edge to fade the land out, so land outside the territory is shaded.
-                    if(known.owner!=c.owner&&scrollX){GUI.color=new Color(.04f,.05f,.08f,.55f);GUI.DrawTexture(r,IsoPicture(4,9,0));}
+                    if(known.owner!=c.owner&&(scrollX||world.Distance(c.x,c.y,t.x,t.y)>show)){GUI.color=new Color(.04f,.05f,.08f,.55f);GUI.DrawTexture(r,IsoPicture(4,9,0));}
                     GUI.color=old;continue;
                 }
                 // Second pass: the city's markers, over all the scenery.

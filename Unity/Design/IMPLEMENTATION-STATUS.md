@@ -2,6 +2,12 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## City screen: land at every zoom, headings whole (18 December 2026)
+
+**Built**: the land view on the city screen is filled to its edges at every zoom on hexagon maps, with land outside the city's reach shaded; the "Citizens" and "Buildings" headings are no longer cut. **Checked** in screenshots at 50%, 100% and 200% (`-hudShot <folder> -cityZoomOnly`). **Not checked**: a large city whose land scrolls; square-map saves (unchanged).
+
+**Planned, not built**: painted building icons. Brief in `Design/City-Building-Icons-2026-12-18/BRIEF.md`; needs the owner's go-ahead (SpriteCook credits).
+
 ## Make way at a gateway (18 December 2026)
 
 Owner request: "if the players or the ai civ has a unit occupying a gate tile, there should be a diplomatic mechanism to enforce the unit to move to allow the civ initialising the diplomacy to occupy the tile themselves".

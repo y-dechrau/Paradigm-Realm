@@ -90,7 +90,9 @@ public partial class RealmGame {
   if(GUI.Button(new Rect(x+w-60,y,60,22),moodPanel?"Close":"Why?",button)){moodPanel=!moodPanel;resourcePanel=false;moodScroll=Vector2.zero;}y+=24;
   Fill(new Rect(x,y,w,8),UiTrough);Fill(new Rect(x,y,w*content/workers,8),new Color(.4f,.72f,.5f));Fill(new Rect(x+w*content/workers,y,w*unhappy/workers,8),new Color(.9f,.45f,.35f));y+=16;
   // Citizens.
-  GUI.Label(new Rect(x,y,w,22),"Citizens",heading);GUI.Label(new Rect(x+90,y+2,w-90,20),"drag one to change its job or work a tile",new GUIStyle(cityRight){fontSize=11});y+=24;
+  // The headings' capitals are taller than their line: shown whole (owner report, 18 Dec 2026).
+  var whole=new GUIStyle(heading){clipping=TextClipping.Overflow,alignment=TextAnchor.MiddleLeft,wordWrap=false};
+  GUI.Label(new Rect(x,y-2,w,26),"Citizens",whole);GUI.Label(new Rect(x+90,y+2,w-90,20),"drag one to change its job or work a tile",new GUIStyle(cityRight){fontSize=11});y+=24;
   float gw=(w-9)/4f;
   for(int g=0;g<4;g++){
    var box=new Rect(x+g*(gw+3),y,gw,92);cityGroupRects[g]=box;int n=CitizenCount(c,g);
@@ -106,7 +108,7 @@ public partial class RealmGame {
   }
   y+=100;
   // Buildings.
-  GUI.Label(new Rect(x,y,w-110,22),"Buildings",heading);
+  GUI.Label(new Rect(x,y-2,w-110,26),"Buildings",whole);
   if(world.modernRules&&GUI.Button(new Rect(x+w-100,y,100,22),resourcePanel?"Close":"Resources",button)){resourcePanel=!resourcePanel;moodPanel=false;moodScroll=Vector2.zero;}y+=26;
   var built=World.BuildingIds.Where(b=>b!=65&&b!=66&&world.HasBuilding(c,b)).ToList();var holy=World.FaithBuildingIds.Where(b=>b!=36&&world.HasBuilding(c,b)).ToList();
   if(built.Count+holy.Count==0)GUI.Label(new Rect(x,y,w,22),"None yet. Choose one from the Buildings list.",cityTiny);
