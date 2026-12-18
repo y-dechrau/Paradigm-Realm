@@ -15,6 +15,10 @@ public static class BarbarianChecks {
   Action clear=()=>{w.camps.Clear();w.raiders.Clear();w.units.Clear();w.animals.Clear();};w.turn=30;
   // A raider strikes a unit beside it.
   {clear();var r=new Raider{id=9101,x=open.x,y=open.y};w.raiders.Add(r);var worker=w.Add(0,1,side.x,side.y);w.BarbariansTurnForChecks();Check(worker.hp<10||!w.units.Contains(worker),"a raider strikes a unit beside it");}
+  // Owner rule, 18 Dec 2026: a raider never shares a tile with a unit.
+  {clear();var r=new Raider{id=9111,x=open.x,y=open.y};w.raiders.Add(r);var scout=w.Add(1,3,open.x,open.y);Check(w.PartRaiders()==1&&(r.x!=open.x||r.y!=open.y)&&w.Distance(r.x,r.y,open.x,open.y)==1&&scout.x==open.x&&scout.y==open.y,"a raider on a unit's tile moves to the next free ground; the unit stays");
+   Check(w.PartRaiders()==0,"raiders standing apart are left alone");Check(w.WildHolds(w.At(r.x,r.y))&&!w.WildHolds(open),"a tile a raider holds is not free ground for a unit set down");
+   w.raiders.Clear();var lone=new Raider{id=9112,x=side.x,y=side.y};w.raiders.Add(lone);w.BarbariansTurnForChecks();Check(!w.raiders.Any(x=>w.units.Any(u=>u.x==x.x&&u.y==x.y)),"after the raiders' turn none stands on a unit's tile");}
   // A civilian cannot attack; a soldier kills a raider by moving onto it.
   {clear();var r=new Raider{id=9102,x=side.x,y=side.y,hp=1};w.raiders.Add(r);var worker=w.Add(0,1,open.x,open.y);worker.moves=4;Check(!w.Move(worker,side.x,side.y),"a Worker cannot attack a raider");w.units.Remove(worker);
    var soldier=w.Add(0,6,open.x,open.y);soldier.moves=4;Check(w.Move(soldier,side.x,side.y)&&w.raiders.Count==0&&soldier.victories==1,"a soldier kills a raider by moving onto it");}

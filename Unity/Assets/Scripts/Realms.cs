@@ -176,7 +176,7 @@ public partial class World {
  // The free land at a gateway or beside it where a unit can come out; null when it is all blocked.
  Tile GateLanding(Unit u,Tile twin){
   if(Capacity(u,twin.x,twin.y)&&!units.Any(a=>a.owner!=u.owner&&a.x==twin.x&&a.y==twin.y))return twin;
-  for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var n=Step(twin.x,twin.y,dx,dy);if(n!=null&&n.realm==twin.realm&&!IsWater(n.terrain)&&!IsImpassable(n.terrain)&&Capacity(u,n.x,n.y)&&!units.Any(a=>a.owner!=u.owner&&a.x==n.x&&a.y==n.y))return n;}
+  for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var n=Step(twin.x,twin.y,dx,dy);if(n!=null&&n.realm==twin.realm&&!IsWater(n.terrain)&&!IsImpassable(n.terrain)&&!WildHolds(n)&&Capacity(u,n.x,n.y)&&!units.Any(a=>a.owner!=u.owner&&a.x==n.x&&a.y==n.y))return n;}
   return null;
  }
  // Save version 24: the gates closed with travellers on the wrong side. Land units with no city of their own in that world

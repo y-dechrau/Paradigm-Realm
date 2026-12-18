@@ -40,8 +40,24 @@ public partial class World {
    if(cities.Any(c=>Distance(c.x,c.y,t.x,t.y)<7)||units.Any(u=>Distance(u.x,u.y,t.x,t.y)<5)||camps.Any(c=>Distance(c.x,c.y,t.x,t.y)<10))continue;
    camps.Add(new BarbarianCamp{id=nextId++,x=t.x,y=t.y,nextRaid=turn+2});return;}
  }
+ // Owner rule, 18 Dec 2026: a raider never shares a tile with a civilisation's unit. Raiders' own steps always kept to it
+ // (OpenToRaider), and a unit walking onto a raider fights it or is stopped; but a unit set down without walking (asked to
+ // make way at a gateway, or escorted off closed land) could be put on a raider's tile. Those now ask WildHolds, and
+ // PartRaiders is the safety net for anything else and for saves made before the fix.
+ public bool WildHolds(Tile t){return t!=null&&(barbarians&&(RaiderAt(t.x,t.y)!=null||CampAt(t.x,t.y)!=null)||animals!=null&&AnimalAt(t.x,t.y)!=null);}
+ public const int PartReach=4;
+ // Moves every raider that shares a tile with a unit to the nearest ground open to it; with none in reach the band scatters.
+ public int PartRaiders(){
+  if(!barbarians||raiders==null||raiders.Count==0)return 0;int moved=0;
+  foreach(var raider in raiders.ToList()){
+   if(raider.hp<=0||!units.Any(u=>u.x==raider.x&&u.y==raider.y))continue;Tile best=null;int least=int.MaxValue;
+   for(int dy=-PartReach;dy<=PartReach;dy++)for(int dx=-PartReach;dx<=PartReach;dx++){
+    var t=StepIn(raider.x,raider.y,dx,dy,PartReach);if(t==null||!OpenToRaider(t))continue;int d=Distance(raider.x,raider.y,t.x,t.y);
+    if(d<least||d==least&&t.y*Width+t.x<best.y*Width+best.x){least=d;best=t;}}
+   if(best!=null){raider.x=best.x;raider.y=best.y;}else raiders.Remove(raider);moved++;}
+  return moved;}
  void BarbariansTurn(){
-  if(!barbarians)return;EnsureBarbarianLists();BargainsTurn();var r=new Random(seed*53+turn*11);
+  if(!barbarians)return;EnsureBarbarianLists();PartRaiders();BargainsTurn();var r=new Random(seed*53+turn*11);
   if(turn>=BarbarianRules.CampsFrom&&camps.Count<CampLimit()&&r.Next(3)==0)SpawnCamp(r);
   int era=BarbarianEra();
   foreach(var c in camps){
@@ -53,7 +69,7 @@ public partial class World {
     c.nextRaid=turn+(hired?BarbarianTerms.HiredRaidEvery:BarbarianRules.BaseRaidEvery+r.Next(4));}
   }
   foreach(var raider in raiders.ToList()){if(raider.hp<=0)continue;raider.hp=Math.Min(10,raider.hp+1);RaiderActs(raider,r);}
-  raiders.RemoveAll(x=>x.hp<=0);camps.RemoveAll(x=>x.hp<=0);
+  raiders.RemoveAll(x=>x.hp<=0);camps.RemoveAll(x=>x.hp<=0);PartRaiders();
   CheckVictory();
  }
  // A unit a raider may strike: on land, outside every city; soldiers on the tile defend first.

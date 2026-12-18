@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Raiders and units never share a tile (18 December 2026)
+
+**Built**: units set down without walking (make way at a gateway, escort off closed land, arrival beside an occupied gateway) no longer land on a raider, camp or animal (`WildHolds`); a raider found on a unit's tile is moved off at the raiders' turn and when a save loads (`PartRaiders`). **Checked**: rule checks (`BarbarianChecks`), the make-way screen test still passes. **Not checked**: on screen with the owner's save; hand play.
+
 ## City screen: land at every zoom, headings whole (18 December 2026)
 
 **Built**: the land view on the city screen is filled to its edges at every zoom on hexagon maps, with land outside the city's reach shaded; the "Citizens" and "Buildings" headings are no longer cut. **Checked** in screenshots at 50%, 100% and 200% (`-hudShot <folder> -cityZoomOnly`). **Not checked**: a large city whose land scrolls; square-map saves (unchanged).

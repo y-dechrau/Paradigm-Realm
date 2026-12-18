@@ -31,7 +31,7 @@ public partial class World {
   for(int dy=-MakeWayReach;dy<=MakeWayReach;dy++)for(int dx=-MakeWayReach;dx<=MakeWayReach;dx++){
    var t=StepIn(u.x,u.y,dx,dy,MakeWayReach);if(t==null||t==here||t.realm!=here.realm||t.gateLink>0||IsWater(t.terrain)||IsImpassable(t.terrain)||!CanEnter(u.owner,t))continue;
    int d=Distance(u.x,u.y,t.x,t.y);if(d>least||d==least&&best!=null&&t.y*Width+t.x>=best.y*Width+best.x)continue;
-   if(units.Any(a=>a.owner!=u.owner&&a.x==t.x&&a.y==t.y)||cities.Any(c=>c.owner!=u.owner&&c.x==t.x&&c.y==t.y)||!Capacity(u,t.x,t.y))continue;
+   if(units.Any(a=>a.owner!=u.owner&&a.x==t.x&&a.y==t.y)||cities.Any(c=>c.owner!=u.owner&&c.x==t.x&&c.y==t.y)||WildHolds(t)||!Capacity(u,t.x,t.y))continue;
    least=d;best=t;}
   return best;}
  // Every unit of owner on the place steps aside. Returns how many could not (nowhere to go within reach).

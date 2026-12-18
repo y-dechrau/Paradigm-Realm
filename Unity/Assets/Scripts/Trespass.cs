@@ -19,7 +19,7 @@ public partial class World {
   {
    var t=StepIn(u.x,u.y,dx,dy,EscortReach);if(t==null||t==here||t.realm!=here.realm||IsWater(t.terrain)||IsImpassable(t.terrain)||!CanEnter(u.owner,t))continue;
    int d=Distance(u.x,u.y,t.x,t.y);if(d>least||d==least&&best!=null&&t.y*Width+t.x>=best.y*Width+best.x)continue;
-   if(units.Any(a=>a.owner!=u.owner&&a.x==t.x&&a.y==t.y)||cities.Any(c=>c.owner!=u.owner&&c.x==t.x&&c.y==t.y)||!Capacity(u,t.x,t.y))continue;
+   if(units.Any(a=>a.owner!=u.owner&&a.x==t.x&&a.y==t.y)||cities.Any(c=>c.owner!=u.owner&&c.x==t.x&&c.y==t.y)||WildHolds(t)||!Capacity(u,t.x,t.y))continue;
    least=d;best=t;
   }
   return best;
