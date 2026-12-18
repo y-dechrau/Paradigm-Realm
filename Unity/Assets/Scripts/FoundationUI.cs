@@ -26,6 +26,7 @@ namespace ParadigmRealm
         void HandleGlobalInput(){var e=Event.current;if(e.type!=EventType.KeyDown||turnRunning)return;
             if(e.keyCode==KeyCode.S&&e.control){Save();e.Use();return;}
             if(e.keyCode!=KeyCode.Escape)return;
+            if(miniResOpen){miniResOpen=false;e.Use();return;}// the mini-map's resource list closes first (MiniMapResources.cs)
             if(foundStage>0)foundStage=0;
             else if(tilePicker)tilePicker=false;
             else if(pauseQuit)pauseQuit=false;
@@ -135,6 +136,7 @@ namespace ParadigmRealm
             if(PromptOpen()){if(e.type==EventType.ScrollWheel)e.Use();return;}
             // The wheel over the mini-map zooms the mini-map and nothing else (owner request, 25 Nov 2026); over the All Orders panel it
             // scrolls that panel.
+            if(MiniResBlocks(e))return;
             if(MiniInput(e))return;
             if(e.type==EventType.ScrollWheel&&diamondView&&moreActions&&CardShown()&&MorePanel.Contains(e.mousePosition))return;
             // Consume the wheel before BeginScrollView can turn it into vertical panning.

@@ -85,6 +85,7 @@ public partial class RealmGame {
   GUI.Label(new Rect(tab.x+8,tab.y,tab.width-30,tab.height),"Map: "+MiniLayerNames[MiniLayer],new GUIStyle(hudSmall){fontSize=13,alignment=TextAnchor.MiddleLeft,wordWrap=false});
   {float cx=tab.xMax-14,cy=tab.center.y;for(int i=0;i<4;i++){float row=miniLayerOpen?cy+1-i:cy-2+i;Fill(new Rect(cx-(miniLayerOpen?i:3-i)-.5f,row,2*(miniLayerOpen?i:3-i)+1,1),UiGold);}}
   if(e.type==EventType.MouseDown&&e.button==0&&tab.Contains(e.mousePosition)&&GUI.enabled){miniLayerOpen=!miniLayerOpen;e.Use();}
+  DrawMiniResControls();
   if(miniLayerOpen){var list=MiniLayerList;Fill(list,new Color(.04f,.06f,.12f,.97f));Fill(new Rect(list.x,list.y,list.width,1),UiGold);
    for(int k=0;k<MiniLayerNames.Length;k++){var row=new Rect(list.x+2,list.y+2+k*24,list.width-4,23);bool hover=row.Contains(e.mousePosition);
     if(k==MiniLayer||hover)Fill(row,k==MiniLayer?new Color(UiGold.r,UiGold.g,UiGold.b,.25f):new Color(1,1,1,.08f));
@@ -92,7 +93,7 @@ public partial class RealmGame {
     if(e.type==EventType.MouseDown&&e.button==0&&hover&&GUI.enabled){MiniLayer=k;miniLayerOpen=false;miniBuilt=-99;e.Use();}}
    if(e.type==EventType.MouseDown&&!list.Contains(e.mousePosition)&&!tab.Contains(e.mousePosition))miniLayerOpen=false;}
   // The key, to the left of the minimap while the pointer is over it or its tab.
-  if(MiniLayer>0&&!miniLayerOpen&&(miniKeyAlways||MiniMap.Contains(e.mousePosition)||tab.Contains(e.mousePosition)))DrawMiniKey();
+  if(MiniLayer>0&&!miniLayerOpen&&!miniResOpen&&(miniKeyAlways||MiniMap.Contains(e.mousePosition)||tab.Contains(e.mousePosition)))DrawMiniKey();
  }
  void DrawMiniKey(){
   var rows=new List<KeyValuePair<Color,string>>();
@@ -107,7 +108,7 @@ public partial class RealmGame {
    case 5:rows.Add(new KeyValuePair<Color,string>(InkYou,"Your units"));rows.Add(new KeyValuePair<Color,string>(InkWar,"Enemies at war, barbarians"));rows.Add(new KeyValuePair<Color,string>(new Color(.85f,.85f,.85f),"Others' units (pale: civilians)"));break;
   }
   if(rows.Count==0)return;var st=new GUIStyle(hudSmall){fontSize=12,alignment=TextAnchor.MiddleLeft,wordWrap=false,clipping=TextClipping.Overflow};float w=24+rows.Max(r=>st.CalcSize(new GUIContent(r.Value)).x)+12,h=rows.Count*20+10;
-  var box=new Rect(MiniMap.xMax-w,MiniLayerTab.y-h-6,w,h);Fill(box,new Color(.04f,.06f,.12f,.95f));Fill(new Rect(box.x,box.y,box.width,1),UiGold);
+  var box=new Rect(MiniMap.xMax-w,(MiniLayer==7?MiniResBar.y:MiniLayerTab.y)-h-6,w,h);Fill(box,new Color(.04f,.06f,.12f,.95f));Fill(new Rect(box.x,box.y,box.width,1),UiGold);
   for(int i=0;i<rows.Count;i++){Fill(new Rect(box.x+8,box.y+10+i*20,12,10),rows[i].Key);GUI.Label(new Rect(box.x+26,box.y+5+i*20,w-28,20),rows[i].Value,st);}
  }
 }

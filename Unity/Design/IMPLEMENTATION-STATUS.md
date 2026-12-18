@@ -2,6 +2,23 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Choosing a resource on the mini-map (18 December 2026)
+
+Owner request: "in the mini map the player should be able to filter out and choose what resource they are looking for".
+
+**Built** (`MiniMapResources.cs`; hooks in `MiniMapArt.cs`, `MiniMapLayers.cs`, `HudTheme.cs`, `FoundationUI.cs`, `RealmGame.cs`):
+
+- On the Resources view only, a "Show:" bar above the "Map:" tab, reading for example "Show: Iron (4)".
+- Its list: All resources, Food, Strategic, Luxuries, Sea resources, then every resource found in the world on view with picture and count. Twelve rows of two show at once; the wheel scrolls the rest; Escape or a press elsewhere closes it.
+- A single chosen resource is ringed in white, drawn larger and over the city marks. A chosen kind is drawn as usual with the others hidden.
+- The pointer over a dot names the resource and says when it is not developed.
+- Only what the player knows is listed, counted or drawn; land out of sight is shown as last seen (the old dots read the live tile there).
+- The key moves above the new bar and is hidden while a list is open.
+
+**Checked**: rule checks pass; on screen at 1920 x 1080 with real clicks (`-hudShot <folder> -resourceFilterOnly`, and `-resourceAll` with 64 kinds known): 10 and 12 probes pass, screenshots read for cut text.
+
+**Not checked**: a real wheel turn over the list (the test hands the turn to the handler); the hover name; other screen sizes and interface sizes below 100%; parallel worlds; play by hand.
+
 ## Rival workers begin work on arrival (17 December 2026; built and measured, not hand-played)
 
 Owner decision 17 Dec ("Every rival"), rival workers begin work on arrival (no save version change; `Unit.sentJob`, `sentCell` load as 0; **a rule: rivals are stronger**): a rival worker sent to a tile used to stand there until its next turn to look for work and then often chose another, so distant workers stood half their turns and home rivals' about 30%. Now the job is bound to its tile (`SendToJob`) and begun there (`World.BeginSentJobs` in `InfrastructureAI.cs`, before `ProcessJobs`), unless an enemy or beast it would run from is near (it keeps the errand), another worker is at work there, or a road cannot be paid for; other workers leave that tile alone. Your own workers are untouched. Four new games each way to turn 200: home rivals' farms and mines 49 to 155, city size +10%, technology and soldiers about the same; distant peoples on the owner's save 82 to 410 farms and mines at turn 150. The pacing check in `EmpireChecks` now allows the first era up to turn 155 (was 145; its one game's slowest rival came in at 151). Read `Unity/Documentation/Distant-Workers-2026-12-17/REPORT.md`; compare with `WorldsProbe -probeFresh 4` or `-probeGame <save> -probeShut 1`, and `-probeWait 1` for the old waiting. ChatGPT reviewed trial and code. Checks `WorkerArrivalChecks`. Not hand-played.

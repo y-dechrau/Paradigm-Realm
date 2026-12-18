@@ -311,7 +311,7 @@ namespace ParadigmRealm
         }
         void HandleMapInput()
         {
-            var e=Event.current;if(RealmMenuBlocks(e))return;
+            var e=Event.current;if(RealmMenuBlocks(e))return;if(MiniResBlocks(e))return;
             // A press on the bar shown after "Show the land" belongs to its buttons: before move mode, road plotting or anything else
             // could read it as a click on the map beneath (ChatGPT's review, 13 Dec 2026). A drag let go over it ends there.
             if(ValleyMarkInput(e)&&(e.type==EventType.MouseDown||e.type==EventType.MouseUp)){if(e.type==EventType.MouseUp){dragUnit=-1;dragging=false;mapPointerDown=false;}return;}

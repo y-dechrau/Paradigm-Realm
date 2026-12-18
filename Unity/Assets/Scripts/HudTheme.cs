@@ -59,6 +59,7 @@ namespace ParadigmRealm
             if(NoticeShown()&&NoticeRect.Contains(p)||CallShown()&&CallRect.Contains(p))return true;
             if(TutorialShown()){var t=TutorialRect();t.x+=MidShift;t.y+=VShift;if(t.Contains(p))return true;}
             if(materialsPanel&&world.buildingMaterials&&MaterialsPanelRect.Contains(p))return true;
+            if(miniResOpen&&MiniLayer==7&&MiniResLayout().Contains(p))return true;
             if(realmMenuOpen&&RealmMenuRect.Contains(p))return true;if(EndTurnListShown()&&EndTurnListRect.Contains(p))return true;
             return false;}
         bool InMap(Vector2 p){return MapView.Contains(p)&&!OverHud(p);}
@@ -84,7 +85,7 @@ namespace ParadigmRealm
         void BuildHudRects()
         {
             hudRects.Clear();if(world==null)return;
-            hudRects.Add(TopBar);hudRects.Add(RailRect);hudRects.Add(ResearchCard);hudRects.Add(MiniMap);hudRects.Add(MiniButtons);hudRects.Add(MiniLayerTab);if(miniLayerOpen)hudRects.Add(MiniLayerList);if(realmMenuOpen)hudRects.Add(RealmMenuRect);hudRects.Add(EndTurnRect);if(EndTurnListShown())hudRects.Add(EndTurnListRect);hudRects.Add(TileCard);
+            hudRects.Add(TopBar);hudRects.Add(RailRect);hudRects.Add(ResearchCard);hudRects.Add(MiniMap);hudRects.Add(MiniButtons);hudRects.Add(MiniLayerTab);if(miniLayerOpen)hudRects.Add(MiniLayerList);if(MiniLayer==7){hudRects.Add(MiniResBar);if(miniResOpen)hudRects.Add(MiniResLayout());}if(realmMenuOpen)hudRects.Add(RealmMenuRect);hudRects.Add(EndTurnRect);if(EndTurnListShown())hudRects.Add(EndTurnListRect);hudRects.Add(TileCard);
             if(materialsPanel&&world.buildingMaterials)hudRects.Add(MaterialsPanelRect);if(CardShown())hudRects.Add(UnitCard);if(moreActions&&CardShown())hudRects.Add(MorePanel);
             for(int i=0;i<MetRivals().Count;i++)hudRects.Add(LeaderRect(i));
             for(int i=0;i<RecentNotes().Count;i++)hudRects.Add(NoteRect(i));AddNewsRects(hudRects);

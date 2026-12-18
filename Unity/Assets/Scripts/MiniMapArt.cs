@@ -100,12 +100,13 @@ public partial class RealmGame {
  void Mark(string kind,Vector2 at,float size,Color ink){var old=GUI.color;GUI.color=ink;GUI.DrawTexture(new Rect(at.x-size/2,at.y-size/2,size,size),MiniMark(kind),ScaleMode.StretchToFill,true);GUI.color=old;}
  Vector2 MiniPoint(Rect drawn,int x,int y){float sx=drawn.width/world.Width,sy=drawn.height/ViewRows;return new Vector2(drawn.x+(x+.5f+MiniShift(y))*sx,drawn.y+(y-ViewTop+.5f)*sy);}
  // drawn: the whole world in the current group; seen: the part of the group that shows.
- void DrawMiniMarks(Rect drawn,Rect seen){
+ void DrawMiniMarks(Rect drawn,Rect seen){DrawMiniMarksUnder(drawn,seen);/* a chosen resource lies over the cities, so one under a town is found */if(Event.current.type==EventType.Repaint&&MiniLayer==7&&miniResFilter!=0)DrawMiniResources(drawn,seen);}
+ void DrawMiniMarksUnder(Rect drawn,Rect seen){
   if(Event.current.type!=EventType.Repaint)return;
   var dark=new Color(0,0,0,.85f);
   // The Resources view: each known resource a dot at screen size, so it reads at any zoom (one pixel per tile does not).
-  if(MiniLayer==7){float size=Mathf.Clamp(seen.width/world.Width*1.6f,4f,9f);
-   foreach(var t in world.tiles){if(t.realm!=viewRealm||!t.seen||t.resource<=0)continue;var ink=ResourceInk(t);if(ink.a<=0)continue;var at=MiniPoint(drawn,t.x,t.y);if(!seen.Contains(at))continue;Mark("dot",at,size+2,dark);Mark("dot",at,size,ink);}}
+  // Which of them is chosen on the bar above the tab (MiniMapResources.cs).
+  if(MiniLayer==7&&miniResFilter==0)DrawMiniResources(drawn,seen);
   foreach(var c in world.cities){var t=world.At(c.x,c.y);if(t==null||t.realm!=viewRealm||!(c.owner==0||t.seen))continue;var at=MiniPoint(drawn,c.x,c.y);bool capital=world.nations[c.owner].capital==c.id&&(c.owner==0||world.met[c.owner]);var ink=c.owner==0?Color.white:Color.Lerp(NationInk(c.owner),Color.white,.55f);
    if(capital){Mark("star",at,c.owner==0?14.5f:11.5f,dark);Mark("star",at,c.owner==0?11.5f:9f,c.owner==0?new Color(1f,.9f,.5f):ink);}
    else{Mark("dot",at,c.owner==0?6.5f:5.5f,dark);Mark("dot",at,c.owner==0?4.4f:3.5f,ink);}}
@@ -121,7 +122,7 @@ public partial class RealmGame {
   var m=Event.current.mousePosition;if(!drawn.Contains(m)||!MiniInner.Contains(m)||miniLayerOpen)return;int row=Mathf.Clamp((int)((m.y-drawn.y)/(drawn.height/ViewRows)),0,ViewRows-1),y=ViewTop+row;int x=Mathf.FloorToInt((m.x-drawn.x)/(drawn.width/world.Width)-MiniShift(y));if(x<0||x>=world.Width)return;
   var t=world.KnownTile(world.tiles[y*world.Width+x]);string s=!t.seen?"Unexplored":t.owner<0?World.TerrainNames[t.terrain]:t.owner==0||world.met[t.owner]?world.NationName(t.owner):"An unknown people";
   var city=t.seen?world.cities.Find(c=>(c.owner==0||world.At(c.x,c.y).seen)&&world.At(c.x,c.y).realm==viewRealm&&(MiniPoint(drawn,c.x,c.y)-m).sqrMagnitude<30):null;if(city!=null)s=city.name+" • "+(city.owner==0||world.met[city.owner]?world.NationName(city.owner):"An unknown people");
-  var st=new GUIStyle(hudSmall){fontSize=12,wordWrap=false,alignment=TextAnchor.MiddleLeft};var size=st.CalcSize(new GUIContent(s));var r=new Rect(Mathf.Min(m.x-size.x/2-6,MiniMap.xMax-size.x-12),MiniMap.yMax-23,size.x+12,20);r.x=Mathf.Max(MiniMap.x,r.x);
+  var st=new GUIStyle(hudSmall){fontSize=12,wordWrap=false,alignment=TextAnchor.MiddleLeft};if(MiniLayer==7)s=MiniResTip(s,drawn,m,st);var size=st.CalcSize(new GUIContent(s));var r=new Rect(Mathf.Min(m.x-size.x/2-6,MiniMap.xMax-size.x-12),MiniMap.yMax-23,size.x+12,20);r.x=Mathf.Max(MiniMap.x,r.x);
   Fill(r,new Color(.03f,.05f,.1f,.92f));GUI.Label(new Rect(r.x+6,r.y,size.x+4,r.height),s,st);
  }
  // The gold hover lists where the money goes (owner request, 9 Nov 2026: road upkeep must be visible).
