@@ -81,12 +81,13 @@ public partial class RealmGame {
    if(!source.seen){var keep=GUI.color;GUI.color=MistDeep;GUI.DrawTexture(TileRect(sx,sy,s),IsoPicture(4,5,0));GUI.color=keep;isoFog.Add(new Vector3(sx,sy,(i*7+j*13)&3));lookUnseen.Add(new Vector2(sx,sy));continue;}
    if(!visible)isoMist.Add(new Vector3(sx,sy,(i*5+j*11)&3));
    DrawTileGround(source,t,visible,i,j,sx,sy,s,frame,false);
-   if(t.owner>=0&&t.owner<nations.Length)for(int k=0;k<6;k++)
+   int high=0;if(t.owner>=0&&t.owner<nations.Length)for(int k=0;k<6;k++)
    {
     var beside=world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);if(beside!=null&&beside.seen&&world.KnownOwner(beside)==t.owner)continue;
     int bt=IsoKnownTerrain(beside);if(t.terrain!=1&&bt!=1&&t.terrain!=2&&bt!=2)continue;
-    Color ink=nations[t.owner];ink.a=visible?.5f:.36f;lookBorders.Add(new LookPiece{r=TileRect(sx,sy,s),tex=IsoPicture(10,k,0),ink=ink});
+    high|=1<<k;
    }
+   if(high!=0){Color ink=nations[t.owner];ink.a=visible?.5f:.36f;var edge=TileRect(sx,sy,s);lookBorders.Add(new LookPiece{r=edge,tex=BorderPicture(high,edge),ink=ink});}
    row.Add(new LookCell{source=source,t=t,visible=visible,i=i,j=j,sx=sx,sy=sy});
   }
   return at;

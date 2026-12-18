@@ -1044,7 +1044,9 @@ static void HexChecks(){
     // Pictures fill the hexagon, leave its corners clear and leave no gaps between neighbours.
     {var n9=Enumerable.Repeat(0,9).ToArray();n9[0]=-1;n9[8]=-1;var hex=PixelArt.ComposeHex(n9,10,5,0,0);Check(hex.w==PixelArt.HW&&hex.h==PixelArt.HH&&(hex.Get(32,20)>>24)==255&&(hex.Get(0,0)>>24)==0&&(hex.Get(63,39)>>24)==0&&(hex.Get(0,20)>>24)==255&&(hex.Get(32,0)>>24)==255,"a hex tile picture is hexagon shaped");
      for(int y=-10;y<=10;y++)for(int x=-32;x<=32;x++){bool any=false;foreach(var c in new[]{new[]{0,0},new[]{64,0},new[]{-64,0},new[]{32,30},new[]{-32,30},new[]{32,-30},new[]{-32,-30}}){int px=x-c[0]+32,py=y-c[1]+20;if(px>=0&&py>=0&&px<64&&py<40&&(hex.Get(px,py)>>24)!=0)any=true;}Check(any,"no gap at "+x+","+y);}
-     Check((PixelArt.HexEdge(0).Get(62,20)>>24)!=0&&(PixelArt.HexEdge(3).Get(62,20)>>24)==0&&(PixelArt.HexRoad(1).Get(32,20)>>24)!=0,"hex borders and roads sit on the right edges");}
+     Check((PixelArt.HexEdge(0).Get(62,20)>>24)!=0&&(PixelArt.HexEdge(3).Get(62,20)>>24)==0&&(PixelArt.HexRoad(1).Get(32,20)>>24)!=0,"hex borders and roads sit on the right edges");
+     // The smooth border (18 Dec 2026): one picture for a tile's frontier edges, at BorderFine times the size.
+     {var east=PixelArt.HexBorder(1);var west=PixelArt.HexBorder(8);int f=PixelArt.BorderFine;Check(east.w==PixelArt.HW*f&&(east.Get(62*f+2,20*f)>>24)>200&&(east.Get(50*f,20*f)>>24)==0&&(west.Get(62*f+2,20*f)>>24)==0&&(west.Get(1*f+1,20*f)>>24)>200&&(PixelArt.HexBorder(1,false,true).Get(61*f+2,20*f)>>24)>200,"a smooth hex border lies along its frontier edges only");}}
     // An old square save keeps its layout.
     {var old=World.New(126,natives:false);old.version=24;old.UpgradeSave();Check(old.version==World.SaveVersion&&!old.Hex&&old.Valid(),"a version 24 save keeps its square map");}
 }

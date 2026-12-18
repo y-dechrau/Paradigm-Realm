@@ -44,6 +44,14 @@ namespace ParadigmRealm
             var tex=new Texture2D(cv.w,cv.h,TextureFormat.RGBA32,true){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
             FillTexture(tex,PixelArt.Bleed(cv),true,false);return tex;
         }
+        // A tile's border: smooth at any size like SoftTexture, and with up to 63 of them per zoom the memory copy is dropped.
+        Texture2D BorderTexture(PixelCanvas cv)
+        {
+            var tex=new Texture2D(cv.w,cv.h,TextureFormat.RGBA32,true){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            FillTexture(tex,PixelArt.Bleed(cv),true,true);return tex;
+        }
+        // Zoomed far out the fine line would be thinner than a screen pixel, so a bolder picture is used (PixelArt.HexBorder).
+        Texture2D BorderPicture(int edges,Rect ground){return IsoPicture(15,edges,ground.width<56?2:0);}
         // Ground and tile shapes keep their crisp edges so neighbouring tiles meet exactly; the memory copy is dropped once uploaded.
         Texture2D TileTexture(PixelCanvas cv)
         {
@@ -66,12 +74,13 @@ namespace ParadigmRealm
             // Painted wild animals (SpriteCook, 8 Nov 2026: Sprites/animal-0..6 in AnimalCatalog order); the drawn ones remain the fallback.
             if(kind==12){var beastArt=SpriteSlot("animal-"+a);if(beastArt!=null){isoPictures[key]=beastArt;return beastArt;}}
             PixelCanvas cv=null;
-            if(kind==1)cv=PixelArt.Sprite(a,b);else if(kind==6)cv=PixelArt.Hamlet(a,b);else if(kind==7)cv=PixelArt.PortSprite();else if(kind==8)cv=PixelArt.HudIcon(a);else if(kind==9)cv=PixelArt.CloudPuff(a);else if(kind==2)cv=PixelArt.Farm(a);else if(kind==3)cv=PixelArt.Road(a,b&7,b>>3);else if(kind==5)cv=PixelArt.ResourceIcon(a);else cv=PixelArt.Misc(a);
+            if(kind==1)cv=PixelArt.Sprite(a,b);else if(kind==6)cv=PixelArt.Hamlet(a,b);else if(kind==7)cv=PixelArt.PortSprite();else if(kind==8)cv=PixelArt.HudIcon(a);else if(kind==9)cv=PixelArt.CloudPuff(a);else if(kind==2)cv=PixelArt.Farm(a);else if(kind==3)cv=PixelArt.Road(a,b&7,b>>3);else if(kind==5)cv=PixelArt.ResourceIcon(a);else if(kind==15)cv=PixelArt.HexBorder(a,b==1,b==2);else cv=PixelArt.Misc(a);
             // Tile-shaped overlays (farms, roads, borders, selection, unexplored) are drawn as diamonds in the diagonal view.
             if(kind==10)cv=PixelArt.HexEdge(a);else if(kind==11)cv=PixelArt.HexRoad(a,b&7,b>>3,PixelArt.RoadFine);else if(kind==12)cv=PixelArt.AnimalSprite(a);else if(kind==13)cv=PixelArt.GateClearing(a);else if(kind==14)cv=PixelArt.GateOvergrowth(a);
+            else if(kind==15){}// a tile's whole border, smooth (PixelArt.HexBorder): a is the mask of frontier edges, b 1 the selection outline
             else if(cv!=null&&(kind==2||kind==3||kind==4&&(a<=6||a==9)))cv=hexShape?PixelArt.ToHex(cv):PixelArt.ToDiamond(cv);
             // Icons are drawn at four times their design size and sprites at twice, so they stay sharp on large screens.
-            tex=cv==null?null:kind==8?SoftTexture(PixelArt.Scale2x(PixelArt.Scale2x(cv))):kind==1||kind==6||kind==7||kind==9||kind==12||kind==13||kind==14||kind==5?SoftTexture(PixelArt.Scale2x(cv)):kind==11?SoftTexture(cv):kind==2||kind==3||kind==4||kind==10?TileTexture(PixelArt.Scale2x(cv)):PixelTexture(cv);isoPictures[key]=tex;return tex;
+            tex=cv==null?null:kind==8?SoftTexture(PixelArt.Scale2x(PixelArt.Scale2x(cv))):kind==1||kind==6||kind==7||kind==9||kind==12||kind==13||kind==14||kind==5?SoftTexture(PixelArt.Scale2x(cv)):kind==15?BorderTexture(cv):kind==11||kind==4&&(a==7||a==8)?SoftTexture(cv):kind==2||kind==3||kind==4||kind==10?TileTexture(PixelArt.Scale2x(cv)):PixelTexture(cv);isoPictures[key]=tex;return tex;
         }
         bool AnimalNearPlayer(Animal a){foreach(var u in world.units)if(u.owner==0&&world.Distance(u.x,u.y,a.x,a.y)<=2)return true;return false;}
         void ClearIso()
@@ -82,7 +91,7 @@ namespace ParadigmRealm
         }
         // The ground rectangle of a tile centred at (sx,sy), the selection outline, and the road picture for a tile.
         Rect TileRect(float sx,float sy,float s){if(!world.Hex)return new Rect(sx-32*s,sy-PixelArt.DH/2*s,64*s,PixelArt.DH*s);float h=PixelArt.HH*s;return new Rect(sx-32*s-.5f,sy-h/2-.5f,64*s+1,h+1);}// a pixel of overlap, so rounding leaves no dark seam between hexes
-        Texture2D SelectionPicture(){return world.Hex?IsoPicture(10,6,0):IsoPicture(4,4,0);}
+        Texture2D SelectionPicture(){return world.Hex?IsoPicture(15,63,1):IsoPicture(4,4,0);}
         Texture2D RoadPicture(Tile t)
         {
             int mask=0;
@@ -434,13 +443,15 @@ namespace ParadigmRealm
                 if(t.owner>=0)
                 {
                     // A faint wash of the owner's colour over every owned tile makes the whole territory readable, not just its edge.
-                    Color ink=nations[t.owner];ink.a=1f;GUI.color=new Color(ink.r,ink.g,ink.b,.13f);GUI.DrawTexture(ground,IsoPicture(4,9,0));int[] offI=world.Hex?World.HexDi:new[]{0,1,0,-1},offJ=world.Hex?World.HexDj:new[]{-1,0,1,0};
+                    int frontier=0;Color ink=nations[t.owner];ink.a=1f;GUI.color=new Color(ink.r,ink.g,ink.b,.13f);GUI.DrawTexture(ground,IsoPicture(4,9,0));int[] offI=world.Hex?World.HexDi:new[]{0,1,0,-1},offJ=world.Hex?World.HexDj:new[]{-1,0,1,0};
                     for(int k=0;k<offI.Length;k++)
                     {
                         var n=world.Step(source.x,source.y,offI[k],offJ[k]);
                         if(n!=null&&n.seen&&world.KnownOwner(n)==t.owner)continue;
-                        GUI.color=ink;GUI.DrawTexture(ground,world.Hex?IsoPicture(10,k,0):IsoPicture(4,k,0));
+                        if(world.Hex)frontier|=1<<k;else{GUI.color=ink;GUI.DrawTexture(ground,IsoPicture(4,k,0));}
                     }
+                    // On a hexagon map the tile's whole border is one smooth picture (owner report, 18 Dec 2026).
+                    if(frontier!=0){GUI.color=ink;GUI.DrawTexture(ground,BorderPicture(frontier,ground));}
                     GUI.color=visible?old:Remembered;
                 }
                 // The valley's mill stands on its ground and its border, as the houses do.

@@ -2,6 +2,21 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Smooth borders and unit rings (18 December 2026)
+
+Owner report with a screenshot: "the civ border graphic and the circle below the characters are too blocky and dont match the aesthetic of the game".
+
+**Built** (drawing only; `PixelArt.cs` `HexBorder`, `Misc(7)`, `Misc(8)`; `IsoRenderer.cs`; `LookSample.cs`):
+
+- Borders on hexagon maps: one smooth picture per tile for its frontier edges, a fine line in the owner's colour just inside the edge, a soft dark rim, a glow fading inwards. Replaces the thick band of square pixels with a dark stripe.
+- A bolder version when zoomed far out.
+- The gold outline of a chosen tile is drawn the same way.
+- The ring under units is a fine soft ring with a faint disc of the owner's colour; the shadow under units, animals, gateways and towns has a soft edge.
+
+**Checked**: rule checks and graphics checks pass; screenshots at 1920 x 1080 at three zooms (`-hudShot <folder> -borderOnly`).
+
+**Not checked**: square-map saves (unchanged, still the old border); the city screen's land view; a long game with many civilisations' colours side by side; play by hand.
+
 ## Choosing a resource on the mini-map (18 December 2026)
 
 Owner request: "in the mini map the player should be able to filter out and choose what resource they are looking for".

@@ -1870,20 +1870,53 @@ namespace ParadigmRealm
             var ex=new double[8];var ey=new double[8];for(int k=0;k<8;k++){ex[k]=RoadX[k]+.5;ey[k]=RoadY[k]+.5;}
             cv=PaintRoad(TW,TH,TW/2.0,TH/2.0,ex,ey,mask,era,1,look);roadCache[key]=cv;return cv;
         }
+        static double Unit01(double v){return v<0?0:v>1?1:v;}
+        // ---------- smooth borders and unit rings (owner report, 18 Dec 2026: "too blocky") ----------
+        // The hexagon's corners, clockwise from the north-east; edge k (E, SE, SW, W, NW, NE) runs from corner k to corner k+1.
+        static readonly double[] HexCornerX={32,32,0,-32,-32,0},HexCornerY={-10,10,20,10,-10,-20};
+        public const int BorderFine=4;
+        static double SegmentDistance(double x,double y,double ax,double ay,double bx,double by){double vx=bx-ax,vy=by-ay,t=Unit01(((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy)),dx=x-ax-vx*t,dy=y-ay-vy*t;return Math.Sqrt(dx*dx+dy*dy);}
+        // A tile's whole border in one picture: mask has a bit for each edge that is a frontier. Painted at four times the tile's size
+        // from the distance to the nearest frontier edge, so the line keeps one width round every corner and meets the next tile's
+        // line exactly: a fine bright line just inside the edge, a soft dark rim to hold it against any ground, and a glow fading
+        // inwards. White, tinted with the owner's colour when drawn. select: the gold outline of a chosen tile. bold: for a map
+        // zoomed far out, where the fine line would be thinner than a screen pixel: twice as wide and further in. Not kept here:
+        // the caller keeps the texture.
+        public static PixelCanvas HexBorder(int mask,bool select=false,bool bold=false)
+        {
+            int f=BorderFine;var cv=new PixelCanvas(HW*f,HH*f);if(select)mask=63;
+            double mid=bold?2.6:select?1.5:1.25,half=bold?1.5:select?.85:.8,reach=bold?10:7.5;
+            for(int py=0;py<HH*f;py++)for(int px=0;px<HW*f;px++)
+            {
+                double x=(px+.5)/f-HW/2.0,y=(py+.5)/f-HH/2.0;if(!InHex(x,y,HW,.3))continue;
+                double d=99;for(int k=0;k<6;k++)if((mask>>k&1)!=0)d=Math.Min(d,SegmentDistance(x,y,HexCornerX[k],HexCornerY[k],HexCornerX[(k+1)%6],HexCornerY[(k+1)%6]));
+                if(d>reach)continue;
+                double line=Unit01((half+.3-Math.Abs(d-mid))/.6),rim=select?0:Unit01((mid+half+.75-d)/.9)*.42,g=Unit01((reach-d)/(reach-1.5)),glow=g*g*(select?.5:.45);
+                double rest=rim+glow*(1-rim),white=rest>0?glow*(1-rim)/rest:1,a=line+(1-line)*rest;if(a<.004)continue;
+                double lum=(line+(1-line)*rest*(white+(1-white)*.14))/a;
+                cv.Set(px,py,select?Rgb((int)(255*lum),(int)(222*lum),(int)(120*lum),(int)(a*255+.5)):Rgb((int)(255*lum),(int)(255*lum),(int)(255*lum),(int)(a*255+.5)));
+            }
+            return cv;
+        }
         static readonly Dictionary<int,PixelCanvas> misc=new Dictionary<int,PixelCanvas>();
         // kind 0..3 = border edge N,E,S,W (white, tinted at draw time); 4 = selection outline; 5 = unexplored; 6 = dim overlay;
-        // 7 = unit base ring (white, tinted with the owner's colour); 8 = unit ground shadow. 7 and 8 are 32 x 12.
+        // 7 = unit base ring (white, tinted with the owner's colour); 8 = unit ground shadow. 7 and 8 are 32 x 12 at BorderFine times the size.
         public static PixelCanvas Misc(int kind)
         {
             PixelCanvas cv;if(misc.TryGetValue(kind,out cv))return cv;
             if(kind==7||kind==8)
             {
-                cv=new PixelCanvas(32,12);
-                for(int y=0;y<12;y++)for(int x=0;x<32;x++)
+                // Painted at four times the size with soft edges (owner report, 18 Dec 2026: the ring was a thick band of square
+                // pixels): a fine line a little inside the rim, a soft dark rim round it, a faint disc of the owner's colour within.
+                int f=BorderFine;cv=new PixelCanvas(32*f,12*f);
+                for(int y=0;y<12*f;y++)for(int x=0;x<32*f;x++)
                 {
-                    double u=(x+.5-16)/16.0,v=(y+.5-6)/6.0,r=u*u+v*v;if(r>1)continue;
-                    if(kind==8)cv.Set(x,y,Rgb(10,16,20,(int)(120*(1-r*.6))));
-                    else cv.Set(x,y,r>.62?Rgb(255,255,255,r>.86?255:220):Rgb(255,255,255,v<0?70:45));
+                    double u=((x+.5)/f-16)/16.0,v=((y+.5)/f-6)/6.0,rho=Math.Sqrt(u*u+v*v);if(rho>=1)continue;
+                    double grad=rho>1e-6?Math.Sqrt(u*u/256+v*v/36)/rho:1/6.0,inward=(1-rho)/grad;// pixels in from the rim
+                    if(kind==8){cv.Set(x,y,Rgb(10,16,20,(int)(120*(1-rho*rho*.6)*Unit01(inward/1.6))));continue;}
+                    double d=Math.Abs(inward-1.5),line=Unit01((.85-d)/.6),rim=Unit01((1.5-d)/.8)*.4,disc=inward>1.5?.07+.2*rho*rho*rho:0;
+                    double rest=rim+disc*(1-rim),white=rest>0?disc*(1-rim)/rest:1,a=line+(1-line)*rest;if(a<.004)continue;
+                    int lum=(int)(255*(line+(1-line)*rest*(white+(1-white)*.14))/a);cv.Set(x,y,Rgb(lum,lum,lum,(int)(a*255+.5)));
                 }
                 misc[kind]=cv;return cv;
             }
