@@ -41,6 +41,13 @@ public static class TradeNetworkChecks {
   outpost.buildings.Add(43);g.ResetLinks();Check(!g.Isolated(outpost)&&g.JoinedGold(outpost)>=TradeRules.JoinedGoldBase+TradeRules.HarbourGold,"a Harbour joins it at any distance and adds gold");
   {g.war[1]=true;var water=Enumerable.Range(0,6).Select(k=>g.Step(port.x,port.y,World.HexDi[k],World.HexDj[k])).First(t=>t!=null&&PixelArt.IsWater(t.terrain));var ship=g.Add(1,World.WarGalleyUnit,water.x,water.y);g.ResetLinks();Check(g.Blockaded(port)&&g.Isolated(port)&&!g.Isolated(outpost),"an enemy warship beside a coastal town blockades its sea lanes, and only its own");
    g.units.Remove(ship);g.ResetLinks();Check(!g.Isolated(port),"the blockade ends when the warship leaves");g.war[1]=false;}
+  // Sailing counts for the age it is shown in; an age whose edict is chosen stays complete (old saves).
+  {var n=World.New(77,"Ages",0,1,1,0,1,1,3,natives:false,rations:true);int sail=TechnologyCatalog.Index("sailing");for(int t=0;t<n.nations[0].tech.Length;t++)n.nations[0].tech[t]=false;
+   n.nations[0].tech[sail]=true;Check(n.KnownInEra(0,0)==1&&n.KnownInEra(0,1)==0,"Sailing counts towards the Dawn Age, not the Classical");
+   int dawn=0;for(int t=0;t<TechnologyCatalog.KeystoneCount&&dawn<World.EraThreshold-1;t++)if(TechnologyCatalog.Eras[t]==0&&t!=sail){n.nations[0].tech[t]=true;dawn++;}Check(n.EraComplete(0,0)&&n.Era(0)==1,"Sailing and three more Dawn discoveries complete the Dawn Age");
+   int cl=0;for(int t=0;t<TechnologyCatalog.KeystoneCount&&cl<World.EraThreshold-1;t++)if(TechnologyCatalog.Eras[t]==1){n.nations[0].tech[t]=true;cl++;}Check(!n.EraComplete(0,1),"three Classical discoveries do not complete the Classical Age");
+   n.nations[0].edicts[1]=0;Check(n.EraComplete(0,1)&&n.Era(0)==2,"a saved game that had already chosen its Classical edict keeps its age");
+   Check(Enumerable.Range(0,TechnologyCatalog.KeystoneCount).Count(t=>TechnologyCatalog.Eras[t]==1)>=World.EraThreshold,"the Classical Age still holds enough great technologies to be completed");}
   // One of everything adds up on the city screen.
   foreach(var c in g.cities)for(int k=0;k<4;k++)Check(g.YieldBreakdown(c,k).Sum(x=>x.Value)==g.Yield(c)[k],"the parts of a total still add up");
  }

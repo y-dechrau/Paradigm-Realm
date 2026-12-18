@@ -14,7 +14,7 @@ public static class TutorialChecks {
   Check(RealmGame.LessonWaits(ids.IndexOf("found"))&&RealmGame.LessonWaits(ids.IndexOf("turn"))&&!RealmGame.LessonWaits(ids.IndexOf("ages")),"action lessons wait for the action; reading lessons have Next");
   // What the lessons say, against the rules.
   Check(Text("found").Contains("Found, or B")&&!Enumerable.Range(0,n).Any(i=>RealmGame.LessonBody(i).Contains("or F.")),"a city is founded with Found or B (there is no F key)");
-  Check(Text("ages").Contains("six great")&&Text("ages").Contains("four of the six")&&TechnologyCatalog.PerEra==6&&World.EraThreshold==4,"an age is complete with four of its six keystones");
+  Check(Text("ages").Contains("four of an age")&&World.EraThreshold==4,"an age is complete with four of its great technologies");
   Check(new[]{"Road","Farm","Mine"}.All(j=>World.JobNames.Contains(j)),"the Worker jobs named exist");
   Check(Text("victory").Contains("Transcendence")&&Text("victory").Contains("faith")&&Text("victory").Contains("every rival capital")&&!Text("victory").Contains("pact"),"all three victories are named, and no pact wins");
   Check(Text("build").Contains("Military > Forces"),"soldiers are raised on Military > Forces, not in cities");

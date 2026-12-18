@@ -4,7 +4,7 @@
 
 ## Roads, rivers and the sea in the economy (18 December 2026)
 
-**Built**: one trade network (roads; with Sailing, own rivers and sea lanes between coastal towns; blockades); a town not joined to its capital keeps half its trade; joined towns pay gold by size, more with a Harbour; Sailing in the Dawn Age; rivals taught; city screen line, notes, treasurer's advice, gold lesson. **Checked**: rule checks (`TradeNetworkChecks` and all others), two measured rival games before and after, screen test of a cut-off and a joined town, the research screen and the tutorial test. **Not checked**: hand play; whole games past turn 150; the other worlds' peoples (exempt); turn speed on a large late save; foreign trade routes (unchanged).
+**Built**: one trade network (roads; with Sailing, own rivers and sea lanes between coastal towns; blockades); a town not joined to its capital keeps half its trade; joined towns pay gold by size, more with a Harbour; Sailing in the Dawn Age and counted towards it; rivals taught; city screen line, notes, treasurer's advice, gold lesson. **Checked**: rule checks (`TradeNetworkChecks` and all others), two measured rival games before and after, screen test of a cut-off and a joined town, the research screen and the tutorial test. **Not checked**: hand play; whole games past turn 150; the other worlds' peoples (exempt); turn speed on a large late save; foreign trade routes (unchanged).
 
 **Not built, ideas kept**: trade routes with other civilisations that need a joined path; river movement for boats; plunder of trade.
 

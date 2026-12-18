@@ -37,7 +37,7 @@ public partial class RealmGame {
    text="Every discovery opens new units, buildings and ways to rule. Open Research on the left menu, or click the card at the top left. Click a technology to read about it, then Research to start it. Add to the research queue lines up more, and brings in whatever they need first.",
    done=g=>g.TutorialSaw("Research")},
   new Lesson{id="ages",title="The ages",
-   text="Every age holds six great technologies among many smaller ones. Know four of the six and the age is complete: you choose an edict, and the next age opens. Science comes from your cities' trade and from scientists. Empire on the left sets how much of your trade goes to science, to the army and to gold."},
+   text="Every age holds great technologies among many smaller ones. Know four of an age's great technologies and the age is complete: you choose an edict, and the next age opens. Science comes from your cities' trade and from scientists. Empire on the left sets how much of your trade goes to science, to the army and to gold."},
   new Lesson{id="move",title="Moving units",todo="Send a unit somewhere.",
    text="Choose your Warrior, then right-click a tile, or hold the right button, drag and let go. A line shows the way it will take, with the turns it needs. Explore sends a unit off on its own to find villages, ruins and neighbours. X cancels an order.",
    done=g=>g.world.units.Any(u=>u.owner==0&&(u.hasOrder||u.exploring))},

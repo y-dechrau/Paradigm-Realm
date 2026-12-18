@@ -23,8 +23,10 @@ public partial class World {
  // What each edict does, for the AI: F food, P production, S science, G gold, C content, D defence, A academies, V veterans.
  static readonly string[] EdictKinds={"FPS","GCA","DPS","PCV","GSC","PSC"};
  public static int[] NoEdicts(){var e=new int[TechnologyCatalog.EraCount];for(int i=0;i<e.Length;i++)e[i]=-1;return e;}
- public int KnownInEra(int owner,int era){int n=0;for(int t=era*TechnologyCatalog.PerEra;t<(era+1)*TechnologyCatalog.PerEra;t++)if(nations[owner].tech[t])n++;return n;}
- public bool EraComplete(int owner,int era){return era>=0&&era<TechnologyCatalog.EraCount&&nations[owner].tech.Length==TechnologyCatalog.Count&&KnownInEra(owner,era)>=EraThreshold;}
+ // The great technologies of an age are counted by the age they are shown in (18 Dec 2026: Sailing is a Dawn Age discovery, so the Dawn has seven and the Classical five).
+ public int KnownInEra(int owner,int era){int n=0;for(int t=0;t<TechnologyCatalog.KeystoneCount;t++)if(TechnologyCatalog.Eras[t]==era&&nations[owner].tech[t])n++;return n;}
+ // An age whose edict is already chosen stays complete: a saved game from before Sailing moved never falls back an age.
+ public bool EraComplete(int owner,int era){if(era<0||era>=TechnologyCatalog.EraCount||nations[owner].tech.Length!=TechnologyCatalog.Count)return false;var e=nations[owner].edicts;return KnownInEra(owner,era)>=EraThreshold||(e!=null&&era<e.Length&&e[era]>=0);}
  // The age a civilisation is in: one past the run of completed eras from the Dawn (capped at the last era).
  public int Era(int owner){int e=0;while(e<TechnologyCatalog.EraCount-1&&EraComplete(owner,e))e++;return e;}
  public bool HasEdict(int owner,int era,int choice){if(owner<0||owner>=civCount)return false;var e=nations[owner].edicts;return e!=null&&era<e.Length&&e[era]==choice;}

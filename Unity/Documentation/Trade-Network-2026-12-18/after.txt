@@ -4,12 +4,12 @@ seed 4242
   Rising Isles: cities 3 (size 17), joined 1, cut off 2, roads 4, trade 25, science 13, city gold 16, link gold 0, ports 0, routes 0, income 16, expense 14, treasury 41, techs 3, age 0, sailing False, soldiers 7
   Steppe Horde: cities 5 (size 23), joined 1, cut off 0, roads 5, trade 35, science 9, city gold 21, link gold 0, ports 0, routes 0, income 21, expense 17, treasury 89, techs 2, age 0, sailing False, soldiers 9
  turn 101
-  Oasis Sultanate: cities 5 (size 61), joined 5, cut off 0, roads 33, trade 98, science 117, city gold 55, link gold 18, ports 0, routes 0, income 73, expense 73, treasury 104, techs 12, age 1, sailing True, soldiers 13
-  Rising Isles: cities 6 (size 49), joined 6, cut off 0, roads 34, trade 100, science 80, city gold 63, link gold 15, ports 0, routes 0, income 78, expense 68, treasury 65, techs 10, age 1, sailing True, soldiers 14
-  Steppe Horde: cities 4 (size 25), joined 1, cut off 3, roads 5, trade 27, science 3, city gold 33, link gold 0, ports 0, routes 0, income 33, expense 26, treasury 28, techs 4, age 1, sailing False, soldiers 11
+  Oasis Sultanate: cities 5 (size 61), joined 5, cut off 0, roads 34, trade 128, science 35, city gold 187, link gold 18, ports 0, routes 0, income 205, expense 78, treasury 137, techs 12, age 1, sailing True, soldiers 13
+  Rising Isles: cities 7 (size 55), joined 7, cut off 0, roads 34, trade 107, science 109, city gold 43, link gold 20, ports 0, routes 0, income 63, expense 75, treasury 135, techs 10, age 1, sailing True, soldiers 13
+  Steppe Horde: cities 3 (size 16), joined 1, cut off 2, roads 3, trade 15, science 6, city gold 9, link gold 0, ports 0, routes 0, income 9, expense 19, treasury 58, techs 4, age 1, sailing False, soldiers 6
  turn 151
-  Oasis Sultanate: cities 5 (size 90), joined 5, cut off 0, roads 45, trade 128, science 248, city gold 74, link gold 30, ports 6, routes 18, income 133, expense 102, treasury 565, techs 18, age 2, sailing True, soldiers 13
-  Rising Isles: cities 11 (size 117), joined 11, cut off 0, roads 67, trade 221, science 248, city gold 109, link gold 61, ports 8, routes 0, income 178, expense 214, treasury 164, techs 15, age 1, sailing True, soldiers 33
+  Oasis Sultanate: cities 5 (size 89), joined 5, cut off 0, roads 45, trade 138, science 259, city gold 94, link gold 30, ports 6, routes 18, income 152, expense 100, treasury 725, techs 18, age 2, sailing True, soldiers 13
+  Rising Isles: cities 12 (size 124), joined 11, cut off 1, roads 61, trade 237, science 70, city gold 342, link gold 64, ports 6, routes 30, income 442, expense 208, treasury 12, techs 16, age 1, sailing True, soldiers 38
 seed 777
  turn 51
   Hellenic League: cities 3 (size 18), joined 1, cut off 0, roads 3, trade 18, science 13, city gold 18, link gold 0, ports 0, routes 0, income 18, expense 13, treasury 44, techs 3, age 0, sailing False, soldiers 7
@@ -20,6 +20,6 @@ seed 777
   Lionmarch Kingdom: cities 5 (size 41), joined 5, cut off 0, roads 27, trade 65, science 66, city gold 53, link gold 13, ports 0, routes 0, income 66, expense 64, treasury 7, techs 10, age 1, sailing True, soldiers 18
   Northmarch Kingdom: cities 6 (size 56), joined 6, cut off 0, roads 34, trade 79, science 42, city gold 113, link gold 17, ports 0, routes 0, income 135, expense 88, treasury 7, techs 10, age 1, sailing True, soldiers 20
  turn 151
-  Hellenic League: cities 5 (size 80), joined 5, cut off 0, roads 38, trade 129, science 220, city gold 72, link gold 32, ports 6, routes 18, income 129, expense 92, treasury 156, techs 17, age 2, sailing True, soldiers 13
+  Hellenic League: cities 5 (size 80), joined 5, cut off 0, roads 38, trade 129, science 220, city gold 72, link gold 32, ports 6, routes 18, income 129, expense 92, treasury 150, techs 17, age 2, sailing True, soldiers 13
   Lionmarch Kingdom: cities 5 (size 48), joined 5, cut off 0, roads 42, trade 79, science 82, city gold 55, link gold 15, ports 0, routes 0, income 71, expense 97, treasury 116, techs 14, age 1, sailing True, soldiers 22
-  Northmarch Kingdom: cities 6 (size 62), joined 6, cut off 0, roads 40, trade 80, science 109, city gold 82, link gold 28, ports 0, routes 18, income 135, expense 112, treasury 88, techs 18, age 2, sailing True, soldiers 25
+  Northmarch Kingdom: cities 6 (size 62), joined 6, cut off 0, roads 40, trade 80, science 109, city gold 65, link gold 28, ports 0, routes 18, income 118, expense 112, treasury 51, techs 18, age 2, sailing True, soldiers 25

@@ -71,8 +71,8 @@ static TechnologyCatalog(){
   Requirements[i]=row[3].Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries).Select(id=>indexMap[id]).ToArray();
  }
  // Sailing early (owner order, 18 Dec 2026): it is offered in the Dawn Age, needs only Stone Tools (which already holds rafting)
- // and costs what a Dawn discovery costs. It keeps its place in the list, so saves read as before and it still counts towards
- // the Classical Age's four of six (World.KnownInEra goes by place, not by Eras).
+ // and costs what a Dawn discovery costs. It keeps its place in the list, so saves read as before; it counts towards the Dawn
+ // Age's four (World.KnownInEra goes by Eras), which leaves the Dawn seven great technologies and the Classical five.
  {int s=indexMap["sailing"];Eras[s]=0;Costs[s]=EarlySailingCost;Requirements[s]=new[]{indexMap["toolmaking"]};}
  AddMinors();
 }
