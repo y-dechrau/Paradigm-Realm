@@ -46,7 +46,7 @@ Prioritise Library/University/Archive, Harbour/Port, Barracks/War Academy and th
 
 ## 4. Implementation
 
-Use `Resources/UI/Buildings/icon-7.png` etc., keyed by stable building ID. Load through `UiTex("Buildings/icon-"+id)` with a shared `DrawBuildingIcon` helper. Preserve existing glyph and faith fallbacks.
+Use `Resources/UI/CityIcons/icon-7.png` etc., keyed by stable building ID. Load through `UiTex("Buildings/icon-"+id)` with a shared `DrawBuildingIcon` helper. Preserve existing glyph and faith fallbacks.
 
 ## 5. Code findings
 

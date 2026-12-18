@@ -6,7 +6,7 @@
 
 **Built**: the land view on the city screen is filled to its edges at every zoom on hexagon maps, with land outside the city's reach shaded; the "Citizens" and "Buildings" headings are no longer cut. **Checked** in screenshots at 50%, 100% and 200% (`-hudShot <folder> -cityZoomOnly`). **Not checked**: a large city whose land scrolls; square-map saves (unchanged).
 
-**Planned, not built**: painted building icons. Brief in `Design/City-Building-Icons-2026-12-18/BRIEF.md`; needs the owner's go-ahead (SpriteCook credits).
+**Built the same day** (owner go-ahead): 31 painted building icons in `Resources/UI/CityIcons`, shown on the Buildings row, the production lists and the Shrine rows; the drawn glyph is the fallback. **Checked**: all 31 load; screenshots of the row and the list. **Not checked**: the old city screen layout in `InterfaceV4.cs` (unused); hand play.
 
 ## Make way at a gateway (18 December 2026)
 

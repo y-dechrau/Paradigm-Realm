@@ -114,7 +114,7 @@ public partial class RealmGame {
   if(built.Count+holy.Count==0)GUI.Label(new Rect(x,y,w,22),"None yet. Choose one from the Buildings list.",cityTiny);
   int across=Mathf.Max(1,(int)(w/36));int at=0;
   foreach(int b in built.Concat(holy)){var r=new Rect(x+(at%across)*36,y+(at/across)*36,32,32);if(r.yMax>area.yMax-4)break;Fill(r,CityCell);
-   bool faith=World.FaithBuildingIds.Contains(b)&&!World.BuildingIds.Contains(b);if(faith)DrawIcon(PixelArt.IconFaith,new Rect(r.x+3,r.y+3,26,26));else DrawIcon(new Rect(r.x+3,r.y+3,26,26),12+Array.IndexOf(World.BuildingIds,b));
+   bool faith=World.FaithBuildingIds.Contains(b)&&!World.BuildingIds.Contains(b);if(BuildingArt(b)!=null)GUI.DrawTexture(new Rect(r.x+1,r.y+1,30,30),BuildingArt(b),ScaleMode.ScaleToFit,true);else if(faith)DrawIcon(PixelArt.IconFaith,new Rect(r.x+3,r.y+3,26,26));else DrawIcon(new Rect(r.x+3,r.y+3,26,26),12+Array.IndexOf(World.BuildingIds,b));
    if(r.Contains(m))SetCityTip(faith?World.FaithBuildingName(b):World.BuildName(b)+"\n"+World.BuildingEffect(b)+(world.nationalForces&&(b==30||b==40||b==32)?"\nNational arms output: +"+(b==30?ForcesRules.WorkshopArms:b==40?ForcesRules.FactoryArms:ForcesRules.BarracksArms)+" a turn from this building.":""));at++;}
  }
  string TotalTip(City c,int k,int total){
@@ -156,7 +156,7 @@ public partial class RealmGame {
    string payWhy=building&&current<0?world.PayReason(c,p):"";if(reason==""&&payWhy!="")reason=payWhy;GUI.enabled=was&&reason==""&&world.result==""&&!ordered;
    if(GUI.Button(r,"",button)){bool ok=world.ChooseProject(c,p,current>=0);if(ok&&building)world.SettleBuilding(c);status=ok?(current>=0?world.BuildNameFor(c,p)+" added to the "+(building?"buildings":"units")+" line.":"Now making "+world.BuildNameFor(c,p)+"."):"That line is full (eight items).";GUIUtility.ExitGUI();}
    GUI.enabled=was;var keep=GUI.color;if(reason!=""||ordered)GUI.color=new Color(1,1,1,.55f);
-   if(building)DrawIcon(new Rect(r.x+6,r.y+5,27,27),12+Array.IndexOf(World.BuildingIds,p));else GUI.DrawTexture(new Rect(r.x+4,r.y+3,31,31),people[World.BuildUnit(p)],ScaleMode.ScaleToFit,true);
+   if(building)DrawBuildingIcon(new Rect(r.x+4,r.y+3,31,31),p);else GUI.DrawTexture(new Rect(r.x+4,r.y+3,31,31),people[World.BuildUnit(p)],ScaleMode.ScaleToFit,true);
    int cost=world.CostFor(c,p),t=Math.Max(1,(cost+output-1)/output);
    GUI.Label(new Rect(r.x+40,r.y+2,r.width-120,20),world.BuildNameFor(c,p),new GUIStyle(body){wordWrap=false,clipping=TextClipping.Clip});
    if(wrapped[i])GUI.Label(new Rect(r.x+40,r.y+19,r.width-44,r.height-19),lines[i],new GUIStyle(cityTiny){fontSize=10,wordWrap=true,clipping=TextClipping.Clip});
@@ -167,7 +167,7 @@ public partial class RealmGame {
   if(holy.Length>0){float hy=tops[options.Length]+2;FitLabel(new Rect(4,hy,rw-8,24),"Religious — from "+world.nations[0].faith+" faith (+"+world.FaithPerTurn(0)+" a turn)",heading,9);hy+=26;
    for(int i=0;i<holy.Length;i++){int b=holy[i];var r=new Rect(0,hy+i*Row,rw,Row-3);string reason=world.FaithBuildReason(c,b);bool was=GUI.enabled;GUI.enabled=was&&reason==""&&world.result=="";
     if(GUI.Button(r,"",button)){status=world.BuildWithFaith(c,b)?World.FaithBuildingName(b)+" consecrated.":world.FaithBuildReason(c,b);GUIUtility.ExitGUI();}
-    GUI.enabled=was;DrawIcon(PixelArt.IconFaith,new Rect(r.x+6,r.y+5,27,27));GUI.Label(new Rect(r.x+40,r.y+2,r.width-120,20),World.FaithBuildingName(b),new GUIStyle(body){wordWrap=false,clipping=TextClipping.Clip});
+    GUI.enabled=was;if(BuildingArt(b)!=null)GUI.DrawTexture(new Rect(r.x+4,r.y+3,31,31),BuildingArt(b),ScaleMode.ScaleToFit,true);else DrawIcon(PixelArt.IconFaith,new Rect(r.x+6,r.y+5,27,27));GUI.Label(new Rect(r.x+40,r.y+2,r.width-120,20),World.FaithBuildingName(b),new GUIStyle(body){wordWrap=false,clipping=TextClipping.Clip});
     GUI.Label(new Rect(r.xMax-82,r.y+2,76,20),world.FaithBuildingCost(b)+" faith",cityRight);GUI.Label(new Rect(r.x+40,r.y+20,r.width-44,19),reason!=""?reason:"Ready to consecrate",new GUIStyle(cityTiny){wordWrap=false,clipping=TextClipping.Clip});
     if(r.Contains(lm)&&inList)SetCityTip(World.FaithBuildingName(b)+" — "+world.FaithBuildingCost(b)+" faith.\n"+World.FaithBuildingTexts[Array.IndexOf(World.FaithBuildingIds,b)]+(reason!=""?"\n"+reason:""));}}
   GUI.EndScrollView();
@@ -189,7 +189,7 @@ public partial class RealmGame {
   float x=card.x+10,w=card.width-16,y=card.y+4;int current=building?c.buildingProject:c.build,progress=building?c.buildingProduction:c.production;var queue=building?c.buildingQueue:c.queue;var turns=world.LineTurns(c,building);
   GUI.Label(new Rect(x,y,w,16),(building?"BUILDINGS":"UNITS")+"   +"+world.LineShare(c,building)+" shields a turn",new GUIStyle(cityTiny){normal={textColor=UiGold}});y+=18;
   if(current<0){GUI.Label(new Rect(x,y+6,w,36),"Nothing chosen. Pick one from the "+(building?"Buildings":"Units")+" list below.",cityTiny);return card.yMax;}
-  if(building)DrawIcon(new Rect(x,y+2,30,30),12+Array.IndexOf(World.BuildingIds,current));else GUI.DrawTexture(new Rect(x-2,y,34,34),people[World.BuildUnit(current)],ScaleMode.ScaleToFit,true);
+  if(building)DrawBuildingIcon(new Rect(x-2,y,34,34),current);else GUI.DrawTexture(new Rect(x-2,y,34,34),people[World.BuildUnit(current)],ScaleMode.ScaleToFit,true);
   int cost=world.CostFor(c,current),price=world.RushPrice(c,building);string reason=world.BuildReason(c,current);if(reason==""&&building&&world.buildingMaterials&&c.paidFor!=current)reason=world.PayReason(c,current);
   GUI.Label(new Rect(x+38,y,w-130,20),world.BuildNameFor(c,current),new GUIStyle(body){wordWrap=false,clipping=TextClipping.Clip});
   DrawBar(new Rect(x+38,y+21,w-130,8),progress/(float)Math.Max(1,cost),building?new Color(.55f,.62f,.85f):new Color(.9f,.6f,.3f));

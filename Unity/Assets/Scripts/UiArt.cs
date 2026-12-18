@@ -15,6 +15,9 @@ namespace ParadigmRealm
             "sentry","road","trade","help","next","moodgood","moodneutral","moodbad","move","faith","axe","civics"};
         readonly Dictionary<string,Texture2D> uiArt=new Dictionary<string,Texture2D>();
         Texture2D UiTex(string name){Texture2D t;if(!uiArt.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("UI/"+name);if(t!=null)t.filterMode=FilterMode.Trilinear;uiArt[name]=t;}return t;}
+        // Painted building icons (owner request, 18 Dec 2026): UI/CityIcons/icon-<building number>; the drawn glyph stays as the fallback.
+        Texture2D BuildingArt(int id){return UiTex("CityIcons/icon-"+id);}
+        void DrawBuildingIcon(Rect r,int id){var art=BuildingArt(id);if(art!=null)GUI.DrawTexture(r,art,ScaleMode.ScaleToFit,true);else DrawIcon(new Rect(r.x+2,r.y+2,r.width-4,r.height-4),12+Array.IndexOf(World.BuildingIds,id));}
         Texture2D UiIcon(int k){return k>=0&&k<IconArtNames.Length?UiTex("icon-"+IconArtNames[k]):null;}
 
         // The left menu face: a gold-trimmed navy bar stretched sideways, its pointed ends kept whole.

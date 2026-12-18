@@ -332,7 +332,7 @@ namespace ParadigmRealm
             int[] holy=building&&world.modernRules?World.FaithBuildingIds.Where(b=>world.FaithAllows(c,b)).ToArray():new int[0];
             scroll=GUI.BeginScrollView(new Rect(area.x+8,area.y+130,area.width-16,area.height-140),scroll,new Rect(0,0,area.width-34,options.Length*67+4+(holy.Length>0?30+holy.Length*67:0)));
             for(int i=0;i<options.Length;i++){
-                int project=options[i];float y=i*67;DrawIcon(new Rect(4,y+5,26,26),building?12+Array.IndexOf(World.BuildingIds,project):-1);
+                int project=options[i];float y=i*67;if(building)DrawBuildingIcon(new Rect(2,y+3,30,30),project);
                 if(!building)GUI.DrawTexture(new Rect(4,y+5,26,26),people[World.BuildUnit(project)]);
                 var r=new Rect(37,y,area.width-78,32);string reason=world.BuildReason(c,project);bool enabled=GUI.enabled;bool ordered=building&&(current==project||queue.Contains(project));
                 // A building already chosen is greyed out until it is built; right-clicking it still cancels it (owner request).
@@ -342,7 +342,7 @@ namespace ParadigmRealm
                 GUI.enabled=enabled;GUI.Label(new Rect(37,y+34,area.width-78,31),reason!=""?reason:world.CostFor(c,project)+" production"+(building&&world.BuildingGold(project)>0?" + "+world.BuildingGold(project)+" gold":"")+(building?" | "+World.BuildingEffect(project):"")+(ordered?" | Ordered: right-click to cancel":""),small);
             }
             if(holy.Length>0){float hy=options.Length*67+4;GUI.Label(new Rect(4,hy,area.width-40,24),"Religious buildings — paid from your "+world.nations[0].faith+" faith (+"+world.FaithPerTurn(0)+" a turn)",heading);hy+=30;
-                for(int i=0;i<holy.Length;i++){int b=holy[i];float y=hy+i*67;DrawIcon(PixelArt.IconFaith,new Rect(4,y+5,26,26));var r=new Rect(37,y,area.width-78,32);string reason=world.FaithBuildReason(c,b);bool enabled=GUI.enabled;
+                for(int i=0;i<holy.Length;i++){int b=holy[i];float y=hy+i*67;if(BuildingArt(b)!=null)GUI.DrawTexture(new Rect(2,y+3,30,30),BuildingArt(b),ScaleMode.ScaleToFit,true);else DrawIcon(PixelArt.IconFaith,new Rect(4,y+5,26,26));var r=new Rect(37,y,area.width-78,32);string reason=world.FaithBuildReason(c,b);bool enabled=GUI.enabled;
                     GUI.enabled=enabled&&reason==""&&world.result=="";if(GUI.Button(r,World.FaithBuildingName(b)+" — "+world.FaithBuildingCost(b)+" faith",button)){status=world.BuildWithFaith(c,b)?World.FaithBuildingName(b)+" consecrated.":world.FaithBuildReason(c,b);GUIUtility.ExitGUI();}
                     GUI.enabled=enabled;int faithTurns=world.FaithTurns(c,b);GUI.Label(new Rect(37,y+34,area.width-78,31),(reason!=""?reason+(faithTurns>0&&reason.StartsWith("Needs ")&&reason.Contains("faith in")?" — about "+faithTurns+" turns":""):"Ready")+" | "+World.FaithBuildingTexts[Array.IndexOf(World.FaithBuildingIds,b)],small);}}
             GUI.EndScrollView();if(building)buildingQueueScroll=scroll;else unitQueueScroll=scroll;
