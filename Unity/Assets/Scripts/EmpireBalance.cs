@@ -97,7 +97,7 @@ public partial class World {
  // sea costs more again and has one citizen fewer content, so it pays to connect what you settle (owner request).
  public const int FreeCities=4,CutOffGold=2;
  public static int ExpansionCost(int cityCount){return cityCount>FreeCities?(cityCount-FreeCities)*(cityCount-FreeCities+1)/6:0;}
- public bool CutOff(City c){LinkTrade(c);int n;return linkCount.TryGetValue(c.id,out n)&&n==0;}
+ public bool CutOff(City c){return Isolated(c);}
  // Ports and ships need a body of water of at least this many tiles beside the city or its port (owner request).
  public const int BigWater=50;
  [NonSerialized] Dictionary<int,int> seaSizes;
@@ -243,7 +243,7 @@ public partial class World {
  public static int SupportCost(int type){return Upkeep[type];}
  public BudgetLines BudgetDetail(int owner){
   var b=new BudgetLines();var own=cities.Where(c=>c.owner==owner).OrderBy(c=>c.id).ToList();
-  foreach(var c in own){b.cityGold+=Yield(c)[3];b.ports+=PortIncome(c);if(!Disorder(c))b.cityBonus+=(HasBuilding(c,31)?2:0)+(Connected(c)&&c!=own[0]?3:0);int distance=Distance(c.x,c.y,own[0].x,own[0].y)/10;b.cityUpkeep+=Math.Max(0,1+c.pop/4+distance-(HasBuilding(c,34)?2:0));b.buildingUpkeep+=c.buildings.Sum(BuildingUpkeep);}
+  foreach(var c in own){b.cityGold+=Yield(c)[3];b.ports+=PortIncome(c);if(!Disorder(c))b.cityBonus+=(HasBuilding(c,31)?2:0)+JoinedGold(c);int distance=Distance(c.x,c.y,own[0].x,own[0].y)/10;b.cityUpkeep+=Math.Max(0,1+c.pop/4+distance-(HasBuilding(c,34)?2:0));b.buildingUpkeep+=c.buildings.Sum(BuildingUpkeep);}
   // Every soldier and warship is paid for (owner request); only civilians have free support from cities and government.
   int free=0,soldiers=0;
   // A wandering people with no city yet pays nothing, and the capital keeps one soldier as its guard for free (owner request,
@@ -253,17 +253,19 @@ public partial class World {
   // A big standing army costs more than the sum of its soldiers (as unit maintenance climbs in Civilization V): +1 gold for every three
   // soldiers beyond two per city.
   b.army+=Math.Max(0,soldiers-2*own.Count)/3;b.forceShortfall=ServiceShortfall(owner)*ForcesRules.ShortfallGold;b.roads=RoadUpkeep(owner);
-  if(modernRules){b.expansion=StatecraftExpansion(owner,ExpansionCost(own.Count));foreach(var c in own)if(CutOff(c))b.cutOff+=CutOffGold;}
+  if(modernRules){b.expansion=StatecraftExpansion(owner,ExpansionCost(own.Count));}// the flat fee on a cut-off town is gone (18 Dec 2026): it keeps half its Trade instead (TradeNetwork.cs)
   b.civilians=Math.Max(0,free-FreeUnitsPerCity*own.Count-GovernmentSupport(owner));b.luxury=own.Count*nations[owner].luxury;
   b.routes=TradeIncome(owner);b.treaties=DiplomaticIncome(owner);b.tribute=VillageTribute(owner)+ReligionTithe(owner);b.treatyCost=DiplomaticExpense(owner);return b;
  }
  // Cities joined by road, by river (Sailing) or by sea between linked ports (Sailing) trade with each other (owner request):
  // +1 Trade for each other city joined, at most LinkTradeLimit. Worked out once a turn for each civilisation.
  public const int LinkTradeLimit=4;
- [NonSerialized] Dictionary<int,int> linkCount;[NonSerialized] int linkTurn=-1;[NonSerialized] HashSet<int> linkDone;[NonSerialized] int[] seaRegion;
- internal void ResetLinks(){linkTurn=-1;}
+ [NonSerialized] Dictionary<int,int> linkCount;[NonSerialized] int linkTurn=-1;[NonSerialized] HashSet<int> linkDone;[NonSerialized] Dictionary<int,HashSet<int>> linkNet;[NonSerialized] int[] seaRegion;
+ internal void ResetLinks(){linkTurn=-1;networks=null;}
  public int LinkTrade(City c){
-  if(linkTurn!=turn||linkCount==null){linkCount=new Dictionary<int,int>();linkDone=new HashSet<int>();linkTurn=turn;}
+  if(linkTurn!=turn||linkCount==null){linkCount=new Dictionary<int,int>();linkDone=new HashSet<int>();linkNet=new Dictionary<int,HashSet<int>>();linkTurn=turn;}
+  // Counted again whenever the owner's network was (a road finished or pillaged, a blockade, Sailing learned), not only each turn.
+  {var net=Network(c.owner);HashSet<int> had;if(!linkNet.TryGetValue(c.owner,out had)||!ReferenceEquals(had,net)){linkNet[c.owner]=net;linkDone.Remove(c.owner);foreach(var o in cities)if(o.owner==c.owner)linkCount.Remove(o.id);}}
   if(linkDone.Add(c.owner))CountLinks(c.owner);int n;linkCount.TryGetValue(c.id,out n);return Math.Min(LinkTradeLimit,n);
  }
  int SeaRegionOf(int cell){
@@ -272,6 +274,9 @@ public partial class World {
  }
  void CountLinks(int owner){
   var own=cities.Where(c=>c.owner==owner).ToList();if(own.Count<2)return;bool sailing=HasTech(owner,"sailing");
+  // The same network as the capital's (TradeNetwork.cs), counted for each group of towns that are joined to each other.
+  {var plan=PlanJoins(owner);var done=new HashSet<int>();foreach(var c in own){if(!done.Add(c.id))continue;var reach=Joined(plan,c);var together=own.Where(o=>reach.Contains(o.y*Width+o.x)).ToList();foreach(var o in together){done.Add(o.id);linkCount[o.id]=together.Count-1;}}return;}
+#pragma warning disable 162
   var group=new Dictionary<int,int>();foreach(var c in own)group[c.id]=c.id;Func<int,int> find=null;find=a=>{int g=group[a];if(g==a)return a;int top=find(g);group[a]=top;return top;};
   var cityAt=new Dictionary<int,City>();foreach(var c in own)cityAt[c.y*Width+c.x]=c;
   var blocked=new HashSet<int>();foreach(var u in units)if(u.owner!=owner&&AtWar(owner,u.owner))blocked.Add(u.y*Width+u.x);
@@ -282,6 +287,7 @@ public partial class World {
   if(sailing){var bySea=new Dictionary<int,int>();foreach(var c in own){if(!c.portLinked)continue;var port=PortTile(c);if(port==null)continue;for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var w=Step(port.x,port.y,dx,dy);if(w==null||!IsWater(w.terrain))continue;int region=SeaRegionOf(w.y*Width+w.x),other;if(bySea.TryGetValue(region,out other))group[find(c.id)]=find(other);else bySea[region]=c.id;}}}
   var sizes=new Dictionary<int,int>();foreach(var c in own){int g=find(c.id),s;sizes.TryGetValue(g,out s);sizes[g]=s+1;}
   foreach(var c in own)linkCount[c.id]=sizes[find(c.id)]-1;
+#pragma warning restore 162
  }
  // Takes one building (or unit) off the city's list, wherever it is on it.
  public bool CancelProject(City c,int project){

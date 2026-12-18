@@ -398,12 +398,15 @@ namespace ParadigmRealm
             networks=null;
             ClearWildPlacesInBorders();
         }
+        [NonSerialized] bool[] networkSailing;
         HashSet<int> Network(int owner){
-            if(networks==null)networks=new HashSet<int>[civCount];if(networks[owner]!=null)return networks[owner];
-            var set=new HashSet<int>();var capital=cities.Where(c=>c.owner==owner).OrderBy(c=>c.id).FirstOrDefault();if(capital==null){networks[owner]=set;return set;}
-            var q=new Queue<Tile>();q.Enqueue(At(capital.x,capital.y));set.Add(capital.y*Width+capital.x);
-            while(q.Count>0){var t=q.Dequeue();for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var n=Step(t.x,t.y,dx,dy);if(n==null||!n.road||n.owner!=owner||units.Any(u=>u.x==n.x&&u.y==n.y&&AtWar(owner,u.owner)))continue;if(set.Add(n.y*Width+n.x))q.Enqueue(n);}}
-            networks[owner]=set;return set;
+            if(networks==null)networks=new HashSet<int>[civCount];
+            // Learning Sailing opens rivers and sea lanes, however the technology was come by (ChatGPT review, 18 Dec 2026).
+            {if(networkSailing==null||networkSailing.Length!=civCount)networkSailing=new bool[civCount];bool sails=HasTech(owner,"sailing");if(networkSailing[owner]!=sails){networkSailing[owner]=sails;networks[owner]=null;}}
+            if(networks[owner]!=null)return networks[owner];
+            // Roads, and with Sailing the owner's rivers and sea lanes (TradeNetwork.cs, 18 Dec 2026; roads only before).
+            var capital=CapitalCity(owner);if(capital==null){networks[owner]=new HashSet<int>();return networks[owner];}
+            var set=Joined(PlanJoins(owner),capital);networks[owner]=set;return set;
         }
         // An improved source (mined if it is a mineral, otherwise farmed) joined to the capital by road. Copper (5 Dec 2026) is mined.
         bool Improved(Tile t,int resource){return t.resource==resource&&(resource>0&&resource<ResourceRegistry.Count&&ResourceRegistry.Mined[resource]?t.mine:t.farm);}
@@ -430,7 +433,7 @@ namespace ParadigmRealm
         public bool SetScienceRate(int owner,int rate){if(owner<0||owner>=civCount)return false;rate=Math.Max(0,Math.Min(Math.Min(ScienceCap(owner),100-nations[owner].militaryRate),rate/10*10));var n=nations[owner];n.scienceRate=rate;n.tax=TaxLevel(rate+n.militaryRate);return true;}
         // City Trade: centre plus worked tiles. (The +2 Trade per citizen bridging rule from Stage 3 was retired with the keystone
         // tree in Stage 5; with it, rivals finished the tree by turn 95.)
-        public int Trade(City c){int trade=CityCentreYield(c)[2];foreach(var t in Worked(c))trade+=EffectiveTileYield(c,t)[2]+MinorTileBonus(c.owner,t,2);return trade+LinkTrade(c);}
+        public int Trade(City c){int trade=CityCentreYield(c)[2];foreach(var t in Worked(c))trade+=EffectiveTileYield(c,t)[2]+MinorTileBonus(c.owner,t,2);trade+=LinkTrade(c);return trade-IsolationLoss(c,trade);}
         // AI moves between 30% science in deficit and the 60% maximum once comfortably in surplus, so research never stops entirely.
         void AdjustScienceRate(int owner){var n=nations[owner];int net=Budget(owner)[2];if(net<0&&n.scienceRate>30)SetScienceRate(owner,n.scienceRate-10);else if(net>=cities.Count(c=>c.owner==owner)+2&&n.scienceRate<ScienceCap(owner))SetScienceRate(owner,n.scienceRate+10);}
         public bool HasBuilding(City c,int b){return b==7?c.granary:b==8?c.library:b==9?c.walls:c.buildings.Contains(b);}
@@ -445,7 +448,7 @@ namespace ParadigmRealm
         // Net mood: content minus unhappy citizens. Below zero, unhappy outnumber content and the city is in disorder.
         public int Happiness(City c){return ContentCitizens(c)-UnhappyCitizens(c);}
         public bool Disorder(City c){return Happiness(c)<0;}
-        public int[] Yield(City c){var centre=CityCentreYield(c);int f=centre[0],p=centre[1],trade=centre[2];foreach(var t in Worked(c)){var v=EffectiveTileYield(c,t);f+=v[0]+MinorTileBonus(c.owner,t,0);p+=v[1]+MinorTileBonus(c.owner,t,1);trade+=v[2]+MinorTileBonus(c.owner,t,2);}trade+=LinkTrade(c);if(HasBuilding(c,30))p+=3;
+        public int[] Yield(City c){var centre=CityCentreYield(c);int f=centre[0],p=centre[1],trade=centre[2];foreach(var t in Worked(c)){var v=EffectiveTileYield(c,t);f+=v[0]+MinorTileBonus(c.owner,t,0);p+=v[1]+MinorTileBonus(c.owner,t,1);trade+=v[2]+MinorTileBonus(c.owner,t,2);}trade+=LinkTrade(c);trade-=IsolationLoss(c,trade);if(HasBuilding(c,30))p+=3;
             // Trade x science rate / 100 (rounded down) becomes science; the rest becomes gold, so nothing is lost.
             // Shares round to the nearest point (owner report, 8 Nov 2026: rounding down made most slider steps do nothing in a
             // city with 3-4 Trade). The military share leaves the treasury only while the city trains a combat unit.
@@ -728,7 +731,8 @@ namespace ParadigmRealm
             // A people behind the locked gates touches nothing the player can see, and only its own roads and ports.
             if(gatesLocked&&IsNativeNation(u.owner)){if(networks!=null&&u.owner<networks.Length)networks[u.owner]=null;RevealOne(u.owner,false);return true;}
             // A rival's plain march changes only what that unit sees and its own roads; the rest is refreshed each turn, or when a fight or capture changes it.
-            if(u.owner!=0&&enemies.Count==0&&c==null){if(networks!=null&&u.owner<networks.Length)networks[u.owner]=null;SeeAround(u,t2=>LearnTile(u.owner,t2));FirstContacts(u.owner);return true;}
+            // A unit of a people at war may have stepped onto, or off, an enemy's road or beside its coastal town: every network is asked again.
+            if(u.owner!=0&&enemies.Count==0&&c==null){if(AtWarWithAnyone(u.owner))networks=null;else if(networks!=null&&u.owner<networks.Length)networks[u.owner]=null;SeeAround(u,t2=>LearnTile(u.owner,t2));FirstContacts(u.owner);return true;}
             networks=null;UpdatePortLinks();RevealAfterMove(u.owner,x,y);CheckVictory();return true;}
         public List<Unit> RangedTargets(Unit u){return units.Where(e=>e.owner!=u.owner&&AtWar(u.owner,e.owner)&&Distance(u.x,u.y,e.x,e.y)<=2&&VisibleTo(u.owner,e.x,e.y)).ToList();}
         public bool Ranged(Unit u,int targetId){if(u==null||result!=""||u.moves<=0||u.refitting||(u.type!=4&&u.type!=9))return false;var picked=RangedTargets(u).Find(a=>a.id==targetId);if(picked==null)return false;var e=BestDefender(u,picked.x,picked.y);int dx=Math.Sign(DeltaX(u.x,e.x)),dy=Math.Sign(e.y-u.y);var mid=hexGrid?StepToward(u.x,u.y,e.x,e.y):Step(u.x,u.y,dx,dy);if(Distance(u.x,u.y,e.x,e.y)>1&&mid!=null&&(Wooded(mid.terrain)||mid.terrain==5))return false;var city=cities.Find(c=>c.x==e.x&&c.y==e.y&&c.owner==e.owner);if(u.type==9&&city!=null&&city.walls){city.walls=false;if(u.owner==0||e.owner==0||Visible(e.x,e.y))Note("City walls breached.");}else{int dealt,taken;Exchange(u,e,out dealt,out taken);LogStrike(u,e.x,e.y);e.hp-=dealt;}u.moves=0;if(e.hp<=0){Victory(u);WarLosses(u.owner,e.owner,0,1);}units.RemoveAll(a=>a.hp<=0);DrownStranded();CheckVictory();return true;}
@@ -821,7 +825,7 @@ namespace ParadigmRealm
             // between them (owner report, 15 Nov 2026: the end of a turn stuttered). The world-wide steps are numbered after the
             // nations (civCount+1 onwards) so their timing can be told apart.
             for(int owner=1;owner<civCount;owner++){if(DormantSkips(owner))continue;foreach(int part in ProcessNationSteps(owner))yield return owner+(10+part)*10000;yield return owner;planningQuiet=Quiet(owner);if(!SealedRest(owner)&&!(planningQuiet&&!QuietPlans(owner)))foreach(int part in AISteps(owner))yield return owner+part*10000;if(workedMemo!=null)workedMemo.Clear();yield return owner;}
-            LifewaysTurn();GodsTurn();RebuildTerritory();yield return civCount+1;foreach(int part in ProcessNationSteps(0))yield return civCount+2+(10+part)*10000;yield return civCount+2;foreach(int part in UpdateReligionSteps())yield return civCount+3+part*10000;foreach(int part in SpreadInfluenceSteps())yield return civCount+4+part*10000;gold=nations[0].gold;tech=nations[0].tech;research=nations[0].research;science=research<0?0:nations[0].progress[research];turn++;AdvanceDiplomacy();ValleyTurn();yield return civCount+5;UpdateReligiousVictory();yield return civCount+6;OpenGatesByKnowledge();UpdateProjects();yield return civCount+7;AnimalsTurn();BarbariansTurn();yield return civCount+8;GraveSickness();yield return civCount+9;Reveal();yield return civCount+10;foreach(int part in DiplomacyAISteps())yield return civCount+11+part*10000;foreach(var u in units.Where(a=>a.owner==0&&a.hasOrder).ToList()){var mine=u;P("end: your standing orders",()=>ContinueOrder(mine));}P("end: world news",()=>NewsTurn(newsBefore));P("end: victory check",()=>CheckVictory());P("end: history",()=>RecordHistory());}finally{processing=false;}}
+            LifewaysTurn();GodsTurn();RebuildTerritory();yield return civCount+1;foreach(int part in ProcessNationSteps(0))yield return civCount+2+(10+part)*10000;yield return civCount+2;foreach(int part in UpdateReligionSteps())yield return civCount+3+part*10000;foreach(int part in SpreadInfluenceSteps())yield return civCount+4+part*10000;gold=nations[0].gold;tech=nations[0].tech;research=nations[0].research;science=research<0?0:nations[0].progress[research];turn++;AdvanceDiplomacy();ValleyTurn();yield return civCount+5;UpdateReligiousVictory();yield return civCount+6;OpenGatesByKnowledge();UpdateProjects();yield return civCount+7;AnimalsTurn();BarbariansTurn();NoteJoinChanges();yield return civCount+8;GraveSickness();yield return civCount+9;Reveal();yield return civCount+10;foreach(int part in DiplomacyAISteps())yield return civCount+11+part*10000;foreach(var u in units.Where(a=>a.owner==0&&a.hasOrder).ToList()){var mine=u;P("end: your standing orders",()=>ContinueOrder(mine));}P("end: world news",()=>NewsTurn(newsBefore));P("end: victory check",()=>CheckVictory());P("end: history",()=>RecordHistory());}finally{processing=false;}}
         // Sealed peoples at peace plan one turn in three: nobody can see them, and sixty of them were half of a late turn on a big map.
         bool SealedPace(int owner){return gatesLocked&&turn>=40&&IsNativeNation(owner)&&!AtWarWithAnyone(owner);}
         internal bool SealedRest(int owner){return (turn+owner)%3!=0&&SealedPace(owner);}

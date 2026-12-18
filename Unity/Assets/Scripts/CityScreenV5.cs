@@ -78,6 +78,13 @@ public partial class RealmGame {
    GUI.Label(new Rect(cell.x,cell.y+33,cell.width,18),names[k],cityTinyCentre);
    if(cell.Contains(m))SetCityTip(TotalTip(c,k,vals[k]));}
   y+=64;
+  // Whether trade can reach the capital (owner order, 18 Dec 2026): roads, rivers and the sea decide what a town is worth.
+  if(world.modernRules&&c.owner==0&&world.CanJoinTowns(0)&&world.cities.Count(o=>o.owner==0)>1){
+   bool cut=world.Isolated(c),capital=world.CapitalCity(0)==c;string by=world.JoinedBy(c);int pay=world.JoinedGold(c);
+   string line=capital?"Your capital: every joined town trades through it":cut?"Not joined to your capital: half its trade is lost":by==""?"":"Joined to your capital by "+by+(pay>0?": +"+pay+" gold":"");
+   if(line!=""){var row=new Rect(x,y-4,w,18);var keep=GUI.color;GUI.color=cut?new Color(1f,.6f,.45f):new Color(.62f,.86f,.66f);FitLabel(row,line,new GUIStyle(cityTiny){wordWrap=false,fontSize=12},9);GUI.color=keep;
+    if(row.Contains(m))SetCityTip(cut?"A road on your own land joins this town to your capital."+(world.HasTech(0,"sailing")?" So does a river through your land, or the sea between two of your coastal towns ("+TradeRules.SeaReach+" tiles apart at most, any distance with a Harbour or Port). An enemy unit on the road, or an enemy warship beside a coastal town, cuts it off.":" With Sailing, rivers through your land and the sea between coastal towns join towns too.")+" Until then it keeps half its trade and one citizen fewer is content.":capital?"Towns joined to your capital by road, river or sea keep all their trade, gain +1 trade for each other town joined (4 at most) and pay the treasury "+TradeRules.JoinedGoldBase+" gold + 1 for every "+TradeRules.JoinedGoldPerSize+" of their size ("+TradeRules.JoinedGoldCap+" at most).":"Joined towns keep all their trade, gain +1 trade for each other town joined (4 at most) and pay the treasury by their size. A Harbour in a coastal town adds +"+TradeRules.HarbourGold+" gold. An enemy on the road or a warship beside the town can cut it off.");
+    y+=18;}}
   // Growth.
   int need=world.FoodNeeded(c),turns=world.GrowthTurns(c);
   GUI.Label(new Rect(x,y,w-120,24),"Size "+c.pop+(turns>0?"   →   "+(c.pop+1)+" in "+turns+(turns==1?" turn":" turns"):""),heading);

@@ -9,6 +9,8 @@ namespace ParadigmRealm {
    var wanted=new List<int>();var own=cities.Where(c=>c.owner==owner).ToList();
    if(!HasTech(owner,"agriculture"))wanted.Add(TechnologyCatalog.Index("agriculture"));
    if(!HasTech(owner,"wheel")){wanted.Add(TechnologyCatalog.Index("wheel"));if(own.Count>=2){wanted.Add(TechnologyCatalog.Index("wheel"));wanted.Add(TechnologyCatalog.Index("wheel"));}}// with a second town, roads to join them come first (27 Nov 2026)
+   // A town on a river or the coast that is not joined to the capital makes Sailing worth learning (18 Dec 2026: rivers and sea lanes join towns).
+   if(own.Count>=2&&!HasTech(owner,"sailing")&&own.Any(c=>!Connected(c)&&(At(c.x,c.y).terrain==7||SeaTown(c)))){wanted.Add(TechnologyCatalog.Index("sailing"));wanted.Add(TechnologyCatalog.Index("sailing"));}
    if(!HasTech(owner,"mining"))wanted.Add(TechnologyCatalog.Index("mining"));
    if(own.Any(c=>c.pop>=GrowthLimit(c)-1))wanted.Add(BuildingTech[Array.IndexOf(BuildingIds,own.Any(c=>!HasBuilding(c,37))?37:41)]);
    if(own.Any(c=>Happiness(c)<1))wanted.Add(TechnologyCatalog.Index("mysticism"));
@@ -46,7 +48,7 @@ namespace ParadigmRealm {
    // Short of timber or stone, a rival worker may set up a camp where it saves the most (SiteCompetition.cs), now and then.
    if(u.owner!=0&&(turn+u.id)%5==0&&P("camps",()=>CampAI(u)))return;
    // What the whole empire works and needs is the same for each of its workers this turn, so it is found once.
-   if(u.owner==0||aiWorkOwner!=u.owner||aiWorkTurn!=turn){aiWorkOwner=u.owner;aiWorkTurn=turn;var empire=cities.Where(c=>c.owner==u.owner).ToList();aiWorked=new HashSet<Tile>(empire.SelectMany(Worked));aiHunger=empire.Any(c=>Yield(c)[0]<=0);aiPortRoads=PortRoadNeeds(u.owner);aiCityRoads=u.owner==0?new HashSet<int>():CityRoadNeeds(u.owner);aiCityRoadOk=Budget(u.owner)[2]>=0||nations[u.owner].gold>=40;aiRoadOk=Budget(u.owner)[2]>=(modernRules&&empire.Any(CutOff)?0:3)&&RoadTiles(u.owner)<empire.Count*RoadsPerCity;aiOwnTiles=TilesOwnedBy(u.owner).Where(t=>nations[u.owner].known[t.y*Width+t.x]&&!Barren(t.terrain)).ToList();}
+   if(u.owner==0||aiWorkOwner!=u.owner||aiWorkTurn!=turn){aiWorkOwner=u.owner;aiWorkTurn=turn;var empire=cities.Where(c=>c.owner==u.owner).ToList();aiWorked=new HashSet<Tile>(empire.SelectMany(Worked));aiHunger=empire.Any(c=>Yield(c)[0]<=0);aiPortRoads=PortRoadNeeds(u.owner);aiCityRoads=u.owner==0?new HashSet<int>():CityRoadNeeds(u.owner);aiCityRoadOk=Budget(u.owner)[2]>=0||nations[u.owner].gold>=(modernRules?10:40);/* a cut-off town keeps half its trade, so the road that joins it pays for itself even from a small treasury */aiRoadOk=Budget(u.owner)[2]>=(modernRules&&empire.Any(CutOff)?0:3)&&RoadTiles(u.owner)<empire.Count*RoadsPerCity;aiOwnTiles=TilesOwnedBy(u.owner).Where(t=>nations[u.owner].known[t.y*Width+t.x]&&!Barren(t.terrain)).ToList();}
    var worked=aiWorked;
    // Joining towns by road comes first while the treasury can carry it (RivalRoads.cs): the nearest planned tile no other worker has
    // taken. A tile that cannot be reached or worked is dropped from the plan, so no worker stands waiting on it.

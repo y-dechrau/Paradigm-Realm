@@ -70,8 +70,13 @@ static TechnologyCatalog(){
   Unlocks[i]=unlocks.ToArray();
   Requirements[i]=row[3].Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries).Select(id=>indexMap[id]).ToArray();
  }
+ // Sailing early (owner order, 18 Dec 2026): it is offered in the Dawn Age, needs only Stone Tools (which already holds rafting)
+ // and costs what a Dawn discovery costs. It keeps its place in the list, so saves read as before and it still counts towards
+ // the Classical Age's four of six (World.KnownInEra goes by place, not by Eras).
+ {int s=indexMap["sailing"];Eras[s]=0;Costs[s]=EarlySailingCost;Requirements[s]=new[]{indexMap["toolmaking"]};}
  AddMinors();
 }
+public const int EarlySailingCost=40;
 // Keystone index for a keystone id or for any earlier technology id folded into it; -1 if unknown.
 public static int Index(string id){int found;return id!=null&&indexMap.TryGetValue(id,out found)?found:-1;}
 public static bool[] Starting(){var t=new bool[Count];t[Start]=true;return t;}

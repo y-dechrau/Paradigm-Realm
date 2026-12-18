@@ -119,7 +119,8 @@ namespace ParadigmRealm
                 case "writing":benefits.Add("Sign research agreements: +2 science at your capital for each; both sides require Writing");break;
                 case "laws":benefits.Add("Sign defensive pacts; both sides require Code of Laws");benefits.Add("Choose a Statecraft");break;
                 case "agriculture":benefits.Add("Workers can build farms / pastures");break;
-                case "wheel":benefits.Add("Workers can build roads");break;
+                case "wheel":benefits.Add("Workers can build roads");benefits.Add("Roads join towns to your capital: a joined town pays gold by its size, a town left cut off keeps only half its trade");break;
+                case "sailing":benefits.Add("Rivers through your land and the sea between your coastal towns join them to your capital, with no road to keep up");break;
                 case "mining":benefits.Add("Workers can build mines");break;
                 case "engineering":benefits.Add("Workers can build forts");break;
                 case "fire":benefits.Add("Found cities in tundra / arctic forest");break;

@@ -32,7 +32,7 @@ public partial class RealmGame {
   if(c.buildingProject>=0){string pay=world.PayReason(c,c.buildingProject),wait=pay!=""?pay:world.MaterialBrief(c,true);if(pay!=""||wait.StartsWith("Waiting")){list.Add(world.BuildNameFor(0,c.buildingProject)+": "+char.ToLower(wait[0])+wait.Substring(1));weight+=40;}}
   if(c.build>=0){string wait=world.MaterialBrief(c,false);if(wait.StartsWith("Waiting")){list.Add(world.BuildNameFor(0,c.build)+": "+char.ToLower(wait[0])+wait.Substring(1));weight+=40;}}
   if(world.garrisonRules&&world.FearContent(c)<0){list.Add("No soldier near: "+Several(-world.FearContent(c),"citizen")+" fewer content");weight+=30;}
-  if(ledgerBudget!=null&&ledgerBudget.cutOff>0&&world.CutOff(c)){list.Add("Not joined to the other cities");weight+=20;}
+  if(world.CutOff(c)){list.Add("Not joined to the capital: half its trade is lost");weight+=45;}
   if(c.pop>=world.GrowthLimit(c)){string why=world.GrowthLimitReason(c);list.Add(why.StartsWith("Build ")?"At its size limit: b"+why.Substring(1).TrimEnd('.'):why.StartsWith("Maximum")?"At its greatest size":"At its size limit until your scholars learn more");weight+=10;}
   return list;
  }

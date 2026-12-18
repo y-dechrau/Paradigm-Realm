@@ -55,7 +55,7 @@ public partial class RealmGame {
    text="Every citizen is content or unhappy. When the unhappy outnumber the content, the city falls into disorder: no production, no gold and no growth. Entertainers, a Temple, luxuries and a Golden Age all help. The Why? button on the city screen says what is wrong and what would mend it.",
    early=g=>g.world.cities.Any(c=>c.owner==0&&g.world.Disorder(c))},
   new Lesson{id="gold",title="Gold",
-   text="Gold comes from trade and tax collectors. Soldiers, buildings, roads and cities cost upkeep every turn, and soldiers cost double outside your borders. Let the treasury run dry and your treasurer comes knocking: first fewer citizens are content and soldiers fight weaker, then soldiers desert, then buildings are sold.",
+   text="Gold comes from trade and tax collectors. Once you know The Wheel or Sailing, join every town to your capital by road, river or sea: a town left cut off keeps only half its trade. Soldiers, buildings, roads and cities cost upkeep every turn, and soldiers cost double outside your borders. Let the treasury run dry and your treasurer comes knocking: first fewer citizens are content and soldiers fight weaker, then soldiers desert, then buildings are sold.",
    early=g=>g.world.gold<=0||g.world.nations[0].arrears>0},
   new Lesson{id="materials",title="Timber and stone",
    text="Buildings, boats, catapults, bridges and forts need timber and stone as well as gold. Every city gathers a little of each; worked woods add timber and worked hills add stone. A building's gold is paid when it starts, its timber and stone as the work goes. Click either in the top bar to see what comes in and what is waiting."},

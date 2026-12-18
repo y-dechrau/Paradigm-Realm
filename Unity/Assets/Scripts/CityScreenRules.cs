@@ -17,7 +17,7 @@ public partial class World {
    int rest=v[stat]-(centre[stat]+tiles-eaten);if(rest!=0)parts.Add(new KeyValuePair<string,int>(Disorder(c)&&stat==1?"Disorder: no shields":"Buildings, edicts and other bonuses"+(stat==1?StatecraftPart(c):""),rest));
   }else{
    int trade=Trade(c),share=stat==2?ScienceShare(c):GoldShare(c);
-   string how=c.focus==3?(stat==2?"Science focus: all "+trade+" trade":"Science focus: no trade to gold"):c.focus==4?(stat==3?"Commerce focus: all "+trade+" trade":"Commerce focus: no trade to science"):"Trade "+trade+" at "+(stat==2?nations[c.owner].scienceRate+"% science":(100-nations[c.owner].scienceRate)+"% gold");
+   string how=c.focus==3?(stat==2?"Science focus: all "+trade+" trade":"Science focus: no trade to gold"):c.focus==4?(stat==3?"Commerce focus: all "+trade+" trade":"Commerce focus: no trade to science"):"Trade "+trade+(Isolated(c)?" (half lost: not joined to your capital)":"")+" at "+(stat==2?nations[c.owner].scienceRate+"% science":(100-nations[c.owner].scienceRate)+"% gold");
    parts.Add(new KeyValuePair<string,int>(how,share));
    int rest=v[stat]-share;if(rest!=0)parts.Add(new KeyValuePair<string,int>(Disorder(c)&&stat==3?"Disorder: no gold":"Specialists, buildings and other bonuses"+StatecraftPart(c),rest));
   }
