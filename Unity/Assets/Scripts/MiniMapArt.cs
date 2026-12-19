@@ -120,7 +120,7 @@ public partial class RealmGame {
  // Whose land the pointer is over, beside it.
  void DrawMiniTip(Rect drawn){
   var m=Event.current.mousePosition;if(!drawn.Contains(m)||!MiniInner.Contains(m)||miniLayerOpen)return;int row=Mathf.Clamp((int)((m.y-drawn.y)/(drawn.height/ViewRows)),0,ViewRows-1),y=ViewTop+row;int x=Mathf.FloorToInt((m.x-drawn.x)/(drawn.width/world.Width)-MiniShift(y));if(x<0||x>=world.Width)return;
-  var t=world.KnownTile(world.tiles[y*world.Width+x]);string s=!t.seen?"Unexplored":t.owner<0?World.TerrainNames[t.terrain]:t.owner==0||world.met[t.owner]?world.NationName(t.owner):"An unknown people";
+  var t=world.KnownTile(world.tiles[y*world.Width+x]);string s=!t.seen?"Unexplored":t.owner<0?world.LandName(t.terrain,t.x,t.y):t.owner==0||world.met[t.owner]?world.NationName(t.owner):"An unknown people";
   var city=t.seen?world.cities.Find(c=>(c.owner==0||world.At(c.x,c.y).seen)&&world.At(c.x,c.y).realm==viewRealm&&(MiniPoint(drawn,c.x,c.y)-m).sqrMagnitude<30):null;if(city!=null)s=city.name+" • "+(city.owner==0||world.met[city.owner]?world.NationName(city.owner):"An unknown people");
   var st=new GUIStyle(hudSmall){fontSize=12,wordWrap=false,alignment=TextAnchor.MiddleLeft};if(MiniLayer==7)s=MiniResTip(s,drawn,m,st);var size=st.CalcSize(new GUIContent(s));var r=new Rect(Mathf.Min(m.x-size.x/2-6,MiniMap.xMax-size.x-12),MiniMap.yMax-23,size.x+12,20);r.x=Mathf.Max(MiniMap.x,r.x);
   Fill(r,new Color(.03f,.05f,.1f,.92f));GUI.Label(new Rect(r.x+6,r.y,size.x+4,r.height),s,st);

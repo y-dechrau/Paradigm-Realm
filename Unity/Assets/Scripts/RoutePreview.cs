@@ -19,7 +19,7 @@ public partial class World {
   var known=nations[u.owner].known;var path=Route(u,goal.x,goal.y);
   if(path.Count==0){
    path=Route(u,goal.x,goal.y,true);
-   if(path.Count==0){bool seen=known[goal.y*Width+goal.x];plan.problem=seen&&!Passable(u,goal,KnownTerrain(goal))?"A "+UnitNames[u.type]+" cannot cross "+TerrainNames[KnownTerrain(goal)]+".":"No way there is known.";return plan;}
+   if(path.Count==0){bool seen=known[goal.y*Width+goal.x];plan.problem=seen&&!Passable(u,goal,KnownTerrain(goal))?"A "+UnitNames[u.type]+" cannot cross "+LandName(KnownTerrain(goal),goal.x,goal.y)+".":"No way there is known.";return plan;}
    plan.note="Other units stand in the way for now.";}
   int max=MaxMoves(u),left=u.unfed?0:u.moves,turn=0,cx=u.x,cy=u.y;
   if(u.unfed)plan.note="No food: it cannot move until there is more.";

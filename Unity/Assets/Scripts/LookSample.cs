@@ -33,7 +33,19 @@ public partial class RealmGame {
  // A picture the build was not made with (19 Dec 2026: Unity's licence had lapsed, so the lesser mountains could not be built in)
  // is read from a `Look` folder inside the game's data folder; a build made by the editor has every picture and never looks there.
  static Texture2D LooseLook(string name){try{string file=System.IO.Path.Combine(Application.dataPath,"Look",name+".png");if(!System.IO.File.Exists(file))return null;var t=new Texture2D(2,2,TextureFormat.RGBA32,true);if(!t.LoadImage(System.IO.File.ReadAllBytes(file),true)){UnityEngine.Object.Destroy(t);return null;}t.name=name;return t;}catch(System.Exception){return null;}}
- Texture2D LookArt(string name){Texture2D t;if(!lookArt.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("Look/"+name);if(t==null)t=LooseLook(name);if(t!=null){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;t.mipMapBias=-.7f;/* drawn small, the pictures keep their edges */}lookArt[name]=t;}return t;}
+ // The fantasy world (FantasyLand.cs): every Earth picture has its fantasy one, asked for at this one door. A picture not yet
+ // painted falls back to the Earth one. Town pictures are the peoples' own and are not changed.
+ static string FantasyLook(string n){
+  int d=n.LastIndexOf('-');int k;if(d<=0||!int.TryParse(n.Substring(d+1),out k))return n;
+  switch(n.Substring(0,d)){
+   case "tree":return "ftree-"+k%8;case "wood":return "fbell-"+k%6;case "snow":return "ffrost-"+k%6;case "jungle":return "fglass-"+k%6;case "marsh":return "fmire-"+k%6;
+   case "mangrove":return "fstilt-"+k%6;case "savanna":return "ffan-"+k%6;case "steppe":return "fheath-"+k%6;case "dune":return "fdune-"+k%6;case "mesa":return "fmesa-"+k%6;
+   case "waste":return "fshard-"+k%6;case "foot":return "ffoot-"+k%4;case "peak":case "peakdry":case "peakpine":case "massif":case "ridge":return "fpeak-"+k%4;
+   case "mount":case "mountdry":case "mountpine":return "fmount-"+k%4;default:return n;}}
+ Texture2D LookArt(string name){if(PixelArt.Skin!=0){string f=FantasyLook(name);if(f!=name){var own=LookArtOf(f);if(own!=null)return own;}
+   else if(name[0]=='f'){var own=LookArtOf(name);if(own!=null)return own;int d=name.LastIndexOf('-'),k;if(d>0&&int.TryParse(name.Substring(d+1),out k))return LookArtOf((name.StartsWith("ftree")?"tree-":"wood-")+k%6);}}// a fantasy wood not yet painted: Earth's
+  return LookArtOf(name);}
+ Texture2D LookArtOf(string name){Texture2D t;if(!lookArt.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("Look/"+name);if(t==null)t=LooseLook(name);if(t!=null){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;t.mipMapBias=-.7f;/* drawn small, the pictures keep their edges */}lookArt[name]=t;}return t;}
  static int LookHash(int x,int y,int salt){unchecked{int h=x*73856093^y*19349663^salt*83492791;h^=h>>13;h*=1274126177;h^=h>>16;return h&0x7fffffff;}}
 
  // ---------- drawing by rows ----------
@@ -247,8 +259,9 @@ public partial class RealmGame {
  static readonly string[] LookDry={"savanna-0","savanna-4","savanna-1","savanna-3","savanna-0","savanna-4","savanna-5","savanna-0","savanna-3","savanna-2","savanna-4"};
  static readonly string[] LookBog={"marsh-2","marsh-4","marsh-0","marsh-2","marsh-5","marsh-4","marsh-1","marsh-3","marsh-2","marsh-4"};
  // Arctic forest is snowy spruce, jungle its own trees; in woodland whole stretches are conifer, leafy or mixed.
- static string[] LookWoodSet(int terrain,int x,int y){if(terrain==13)return LookSnowy;if(terrain==11)return LookJungle;if(terrain==19)return LookMangrove;float mood=Mathf.PerlinNoise(x*.11f+3.7f,y*.11f+9.1f);return mood<.38f?LookConifer:mood>.6f?LookLeafy:LookMixed;}
- static bool LookSmallClump(string name){return name[0]=='t'||name=="snow-5"||name=="jungle-5"||name=="mangrove-5";}
+ static readonly string[] LookBell={"fbell-0","fbell-1","fbell-2","ftree-0","fbell-3","fbell-4","fbell-5","ftree-5"},LookParasol={"fpara-0","fpara-1","ftree-1","fpara-2","fpara-3","fpara-4","ftree-6","fpara-5"},LookLace={"flace-0","flace-1","flace-2","ftree-2","flace-3","flace-4","flace-5","ftree-7"};
+ static string[] LookWoodSet(int terrain,int x,int y){if(PixelArt.Skin!=0&&terrain==1){int kind=World.FantasyWoodAt(x,y);return kind==0?LookBell:kind==1?LookParasol:LookLace;}if(terrain==13)return LookSnowy;if(terrain==11)return LookJungle;if(terrain==19)return LookMangrove;float mood=Mathf.PerlinNoise(x*.11f+3.7f,y*.11f+9.1f);return mood<.38f?LookConifer:mood>.6f?LookLeafy:LookMixed;}
+ static bool LookSmallClump(string name){return name[0]=='t'||name.StartsWith("ftree")||name=="snow-5"||name=="jungle-5"||name=="mangrove-5";}
  readonly bool[] lookOpen=new bool[6];readonly int[] lookNear=new int[6];
  // Woodland as a canopy: three to six clumps a tile (fewer when zoomed out), leaning over the tile's edge where the neighbour is
  // woodland too and drawn in from an open edge, so the wood's outline is ragged. Whole stretches are conifer, leafy or mixed.

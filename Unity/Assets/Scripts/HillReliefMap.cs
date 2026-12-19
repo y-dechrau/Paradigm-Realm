@@ -22,8 +22,8 @@ namespace ParadigmRealm { public partial class RealmGame {
  }
  uint ReliefCover(Tile t,int kind)
  {
-  if(kind==HillRelief.Snow)return 0xffe0e7efu;if(kind==HillRelief.Dry)return PixelArt.DryCover[ReliefDryLand(t)];
-  return World.HillWoods(t)?(t.woods==2?0xff4f8038u:0xff5a8a3au):0xff62903cu;
+  if(kind==HillRelief.Snow)return 0xffe0e7efu;if(kind==HillRelief.Dry){int dl=ReliefDryLand(t);return PixelArt.SkinFlat(PixelArt.DryCover[dl],dl==0?3:dl==1?16:dl==2?20:10);}
+  return World.HillWoods(t)?PixelArt.SkinFlat(t.woods==2?0xff4f8038u:0xff5a8a3au,t.woods==2?11:1):PixelArt.SkinFlat(0xff62903cu,2);
  }
  // The age whose buildings a people's towns have.
  string ReliefAge(int owner){string n=LookAgeName(owner);return n==""?"medieval":n.Substring(0,n.Length-1);}

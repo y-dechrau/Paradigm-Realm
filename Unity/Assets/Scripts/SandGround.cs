@@ -11,6 +11,7 @@ public static class SandGround
 {
  public sealed class Site
  {
+  public int skin;// 1: the fantasy world's Opal sands (FantasyLand.cs); carried here because sand is painted off the main thread
   public int col,row,width;// width: tiles round the world, 0 if it does not wrap
   public float[] room;     // FarmFields.RW x RH, how far inside the sand each point is; null where all is sand
   public bool[] ends;      // 0-5 the neighbours E, SE, SW, W, NW, NE that are not sand; null where all are
@@ -55,6 +56,7 @@ public static class SandGround
    if(fine)c=Stone(c,gx,gy,round);
    o[py*w+px]=(c&0xffffffu)|((uint)(fade*255)<<24);
   }
+  if(s.skin!=0)for(int k=0;k<o.Length;k++)if((o[k]>>24)!=0)o[k]=(o[k]&0xff000000u)|(PixelArt.SkinTone(o[k],3)&0xffffffu);
   return o;
  }
  // How far inside the tile a point is from the sides that face other land: the painted swells must be gone there, because the plain

@@ -1464,7 +1464,7 @@ namespace ParadigmRealm
                     else c=MixC(c,Rgb(84,204,226),.55*(1-(shore-2)/4.2));
                 }
                 // The new look's grade of the land (LookLand), blended across a border as the ground itself is.
-                if(look)c=lookShare>0?MixC(LookLand(c,t,gx,gy),LookLand(c,mixWith,gx,gy),lookShare):LookLand(c,t,gx,gy);
+                if(look)c=lookShare>0?MixC(Skinned(LookLand(c,t,gx,gy),t,gx,gy),Skinned(LookLand(c,mixWith,gx,gy),mixWith,gx,gy),lookShare):Skinned(LookLand(c,t,gx,gy),t,gx,gy);
                 return c;
         }
         // ---------- fluid biomes (owner, 13 Dec 2026: "create fluid and blended environments/biomes") ----------
@@ -1584,6 +1584,7 @@ namespace ParadigmRealm
                     if(t==4){double deep=Math.Min(1,Math.Max(0,(d-8)/15.0));c=MixC(c,Rgb(20,58,150),.52*deep);c=Shade(c,1-deep*(.2-.26*(n-.5)));}
                     if(d<24){double k=1-d/24.0;c=MixC(c,Rgb(64,206,214),.6*k*Math.Sqrt(k));}
                     double line=10.5+3*VNoise(gx/13.0,gy/11.0,937)+((frame+2)%3)*.9;
+                    if(Skin!=0)c=Skinned(c,t,gx,gy);
                     if(d<18&&Math.Abs(d-line)<.62&&Hsh(gx>>1,gy>>1,939+frame)>.42)c=MixC(c,Rgb(236,248,252),.46);
                 }
                 else continue;// the land is graded pixel by pixel in GroundPixel (LookLand), blended across its borders
@@ -1603,7 +1604,7 @@ namespace ParadigmRealm
             if(n9[4]==7)
             {
                 var ov=HexRiver(riverMask,(wx*7+wy*3)%3,frame);
-                for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){uint c=ov.Get(x,y);if((c>>24)!=0&&(cv.Get(x,y)>>24)!=0)cv.Set(x,y,c);}
+                for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){uint c=ov.Get(x,y);if((c>>24)!=0&&(cv.Get(x,y)>>24)!=0)cv.Set(x,y,Skin!=0?Skinned(c,6,0,0):c);}
                 // Where an arm reaches the sea or a lake, the river opens into it.
                 for(int k=0;k<6;k++)if((riverMask&(1<<k))!=0){int n=n9[(World.HexDj[k]+1)*3+World.HexDi[k]+1];if(n>=0&&n!=7&&IsWater(n))RiverMouth(cv,field,W,HW,HH,HW/2.0+HexEdgeX[k],HH/2.0+HexEdgeY[k],HexEdgeX[k],HexEdgeY[k],ox,oy);}
             }

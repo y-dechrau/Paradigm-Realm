@@ -24,7 +24,7 @@ public partial class RealmGame {
   Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;long sig=(e.shut+1L)*1000003+(long)(scale*1000);
   if(sig!=e.sig&&e.job==null&&Volatile.Read(ref sandJobs[0])<16)
   {
-   var s=new SandGround.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale};int shut=e.shut;var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
+   var s=new SandGround.Site{skin=PixelArt.Skin,col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale};int shut=e.shut;var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
    e.job=Task.Run(()=>{try{var no=new bool[9];for(int k=0;k<9;k++)no[k]=(shut>>k&1)!=0;s.room=PixelArt.FieldRoom(no,s.col,s.row,0);if(shut>>9!=0){s.ends=new bool[6];for(int k=0;k<6;k++)s.ends[k]=(shut>>(9+k)&1)!=0;}return SandGround.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex!=null)

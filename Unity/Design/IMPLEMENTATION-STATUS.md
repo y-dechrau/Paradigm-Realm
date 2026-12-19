@@ -2,6 +2,14 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## The fantasy world's own biomes (19 December 2026)
+
+**Implemented:** a game with elf, orc and dwarf rivals, or played as one of them, shows the fantasy world: every kind of land has its own name, ground colours, painted scenery (92 new pictures after the owner's tile pack of 27 Nov) and movement (spores, glows, marsh lights, glints on crystal and water). **One rule change:** new fantasy games also hold ten of the designed "dimensional" resources on the home map, each on its own land, shown with Mysticism. A game of the kingdoms is unchanged.
+
+**Checked:** `-hudShot -setupOnly` on a copy of the build, 71 probes pass; pictures in `Unity/Design/Fantasy-World-2026-12-19/pictures`. **Not checked:** Unity's own checks, an editor build, hand play, the new resources' balance.
+
+**Planned, not built:** yields, movement costs, map mix and animals of the fantasy biomes' own; the other species' worlds. Details: `Unity/Design/Fantasy-World-2026-12-19/README.md`.
+
 ## Elf, orc and dwarf units move (19 December 2026)
 
 **Implemented (drawing only, no rule or save change):** every elf, orc and dwarf unit picture has SpriteCook clips: a walk for all seven roles, an attack and a guard for the warrior, archer and mounted soldier, a guard for the scout, an attack for the siege engine and one work loop for the worker (48 clips, `Resources/Visuals/Species/Motion`, played by `SpeciesMotion.cs`). Because Unity was signed out the build reads them as loose files in `ParadigmRealm_Data\SpeciesMotion`.

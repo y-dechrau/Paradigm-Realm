@@ -42,7 +42,7 @@ namespace ParadigmRealm
         void OnGUI(){if(Event.current.type!=EventType.Layout&&Event.current.type!=EventType.Repaint)FreezeWatch.Where(Event.current.type+" at "+Event.current.mousePosition+" on "+(cityScreen?"city screen":researchScreen?"research":detailsScreen!=""?detailsScreen:mainMenu?"main menu":"map")+(turnRunning?" during End Turn":"")+", turn "+(world!=null?world.turn:0));guiClock.Start();guiPasses++;try{if(!DrawStill())DrawInterface();}finally{guiClock.Stop();mapClock.Stop();hudClock.Stop();}}
         void DrawInterface()
         {
-            if(world!=null)world.EndVisibilityCache();compositeBudgetOn=false;
+            if(world!=null)world.EndVisibilityCache();compositeBudgetOn=false;SyncLandSkin();
             ApplyVisualSkin();Styles();HudStyles();
             if(Event.current.type==EventType.Repaint)keysToText=GUI.GetNameOfFocusedControl()!="";
             // The whole display is used (owner request, 15 Nov 2026): wider than 16:10, the canvas widens instead of leaving bars at the

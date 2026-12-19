@@ -71,7 +71,7 @@ public partial class RealmGame {
     Texture2D atlasTexture,globeTexture;Color[] atlasPixels;bool globeMode=true;float globeLon,globeLat,globeDrawnLon=-99,globeDrawnLat=-99;int globeDrawnAtlas;World atlasWorld;float atlasBuilt;readonly Color[] atlasColours=new Color[64];readonly bool[] atlasColourReady=new bool[64];
     Color AtlasColour(int id){
         id=Math.Max(0,Math.Min(atlasColours.Length-1,id));
-        if(!atlasColourReady[id]){var px=terrain[id].GetPixels();float r=0,g=0,b=0;foreach(var c in px){r+=c.r;g+=c.g;b+=c.b;}int n=Math.Max(1,px.Length);atlasColours[id]=new Color(r/n,g/n,b/n,1);atlasColourReady[id]=true;}
+        if(!atlasColourReady[id]){var px=terrain[id].GetPixels();float r=0,g=0,b=0;foreach(var c in px){r+=c.r;g+=c.g;b+=c.b;}int n=Math.Max(1,px.Length);atlasColours[id]=new Color(r/n,g/n,b/n,1);if(PixelArt.Skin!=0){Color32 was=atlasColours[id];uint to=PixelArt.SkinFlat(PixelArt.Rgb(was.r,was.g,was.b),id);atlasColours[id]=new Color32((byte)((to>>16)&255),(byte)((to>>8)&255),(byte)(to&255),255);}atlasColourReady[id]=true;}
         return atlasColours[id];
     }
     // Large worlds draw the known map as one small texture instead of thousands of rectangles.
