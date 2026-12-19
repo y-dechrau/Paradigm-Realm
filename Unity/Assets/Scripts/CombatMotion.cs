@@ -29,17 +29,26 @@ public partial class RealmGame {
  Texture2D[] MatchStill(Texture2D still,List<Texture2D> raw){
   var made=new Texture2D[raw.Count];if(raw.Count==0)return made;
   try{
+   var px=new List<uint[]>();var ws=new List<int>();var hs=new List<int>();foreach(var r in raw){px.Add(ReadArtPixels(r));ws.Add(r.width);hs.Add(r.height);}
+   return MatchFrames(still,px,ws,hs);
+  }catch(System.Exception){for(int f=0;f<raw.Count;f++){raw[f].filterMode=FilterMode.Bilinear;made[f]=raw[f];}}
+  return made;
+ }
+ // The work itself, on pixels (top-down 0xAARRGGBB), so a clip kept as one row of frames can use it too (SpeciesMotion.cs).
+ Texture2D[] MatchFrames(Texture2D still,List<uint[]> raw,List<int> ws,List<int> hs){
+  var made=new Texture2D[raw.Count];if(raw.Count==0)return made;
+  {
    int S=still!=null?still.width:128;int sx0,sy0,sx1,sy1;
    if(still==null||!Box(ReadArtPixels(still),still.width,still.height,out sx0,out sy0,out sx1,out sy1)){sx0=0;sy0=0;sx1=S-1;sy1=S-1;}
-   int W0=raw[0].width,H0=raw[0].height;var first=ReadArtPixels(raw[0]);int fx0,fy0,fx1,fy1;if(!Box(first,W0,H0,out fx0,out fy0,out fx1,out fy1)){fx0=0;fy0=0;fx1=W0-1;fy1=H0-1;}
+   int W0=ws[0],H0=hs[0];var first=raw[0];int fx0,fy0,fx1,fy1;if(!Box(first,W0,H0,out fx0,out fy0,out fx1,out fy1)){fx0=0;fy0=0;fx1=W0-1;fy1=H0-1;}
    float k=(sy1-sy0+1)/(float)(fy1-fy0+1);float cxS=(sx0+sx1)/2f,cxF=(fx0+fx1)/2f;
    for(int f=0;f<raw.Count;f++){
-    int W=raw[f].width,H=raw[f].height;var src=f==0?first:ReadArtPixels(raw[f]);var canvas=new uint[S*S];
+    int W=ws[f],H=hs[f];var src=raw[f];var canvas=new uint[S*S];
     // Each canvas pixel samples the frame where it sits once frame 0's figure is laid over the standing figure.
     for(int y=0;y<S;y++)for(int x=0;x<S;x++){float u=cxF+(x+.5f-cxS)/k,v=fy1+(y+.5f-sy1-1)/k;int ix=(int)Mathf.Floor(u),iy=(int)Mathf.Floor(v);if(ix<0||iy<0||ix>=W||iy>=H)continue;canvas[y*S+x]=src[iy*W+ix];}
     made[f]=SoftTexture(PixelArt.UnitSprite(canvas,S,S,128));themeTextures.Add(made[f]);
    }
-  }catch(System.Exception){for(int f=0;f<raw.Count;f++){raw[f].filterMode=FilterMode.Bilinear;made[f]=raw[f];}}
+  }
   return made;
  }
  // The box round a picture's solid pixels (alpha over 100). False when there are none.
@@ -68,12 +77,12 @@ public partial class RealmGame {
  }
  // The attack frame for a unit now striking, or null.
  Texture2D StrikePose(Unit u,out Strike strike){
-  strike=null;if(u==null||!strikes.TryGetValue(u.id,out strike)||SpeciesSprite(u)!=null)return null;
-  var set=CombatFrames(u.type,"attack");if(set.Length==0)return null;return set[Mathf.Min(set.Length-1,(int)(strike.t*set.Length))];
+  strike=null;if(u==null||!strikes.TryGetValue(u.id,out strike))return null;
+  var set=SpeciesSprite(u)!=null?SpeciesClip(u,"attack"):CombatFrames(u.type,"attack");if(set==null||set.Length==0)return null;return set[Mathf.Min(set.Length-1,(int)(strike.t*set.Length))];
  }
  // While fortified: the guard clip as it plays, then its last frame held.
  Texture2D GuardPose(Unit u){
-  if(u==null||!GuardStance(u)||SpeciesSprite(u)!=null)return null;var set=CombatFrames(u.type,"guard");if(set.Length==0)return null;
+  if(u==null||!GuardStance(u))return null;var set=SpeciesSprite(u)!=null?SpeciesClip(u,"guard"):CombatFrames(u.type,"guard");if(set==null||set.Length==0)return null;
   float t;return guardClips.TryGetValue(u.id,out t)?set[Mathf.Min(set.Length-1,(int)(t*set.Length))]:set[set.Length-1];
  }
  // Where on screen a tile is, for the lunge and the arrow (the diagonal and staggered views; the classic view does not lunge).

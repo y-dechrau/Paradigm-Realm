@@ -1,0 +1,15 @@
+**Two findings, neither a blocker for valid clips.**
+
+1. **Minor texture leak — `SpeciesMotion.cs:19–22`.** If `ReadAllBytes` or `LoadImage` throws after allocating the texture, the catch returns null without destroying it. Read the bytes before allocating and destroy any allocated texture on failure.
+2. **Incomplete validation — `SpeciesMotion.cs:36–40`, `AutoShot.cs:382–383`.** The loader accepts any integral row of two or more square frames, and the probe passes six or more. A six- or seven-frame export would pass despite the specified eight-frame format. Check for exactly eight frames.
+
+**No other concrete regression found.**
+
+- Slicing and orientation agree with `VisualOverhaul.cs:69–75`.
+- `CombatMotion.cs:30–53` preserves the existing matching calculations and fallback for home kingdoms and animal callers.
+- Walk indexing is safe for successfully loaded sets (`SpeciesMotion.cs:58`, `MotionUI.cs:16,74,98`).
+- Guard transitions include species units (`CombatMotion.cs:58–76,84–86`).
+- Worker timing matches the existing 8 fps loop (`VisualOverhaul.cs:211–216`).
+- No obvious new OnGUI exception path in the reviewed changes.
+
+Read-only static review. I did not inspect the PNGs, Unity import settings, or run Unity, so actual rendered orientation, playback and resource cleanup remain unverified. No files changed.

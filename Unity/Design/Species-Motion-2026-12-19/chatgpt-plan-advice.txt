@@ -1,0 +1,66 @@
+**Claude’s plan is sound.** I would make two changes before generating the full batch. Include scout and siege combat animations, and test one complete species through the sheet loader first.
+
+### 1. Implementation risks
+
+| Area | Recommendation |
+|---|---|
+| `MatchStill` | Split sheets into individual frames first. Match against the **original standing PNG**, because `SpeciesSprite` already applies `UnitSprite` finishing. Frame zero determines scale, centre and footing for the entire clip. |
+| Sheet orientation | `ReadArtPixels` already reverses Unity’s vertical pixel order. Account for this exactly once when slicing multi-row sheets. Validate dimensions, frame count and transparent padding. |
+| Facing | Generate right-facing clips only. Existing rendering mirrors the figure and handles attack direction. Avoid embedding forward travel or attack lunges. |
+| Loose PNGs | `LooseLook` uses `LoadImage(bytes,true)`, which discards CPU readability. Use `false` if slicing through `GetPixels32`, or use the existing GPU readback helper once per sheet. |
+| Memory | Assuming eight work frames, 42 clips produce 294 finished frames. At 128² RGBA32 with mipmaps, approximately 24.5 MiB GPU plus potentially another 24.5 MiB CPU, excluding source sheets. Load lazily, cache by art filename and clip, and release temporary textures. |
+| Fallback | Missing species clips must return species standing art, never home-kingdom animation. Beware that `MatchStill` returns the raw textures on exceptions, so don't destroy raw frames still referenced by its result. |
+| Unit card | `HudTheme.cs:327` already uses `GuardPose(u)??UnitStanding(u)`. Species guards should work automatically. It intentionally won't show walking, attacking or working. |
+| Checks | I found no explicit prohibition on species animation in either check. Add coverage for the new sheets without changing existing movement asset requirements. |
+
+Relevant code: `CombatMotion.cs:27–49`, `VisualOverhaul.cs:69–76,188–215,220–235`, `LookSample.cs:35–36`, `IsoRenderer.cs:42–46`, `MotionUI.cs:16–32,98`, `ContentChecks.cs:458–459`, `Unity/Assets/Editor/GraphicsChecks.cs:10–14`.
+
+### 2. Additional clips
+
+**I recommend 54 clips total.**
+
+- **Scout** — walk, attack and guard. Scouts have attack power and qualify for guard.
+- **Siege** — rolling movement, firing and guard. Catapults are ranged combat units. Guard can be a subtle bracing action.
+- **Settler** — walk only. A founding animation would require a separate event and is outside this request.
+- **Worker** — one generic work loop is reasonable initially. Three distinct tool loops would bring the total to 60 and match the home workers more closely.
+
+See `World.cs:140–146`, `CombatMotion.cs:50–51`, `VisualOverhaul.cs:206–215`.
+
+One mapping detail worth catching: `SpeciesPeoples.cs:45` also defaults medic, caravan and priest to warrior artwork. Keying by `ArtFile` will give them warrior walking automatically. Confirm that is intended.
+
+### 3. SpriteCook prompts
+
+Append this shared instruction to each prompt:
+
+> Preserve the exact source pixel art, proportions, colours, equipment and silhouette. Face right throughout. Fixed camera, fixed scale, transparent background, centred in place. Keep all extremities inside frame. No effects, shadows or new objects.
+
+| Role | Motion prompt |
+|---|---|
+| Settler walk | Steady travelling walk in place, alternating feet, gentle pack sway, seamless six-frame cycle. |
+| Worker walk | Purposeful walk in place, alternating feet, carried tool moves naturally, seamless six-frame cycle. |
+| Warrior walk | Disciplined marching cycle in place, weapon steady, alternating steps, six seamless frames. |
+| Scout walk | Light quick-footed stride in place, slight forward lean, six seamless frames. |
+| Archer walk | Light measured steps in place, bow held steady, six seamless frames. |
+| Cavalry walk | Mount walks in place with natural alternating hoof beats, rider gently follows saddle, six seamless frames. |
+| Siege walk | Wheels rotate clockwise, chassis gently rocks in place, six seamless frames. |
+| Warrior/scout attack | Start at rest, perform one decisive strike with existing weapon, recover to rest, eight frames. |
+| Archer attack | Raise bow, draw, release near frame four, recover to rest, eight frames. No flying projectile. |
+| Cavalry attack | Rider delivers one forward weapon strike, mount braces in place, recover to rest, eight frames. |
+| Siege attack | Existing throwing mechanism snaps forward, chassis recoils slightly, mechanism resets, eight frames. No projectile. |
+| Infantry guard | From standing, brace feet and raise existing weapon defensively, finish in stable defensive stance, eight frames. |
+| Archer guard | From standing, raise bow into alert ready position, finish steady, eight frames. |
+| Cavalry guard | Mount plants hooves, rider raises weapon defensively, finish steady, eight frames. |
+| Siege guard | Chassis settles, throwing mechanism moves into a braced ready position, finish steady, eight frames. |
+| Worker work | Feet planted, lift existing tool, strike ground, recover smoothly, seamless eight-frame cycle. |
+
+**Guard must end in its defensive pose.** The engine holds its final frame. Attack should return to rest. Walk and work should loop without duplicating the endpoint. See `CombatMotion.cs:70–77,85–90`.
+
+### 4. Final checks
+
+- Test a dwarf worker, elf archer and orc cavalry first, including left-facing movement.
+- Check weapon tips, ears and mounted heads for clipping after `MatchStill`.
+- Verify the existing archer projectile synchronises with release. Siege currently has no equivalent projectile in `DrawUnitArt`.
+- Test missing and corrupt sheets, cache recreation after visual cleanup, and both Resources and loose-file loading.
+- Confirm the standalone executable contains the new loader code. Copying loose PNGs alone cannot update an existing executable's behaviour.
+
+I reviewed the source only. I could not verify SpriteCook output, Unity import behaviour, runtime memory or actual playback. No files changed, builds run or commits made.

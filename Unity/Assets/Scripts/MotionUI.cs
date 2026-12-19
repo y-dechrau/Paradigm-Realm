@@ -95,7 +95,7 @@ public partial class RealmGame {
   foreach(var kv in unitGlides){Unit u;if(!glideUnits.TryGetValue(kv.Key,out u))continue;Vector2 at;if(!GlidePoint(kv.Value,tw,s,out at))continue;
    // Turn toward the step being taken; a step straight up or down keeps the facing it had.
    {var g=kv.Value;if(g.path.Count>=2){float dx=TileScreen(g.path[1].x,g.path[1].y,tw).x-TileScreen(g.path[0].x,g.path[0].y,tw).x;if(dx<-1&&Mathf.Abs(dx)<tw*3)unitFacingLeft.Add(u.id);else if(dx>1&&Mathf.Abs(dx)<tw*3)unitFacingLeft.Remove(u.id);}}
-   DrawUnitArt(u,new Rect(at.x-20*s,at.y-36*s,40*s,40*s),1,SpeciesSprite(u)!=null?null:WalkFrame(u.type,kv.Value.walk));}
+   DrawUnitArt(u,new Rect(at.x-20*s,at.y-36*s,40*s,40*s),1,SpeciesSprite(u)!=null?SpeciesWalkFrame(u,kv.Value.walk):WalkFrame(u.type,kv.Value.walk));}
   if(world.animals!=null)foreach(var a in world.animals){Glide g;if(!animalGlides.TryGetValue(a.id,out g))continue;Vector2 at;if(!GlidePoint(g,tw,s,out at))continue;
    if(DrawAnimalWalking(a,g,at,tw,s))continue;
    bool painted=SpriteSlot("animal-"+a.kind)!=null;float size=painted?(AnimalCatalog.Carnivore[a.kind]?34:44):64;

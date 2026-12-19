@@ -58,6 +58,7 @@ namespace ParadigmRealm
             Centred();
             if(galleryGround!=null&&world!=null){DrawResourceGallery();return;}
             if(spriteCompare&&world!=null){DrawSpriteCompare();return;}
+            if(motionSheet!=null){DrawSpeciesMotionSheet();return;}
             if(artGallery){DrawGallery();return;}
             if(nameSetup){DrawNameSetup();return;}
             if(loadScreen){DrawLoadScreen();return;}

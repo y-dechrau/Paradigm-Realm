@@ -2,6 +2,14 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Elf, orc and dwarf units move (19 December 2026)
+
+**Implemented (drawing only, no rule or save change):** every elf, orc and dwarf unit picture has SpriteCook clips: a walk for all seven roles, an attack and a guard for the warrior, archer and mounted soldier, a guard for the scout, an attack for the siege engine and one work loop for the worker (48 clips, `Resources/Visuals/Species/Motion`, played by `SpeciesMotion.cs`). Because Unity was signed out the build reads them as loose files in `ParadigmRealm_Data\SpeciesMotion`.
+
+**Checked:** `-hudShot -setupOnly` on a copy of the build, 46 probes pass; every clip looked at as a strip. **Not checked:** Unity's own checks, an editor build, hand play (walking and fighting show only in play).
+
+**Not built:** scout attack, siege guard, separate axe, pick and shovel loops for the worker. Details: `Unity/Design/Species-Motion-2026-12-19/README.md`.
+
 ## The other worlds locked out; elves, orcs and dwarves on the home map (19 December 2026)
 
 **Built** (owner: "lock out all the other worlds and look at adding one by one"; "focus on the fantasy world first, with
