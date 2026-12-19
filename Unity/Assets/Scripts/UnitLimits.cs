@@ -27,6 +27,7 @@ public partial class World {
  // checked when a unit was chosen, so Scout, Scout, Scout queued in one city all trained one after another). Skipped ones are
  // dropped and the player is told. Returns -1 when nothing is left.
  public int NextUnitLine(City c){
+  c.autoPick=0;/* whatever comes up next was queued by the player, not chosen by auto-manage (CityCare.cs) */
   while(c.queue.Count>0){int b=c.queue[0];c.queue.RemoveAt(0);int u=BuildUnit(b);string lim=u>=0?UnitLimitReason(c,u):"";
    if(lim=="")return b;if(c.owner==0)Note(c.name+" skipped a queued "+UnitNames[u]+": "+lim+".");}
   return -1;}

@@ -21,7 +21,7 @@ public partial class RealmGame {
   // Sand ends where other land or water begins; land not yet known says nothing, so it ends nothing.
   if(now>=e.due){e.due=now+.6f+(cell%13)*.03f;int bits=0;for(int k=0;k<9;k++){if(k==4)continue;var n=world.Step(source.x,source.y,k%3-1,k/3-1);if(n==null)continue;int land=IsoKnownTerrain(n);if(land>=0&&land!=3)bits|=1<<k;}for(int k=0;k<6;k++){var n=world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);if(n==null)continue;int land=IsoKnownTerrain(n);if(land>=0&&land!=3)bits|=1<<(9+k);}e.shut=bits;}
   if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{if(e.tex!=null)Destroy(e.tex);var cv=new PixelCanvas(SandGround.Wide(e.next),SandGround.Tallness(e.next));Array.Copy(e.job.Result,cv.p,cv.p.Length);e.tex=PixelTexture(cv);e.scale=e.next.scale;e.sig=e.nextSig;sandsPainted++;}e.job=null;}
-  Vector2 a=GUIUtility.GUIToScreenPoint(ground.min),b=GUIUtility.GUIToScreenPoint(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;long sig=(e.shut+1L)*1000003+(long)(scale*1000);
+  Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;long sig=(e.shut+1L)*1000003+(long)(scale*1000);
   if(sig!=e.sig&&e.job==null&&Volatile.Read(ref sandJobs[0])<16)
   {
    var s=new SandGround.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale};int shut=e.shut;var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
@@ -30,7 +30,7 @@ public partial class RealmGame {
   if(e.tex!=null)
   {
    Vector2 mid=(a+b)/2;float w=e.tex.width,h=e.tex.height;if(Math.Abs(e.scale-scale)>.0005){w=(float)(w*scale/e.scale);h=(float)(h*scale/e.scale);}
-   float x=Mathf.Round(mid.x-(float)(FarmFields.Side*scale)),y=Mathf.Round(mid.y-(float)(FarmFields.High*scale));Vector2 p=GUIUtility.ScreenToGUIPoint(new Vector2(x,y)),q=GUIUtility.ScreenToGUIPoint(new Vector2(x+w,y+h));GUI.DrawTexture(Rect.MinMaxRect(p.x,p.y,q.x,q.y),e.tex);sandsDrawn++;
+   float x=Mathf.Round(mid.x-(float)(FarmFields.Side*scale)),y=Mathf.Round(mid.y-(float)(FarmFields.High*scale));Vector2 p=FromPixels(new Vector2(x,y)),q=FromPixels(new Vector2(x+w,y+h));GUI.DrawTexture(Rect.MinMaxRect(p.x,p.y,q.x,q.y),e.tex);sandsDrawn++;
   }
   if(now-sandSwept>5&&sands.Count>2500){sandSwept=now;var old=new List<int>();foreach(var f in sands)if(now-f.Value.used>8&&(f.Value.job==null||f.Value.job.IsCompleted))old.Add(f.Key);foreach(int c in old){if(sands[c].tex!=null)Destroy(sands[c].tex);sands.Remove(c);}}
  }

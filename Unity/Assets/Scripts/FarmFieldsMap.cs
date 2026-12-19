@@ -44,14 +44,14 @@ public partial class RealmGame {
  {
   if(Event.current.type!=EventType.Repaint)return;var e=FieldsOf(source);
   if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{if(e.tex!=null)Destroy(e.tex);var cv=new PixelCanvas(FarmFields.Wide(e.next),FarmFields.Tallness(e.next));Array.Copy(e.job.Result,cv.p,cv.p.Length);e.tex=PixelTexture(cv);e.scale=e.next.scale;e.sig=e.nextSig;fieldsPainted++;}e.job=null;}
-  if(e.site==null)return;Vector2 a=GUIUtility.GUIToScreenPoint(ground.min),b=GUIUtility.GUIToScreenPoint(ground.max);double k=Math.Round((b.x-a.x)/64.0*1000)/1000;if(k<=0)return;long sig=e.shape*31+(long)(k*1000);
+  if(e.site==null)return;Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double k=Math.Round((b.x-a.x)/64.0*1000)/1000;if(k<=0)return;long sig=e.shape*31+(long)(k*1000);
   if(sig!=e.sig&&e.job==null&&Volatile.Read(ref fieldJobs[0])<16)
   {
    var s=new FarmFields.Site{col=e.site.col,row=e.site.row,width=e.site.width,farm=e.site.farm,room=e.site.room,scale=k};var count=fieldJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
    e.job=Task.Run(()=>{try{return FarmFields.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex==null)return;Vector2 mid=(a+b)/2;float w=e.tex.width,h=e.tex.height;if(Math.Abs(e.scale-k)>.0005){w=(float)(w*k/e.scale);h=(float)(h*k/e.scale);}
-  float x=Mathf.Round(mid.x-(float)(FarmFields.Side*k)),y=Mathf.Round(mid.y-(float)(FarmFields.High*k));Vector2 p=GUIUtility.ScreenToGUIPoint(new Vector2(x,y)),q=GUIUtility.ScreenToGUIPoint(new Vector2(x+w,y+h));GUI.DrawTexture(Rect.MinMaxRect(p.x,p.y,q.x,q.y),e.tex);fieldsDrawn++;
+  float x=Mathf.Round(mid.x-(float)(FarmFields.Side*k)),y=Mathf.Round(mid.y-(float)(FarmFields.High*k));Vector2 p=FromPixels(new Vector2(x,y)),q=FromPixels(new Vector2(x+w,y+h));GUI.DrawTexture(Rect.MinMaxRect(p.x,p.y,q.x,q.y),e.tex);fieldsDrawn++;
   float now=Time.realtimeSinceStartup;if(now-fieldSwept>5&&fields.Count>2500){fieldSwept=now;var old=new List<int>();foreach(var f in fields)if(now-f.Value.used>8&&(f.Value.job==null||f.Value.job.IsCompleted))old.Add(f.Key);foreach(int c in old){if(fields[c].tex!=null)Destroy(fields[c].tex);fields.Remove(c);}}
  }
 }

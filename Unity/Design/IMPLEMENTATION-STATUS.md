@@ -2,6 +2,12 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Town at every zoom, the player's Settler kept, a lesser mountain (19 December 2026)
+
+**Built**: the town on the city screen's land view keeps its size and its tile at every zoom (fields and desert sand too); auto-manage no longer takes a unit the player chose off the production line; a mountain standing alone or at the end of a range is drawn as a smaller peak (drawing only, existing pictures). **Checked**: screenshots at 50%, 100% and 200% and of the map in a build; the auto-manage, city screen, empire and settlement rule checks, run outside Unity. **Not checked**: the full Unity checks and an editor-made build (Unity's licence had lapsed; the build carries scripts compiled with Unity's compiler outside the editor); not hand-played.
+
+**Not built, for the owner to decide**: a newly painted mid-sized mountain picture; a mid-height terrain of its own in the rules.
+
 ## Roads, rivers and the sea in the economy (18 December 2026)
 
 **Built**: one trade network (roads; with Sailing, own rivers and sea lanes between coastal towns; blockades); a town not joined to its capital keeps half its trade; joined towns pay gold by size, more with a Harbour; Sailing in the Dawn Age and counted towards it; rivals taught; city screen line, notes, treasurer's advice, gold lesson. **Checked**: rule checks (`TradeNetworkChecks` and all others), two measured rival games before and after, screen test of a cut-off and a joined town, the research screen and the tutorial test. **Not checked**: hand play; whole games past turn 150; the other worlds' peoples (exempt); turn speed on a large late save; foreign trade routes (unchanged).

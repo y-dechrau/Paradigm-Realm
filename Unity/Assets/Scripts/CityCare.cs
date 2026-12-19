@@ -70,7 +70,9 @@ public partial class World {
   // Buildings: the rivals' choice, skipping any whose upkeep would put the treasury into the red.
   if(c.buildingProject<0){int b=PreferredBuilding(c);if(b>=0&&BuildingIds.Contains(b)&&(BuildingUpkeep(b)==0||balance-BuildingUpkeep(b)>=0))ChooseProject(c,b,false);}
   // Units: a Worker while there are fewer than cities, a Settler when a good site waits, otherwise one defender for an empty city.
-  if(c.build<0||(BuildUnit(c.build)>=0&&!UnitAffordable(c,BuildUnit(c.build))&&c.production==0)){
+  // It chooses only for an empty line, and takes back only a unit it chose itself that can no longer be afforded: what the player
+  // put in training stays (owner report, 19 Dec 2026: a Settler chosen in a size-1 town was gone the next turn).
+  if(c.build<0||(c.autoPick==c.build+1&&BuildUnit(c.build)>=0&&!UnitAffordable(c,BuildUnit(c.build))&&c.production==0)){
    int want=-1;var choices=Choices(c).Where(b=>BuildUnit(b)>=0&&BuildReason(c,b)=="").ToList();
    int own=cities.Count(a=>a.owner==c.owner),workers=units.Count(u=>u.owner==c.owner&&u.type==1);
    if(workers<own&&choices.Contains(UnitBuild(1)))want=UnitBuild(1);
@@ -78,7 +80,7 @@ public partial class World {
    else if(!units.Any(u=>u.owner==c.owner&&CanGuardCity(u.type)&&u.x==c.x&&u.y==c.y)){
     var guards=choices.Where(b=>Power[BuildUnit(b)]>0&&!IsNaval(BuildUnit(b))&&BuildUnit(b)!=3)/* a Scout walks off to explore, so it never guards (27 Nov 2026: one city after another trained them) */.OrderByDescending(b=>Defence[BuildUnit(b)]).ThenBy(b=>UnitCosts[BuildUnit(b)]).ToList();if(guards.Count>0)want=guards[0];}
    if(want>=0&&!UnitAffordable(c,BuildUnit(want)))want=-1;
-   c.build=want;
+   c.build=want;c.autoPick=want+1;
   }
  }
 }

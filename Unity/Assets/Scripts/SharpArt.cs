@@ -9,15 +9,22 @@ namespace ParadigmRealm { public partial class RealmGame {
  struct SharpKey:IEquatable<SharpKey>{public int id,w,h;public bool Equals(SharpKey o){return id==o.id&&w==o.w&&h==o.h;}public override bool Equals(object o){return o is SharpKey&&Equals((SharpKey)o);}public override int GetHashCode(){unchecked{return (id*397^w)*397^h;}}}
  readonly Dictionary<SharpKey,Texture2D> sharpArt=new Dictionary<SharpKey,Texture2D>();readonly Dictionary<int,uint[]> sharpSource=new Dictionary<int,uint[]>();
  int sharpFrame,sharpNow;internal int sharpDrawn,sharpSoft;
+ // Where a point of the interface falls in screen pixels, and back. Worked out from the interface's own scale and the corner of
+ // the clipped area being drawn in (pixelOrigin, set beside GUI.BeginGroup), because Unity's own two conversions do not undo each
+ // other inside such an area: on the city screen the town was drawn smaller and off its tile, more so the further the land was
+ // zoomed in (owner report, 19 Dec 2026). The fields and the desert sand use the same pair.
+ internal Vector2 pixelOrigin;
+ Vector2 ToPixels(Vector2 p){var m=GUI.matrix;return new Vector2(m.m00*(p.x+pixelOrigin.x)+m.m03,m.m11*(p.y+pixelOrigin.y)+m.m13);}
+ Vector2 FromPixels(Vector2 s){var m=GUI.matrix;return new Vector2((s.x-m.m03)/m.m00-pixelOrigin.x,(s.y-m.m13)/m.m11-pixelOrigin.y);}
  // Draws the picture as large as fits the rect, standing on its lower edge's middle as ScaleToFit leaves it.
  void DrawSharp(Rect r,Texture2D art)
  {
   if(Event.current.type!=EventType.Repaint||art==null||r.width<=0||r.height<=0)return;
   float fit=Mathf.Min(r.width/art.width,r.height/art.height);r=new Rect(r.center.x-art.width*fit/2,r.center.y-art.height*fit/2,art.width*fit,art.height*fit);
-  Vector2 a=GUIUtility.GUIToScreenPoint(r.min),b=GUIUtility.GUIToScreenPoint(r.max);int w=Mathf.RoundToInt(b.x-a.x),h=Mathf.RoundToInt(b.y-a.y);
+  Vector2 a=ToPixels(r.min),b=ToPixels(r.max);int w=Mathf.RoundToInt(b.x-a.x),h=Mathf.RoundToInt(b.y-a.y);
   if(w<4||h<4||w>1600||h>1600){GUI.DrawTexture(r,art);return;}
   var tex=SharpCopy(art,w,h);if(tex==null){sharpSoft++;GUI.DrawTexture(r,art);return;}
-  Vector2 to=GUIUtility.ScreenToGUIPoint(new Vector2(Mathf.Round((a.x+b.x-w)/2),Mathf.Round(b.y)-h)),far=GUIUtility.ScreenToGUIPoint(new Vector2(Mathf.Round((a.x+b.x-w)/2)+w,Mathf.Round(b.y)));
+  Vector2 to=FromPixels(new Vector2(Mathf.Round((a.x+b.x-w)/2),Mathf.Round(b.y)-h)),far=FromPixels(new Vector2(Mathf.Round((a.x+b.x-w)/2)+w,Mathf.Round(b.y)));
   GUI.DrawTexture(Rect.MinMaxRect(to.x,to.y,far.x,far.y),tex);sharpDrawn++;
  }
  Texture2D SharpCopy(Texture2D art,int w,int h)

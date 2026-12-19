@@ -251,8 +251,8 @@ namespace ParadigmRealm
             bool repaint=Event.current.type==EventType.Repaint;
             if(repaint)world.BeginVisibilityCache();
 
-            GUI.BeginGroup(MapView);
-            if(repaint){long mapT0=System.Diagnostics.Stopwatch.GetTimestamp();DrawIsoContents();mapDrawMs+=(System.Diagnostics.Stopwatch.GetTimestamp()-mapT0)*1000.0/System.Diagnostics.Stopwatch.Frequency;mapDrawCount++;}
+            GUI.BeginGroup(MapView);pixelOrigin=MapView.position;
+            if(repaint){long mapT0=System.Diagnostics.Stopwatch.GetTimestamp();DrawIsoContents();mapDrawMs+=(System.Diagnostics.Stopwatch.GetTimestamp()-mapT0)*1000.0/System.Diagnostics.Stopwatch.Frequency;mapDrawCount++;}pixelOrigin=Vector2.zero;
             GUI.EndGroup();
             world.EndVisibilityCache();
             HandleMapInput();

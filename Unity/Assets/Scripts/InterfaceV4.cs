@@ -161,7 +161,7 @@ namespace ParadigmRealm
             cityMapScroll.x=Mathf.Clamp(cityMapScroll.x,-maxX,maxX);cityMapScroll.y=Mathf.Clamp(cityMapScroll.y,-maxY,maxY);
             if(scrollX){cityMapScroll.x=GUI.HorizontalScrollbar(new Rect(view.x,view.yMax,view.width,14),cityMapScroll.x,view.width,-maxX,maxX+view.width);cityMapScroll.y=GUI.VerticalScrollbar(new Rect(view.xMax,view.y,14,view.height),cityMapScroll.y,view.height,-maxY,maxY+view.height);}
             int frame=(int)(Time.realtimeSinceStartup*2.5f)%3;string hover=null;Rect hoverRect=new Rect();
-            GUI.BeginGroup(view);
+            GUI.BeginGroup(view);pixelOrigin=view.position;
             Fill(new Rect(0,0,view.width,view.height),scrollX?MistDeep:new Color(.2f,.25f,.31f));
             float cx=Mathf.Round(view.width/2-cityMapScroll.x),cy=Mathf.Round(view.height/2-cityMapScroll.y);var viewLocal=new Rect(0,0,view.width,view.height);
             // The main map is not drawn behind the city screen, so what its tile painter reads is gathered here.
@@ -211,7 +211,7 @@ namespace ParadigmRealm
             // A soft round vignette, rather than dimmed squares, fades the land beyond the city's reach.
             if(!scrollX)GUI.DrawTexture(new Rect(0,0,view.width,view.height),CityVignette());
             // The hover outline follows the tile's own shape: a hexagon on hex maps, a diamond otherwise (owner request, 13 Nov 2026).
-            if(hover!=null){var h=hoverRect;var was=GUI.color;GUI.color=new Color(1,1,1,.95f);GUI.DrawTexture(h,SelectionPicture());GUI.DrawTexture(new Rect(h.x+1,h.y+1,h.width-2,h.height-2),SelectionPicture());GUI.color=was;}
+            if(hover!=null){var h=hoverRect;var was=GUI.color;GUI.color=new Color(1,1,1,.95f);GUI.DrawTexture(h,SelectionPicture());GUI.DrawTexture(new Rect(h.x+1,h.y+1,h.width-2,h.height-2),SelectionPicture());GUI.color=was;}pixelOrigin=Vector2.zero;
             GUI.EndGroup();
             // The tile painter notes names and gateways for the main map's plates; none of them belong to this view.
             isoCityNames.Clear();isoCityPos.Clear();isoCityInk.Clear();isoCityRefs.Clear();isoGates.Clear();isoGateStyles.Clear();lateGates.Clear();isoGateLand.Clear();isoGateFit.Clear();

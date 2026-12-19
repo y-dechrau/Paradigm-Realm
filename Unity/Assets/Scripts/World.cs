@@ -12,6 +12,9 @@ namespace ParadigmRealm
         public int id,owner,x,y,pop=1,food,production,build=2,focus,occupation,age;
         // The city runs itself (owner request, 8 Nov 2026; CityCare.cs). Older saves load with it off.
         public bool autoManage;
+        // The unit auto-manage itself put in training, as its build number + 1 (0: none, or the player chose it). Only that one
+        // may it take off the line again (owner report, 19 Dec 2026: it cancelled a Settler the player had chosen). Loads as 0.
+        public int autoPick;
         // Shields complete but the building's gold not yet paid (not saved; only stops the message repeating).
         [NonSerialized] public bool waitingGold;
         // Faith gathered in this city towards its religious buildings (save version 35).
@@ -497,12 +500,12 @@ namespace ParadigmRealm
             bool building=BuildUnit(b)<0;var queue=building?c.buildingQueue:c.queue;int current=building?c.buildingProject:c.build;
             if(building&&append&&(current==b||queue.Contains(b)))return false;
             if(append&&current>=0&&queue.Count>=8)return false;
-            if(!append){queue.Clear();if(building){if(c.buildingProject!=b)c.buildingProduction=0;c.buildingProject=b;}else{if(c.build!=b)c.production=0;c.build=b;}return true;}
-            if(current<0){if(building)c.buildingProject=b;else c.build=b;}else queue.Add(b);return true;
+            if(!append){queue.Clear();if(building){if(c.buildingProject!=b)c.buildingProduction=0;c.buildingProject=b;}else{if(c.build!=b)c.production=0;c.build=b;c.autoPick=0;}return true;}
+            if(current<0){if(building)c.buildingProject=b;else{c.build=b;c.autoPick=0;}}else queue.Add(b);return true;
         }
         public bool RemoveLastProject(City c,bool building){if(c==null)return false;var queue=building?c.buildingQueue:c.queue;
             if(queue.Count>0){queue.RemoveAt(queue.Count-1);return true;}
-            if(building){if(c.buildingProject<0)return false;c.buildingProject=-1;c.buildingProduction=0;}else{if(c.build<0)return false;c.build=-1;c.production=0;}return true;}
+            if(building){if(c.buildingProject<0)return false;c.buildingProject=-1;c.buildingProduction=0;}else{if(c.build<0)return false;c.build=-1;c.production=0;c.autoPick=0;}return true;}
         public void SkipTurn(Unit u){if(u==null||!units.Contains(u)||u.owner!=0||result!="")return;CancelOrder(u);u.fortified=false;u.moves=0;}
         public static string StackLabel(IEnumerable<Unit> source){var stack=source.ToList();if(stack.Count==0)return "";if(stack.GroupBy(u=>u.owner).Any(g=>g.Select(u=>u.type).Distinct().Count()>1))return "";return stack.Count>1?"Stack":UnitNames[stack[0].type];}
         public List<int> AvailableTech(int owner=0){return Enumerable.Range(0,TechnologyCatalog.Count).Where(i=>TechnologyCatalog.Active[i]&&!nations[owner].tech[i]&&Requirements[i].All(j=>nations[owner].tech[j])).ToList();}

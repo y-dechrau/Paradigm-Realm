@@ -327,14 +327,19 @@ public partial class RealmGame {
  // open land lies to the south, and a soft shadow to the south-east (the light is from the north-west everywhere).
  // Taller since the owner's review (13 Dec 2026: "the mountains should be taller"): the peak pictures stand about as high as they
  // are wide, where the massifs of the first batch are three quarters as high.
+ internal const float LesserPeakAlone=.96f,LesserPeakEnd=1.08f;/* tile widths; a full peak is 1.4 to 1.62, a hill about 1 and low */
  int LookPeakKin(Tile t){int m=0;for(int k=0;k<6;k++)if(IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]))==5)m++;return m;}
  void LookPeakPlan(Tile t,float s,out string name,out float w,out float dx,out float dy)
  {
   int m=LookPeakKin(t),h=LookHash(t.x,t.y,11);bool far=s<=.5f;
   // 2 a towering peak, 1 a massif, 0 low rock (one flank tile in four; never zoomed out, where snowy peaks read better).
-  int kind=m>=3||m==0?2:(h&3)==0&&!far?0:(h&4)==0?2:1;
+  // A lesser mountain (owner, 19 Dec 2026: "something inbetween a hill and the current mountain"): a mountain standing alone, or
+  // the last one at the end of a range, is the peak picture at about three quarters of the size, so a range rises from its ends
+  // and a lone mountain no longer towers over the hill beside it. Drawing only: it is a mountain in every rule.
+  bool lesser=m<=1;
+  int kind=m>=3||lesser?2:(h&3)==0&&!far?0:(h&4)==0?2:1;
   // The style (fourth batch): desert mountains are bare red rock at every size; pine-clad ones keep the low grey rock.
-  int style=LookPeakStyle(t),pick=(h>>3)&3;float tall=m>=4?1.62f:m==3?1.5f:m==0?1.26f:1.4f;
+  int style=LookPeakStyle(t),pick=(h>>3)&3;float tall=m>=4?1.62f:m==3?1.5f:m==0?LesserPeakAlone:m==1?LesserPeakEnd:1.4f;
   name=style==1?"peakdry-"+pick:style==2&&kind!=0?"peakpine-"+pick:(kind==2?"peak-":kind==1?"massif-":"ridge-")+pick;
   w=64*s*(style==1?(kind==2?tall*.94f:kind==1?1.3f:1.14f):style==2&&kind!=0?(kind==2?tall:1.34f):kind==2?tall:kind==1?1.56f:1.36f)*(.94f+((h>>6)%13)/100f)*(far?1.1f:1f);dx=((h>>10)%7-3)*s;dy=(15+(h>>14)%4)*s;
  }
@@ -349,7 +354,7 @@ public partial class RealmGame {
   {
    int k=side==0?1:2,nt=IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]));
    if(nt<0||nt==5||nt==17||PixelArt.IsWater(nt)||(h>>(side*5))%3==0)continue;
-   LookPut(LookArt(bare?"mesa-3":"foot-"+((h>>(8+side*4))%6)),sx+(side==0?19:-19)*s+((h>>(16+side*3))%5-2)*s,gy+(19+(h>>(22+side*2))%3)*s,(25+(h>>(26+side))%5)*s);
+   LookPut(LookArt(bare?"mesa-3":"foot-"+((h>>(8+side*4))%6)),sx+(side==0?19:-19)*s+((h>>(16+side*3))%5-2)*s,gy+(19+(h>>(22+side*2))%3)*s,(25+(h>>(26+side))%5)*s*(LookPeakKin(t)<=1?.8f:1f));
   }
  }
 

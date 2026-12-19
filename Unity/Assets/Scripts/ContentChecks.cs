@@ -346,6 +346,13 @@ static void EveningRequestChecks(){
     // Auto-manage never trains a unit it cannot afford.
     {home.build=-1;home.pop=3;w.SetAutoManage(home,true);Check(home.autoManage,"auto-manage switches on");if(home.build>=0&&World.BuildUnit(home.build)>=0)Check(w.UnitAffordable(home,World.BuildUnit(home.build)),"auto-manage only trains an affordable unit");
      w.nations[0].gold=0;home.build=-1;var keep=w.Budget(0)[2];w.AutoManageCity(home);if(home.build>=0&&World.BuildUnit(home.build)>=0)Check(keep-(World.Power[World.BuildUnit(home.build)]>0?World.SupportCost(World.BuildUnit(home.build)):1)>=0,"auto-manage keeps gold per turn at zero or above");}
+    // What the player put in training stays there (owner report, 19 Dec 2026: a Settler chosen in a size-1 town, which cannot yet
+    // spare the citizen, was gone the next turn). Only a unit auto-manage chose itself may it take back.
+    {int popWas=home.pop,buildWas=home.build,madeWas=home.production,pickWas=home.autoPick;var lineWas=home.queue.ToList();
+     home.pop=1;home.production=0;home.queue.Clear();home.build=World.UnitBuild(0);home.autoPick=0;Check(!w.UnitAffordable(home,0),"a size-1 town cannot yet spare a Settler");
+     w.AutoManageCity(home);Check(home.build==World.UnitBuild(0),"auto-manage keeps a Settler the player chose");
+     home.autoPick=World.UnitBuild(0)+1;w.AutoManageCity(home);Check(home.build!=World.UnitBuild(0),"auto-manage takes back a Settler of its own choosing that the town cannot spare");
+     home.pop=popWas;home.build=buildWas;home.production=madeWas;home.autoPick=pickWas;home.queue.Clear();home.queue.AddRange(lineWas);}
     // Faiths in historical order: Mysticism alone offers only the Bronze Age faiths.
     {var g=World.New(422,"Faiths",0,1,1,0,1,2,3,hex:true,natives:false,rations:true);foreach(var id in new[]{"mysticism","writing"})g.nations[0].tech[K(id)]=true;
      var open=Enumerable.Range(0,ReligionCatalog.FoundableCount).Where(r=>g.HasTech(0,ReligionCatalog.Tech(r))).Select(ReligionCatalog.Name).ToList();
