@@ -15,12 +15,12 @@ namespace ParadigmRealm
         public const int ProjectSize=8,ProjectActivationBase=10;
         public bool Survives(int owner){return cities.Any(c=>c.owner==owner)||units.Any(u=>u.owner==owner);}
         // The home world's rivals: the native peoples of the parallel worlds are not needed for conquest.
-        public List<int> SurvivingRivals(){var list=new List<int>();for(int o=1;o<civCount;o++)if(Survives(o)&&!CivilisationCatalog.IsNative(nations[o].civ))list.Add(o);return list;}
+        public List<int> SurvivingRivals(){var list=new List<int>();for(int o=1;o<civCount;o++)if(Survives(o)&&!IsNativeNation(o))list.Add(o);return list;}
         public City Capital(int owner){int id=nations[owner].capital;return id<0?null:cities.Find(c=>c.id==id);}
         // A rival counts as conquered by owner when it is eliminated or owner holds its capital.
         public bool Conquered(int owner,int rival){if(!Survives(rival))return true;var cap=Capital(rival);return cap!=null&&cap.owner==owner;}
         public bool ConquestAchieved(int owner){if(!Survives(owner))return false;bool any=false;for(int o=0;o<civCount;o++){if(o==owner)continue;// Home civilisations need not conquer the native peoples of the parallel worlds.
-if(CivilisationCatalog.IsNative(nations[o].civ)&&!CivilisationCatalog.IsNative(nations[owner].civ))continue;any=true;if(!Conquered(owner,o))return false;}return any;}
+if(IsNativeNation(o)&&!IsNativeNation(owner))continue;any=true;if(!Conquered(owner,o))return false;}return any;}
         // On loading: a game that had ended by the removed Concord victory, or was being played on after one, is an open game again.
         public bool RetireConcord()
         {
@@ -95,7 +95,7 @@ if(CivilisationCatalog.IsNative(nations[o].civ)&&!CivilisationCatalog.IsNative(n
         {
             progress=new float[modernRules?3:2];string faithLine="";if(modernRules)progress[2]=ReligiousProgress(0,out faithLine);
             // Counted as the rule counts them (ConquestAchieved): the peoples of the parallel worlds need not be conquered, and their number is not given away here.
-            var toConquer=Enumerable.Range(1,Math.Max(0,civCount-1)).Where(o=>!(CivilisationCatalog.IsNative(nations[o].civ)&&!CivilisationCatalog.IsNative(nations[0].civ))).ToList();int rivals=toConquer.Count,held=toConquer.Count(o=>Conquered(0,o));
+            var toConquer=Enumerable.Range(1,Math.Max(0,civCount-1)).Where(o=>!(IsNativeNation(o)&&!IsNativeNation(0))).ToList();int rivals=toConquer.Count,held=toConquer.Count(o=>Conquered(0,o));
             progress[0]=rivals==0?1f:held/(float)rivals;
             progress[1]=ProjectProgress(0);
             int leader=-1;float best=0;for(int o=1;o<civCount;o++){float p=ProjectProgress(o);if(p>best){best=p;leader=o;}}

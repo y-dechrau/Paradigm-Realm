@@ -99,7 +99,7 @@ public partial class World {
  }
  void ReligionAI(int owner){var n=nations[owner];var r=new Random(seed+turn*131+owner*17);
   if(n.pantheon<0&&n.faith>=PantheonCost)ChoosePantheon(owner,r.Next(ReligionCatalog.PantheonNames.Length));
-  if(n.founded<0&&n.pantheon>=0&&!CivilisationCatalog.IsNative(n.civ)){int wanted=PreferredFaith(owner);var options=Enumerable.Range(0,ReligionCatalog.Count).Where(f=>FoundingReason(owner,f)=="").ToList();if(wanted>=0)FoundReligion(owner,wanted);else if(options.Count>0)FoundReligion(owner,options[r.Next(options.Count)]);}
+  if(n.founded<0&&n.pantheon>=0&&!IsNativeNation(owner)){int wanted=PreferredFaith(owner);var options=Enumerable.Range(0,ReligionCatalog.Count).Where(f=>FoundingReason(owner,f)=="").ToList();if(wanted>=0)FoundReligion(owner,wanted);else if(options.Count>0)FoundReligion(owner,options[r.Next(options.Count)]);}
   PriestBuyingAI(owner);
   if(n.founded>=0&&n.faith>=MissionCost+10){var home=cities.Where(c=>c.owner==owner&&c.religion==n.founded).ToList();var target=cities.Where(c=>c.religion!=n.founded&&home.Any(h=>Distance(h.x,h.y,c.x,c.y)<=12&&FaithCanPass(h.x,h.y,c.x,c.y))).OrderBy(c=>c.owner==owner?0:1).ThenBy(c=>home.Min(h=>Distance(h.x,h.y,c.x,c.y))).FirstOrDefault();if(target!=null)SendMissionaries(owner,target);}
  }

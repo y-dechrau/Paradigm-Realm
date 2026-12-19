@@ -13,6 +13,19 @@ public partial class World {
  // Seven since 12 Nov 2026: the Stonehold Deeps, the dwarves' world, so that each of seven species has a world of its own
  // (SpeciesPeoples.cs). RealmsHere still says how many an older game has.
  public const int RealmCount=7,RealmGap=2;
+ // Worlds one at a time (owner decision, 19 Dec 2026): a new game from the menu makes only the worlds switched on here, one bit to
+ // a world (WorldBit). All are off, so such a game is the home world alone: no other world, none of its peoples, no gateway. To
+ // bring a world back, add its bit to WorldsInPlay. World.New alone still makes every world (AllWorlds), so older checks and the
+ // editor probes are unchanged; "-allWorlds" on the command line gives the menu's games every world again (development runs).
+ // Older saves keep the worlds they were made with.
+ public const int AllWorlds=-1;
+ public static int WorldBit(int r){return 1<<r;}
+ public static int WorldsInPlay=Environment.GetCommandLineArgs().Contains("-allWorlds")?AllWorlds:0;
+ public static bool AnyWorldInPlay{get{for(int r=1;r<=RealmCount;r++)if((WorldsInPlay&WorldBit(r))!=0)return true;return false;}}
+ // A world this game was made with. One left out of a game that has others keeps its rows as empty void (realm -1).
+ public bool WorldMade(int r){if(r==0)return true;if(!HasRealms||r<0||r>RealmsHere)return false;return tiles[RealmTop(r)*Width].realm==r;}
+ // The world a civilisation belongs to: 0 for the home world's, its own for a people of another world.
+ public int HomeRealm(int owner){return IsNativeNation(owner)?CivilisationCatalog.NativeRealm(nations[owner].civ):0;}
  public int RealmsHere{get{return realmRows<=0?0:Math.Min(RealmCount,realmRows/(RealmHeight+RealmGap));}}
  // The gates are locked (owner request, 5 Nov 2026): the arches stand on both sides, but nothing crosses. Saved, so a later
  // key or event can open them; the crossing code below stays for that day.
@@ -75,19 +88,21 @@ public partial class World {
  public bool PerformRite(Unit u){if(RiteReason(u)!="")return false;nations[u.owner].faith-=RiteFaith;var t=At(u.x,u.y);units.Remove(u);OpenGate(t,(u.owner==0?"Your":NationName(u.owner)+"'s")+" priest gave their life to the rite of unsealing.",u.owner);return true;}
  public string GateName(Tile t){int r=GateRealm(t);if(!GateOpen(t))return "Sealed ancient gateway";return t.realm==0?"Ancient gateway to the "+RealmNames[r]:"Ancient gateway home";}
  // Called once a new world has been generated: appends the five worlds and links their gateways to the home world.
- void AddRealms(){
-  if(HasRealms||mapShape==1)return;realmHeight=mapHeight;int W=Width,oldH=mapHeight,extra=RealmCount*(RealmHeight+RealmGap);var grown=new Tile[W*(oldH+extra)];
+ void AddRealms(int worlds=AllWorlds){
+  bool any=false;for(int r=1;r<=RealmCount;r++)if((worlds&WorldBit(r))!=0)any=true;
+  if(HasRealms||mapShape==1||!any)return;realmHeight=mapHeight;int W=Width,oldH=mapHeight,extra=RealmCount*(RealmHeight+RealmGap);var grown=new Tile[W*(oldH+extra)];
   Array.Copy(tiles,grown,tiles.Length);for(int y=oldH;y<oldH+extra;y++)for(int x=0;x<W;x++)grown[y*W+x]=new Tile{x=x,y=y,terrain=5,realm=-1};
   tiles=grown;realmRows=extra;
   foreach(var n in nations)if(n.known!=null&&n.known.Length<tiles.Length)n.known=Grow(n.known,tiles.Length);
   var rnd=new Random(seed^0x6a7e);
   for(int r=1;r<=RealmCount;r++){
+   if((worlds&WorldBit(r))==0)continue;// left out: its rows stay void
    for(int y=RealmTop(r);y<RealmBottom(r);y++)for(int x=0;x<W;x++){var t=tiles[y*W+x];t.realm=r;t.terrain=RealmTerrain(r,x,y-RealmTop(r));t.resource=0;}
    foreach(var t in RealmTiles(r).Where(t=>!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)))
    {double roll=rnd.NextDouble();if(roll<.035)t.ruin=true;else if(roll<.08)t.resource=r==3||r==7?(rnd.Next(2)==0?2:3):r==1||r==6?(rnd.Next(2)==0?5:1):r==2?3:r==4?5:1;}
    if(r==5)foreach(var t in RealmTiles(r).Where(t=>t.terrain==4&&rnd.NextDouble()<.03))t.resource=6+rnd.Next(10);
   }
-  PlaceGateways(rnd);for(int r=1;r<=RealmCount;r++)PlaceRealmResources(r);EnsureDimensionData();
+  PlaceGateways(rnd);for(int r=1;r<=RealmCount;r++)if(WorldMade(r))PlaceRealmResources(r);EnsureDimensionData();
  }
  IEnumerable<Tile> RealmTiles(int r){if(r>RealmsHere)yield break;for(int y=RealmTop(r);y<RealmBottom(r);y++)for(int x=0;x<Width;x++)yield return tiles[y*Width+x];}
  // Terrain of each world from smooth noise; the top and bottom rows of each world fade to its edge terrain.
@@ -106,6 +121,7 @@ public partial class World {
  void PlaceGateways(Random rnd){
   var starts=units.Where(u=>u.type==0).ToList();var placed=new List<Tile>();
   for(int r=1;r<=RealmCount;r++){
+   if(!WorldMade(r))continue;
    // The Shoreline Iris stands in the water (owner request, 2 Dec 2026), so water tiles offered for it are candidates too (SeaGateCandidate).
    // Ten tiles between home gates, or seven where ten leaves a world without one (the shore designs moved into the water and took some places with them).
    Func<int,Tile> homeAt=gap=>tiles.Where(t=>t.realm==0&&t.terrain!=7&&t.y>=3&&t.y<mapHeight-3&&(!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)||SeaGateCandidate(t))&&!t.village&&!t.ruin&&t.resource==0
@@ -139,7 +155,7 @@ public partial class World {
  public void AddNatives(int perWorld=2){
   // Up to perWorld peoples from each world this game has (the Hive Expanse has five), in the catalogue's placing order.
   if(!HasRealms)return;int home=civCount;var chosen=new List<int>();var taken=new int[RealmCount+1];
-  foreach(int c in NativePlacingOrder()){int rr=CivilisationCatalog.NativeRealm(c);if(rr<1||rr>RealmsHere||taken[rr]>=Math.Max(0,Math.Min(10,perWorld)))continue;taken[rr]++;chosen.Add(c);}
+  foreach(int c in NativePlacingOrder()){int rr=CivilisationCatalog.NativeRealm(c);if(rr<1||rr>RealmsHere||!WorldMade(rr)||nations.Take(home).Any(n=>n.civ==c)/* already a home civilisation of this game */||taken[rr]>=Math.Max(0,Math.Min(10,perWorld)))continue;taken[rr]++;chosen.Add(c);}
   int k=Math.Min(chosen.Count,MaxNations-home);if(k<=0)return;
   SetCivCount(home+k);var placed=new List<Tile>();
   for(int i=0;i<k;i++){
@@ -159,8 +175,8 @@ public partial class World {
   EnsureFlags();
  }
  // Behind different locked gates: no sight or contact can pass between them, so nothing need check.
- public bool SealedApart(int a,int b){return gatesLocked&&CivilisationCatalog.NativeRealm(nations[a].civ)!=CivilisationCatalog.NativeRealm(nations[b].civ);}
- public bool IsNativeNation(int owner){return owner>=0&&owner<civCount&&CivilisationCatalog.IsNative(nations[owner].civ);}
+ public bool SealedApart(int a,int b){return gatesLocked&&HomeRealm(a)!=HomeRealm(b);}
+ public bool IsNativeNation(int owner){return owner>=0&&owner<civCount&&CivilisationCatalog.IsNative(nations[owner].civ)&&!nations[owner].homeBorn;}
  // A land unit that enters a gateway it knows of is carried to the twin gateway (or the nearest free tile beside it).
  void GatewayTravel(Unit u){
   var here=At(u.x,u.y);var twin=GateTwin(here);if(twin==null||IsNaval(u.type))return;
@@ -183,7 +199,7 @@ public partial class World {
  // go back through its gateway; a colony already founded over there stays, with its garrison, cut off.
  public void RecallTravellers(){
   foreach(var u in units.Where(a=>!IsNaval(a.type)).ToList()){
-   var t=At(u.x,u.y);if(t==null||t.realm<0)continue;int home=u.owner<nations.Length?CivilisationCatalog.NativeRealm(nations[u.owner].civ):0;
+   var t=At(u.x,u.y);if(t==null||t.realm<0)continue;int home=u.owner<nations.Length?HomeRealm(u.owner):0;
    if(t.realm==home||cities.Any(c=>c.owner==u.owner&&RealmOf(c.x,c.y)==t.realm))continue;
    var gate=tiles.FirstOrDefault(g=>g.gateLink>0&&g.realm==t.realm&&(t.realm>0||GateTwin(g).realm==home));var twin=GateTwin(gate);var landing=twin==null?null:GateLanding(u,twin);if(landing==null)continue;
    CancelOrder(u);u.exploring=false;u.x=landing.x;u.y=landing.y;if(u.owner==0)Note("The ancient gateways have sealed. Your "+UnitName(u)+" came back through just in time.");
@@ -214,7 +230,7 @@ public partial class World {
   foreach(var u in units.Where(a=>a.owner==owner).ToList()){
    var t=At(u.x,u.y);if(t==null)continue;bool inCity=cities.Any(c=>c.x==u.x&&c.y==u.y)||ColonyShelter(u);int relief=AttritionRelief(owner,t.realm);
    // A native people is at home in its own world and suffers none of its dangers.
-   if(t.realm>0&&CivilisationCatalog.NativeRealm(nations[owner].civ)==t.realm){if(u.plague>0)u.plague--;continue;}
+   if(t.realm>0&&HomeRealm(owner)==t.realm){if(u.plague>0)u.plague--;continue;}
    if(t.realm==1)u.hp=Math.Min(10,u.hp+2);
    else if((t.realm==2||t.realm==4)&&!inCity)u.hp=Math.Max(1,u.hp-Math.Max(0,1-relief));
    else if(t.realm==3&&!inCity)u.hp=Math.Max(1,u.hp-Math.Max(0,2-relief));

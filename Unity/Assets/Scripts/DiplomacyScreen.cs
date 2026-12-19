@@ -426,6 +426,7 @@ public partial class RealmGame {
     // ---- The six standing agreements: icon, name, and whether they would sign ----
     CourtHeading(new Rect(left,y,wide2,22),"Agreements");y+=26;
     for(int k=0;k<Pacts.Count;k++){
+     if(k==Pacts.GateAccess&&!world.HasRealms&&!world.Pact(0,partner,k))continue;// a game with no other world has no gateway to give passage through (19 Dec 2026)
      var row=new Rect(left,y,wide2,29);Fill(row,new Color(.06f,.09f,.17f,.92f));var edge=new Color(CourtGold.r,CourtGold.g,CourtGold.b,.45f);Fill(new Rect(row.x,row.y,row.width,1),edge);Fill(new Rect(row.x,row.yMax-1,row.width,1),edge);Fill(new Rect(row.x,row.y,1,row.height),edge);Fill(new Rect(row.xMax-1,row.y,1,row.height),edge);
      var nameStyle=new GUIStyle(courtText){fontSize=16,alignment=TextAnchor.MiddleLeft};if(displayFont!=null)nameStyle.font=displayFont;var cell=new Rect(row.x+290,row.y,row.width-298,row.height);
      if(world.Pact(0,partner,k)){

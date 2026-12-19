@@ -83,6 +83,7 @@ public partial class RealmGame {
   return wideMatrix*Matrix4x4.TRS(new Vector3((MapW-SetupW*sx)/2,(800-SetupH*sy)/2,0),Quaternion.identity,new Vector3(sx,sy,1));}
  // Where the right-hand column's controls stand, for the page and for the test that presses them.
  int setupFaithShot=-1; // the screen test shows an option's note without moving the real pointer
+ static readonly string[] SetupRivalWords={"Kingdoms","Elves, orcs and dwarves"};const float SetupRivalsY=254;
  const float SetupCivsY=213,SetupPeoplesY=271,SetupAnimalsY=316,SetupFaithY=380;
  Rect SetupFaithRect(int i){float w=(500-6*3)/4f;return new Rect(1122+i*(w+6),SetupFaithY,w,30);}
  void DrawWorldSetup(){
@@ -112,10 +113,16 @@ public partial class RealmGame {
   // The picture has no place for the religious victory (owner request 12 Dec 2026): the lines above Barbarians, whose word is
   // painted, sit closer and the animals' note joins their heading, which leaves a row for it.
   var heading=new GUIStyle(setBody){fontSize=19,wordWrap=false};
-  SetupWrite(new Rect(1122,153,500,46),"Civilisations: "+setupCivs+" (you and "+(setupCivs-1)+" rival"+(setupCivs==2?"":"s")+"; up to "+maxCivs+" on this size), plus "+(setupPeoples*World.RealmCount)+" peoples in the sealed worlds",setBody);
+  SetupWrite(new Rect(1122,153,500,46),"Civilisations: "+setupCivs+" (you and "+(setupCivs-1)+" rival"+(setupCivs==2?"":"s")+"; up to "+maxCivs+" on this size)"+(World.AnyWorldInPlay?", plus "+(setupPeoples*Enumerable.Range(1,World.RealmCount).Count(r=>(World.WorldsInPlay&World.WorldBit(r))!=0))+" peoples in the sealed worlds":""),setBody);
   setupCivs=SetupSlider(1125,SetupCivsY,492,setupCivs,2,maxCivs);
-  SetupWrite(new Rect(1122,233,500,24),"Peoples in each sealed world: "+setupPeoples+(setupPeoples>4?" (slower turns on large maps)":""),new GUIStyle(setBody){wordWrap=false});
-  setupPeoples=SetupSlider(1125,SetupPeoplesY,492,setupPeoples,1,10);
+  // The other worlds are locked out (owner decision, 19 Dec 2026), so their peoples' slider gives its place to the choice of rivals.
+  if(World.AnyWorldInPlay){
+   SetupWrite(new Rect(1122,233,500,24),"Peoples in each sealed world: "+setupPeoples+(setupPeoples>4?" (slower turns on large maps)":""),new GUIStyle(setBody){wordWrap=false});
+   setupPeoples=SetupSlider(1125,SetupPeoplesY,492,setupPeoples,1,10);
+  }else{
+   SetupWrite(new Rect(1122,229,500,24),"Rivals: "+(setupFantasyRivals?"the elf, orc and dwarf civilisations":"the kingdoms"),new GUIStyle(setBody){wordWrap=false});
+   setupFantasyRivals=SetupGrid(setupFantasyRivals?1:0,SetupRivalWords,2,1122,500,SetupRivalsY,30,35,6)==1;
+  }
   SetupWrite(new Rect(1122,290,500,24),"Wild animals: "+World.AnimalChoices[setupAnimals]+(setupAnimals==0?" (none at all)":" (tripled until the Medieval Age)"),heading);
   setupAnimals=SetupGrid(setupAnimals,World.AnimalChoices,5,1122,500,SetupAnimalsY,30,35,6);
   setupFaith=Mathf.Clamp(setupFaith,0,World.ReligiousChoices.Length-1);

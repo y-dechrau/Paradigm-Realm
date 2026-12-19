@@ -37,6 +37,10 @@ namespace ParadigmRealm
         public int[] faithPressure=new int[ReligionCatalog.Count]; public int religion=-1;
     }
     [Serializable] public partial class Nation {
+        // homeBorn (19 Dec 2026): this civilisation lives on the home world, whatever its number in the catalogue. Set for the player and
+        // every home rival of a new game, so an elf, orc or dwarf people set on the home map is a full rival and not a people of
+        // another world (World.IsNativeNation). False in older saves, where the catalogue number alone still decides.
+        public bool homeBorn;
         // scienceRate (0-60, steps of 10) splits each city's Trade into science and gold (save version 11). tax is the legacy
         // Low/Normal/High setting, kept in step with the rate; it sets the low/high tax content slot.
         public int scienceRate=50;
@@ -171,6 +175,8 @@ namespace ParadigmRealm
         public static readonly int[] BuildingTech={TechnologyCatalog.Index("pottery"),TechnologyCatalog.Index("writing"),TechnologyCatalog.Index("masonry"),TechnologyCatalog.Index("bronze"),TechnologyCatalog.Index("currency"),TechnologyCatalog.Index("bronze"),TechnologyCatalog.Index("agriculture"),TechnologyCatalog.Index("laws"),TechnologyCatalog.Index("medicine"),TechnologyCatalog.Index("mysticism"),TechnologyCatalog.Index("engineering"),TechnologyCatalog.Index("education"),TechnologyCatalog.Index("banking"),TechnologyCatalog.Index("industrialisation"),TechnologyCatalog.Index("medicine"),TechnologyCatalog.Index("construction"),TechnologyCatalog.Index("sailing"),TechnologyCatalog.Index("engineering"),TechnologyCatalog.Index("writing"),TechnologyCatalog.Index("calendar"),TechnologyCatalog.Index("economics"),TechnologyCatalog.Index("military_science"),TechnologyCatalog.Index("mysticism"),TechnologyCatalog.Index("computers"),TechnologyCatalog.Index("computers"),TechnologyCatalog.Index("computers"),TechnologyCatalog.Index("toolmaking"),TechnologyCatalog.Index("toolmaking")};
         // realWorld: the game was set up with the Real World Civilisations (rivals drawn from them first), not the Fantasy Kingdoms.
         public bool realWorld;
+        // fantasyRivals (19 Dec 2026): the home rivals were drawn from the elf, orc and dwarf civilisations (Civilisations.cs).
+        public bool fantasyRivals;
         // The river valley demonstration (Valley.cs, 26 Nov 2026): the tile its decorative mill stands on, or -1. Nothing in the rules reads it.
         public int valleyMill=-1;
         public int version=SaveVersion,civCount=3,seed,turn=1,nextId=1,gold=20,science,research=TechnologyCatalog.Index("agriculture"),mapType,speed=1,difficulty=1,trait;
@@ -272,7 +278,7 @@ namespace ParadigmRealm
         public Unit Add(int owner,int type,int x,int y){var u=new Unit{id=nextId++,owner=owner,type=type,x=x,y=y};u.moves=MaxMoves(u);units.Add(u);return u;}
         // civChoice: -2 keeps the old single-trait setup (trait), 0-11 picks a premade civilisation, -1 a custom one (name, leader,
         // portrait and traitA/traitB). Rivals then take premade civilisations the player did not choose.
-        public static World New(int seed,string civilisationName="Verdant Union",int mapType=0,int speed=1,int difficulty=1,int trait=0,int mapSize=1,int mapShape=0,int civs=3,int civChoice=-2,string leader="",int portrait=0,int traitA=-1,int traitB=-1,bool realWorld=false,bool natives=true,bool hex=false,int peoplesPerWorld=2,int level=DifficultyTable.Steward,bool wild=false,bool rations=false,int animalShare=100,int climate=0)
+        public static World New(int seed,string civilisationName="Verdant Union",int mapType=0,int speed=1,int difficulty=1,int trait=0,int mapSize=1,int mapShape=0,int civs=3,int civChoice=-2,string leader="",int portrait=0,int traitA=-1,int traitB=-1,bool realWorld=false,bool natives=true,bool hex=false,int peoplesPerWorld=2,int level=DifficultyTable.Steward,bool wild=false,bool rations=false,int animalShare=100,int climate=0,int worlds=AllWorlds,bool fantasyRivals=false)
         {
             // New globe games use staggered rows (shape 2): the same tile count as the diagonal globe, W columns by 2W rows,
             // which shows as a 2:1 picture because rows are half a tile tall.
@@ -283,7 +289,7 @@ namespace ParadigmRealm
             var w=new World{foodRations=rations,modernRules=rations,animalShare=animalShare,climate=climate,wildlife=wild,difficultyLevel=level,hexGrid=hex,seed=seed,civilisationName=CleanName(civilisationName),mapType=mapType,speed=speed,difficulty=difficulty,trait=trait,mapSizeIndex=mapSize,mapShape=mapShape,mapWidth=mw,mapHeight=mh,tiles=new Tile[mw*mh]};
             w.SetCivCount(civs);
             foreach(var nation in w.nations)nation.known=new bool[mw*mh];
-            w.nations[0].trait=trait;w.nations[0].traits=TraitsFromLegacy(trait);w.realWorld=realWorld||civChoice>=CivilisationCatalog.FirstReal;if(civChoice>=-1)w.SetPlayerCivilisation(civChoice,civilisationName,leader,portrait,traitA,traitB);else w.AssignRivalCivilisations();w.tech=w.nations[0].tech;var r=new Random(seed);
+            w.nations[0].trait=trait;w.nations[0].traits=TraitsFromLegacy(trait);w.fantasyRivals=fantasyRivals;w.realWorld=realWorld||civChoice>=CivilisationCatalog.FirstReal;if(civChoice>=-1)w.SetPlayerCivilisation(civChoice,civilisationName,leader,portrait,traitA,traitB);else w.AssignRivalCivilisations();w.tech=w.nations[0].tech;var r=new Random(seed);
             int[] sx=new int[civs],sy=new int[civs];
             if(civs==3){sx=new[]{9,34,31};sy=new[]{12,9,23};}
             if(mapShape==2){
@@ -318,7 +324,7 @@ namespace ParadigmRealm
             w.PlaceLandResources(r);
             for(int i=0;i<civs;i++){w.Step(sx[i],sy[i],-1,0).resource=1;w.Step(sx[i],sy[i],2,0).resource=new[]{17,16,18,4}[(sx[i]*7+sy[i]*3)&3];/* a herd beside each start: cattle, sheep, pigs, now and then horses (owner request, 14 Nov 2026) */var hill=w.Step(sx[i],sy[i],0,-2);hill.terrain=2;hill.resource=2;}
             w.HarmoniseBiomes();w.SeedSeaResources();
-            if(w.mapShape==0&&w.climate>0)w.RemapFlatClimate();w.RockyCoastsNeedOcean();/* owner, 14 Dec 2026: checked last, on every map shape, after starts and land bridges have changed the shore */w.PlaceHillWoods();w.PlaceCatalogueResources();/* after the climate is final, so each resource sits on its own terrain */w.PlaceStartMetals(sx,sy,civs);if(!LegacyResources)w.PlaceBalancedResources(sx,sy,civs);/* balanced placement (5 Dec 2026) replaces the home world's resources; the older passes still run first so the seeded terrain is unchanged */if(rations)w.StartLivingWorld();w.EnsureFlags();w.SeedVillages();w.SeedRuins();w.AddRealms();if(natives)w.AddNatives(peoplesPerWorld);w.ApplyDifficultyStart();w.RebuildTerritory();w.Reveal();w.Note("Found a city, choose production and research. F1 opens the guide.");return w;
+            if(w.mapShape==0&&w.climate>0)w.RemapFlatClimate();w.RockyCoastsNeedOcean();/* owner, 14 Dec 2026: checked last, on every map shape, after starts and land bridges have changed the shore */w.PlaceHillWoods();w.PlaceCatalogueResources();/* after the climate is final, so each resource sits on its own terrain */w.PlaceStartMetals(sx,sy,civs);if(!LegacyResources)w.PlaceBalancedResources(sx,sy,civs);/* balanced placement (5 Dec 2026) replaces the home world's resources; the older passes still run first so the seeded terrain is unchanged */if(rations)w.StartLivingWorld();w.EnsureFlags();w.SeedVillages();w.SeedRuins();w.AddRealms(worlds);if(natives)w.AddNatives(peoplesPerWorld);w.ApplyDifficultyStart();w.RebuildTerritory();w.Reveal();w.Note("Found a city, choose production and research. F1 opens the guide.");return w;
         }
         [NonSerialized] bool[] visibleMask; [NonSerialized] bool visibleMaskOn;
         // The screen asks "is this tile visible to the player?" thousands of times per frame. For the length of one

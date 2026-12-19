@@ -2,6 +2,21 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## The other worlds locked out; elves, orcs and dwarves on the home map (19 December 2026)
+
+**Built** (owner: "lock out all the other worlds and look at adding one by one"; "focus on the fantasy world first, with
+the orcs, dwarves and elves"): a new game is the home world alone, with no other world, none of its peoples and no gateway
+(`World.WorldsInPlay`, one switch per world, all off; older saves keep their worlds). The thirty elf, orc and dwarf
+civilisations can be chosen on New Game (pages Kingdoms / Elves / Orcs / Dwarves) and can be the rivals (world page,
+"Rivals"); on the home map they are full civilisations that settle, trade, fight and can win. Details, measurements and
+pictures: `Unity/Documentation/Worlds-Locked-2026-12-19/README.md`.
+
+**Checked**: `WorldsLockedChecks` and four older check sets outside Unity; the New Game pages and an orc game in a copy of
+the build (40 probes). **Not checked**: the full Unity checks (Unity signed out); not hand-played.
+
+**Planned, not built**: bringing the worlds back one at a time as full rivals (`Unity/Design/WORLDS-ONE-AT-A-TIME-2026-12-16.md`);
+balancing the elf, orc and dwarf abilities against the kingdoms; their own pictures for units beyond the seven they have.
+
 ## Town at every zoom, the player's Settler kept, a lesser mountain (19 December 2026)
 
 **Built**: the town on the city screen's land view keeps its size and its tile at every zoom (fields and desert sand too); auto-manage no longer takes a unit the player chose off the production line; a mountain standing alone or at the end of a range is drawn as a smaller peak (drawing only, existing pictures). **Checked**: screenshots at 50%, 100% and 200% and of the map in a build; the auto-manage, city screen, empire and settlement rule checks, run outside Unity. **Not checked**: the full Unity checks and an editor-made build (Unity's licence had lapsed; the build carries scripts compiled with Unity's compiler outside the editor); not hand-played.

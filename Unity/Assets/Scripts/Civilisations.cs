@@ -66,6 +66,13 @@ public static class CivilisationCatalog {
  public static IEnumerable<int> PeoplesOf(int realm){return Enumerable.Range(FirstNative,Count-FirstNative).Where(c=>NativeRealm(c)==realm);}
  public static readonly int[] NativeOrder={29,33,31,35,37,30,34,32,36,38};
  public static IEnumerable<int> Offered(bool real){return Offered().Where(i=>IsReal(i)==real);}
+ // The fantasy world (owner, 19 Dec 2026): the elf, orc and dwarf civilisations written for the worlds beyond the gates can be set on
+ // the home map, as the player's own people or as rivals, so that they can be played and judged while the other worlds are locked
+ // out. Ten of each (SpeciesPeoples); they keep their abilities, units, buildings, portraits and unit pictures.
+ public static readonly int[] FantasySpecies={SpeciesPeoples.Elves,SpeciesPeoples.Orcs,SpeciesPeoples.Dwarves};
+ public static int FantasySpeciesOf(int civ){var p=SpeciesPeoples.Of(civ);return p!=null&&Array.IndexOf(FantasySpecies,p.World)>=0?p.World:0;}
+ public static bool InFantasyWorld(int civ){return FantasySpeciesOf(civ)>0;}
+ public static List<int> FantasyPeoples(int species){var list=new List<int>();for(int i=0;i<SpeciesPeoples.People.Count;i++)if(SpeciesPeoples.People[i].World==species)list.Add(SpeciesPeoples.First+i);return list;}
  public static readonly string[] PortraitTitles={"King of the coastal kingdom","Desert queen of the oasis","Mountain queen of the snow citadel","Enchanted forest queen","Void queen of the crystal realm","Emperor of the grand capital","Samurai lord","King of a coastal kingdom","Guardian of the golden citadel","Hellenistic commander","Emperor of the golden city","Emperor of the grand cathedral","Caesar of the eternal city","Crusader king","Steppe warlord","Empress of the jade court (art needed)","King of the serpent coast (art needed)","First Emperor of Qin","Pharaoh of the New Kingdom","First Emperor of Rome","Statesman of Athens","Huey Tlatoani of Tenochtitlan","Sapa Inca of Tawantinsuyu","Ajaw of Lakamha (Palenque)","Emperor of Ethiopia","Abbasid Caliph of Baghdad","King of Kings of Persia","Mauryan Emperor","King of Babylon","Elf queen of the Fae Wilds","Avian lord of the high aeries","Machine mind of the Ashen Waste","Dwarf thane of the ash-forges","Demon lord of the Infernal Depths","Orc warchief of the burning plains","Ratkin seer of the Plague Marshes","Myconid elder of the spore groves","Merfolk queen of the Drowned Deep","Lizardfolk priest of the reef temples"};
  // What each leader says on meeting you (peace); war and friendship have their own lines in World.Greeting.
  public static readonly string[] Greetings={
@@ -121,13 +128,17 @@ public partial class World {
  {
   var r=new Random(seed^0x5eed);
   // Rivals come from the same group as the player first (Real World or Fantasy), then from the other group if more are needed.
-  var pool=CivilisationCatalog.Offered(realWorld).Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()).Concat(CivilisationCatalog.Offered(!realWorld).Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next())).Distinct().ToList();// never the player's own civilisation, from either group (owner report, 27 Nov 2026)
+  // Elves, orcs and dwarves as the rivals (fantasyRivals): one of each species in turn, each species in a seeded order, then the
+  // kingdoms if more are needed.
+  var fantasy=new List<int>();if(fantasyRivals){var lists=CivilisationCatalog.FantasySpecies.Select(sp=>CivilisationCatalog.FantasyPeoples(sp).Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()).ToList()).OrderBy(l=>r.Next()).ToList();for(int j=0;j<10;j++)foreach(var l in lists)if(j<l.Count)fantasy.Add(l[j]);}
+  var pool=fantasy.Concat(CivilisationCatalog.Offered(realWorld).Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()).Concat(CivilisationCatalog.Offered(!realWorld).Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()))).Distinct().ToList();// never the player's own civilisation, from either group (owner report, 27 Nov 2026)
   for(int o=1;o<civCount;o++)
   {
    var n=nations[o];
    if(pool.Count>0){int civ=pool[0];pool.RemoveAt(0);n.civ=civ;n.name=CivilisationCatalog.Names[civ];n.leader=CivilisationCatalog.Leaders[civ];n.portrait=CivilisationCatalog.Portraits[civ];n.traits=(int[])CivilisationCatalog.Traits[civ].Clone();}
    else{n.civ=-1;n.name=o<=RivalNames.Length?RivalNames[o-1]:"Rival "+o;n.leader="";n.portrait=-1;int a=r.Next(CivilisationCatalog.TraitCount),b=(a+1+r.Next(CivilisationCatalog.TraitCount-1))%CivilisationCatalog.TraitCount;n.traits=new[]{a,b};}
   }
+  for(int o=0;o<civCount;o++)nations[o].homeBorn=true;// the peoples of other worlds are added later (AddNatives)
   // Cities already founded follow their owner's (new) name.
   for(int o=1;o<civCount;o++){int k=1;foreach(var c in cities.Where(c=>c.owner==o).OrderBy(c=>c.id))c.name=NationName(o)+" "+k++;}
  }
@@ -136,7 +147,7 @@ public partial class World {
  public bool SetPlayerCivilisation(int civ,string customName,string customLeader,int portrait,int traitA,int traitB)
  {
   var n=nations[0];
-  if(civ>=0&&civ<CivilisationCatalog.Count&&CivilisationCatalog.Enabled[civ]){n.civ=civ;civilisationName=CivilisationCatalog.Names[civ];n.leader=CivilisationCatalog.Leaders[civ];n.portrait=CivilisationCatalog.Portraits[civ];n.traits=(int[])CivilisationCatalog.Traits[civ].Clone();}
+  if(civ>=0&&civ<CivilisationCatalog.Count&&(CivilisationCatalog.Enabled[civ]||CivilisationCatalog.InFantasyWorld(civ))){n.civ=civ;civilisationName=CivilisationCatalog.Names[civ];n.leader=CivilisationCatalog.Leaders[civ];n.portrait=CivilisationCatalog.Portraits[civ];n.traits=(int[])CivilisationCatalog.Traits[civ].Clone();}
   else if(civ>=0)return false;
   else
   {

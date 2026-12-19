@@ -24,6 +24,8 @@ public partial class RealmGame {
   if(chosen){Line(new Rect(r.x-6,r.y-6,r.width+12,r.height+12),new Color(.25f,.75f,.7f,.18f));Line(new Rect(r.x-4,r.y-4,r.width+8,r.height+8),new Color(.36f,.85f,.78f,.55f));Line(new Rect(r.x-2,r.y-2,r.width+4,r.height+4),new Color(.55f,.95f,.88f));}
   RealmFrame(r,1f,hover&&!chosen);// the game's one border (RealmFrame.cs, owner request 4 Dec 2026)
  }
+ // The four pages of cards, in a row above them on the right.
+ Rect CivGroupRect(int g){return new Rect(1016+g*154,62,148,28);}
  void DrawCivSetup(){
   CivSetupStyles();Wide();Fill(FullCanvas,new Color(.035f,.06f,.12f));
   GUI.matrix=SetupMatrix();var frame=SetupTex("setup2-civ");if(frame!=null)GUI.DrawTexture(new Rect(0,0,SetupW,SetupH),frame,ScaleMode.StretchToFill,false);
@@ -31,8 +33,16 @@ public partial class RealmGame {
   // Two groups only while the real-world civilisations are offered; otherwise one set of cards, as in the picture.
   if(!CivilisationCatalog.RealWorldOffered)civGroupReal=false;
   else for(int g=0;g<2;g++){var r=new Rect(1100+g*268,96,260,28);if(SetupOption(r,g==0?"Fantasy Kingdoms":"Real World Civilisations",civGroupReal==(g==1))&&civGroupReal!=(g==1)){civGroupReal=g==1;Centred();SelectCivilisationGroup();}}
-  var cards=CivilisationCatalog.Offered(civGroupReal).Concat(new[]{CivilisationCatalog.Count}).ToList();
-  if(setupCiv<CivilisationCatalog.Count&&(!CivilisationCatalog.Enabled[setupCiv]||CivilisationCatalog.IsReal(setupCiv)!=civGroupReal))setupCiv=cards[0];
+  // The fantasy world (owner, 19 Dec 2026): three more pages of cards, the elf, orc and dwarf civilisations. Choosing one of them
+  // also sets the rivals to elves, orcs and dwarves; the world page can change that.
+  if(!CivilisationCatalog.RealWorldOffered){
+   if(setupGroup<0||setupGroup>CivilisationCatalog.FantasySpecies.Length)setupGroup=0;
+   for(int g=0;g<=CivilisationCatalog.FantasySpecies.Length;g++){var r=CivGroupRect(g);string word=g==0?"Kingdoms":SpeciesPeoples.SpeciesNames[CivilisationCatalog.FantasySpecies[g-1]];
+    if(SetupOption(r,word,setupGroup==g)&&setupGroup!=g){setupGroup=g;setupFantasyRivals=g>0;setupCiv=-1;civLoreOpen=false;}}
+  }else setupGroup=0;
+  var cards=setupGroup>0?CivilisationCatalog.FantasyPeoples(CivilisationCatalog.FantasySpecies[setupGroup-1]):CivilisationCatalog.Offered(civGroupReal).Concat(new[]{CivilisationCatalog.Count}).ToList();
+  if(setupGroup>0){if(!cards.Contains(setupCiv)){setupCiv=cards[0];proposedName=CivilisationCatalog.Names[setupCiv];}}
+  else if(setupCiv<0||setupCiv<CivilisationCatalog.Count&&(!CivilisationCatalog.Enabled[setupCiv]||CivilisationCatalog.IsReal(setupCiv)!=civGroupReal)){setupCiv=cards[0];proposedName=CivilisationCatalog.Names[setupCiv];}
   if(CivilisationCatalog.RealPortrait(customPortrait)!=civGroupReal)customPortrait=NextPortrait(civGroupReal?CivilisationCatalog.FirstReal-1:CivilisationCatalog.PortraitCount-1,1);
   // ---------- the cards: the first row takes the larger half, both centred ----------
   int perRow=(cards.Count+1)/2;float w=CivCardW,h=CivCardH,gap=20,top=cards.Count>perRow*2?100:107;

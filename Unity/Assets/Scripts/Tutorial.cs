@@ -99,7 +99,9 @@ public partial class RealmGame {
  // The next lesson: one whose moment has come (once a city stands), else the first not yet done, in order.
  int NextLesson(){
   if(world!=null&&LessonDone(LessonIndex("found")))for(int i=0;i<Lessons.Length;i++)if(!LessonDone(i)&&Lessons[i].early!=null&&SafeTest(Lessons[i].early))return i;
-  for(int i=0;i<Lessons.Length;i++)if(!LessonDone(i))return i;return -1;}
+  for(int i=0;i<Lessons.Length;i++)if(!LessonDone(i)&&!LessonIdle(i))return i;return -1;}
+ // A lesson about something this game does not have: the strange places, in a game with no other world (19 Dec 2026).
+ bool LessonIdle(int i){return Lessons[i].id=="gates"&&world!=null&&!world.HasRealms;}
  bool SafeTest(Func<RealmGame,bool> f){try{return f(this);}catch(Exception){return false;}}
  void BeginLesson(int i){tutorialLesson=i;screensSince.Clear();lessonTurn=world!=null?world.turn:0;lessonCamI=camI;lessonCamJ=camJ;lessonZoom=isoWidth;tutorialMinimised=false;}
  void FinishLesson(){if(tutorialLesson>=0)lessonsDone.Add(Lessons[tutorialLesson].id);int next=NextLesson();if(next<0){tutorialStep=-1;tutorialLesson=-1;}else BeginLesson(next);SaveTutorialProgress();}
