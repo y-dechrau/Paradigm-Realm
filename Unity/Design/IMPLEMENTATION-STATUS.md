@@ -6,7 +6,9 @@
 
 **Built**: the town on the city screen's land view keeps its size and its tile at every zoom (fields and desert sand too); auto-manage no longer takes a unit the player chose off the production line; a mountain standing alone or at the end of a range is drawn as a smaller peak (drawing only, existing pictures). **Checked**: screenshots at 50%, 100% and 200% and of the map in a build; the auto-manage, city screen, empire and settlement rule checks, run outside Unity. **Not checked**: the full Unity checks and an editor-made build (Unity's licence had lapsed; the build carries scripts compiled with Unity's compiler outside the editor); not hand-played.
 
-**Not built, for the owner to decide**: a newly painted mid-sized mountain picture; a mid-height terrain of its own in the rules.
+**Built later the same day (owner: "Paint a new one")**: the lesser mountain has its own painted pictures, twelve low, broad mountains in the three styles (`Look/mount-`, `mountdry-`, `mountpine-`; `Unity/Design/Lesser-Mountains-2026-12-19`), drawn at 1.26 to 1.36 tile widths. **Checked**: `-hudShot -lookOnly` on a copy of the build with the csc-compiled scripts and the pictures as loose files (every probe passes, 144 of 144 pictures load; before and after in `Unity/Documentation/Owner-Reports-2026-12-19/lesser-mountains-painted-before-after.jpg`); ChatGPT read the code. **Not checked**: the pictures inside an editor build (Unity still signed out; the build reads them from `ParadigmRealm_Data\Look`), Unity editor checks, hand play.
+
+**Not built, for the owner to decide**: a mid-height terrain of its own in the rules.
 
 ## Roads, rivers and the sea in the economy (18 December 2026)
 

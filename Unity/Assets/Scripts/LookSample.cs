@@ -30,7 +30,10 @@ public partial class RealmGame {
  bool LookRows{get{return LookOnMap&&world.Rows;}}
  internal double mapDrawMs;internal int mapDrawCount,lookSprites,lookBlackedOut;
  readonly Dictionary<string,Texture2D> lookArt=new Dictionary<string,Texture2D>();
- Texture2D LookArt(string name){Texture2D t;if(!lookArt.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("Look/"+name);if(t!=null){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;t.mipMapBias=-.7f;/* drawn small, the pictures keep their edges */}lookArt[name]=t;}return t;}
+ // A picture the build was not made with (19 Dec 2026: Unity's licence had lapsed, so the lesser mountains could not be built in)
+ // is read from a `Look` folder inside the game's data folder; a build made by the editor has every picture and never looks there.
+ static Texture2D LooseLook(string name){try{string file=System.IO.Path.Combine(Application.dataPath,"Look",name+".png");if(!System.IO.File.Exists(file))return null;var t=new Texture2D(2,2,TextureFormat.RGBA32,true);if(!t.LoadImage(System.IO.File.ReadAllBytes(file),true)){UnityEngine.Object.Destroy(t);return null;}t.name=name;return t;}catch(System.Exception){return null;}}
+ Texture2D LookArt(string name){Texture2D t;if(!lookArt.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("Look/"+name);if(t==null)t=LooseLook(name);if(t!=null){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;t.mipMapBias=-.7f;/* drawn small, the pictures keep their edges */}lookArt[name]=t;}return t;}
  static int LookHash(int x,int y,int salt){unchecked{int h=x*73856093^y*19349663^salt*83492791;h^=h>>13;h*=1274126177;h^=h>>16;return h&0x7fffffff;}}
 
  // ---------- drawing by rows ----------
@@ -328,6 +331,7 @@ public partial class RealmGame {
  // Taller since the owner's review (13 Dec 2026: "the mountains should be taller"): the peak pictures stand about as high as they
  // are wide, where the massifs of the first batch are three quarters as high.
  internal const float LesserPeakAlone=.96f,LesserPeakEnd=1.08f;/* tile widths; a full peak is 1.4 to 1.62, a hill about 1 and low */
+ internal const float MountAlone=1.26f,MountEnd=1.36f;/* the painted lesser mountains are low and broad: about 1.8 wide to 1 high, so about .7 of a tile high */
  int LookPeakKin(Tile t){int m=0;for(int k=0;k<6;k++)if(IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]))==5)m++;return m;}
  void LookPeakPlan(Tile t,float s,out string name,out float w,out float dx,out float dy)
  {
@@ -342,6 +346,9 @@ public partial class RealmGame {
   int style=LookPeakStyle(t),pick=(h>>3)&3;float tall=m>=4?1.62f:m==3?1.5f:m==0?LesserPeakAlone:m==1?LesserPeakEnd:1.4f;
   name=style==1?"peakdry-"+pick:style==2&&kind!=0?"peakpine-"+pick:(kind==2?"peak-":kind==1?"massif-":"ridge-")+pick;
   w=64*s*(style==1?(kind==2?tall*.94f:kind==1?1.3f:1.14f):style==2&&kind!=0?(kind==2?tall:1.34f):kind==2?tall:kind==1?1.56f:1.36f)*(.94f+((h>>6)%13)/100f)*(far?1.1f:1f);dx=((h>>10)%7-3)*s;dy=(15+(h>>14)%4)*s;
+  // Its own pictures since the owner said "Paint a new one" (19 Dec 2026): low, broad mountains in the three styles (`mount-`,
+  // `mountdry-`, `mountpine-`). Without the picture (an older build's art) the smaller peak above stands in.
+  if(lesser){string mount=(style==1?"mountdry-":style==2?"mountpine-":"mount-")+pick;if(LookArt(mount)!=null){name=mount;w=64*s*(m==0?MountAlone:MountEnd)*(.95f+((h>>6)%11)/100f)*(far?1.1f:1f);dy=(17+(h>>14)%3)*s;}}
  }
  Rect LookPeakRect(Tile t,float sx,float gy,float s){string name;float w,dx,dy;LookPeakPlan(t,s,out name,out w,out dx,out dy);var tex=LookArt(name);float h=tex==null?w:w*tex.height/tex.width;return new Rect(sx+dx-w/2,gy+dy-h,w,h);}
  void LookPeak(Tile t,float sx,float gy,float s)
@@ -349,7 +356,7 @@ public partial class RealmGame {
   string name;float w,dx,dy;LookPeakPlan(t,s,out name,out w,out dx,out dy);
   LookShade(sx+dx+w*.1f,gy+dy-w*.06f,w*1.02f,w*.36f,.5f);
   LookPut(LookArt(name),sx+dx,gy+dy,w,.02f);
-  int h=LookHash(t.x,t.y,13);bool bare=name.StartsWith("peakdry");LookStyle(bare?"peakdry-":name.StartsWith("peakpine")?"peakpine-":"peak-");
+  int h=LookHash(t.x,t.y,13);bool bare=name.StartsWith("peakdry")||name.StartsWith("mountdry");LookStyle(bare?"peakdry-":name.StartsWith("peakpine")||name.StartsWith("mountpine")?"peakpine-":"peak-");
   for(int side=0;side<2;side++)
   {
    int k=side==0?1:2,nt=IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]));
