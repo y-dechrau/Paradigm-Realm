@@ -55,3 +55,7 @@ a save holds is an eighth of the size.
 - In a game with no other world these stay as they are and do nothing: the Realms entry on the left (it shows the world
   map), the Gatekeeper's Key wonder (never offered, it needs a gateway nearby), the Court's painted backdrop.
 - The tutorial skips "Strange places" in order, but the lesson book still lists it.
+
+## Walk-through pictures
+
+The `walkthrough` folder holds eleven pictures in play order, taken by `-hudShot <folder> -setupOnly` in a copy of the build: the main menu, the Kingdoms, Elves, Orcs and Dwarves pages, the world page with the Rivals choice, an orc capital at turn 26, orc units close up (one of each kind with its own picture, set down by the test), the capital's city screen, a dwarf rival's town seen by a Scout the test set beside it, and the Court with that rival's leader. The world page picture shows the settings the test had pressed, not the defaults.
