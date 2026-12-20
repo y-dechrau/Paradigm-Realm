@@ -17,12 +17,12 @@ public partial class RealmGame {
  readonly Dictionary<string,Texture2D> gateArt=new Dictionary<string,Texture2D>();
  Texture2D GateTex(int design,string part){string key=design+part;Texture2D t;if(!gateArt.TryGetValue(key,out t)){t=Resources.Load<Texture2D>("Gates/gate-"+design.ToString("00")+"-"+part);if(t!=null){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;}gateArt[key]=t;}return t;}
  // The whole panel, for the discovery screen and the gate panels.
- public Texture2D GatePanelArt(Tile gate,bool open){var site=world.SiteOf(gate);return site!=null&&world.DesignFits(site.design,gate,site.facing)?GateTex(site.design,open?"panel-active":"panel-dormant"):null;}
+ public Texture2D GatePanelArt(Tile gate,bool open){var site=world.ShownSite(gate);return site!=null?GateTex(site.design,open?"panel-active":"panel-dormant"):null;}
  // Screen step to each hex neighbour at the normal zoom: E, SE, SW, W, NW, NE.
  static readonly Vector2[] HexStepOnScreen={new Vector2(64,0),new Vector2(32,PixelArt.HR),new Vector2(-32,PixelArt.HR),new Vector2(-64,0),new Vector2(-32,-PixelArt.HR),new Vector2(32,-PixelArt.HR)};
  // Where a gate's picture goes: its rectangle (drawn mirrored when mirror is set) for a tile centred at sx, gy.
  bool GateSiteRect(Tile source,float sx,float gy,float s,out Rect r,out bool mirror,out GateSite site){
-  r=default(Rect);mirror=false;site=world.SiteOf(source);if(site==null||!world.DesignFits(site.design,source,site.facing)){site=null;return false;}
+  r=default(Rect);mirror=false;site=world.ShownSite(source);if(site==null)return false;site=new GateSite{cell=site.cell,design=site.design,facing=site.facing,sea=site.sea};
   var tex=GateTex(site.design,"dormant");if(tex==null){site=null;return false;}int d=site.design;float k=GateArtScale[d]*s;
   Vector2 lean=site.facing>=0&&world.Hex?HexStepOnScreen[site.facing]*GateDesigns.Lean(d)*s:Vector2.zero;mirror=site.facing>=0&&GateDesigns.Mirrored(d,site.facing);
   float gx=sx+lean.x,ground=gy+lean.y+TileHalf()*s*.2f,w=tex.width*k,h=tex.height*k,ax=GateAnchorX[d]*k;
@@ -46,7 +46,7 @@ public partial class RealmGame {
  struct LateGate{public Tile tile;public bool visible;public Vector2 at;public Color tint;}
  readonly List<LateGate> lateGates=new List<LateGate>();
  void DrawLateGates(float s){var keep=GUI.color;foreach(var g in lateGates){GUI.color=g.tint;DrawGateSite(g.tile,world.GateOpen(g.tile),g.visible,g.at.x,g.at.y,s);}GUI.color=keep;}
- bool GateDrawsLate(Tile source){var site=world.SiteOf(source);return site!=null&&GateDesigns.Directional(site.design);}
+ bool GateDrawsLate(Tile source){var site=world.ShownSite(source);return site!=null&&site.facing>=0&&GateDesigns.Directional(site.design);}
  // A gateway in woodland stands among the tile's own trees (owner report, 2 Dec 2026: "gates must blend into the map, not be at odds
  // with the environment"; a jungle gate stood on a bare round lawn). The tile keeps its woodland picture with only a small, ragged
  // clearing cut round the gate's foot: trees behind and beside it stay, and the trees whose roots stood in the clearing go with

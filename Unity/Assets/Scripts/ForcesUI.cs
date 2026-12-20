@@ -11,7 +11,7 @@ namespace ParadigmRealm {
 //  4. what mobilisation or a refit would change (the policy preview and each formation's refit line).
 public partial class RealmGame {
  int militaryTab;// Military screen: 0 Forces, 1 Units (the old units list)
- int forcesPick=-1;Vector2 forcesUnitScroll,forcesRaiseScroll,forcesOrderScroll;string forcesConfirm;Action forcesConfirmDo;string forcesTip;
+ int forcesPick=-1,forcesTownPick;Vector2 forcesUnitScroll,forcesRaiseScroll,forcesOrderScroll,forcesTownScroll;string forcesConfirm;Action forcesConfirmDo;string forcesTip;
  static readonly Color ForceCell=new Color(.06f,.09f,.17f,.9f),ForceBad=new Color(1f,.6f,.45f),ForceGood=new Color(.55f,.88f,.6f);
  GUIStyle fSmall,fTiny,fBig,fHead;
  void ForcesStyles(){if(fSmall!=null)return;fSmall=new GUIStyle(small){wordWrap=true};fTiny=new GUIStyle(small){fontSize=11,wordWrap=true};fBig=new GUIStyle(heading){fontSize=20,wordWrap=false,clipping=TextClipping.Overflow};fHead=new GUIStyle(heading){wordWrap=false};}

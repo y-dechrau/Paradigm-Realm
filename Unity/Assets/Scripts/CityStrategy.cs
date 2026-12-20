@@ -143,7 +143,7 @@ namespace ParadigmRealm {
   void ManageCityAI(City c){
    c.scientists=c.merchants=c.entertainers=0;
    int balance=aiBalanceFor==c.owner?aiBalance:Budget(c.owner)[2];
-   c.focus=Yield(c)[0]<=0||nations[c.owner].rationShort>0?1:balance<0?4:c.pop>=GrowthLimit(c)?2:0;
+   c.focus=ManagedFocus(c,balance);
    if(Happiness(c)<0){while(Happiness(c)<0&&c.entertainers<c.pop){c.entertainers++;if(Yield(c)[0]<0){c.entertainers--;break;}}}
    if(c.pop>=3&&Happiness(c)>=0){
     if(balance<0)c.merchants=1;else if(c.library)c.scientists=1;

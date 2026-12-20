@@ -450,7 +450,7 @@ namespace ParadigmRealm
         // Slots: 4 base, plus happiness buildings and the other existing bonuses and penalties, plus 2 per entertainer (in ExtraHappiness);
         // low tax (60% science) adds 1 slot and high tax (30% or less) removes 1.
         public const int BaseContent=4;
-        public int ContentSlots(City c){var n=nations[c.owner];return GarrisonContent(c)+WayContent(c)+LivingContent(c)+StatecraftContent(c.owner)+(modernRules&&CutOff(c)?-1:0)+(n.foodState>0?1:n.foodState<0?-1:0)+BaseContent+EdictContent(c.owner)+MinorContent(c.owner)+ReligionContent(c)+CivContent(c)+PriestContent(c)+AgeContent(c)+(HasTrait(c.owner,TraitSpiritual)?1:0)+ExtraHappiness(c)-WarUnhappiness(c.owner)+(1-n.tax)+(HasBuilding(c,33)?2:0)+(HasTech(c.owner,"longevity")?2:0)+(HasResource(c.owner,5)?2:0)+ResourceContent(c)-(c.occupation>0?3:0)-(n.arrears>0?1:0);}
+        public int ContentSlots(City c){var n=nations[c.owner];return GarrisonContent(c)+ConscriptionContent(c)+WayContent(c)+LivingContent(c)+StatecraftContent(c.owner)+(modernRules&&CutOff(c)?-1:0)+(n.foodState>0?1:n.foodState<0?-1:0)+BaseContent+EdictContent(c.owner)+MinorContent(c.owner)+ReligionContent(c)+CivContent(c)+PriestContent(c)+AgeContent(c)+(HasTrait(c.owner,TraitSpiritual)?1:0)+ExtraHappiness(c)-WarUnhappiness(c.owner)+(1-n.tax)+(HasBuilding(c,33)?2:0)+(HasTech(c.owner,"longevity")?2:0)+(HasResource(c.owner,5)?2:0)+ResourceContent(c)-(c.occupation>0?3:0)-(n.arrears>0?1:0);}
         public int Workers(City c){return Math.Max(0,c.pop-c.scientists-c.merchants-c.entertainers);}
         public int ContentCitizens(City c){return Math.Max(0,Math.Min(Workers(c),ContentSlots(c)));}
         public int UnhappyCitizens(City c){return Workers(c)-ContentCitizens(c);}
@@ -916,6 +916,8 @@ namespace ParadigmRealm
             if(version==46){version=47;}
             // 48: the Shoreline Iris stands in the water on a made tile (GateSite.sea, owner request 2 Dec 2026); an older Iris is sited again below.
             if(version==47){version=48;}
+            // 49: towns supply the soldiers (Muster.cs, owner order 20 Dec 2026); a town carrying more than it can supply shares them out once.
+            if(version==48){SpreadHomesForUpgrade();version=49;}
             if(researchQueue==null)researchQueue=new List<int>();
             // Governors were removed on 12 Nov 2026: any in an older save are dismissed, whatever its version.
             DismissGovernors();
@@ -924,6 +926,8 @@ namespace ParadigmRealm
             // Gateway designs: any end without a saved site gets one at its place, or moves to the nearest fitting free ground, or is
             // recorded as unresolved. Saved sites are never chosen again, so loading twice changes nothing.
             if(tiles!=null&&tiles.Any(t=>t.gateLink>0))ResolveGateSites(true);
+            // Soldiers raised before towns supplied them (20 Dec 2026) are given a home town; doing it twice changes nothing.
+            if(nationalForces&&nations!=null)for(int o=0;o<civCount&&o<nations.Length;o++)if(nations[o]!=null)RehomeForces(o);
             networks=null;}
         static T[] Grow<T>(T[] a,int n){if(a==null||a.Length>=n)return a;var b=new T[n];Array.Copy(a,b,a.Length);return b;}
         public bool Valid(){if(!MaterialsValid()||!ForcesValid()||!EmpireValid()||!DiplomacyValid()||!FlagsValid())return false;if(version!=SaveVersion||!GateStudiesValid()||!DimensionDataValid()||characters==null||grudges==null||stories==null||artifacts==null||nations.Any(n=>n.doctrines==null||n.doctrines.Length!=DoctrineCatalog.Count||n.doctrine<-1||n.doctrine>=DoctrineCatalog.Count||n.devotion<0)||nations.Any(n=>n.militaryRate<0||n.scienceRate<0||n.militaryRate+n.scienceRate>100)||animals==null||difficultyLevel<0||difficultyLevel>=DifficultyTable.Names.Length||!ReligionValid()||!RealmsValid()||!PortValid()||tiles.Any(t=>t.villageOwner< -1||t.villageOwner>=civCount)||mapType<0||mapType>=LandTypeNames.Length||!CivilisationsValid()||!EdictsValid()||!ProjectsValid()||civCount<2||civCount>MaxNations||(mapShape<0||mapShape>2)||mapWidth<16||mapWidth>400||mapHeight<10||mapHeight>400||turn<1||nextId<1||tiles==null||tiles.Length!=Width*Height||units==null||cities==null||log==null||result==null||tech==null||tech.Length!=TechnologyCatalog.Count||met==null||met.Length!=civCount||war==null||war.Length!=civCount||openBorders==null||openBorders.Length!=civCount||nations==null||nations.Length!=civCount||string.IsNullOrWhiteSpace(civilisationName)||civilisationName.Length>32||gold<0||science<0||research< -1||research>=TechnologyCatalog.Count||speed<0||speed>2||flag<0||flag>2)return false;

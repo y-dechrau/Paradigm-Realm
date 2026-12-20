@@ -22,6 +22,10 @@ namespace ParadigmRealm { public partial class RealmGame {
   }
   world.Reveal();selected=-1;cityId=-1;
   foreach(int zoom in new[]{256,192,96}){isoWidth=zoom;FocusTile(home.x,home.y);yield return Frames(60);yield return Shot(folder,"improve-"+zoom+".bmp",30);}
+  // Hills keep their shape under an improvement (20 Dec 2026): a row of hills south-east of the town with a mine, a fort, both camps and a bare hill.
+  {var hills=world.KeepTiles(home.y*world.Width+home.x,2).Where(t=>!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&t.terrain!=7&&!(t.x==home.x&&t.y==home.y)).OrderBy(t=>t.y*world.Width+t.x).ToList();int n=0;
+   foreach(var t in hills){world.outposts.RemoveAll(o=>o.cell==t.y*world.Width+t.x);t.terrain=2;t.rememberedTerrain=2;t.woods=0;t.farm=t.road=t.mine=t.fort=false;t.resource=0;int pick=n++%5;if(pick==0)t.mine=true;else if(pick==1)t.fort=true;else if(pick==2||pick==3)world.outposts.Add(new Outpost{owner=0,cell=t.y*world.Width+t.x,kind=pick-2});}
+   world.Reveal();foreach(int zoom in new[]{256,128,64}){isoWidth=zoom;FocusTile(home.x,home.y);yield return Frames(90);yield return Shot(folder,"improve-hills-"+zoom+".bmp",30);}}
   // Every age's farms at the middle zoom.
   isoWidth=192;FocusTile(home.x,home.y);for(int age=0;age<FarmDesigns.Length;age++){farmAgeForShots=age;yield return Frames(20);yield return Shot(folder,"improve-farms-age-"+age+".bmp",20);}farmAgeForShots=-1;
   Application.Quit();

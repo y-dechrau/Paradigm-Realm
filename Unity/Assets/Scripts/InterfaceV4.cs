@@ -62,6 +62,7 @@ namespace ParadigmRealm
             if(detailsScreen=="Military"&&militaryTab==0&&world.nationalForces){DrawForcesScreen();return;}
             ChronicleStyles();GUI.Box(new Rect(24,100,1232,630),"");GUI.Label(new Rect(50,detailsScreen=="Chronicle"?107:115,800,detailsScreen=="Chronicle"?56:40),detailsScreen=="Atlas"?"Realms":detailsScreen=="Dimensions"?"Gates and colonies":detailsScreen=="Economy"?"Empire":detailsScreen,detailsScreen=="Chronicle"?chronicleTitle:title);
             if(GUI.Button(new Rect(1040,115,190,34),"Back",button)){detailsScreen="";GUI.FocusControl(null);GUIUtility.ExitGUI();}
+            if(detailsScreen=="Atlas")DrawRealmsTabs();
             GUILayout.BeginArea(new Rect(55,175,1160,520));detailsScroll=GUILayout.BeginScrollView(detailsScroll);
             if(detailsScreen=="Identity"){detailsScreen="Economy";empireTab=1;}
             if(detailsScreen=="Economy"){
@@ -82,7 +83,7 @@ namespace ParadigmRealm
             }else if(detailsScreen=="Diplomacy"){
                 DrawAdvancedDiplomacy();
             }else if(detailsScreen=="Dimensions"){DrawDimensions();
-  }else if(detailsScreen=="Atlas"){DrawAtlas();
+  }else if(detailsScreen=="Atlas"){if(realmsTab==1&&world.HasRealms)DrawRealmGateways();else DrawAtlas();
             }else if(detailsScreen=="Military"){if(world.nationalForces){GUILayout.BeginHorizontal();if(GUILayout.Button("Forces",button,GUILayout.Width(220),GUILayout.Height(30))){militaryTab=0;GUIUtility.ExitGUI();}GUILayout.Button("▸ Units",button,GUILayout.Width(220),GUILayout.Height(30));GUILayout.EndHorizontal();GUILayout.Space(6);}DrawMilitaryAdviser();
             }else {GUILayout.Label(world.result==""?"Your civilisation's history":world.result,chronicleHeading);foreach(var line in world.log)GUILayout.Label(line,chronicleText);
                 // What other peoples have done (WorldNews.cs), newest first.

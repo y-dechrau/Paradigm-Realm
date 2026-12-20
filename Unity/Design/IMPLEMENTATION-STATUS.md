@@ -2,6 +2,21 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Soldiers from towns, gateway pairs and page, hills under improvements, steady gold (20 December 2026)
+
+Implemented and checked in the built game (not in Unity's test runner, not hand-played):
+- Towns supply the soldiers: town muster, home towns, the hard limit for new soldiers (population less unrest less an unpaid deficit), conscription's cost to a town's mood, the same rules for rivals, the town picker on Military > Forces, save version 49 with a one-time share-out. Checks: `ForcesChecks` 8 to 12 pass through `-ruleChecks`; the owner's turn-120 save loads with every soldier homed and no town pressed.
+- Gold a turn no longer swings: on the owner's save it read +84, -9, +97, -10, +100 before and +4, +3, +5, +10, -2, +8, +8, +2 after.
+- Both ends of a gateway show and name one design (display only; saves untouched). Seen on the owner's Shoreline Iris and its far end.
+- Realms > Landmarks and gateways: knowledge by tier and orders for places inside the player's borders; rivals favour and guard gateways in their own land.
+- Mines, forts and camps on hills no longer cover the hill.
+
+Planned or left open:
+- Whether orders from the Realms page should work with no unit standing on the gateway (now they send or need one).
+- Balance of the new limit and conscription over full games has not been measured (no long automated runs were made).
+- Refits are not counted against the home town.
+- Noted in the owner's save, unchanged: 10 of 11 towns are not joined to the capital under the 18 December trade rule.
+
 ## Farms with more definition (20 December 2026)
 
 **Implemented (drawing only, no rule or save change):** level farmland is drawn after aerial photographs of patchwork country, in the map's own style: thick hedges with a dark line, a lit side and a shadow; round hedgerow trees that throw shadows; squarer fields of different sizes with a headland round each; quieter crop rows (`FarmFields.cs`). Trees keep off hedges a road runs along.

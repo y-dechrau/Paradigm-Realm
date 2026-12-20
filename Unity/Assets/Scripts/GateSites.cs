@@ -114,7 +114,7 @@ public partial class World {
    foreach(int f in GateDesigns.Facings[d])if(DesignFits(d,t,f))list.Add(new GateSite{cell=t.y*Width+t.x,design=d,facing=f});}
   return list;}
  // The gateway's name in notes and on screens: its design once it has one (the gameplay style names stay for the seals).
- public string GateDisplayName(Tile t){var s=SiteOf(t);return s!=null?GateDesigns.Names[s.design]:GateStyleNames[GateStyle(t)];}
+ public string GateDisplayName(Tile t){var s=ShownSite(t)??SiteOf(t);return s!=null?GateDesigns.Names[s.design]:GateStyleNames[GateStyle(t)];}
  public bool GateSiteFits(Tile t){return GateOptions(t).Count>0;}
  // One of the options, from the world seed and the tile alone, so the same map always gets the same designs.
  static int SiteHash(int seed,int x,int y,int realm){unchecked{uint h=(uint)seed*2654435761u^(uint)x*2246822519u^(uint)y*3266489917u^(uint)realm*668265263u;h^=h>>15;h*=2246822519u;h^=h>>13;return (int)(h&0x7fffffff);}}
@@ -173,3 +173,22 @@ public partial class World {
  internal void ResetSiteIndex(){siteIndex=null;}
 }
 }
+namespace ParadigmRealm { public partial class World {
+ // One gateway, one picture (owner order, 20 Dec 2026: "what ever gate sprite a unit passes through the same gate sprite should
+ // be on the other world"). Each end keeps its own recorded site, which still decides where it may stand, its facing and the
+ // Iris's water; what is SHOWN and NAMED at both ends is the pair's one design: the home world's end decides, except that an Iris
+ // standing in water decides for its pair wherever it is (nothing else can be drawn on water). Nothing is saved or moved, so
+ // older saves show it at once. An end showing a borrowed design stands upright on the tile's middle, with no lean or mirror;
+ // the Iris on land keeps its own ring of water as a pool, the mountain designs their own rock.
+ [NonSerialized] GateSite shownSite;
+ GateSite RawSite(Tile t){if(t==null||t.gateLink<=0)return null;SiteGuard();GateSite s;return siteIndex.TryGetValue(t.y*Width+t.x,out s)&&s.design>0&&s.design<=GateDesigns.Count?s:null;}
+ public GateSite ShownSite(Tile t){
+  var own=RawSite(t);var twin=GateTwin(t);var other=twin!=null&&twin.gateLink>0?RawSite(twin):null;
+  if(own!=null&&!DesignFits(own.design,t,own.facing))own=null;if(other!=null&&!DesignFits(other.design,twin,other.facing))other=null;
+  if(other==null)return own;if(own==null)return Borrowed(t,other);
+  if(own.design==other.design)return own;
+  bool lead=own.design==6&&own.sea>0?true:other.design==6&&other.sea>0?false:t.realm==0?true:twin.realm==0?false:t.y*Width+t.x<twin.y*Width+twin.x;
+  return lead?own:Borrowed(t,other);}
+ GateSite Borrowed(Tile t,GateSite from){if(shownSite==null)shownSite=new GateSite();shownSite.cell=t.y*Width+t.x;shownSite.design=from.design;shownSite.facing=-1;shownSite.sea=0;return shownSite;}
+ public int ShownDesign(Tile t){var s=ShownSite(t);return s==null?0:s.design;}
+} }

@@ -29,7 +29,7 @@ public static class GateLandmarks {
 }
 public partial class World {
  // The design shown for a gate end, or 0 for the plain fallback.
- public int LandmarkDesign(Tile t){var s=SiteOf(t);return s!=null&&s.design>=1&&s.design<=GateDesigns.Count?s.design:0;}
+ public int LandmarkDesign(Tile t){var s=ShownSite(t)??SiteOf(t);return s!=null&&s.design>=1&&s.design<=GateDesigns.Count?s.design:0;}
  // "Broken Ring": the landmark's name, without "the".
  public string LandmarkName(Tile t){int d=LandmarkDesign(t);return d>0?GateDesigns.Names[d]:GateLandmarks.FallbackName;}
  // Has this civilisation learned what the place is? Its seal read by one of its people, or the gate open.

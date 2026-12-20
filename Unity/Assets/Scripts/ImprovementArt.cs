@@ -7,6 +7,17 @@ namespace ParadigmRealm {
 // it is smaller and on the dry spot, as before.
 public partial class RealmGame {
  public const float MineFit=.78f,FortFit=.9f,CampFit=.8f;
+ // On a hill the picture loses its painted plate of ground, is drawn small and stands on a place of the hill itself, at that
+ // place's own height, a little off the middle so the tile's marker and the summit stay clear (HillImprovementArt.cs).
+ readonly System.Collections.Generic.Dictionary<Texture2D,Texture2D> hillCuts=new System.Collections.Generic.Dictionary<Texture2D,Texture2D>();
+ Texture2D HillCut(Texture2D art,int kind){
+  Texture2D cut;if(hillCuts.TryGetValue(art,out cut))return cut!=null?cut:art;
+  try{var px=ReadArtPixels(art);var cv=new PixelCanvas(art.width,art.height);System.Array.Copy(HillImprovementArt.Cut(px,art.width,art.height,kind),cv.p,cv.p.Length);cut=SoftTexture(cv);}catch(System.Exception){cut=null;}
+  hillCuts[art]=cut;return cut!=null?cut:art;}
+ bool HillSpot(Tile source,Tile t,float sx,float sy,float s,out float x,out float foot){
+  x=sx;foot=sy;var e=ReliefOf(source,t);if(e==null||e.tex==null||e.town.Count<4)return false;var at=e.town[1+LookHash(t.x,t.y,53)%3];x=sx+at.x*s;foot=sy+(at.y-at.z)*s;return true;}
+ void DrawHillImprovement(Texture2D art,int kind,float x,float foot,float s,float fit){
+  var cut=HillCut(art,kind);float w=64*s*fit,h=w*art.height/Mathf.Max(1,art.width);GUI.DrawTexture(new Rect(x-w/2,foot-h*.86f,w,h),cut,ScaleMode.StretchToFill,true);}
  void DrawImprovementArt(Texture2D art,float sx,float gy,float s,Vector2 dry,float dryScale,bool river,float fit){
   float w=64*s*fit*(river?Mathf.Max(.55f,dryScale):1f),h=w*art.height/Mathf.Max(1,art.width);
   float cx=river?sx+dry.x:sx,foot=river?gy+dry.y+h*.22f:gy+TileHalf()*s*.92f;

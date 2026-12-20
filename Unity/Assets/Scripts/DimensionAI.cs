@@ -123,7 +123,9 @@ public partial class World {
  {
   if(u.owner==0||IsNativeNation(u.owner)||!dimensionRules||Power[u.type]<=0||IsNaval(u.type)||gateStudies==null||!GateInvestWanted(u.owner))return false;
   // A Scout goes to read a gateway its people know of and nobody of theirs has read.
-  if(Investigator(u.type))foreach(var g in HomeGates())
+  if(GuardErrand(u))return true;
+  // A Scout goes first to an unexplained place in its own people's land (20 Dec 2026).
+  if(Investigator(u.type))foreach(var g in HomeGates().OrderBy(q=>GateInBorders(u.owner,q)?0:1))
   {
    if(!GateKnownTo(u.owner,g)||GateSteady(g)||g.realm!=At(u.x,u.y).realm)continue;var read=StudyOf(u.owner,g);if(read!=null&&read.known)continue;
    if(u.x==g.x&&u.y==g.y){u.fortified=true;return true;}if(Distance(u.x,u.y,g.x,g.y)>45||units.Any(o=>o!=u&&o.owner==u.owner&&Investigator(o.type)&&(o.x==g.x&&o.y==g.y||Distance(o.x,o.y,g.x,g.y)<Distance(u.x,u.y,g.x,g.y))))continue;

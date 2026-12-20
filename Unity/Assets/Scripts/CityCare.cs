@@ -22,7 +22,7 @@ public partial class World {
   add("Soldiers fighting abroad under this government",n.government==3&&units.Any(u=>u.owner==c.owner&&Power[u.type]>0&&At(u.x,u.y).owner>=0&&At(u.x,u.y).owner!=c.owner&&AtWar(c.owner,At(u.x,u.y).owner))?-2:0);
   add("War exhaustion",-WarUnhappiness(c.owner));add(n.tax==0?"Low taxes (60% science)":n.tax==2?"High taxes (30% science or less)":"Taxes",1-n.tax);
   add("Longevity",HasTech(c.owner,"longevity")?2:0);add("A luxury resource",HasResource(c.owner,5)?2:0);add("Resources this city uses",ResourceContent(c));
-  add("Occupied after capture",c.occupation>0?-3:0);add("Soldiers hold the captured city",OccupationRelief(c));add("No soldiers guard a city this large",FearContent(c));add("Kept quiet by the garrison ("+Math.Min(GarrisonSoldiers(c),MartialLimit(c.owner))+" of "+MartialLimit(c.owner)+" soldiers count)",MartialContent(c));add("Unpaid upkeep (treasury empty)",n.arrears>0?-1:0);
+  add("Occupied after capture",c.occupation>0?-3:0);add("Soldiers hold the captured city",OccupationRelief(c));add("No soldiers guard a city this large",FearContent(c));add("Its people serve in the army ("+HomeServing(c)+" service; it bears "+ConscriptionBorne(c)+")",ConscriptionContent(c));add("Kept quiet by the garrison ("+Math.Min(GarrisonSoldiers(c),MartialLimit(c.owner))+" of "+MartialLimit(c.owner)+" soldiers count)",MartialContent(c));add("Unpaid upkeep (treasury empty)",n.arrears>0?-1:0);
   return list;
  }
  // Plain advice: only what the player can actually do now (a building appears once its technology is known).
@@ -60,9 +60,21 @@ public partial class World {
   if(nations[c.owner].rationShort>0)return false;
   return true;
  }
+ // The focus an automatically run town takes (the player's auto-managed towns and every rival's): food when it starves, Commerce
+ // when the treasury is losing gold, else shields at its size limit or growth. Owner report, 20 Dec 2026 ("why does the gold per
+ // turn fluctuate between -1 and +87 in one turn?"): every town turned to Commerce in the same turn that the budget went under
+ // nought, the budget then stood far above it, and next turn every town turned back; the figure swung each turn for ever. Now
+ // each town is asked in turn against the budget as it stands that moment, so only as many go to Commerce as are needed, and a
+ // town on Commerce leaves it only if the budget would still hold CommerceMargin without it.
+ public const int CommerceMargin=3;
+ public int ManagedFocus(City c,int balance){
+  if(Yield(c)[0]<=0||nations[c.owner].rationShort>0)return 1;int plain=c.pop>=GrowthLimit(c)?2:0;
+  if(c.focus==4){int keep=c.focus;c.focus=plain;int without=BudgetDetail(c.owner).Net;c.focus=keep;return without<CommerceMargin?4:plain;}
+  return balance<0&&BudgetDetail(c.owner).Net<0?4:plain;
+ }
  public void AutoManageCity(City c){
   var n=nations[c.owner];int balance=Budget(c.owner)[2];
-  c.focus=Yield(c)[0]<=0||n.rationShort>0?1:balance<0?4:c.pop>=GrowthLimit(c)?2:0;
+  c.focus=ManagedFocus(c,balance);
   // Order first: entertainers until the city is out of disorder, without starving it.
   NormaliseSpecialists(c);
   while(Happiness(c)<0&&Workers(c)>0){c.entertainers++;if(Yield(c)[0]<0&&c.entertainers>0){c.entertainers--;break;}}

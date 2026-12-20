@@ -1,0 +1,17 @@
+turn 120: service capacity 50, unrest -0, treasury -0, limit 50, serving 17, reserved 0, room 33
+  Zarevan size 8 age 118: muster 7, serving 2, free 5, bears 2, conscription 0, unhappy 0
+  Shamsira size 9 age 92: muster 7, serving 3, free 4, bears 3, conscription 0, unhappy 0
+  Anarbad size 13 age 81: muster 9, serving 4, free 5, bears 4, conscription 0, unhappy 0
+  Azarvin size 8 age 71: muster 7, serving 2, free 5, bears 2, conscription 0, unhappy 0
+  Golrida size 14 age 66: muster 10, serving 4, free 6, bears 4, conscription 0, unhappy 0
+  Khorvand size 11 age 52: muster 8, serving 1, free 7, bears 3, conscription 0, unhappy 0
+  Narenjan size 10 age 47: muster 8, serving 0, free 8, bears 3, conscription 0, unhappy 0
+  Firuzkand size 10 age 43: muster 8, serving 0, free 8, bears 3, conscription 0, unhappy 0
+  Tavrin size 6 age 26: muster 5, serving 0, free 5, bears 2, conscription 0, unhappy 0
+  Rudhaven size 6 age 21: muster 5, serving 0, free 5, bears 2, conscription 0, unhappy 0
+  Sunhold size 2 age 4: muster 2, serving 1, free 1, bears 1, conscription 0, unhappy 0
+formations without a home town: 0
+  rival Lutetian Empire: limit 23 of capacity 25, serving 4, towns in disorder 0 of 4, conscription places lost 0
+  rival Holy Imperium: limit 15 of capacity 15, serving 6, towns in disorder 0 of 4, conscription places lost 0
+  rival Serpent League: limit 23 of capacity 23, serving 6, towns in disorder 0 of 4, conscription places lost 0
+gateway at 31,40: home design 6, far design 9 in realm 7; shown 6 and 6; named Shoreline Iris and Shoreline Iris

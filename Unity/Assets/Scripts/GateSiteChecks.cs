@@ -55,6 +55,11 @@ public static class GateSiteChecks {
    var b=Hex(2207);var end=b.tiles.First(q=>q.gateLink>0&&q.realm==0);var s=b.SiteOf(end);s.design=6;s.facing=3;s.sea=0;b.version=47;
    var old=SaveCompaction.FromSave(JsonUtility.ToJson(b));old.UpgradeSave();
    Check(old.version==World.SaveVersion&&old.Valid()&&old.gateSites.All(q=>q.design!=6||q.sea>0)&&old.tiles.Where(q=>q.gateLink>0).All(q=>old.SiteValid(q)||old.unresolvedGates.Contains(q.y*old.Width+q.x)),"an Iris from before 2 Dec is sited again");}
+  // ---- One gateway, one picture (20 Dec 2026) ----
+  {var p=Hex(2207);var ends=p.tiles.Where(q=>q.gateLink>0).ToList();var before=Sites(p);
+   Check(ends.Count>0&&ends.All(q=>{var tw=p.GateTwin(q);return tw!=null&&p.ShownDesign(q)>0&&p.ShownDesign(q)==p.ShownDesign(tw)&&p.LandmarkName(q)==p.LandmarkName(tw);}),"both ends of every gateway show and name one design");
+   Check(ends.Where(q=>q.realm==0&&p.SiteValid(q)).All(q=>{var tw=p.GateTwin(q);var far=p.SiteOf(tw);return far!=null&&far.design==6&&far.sea>0||p.ShownDesign(q)==p.SiteOf(q).design;}),"the home end decides (an Iris in the water aside)");
+   Check(Sites(p)==before,"showing a pair changes no recorded site");}
   // ---- Seeded maps: every committed gate fits its design; the same seed gives the same sites ----
   foreach(int seed in new[]{811,2207,4413}){
    var w=Hex(seed);var ends=w.tiles.Where(t=>t.gateLink>0).ToList();

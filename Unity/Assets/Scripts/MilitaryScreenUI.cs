@@ -42,15 +42,15 @@ public partial class RealmGame {
   if(backHit){Centred();detailsScreen="";GUIUtility.ExitGUI();}
   if(unitsHit){Centred();militaryTab=1;detailsScroll=Vector2.zero;GUIUtility.ExitGUI();}
   if(!world.nationalForces){SetupWrite(new Rect(76,236,1500,60),"This game began before national forces: soldiers are trained in cities. Start a new game to raise them nationally.",new GUIStyle(setText){fontSize=19});Centred();return;}
-  bool modal=forcesConfirm!=null;bool was=GUI.enabled;if(modal)GUI.enabled=false;
+  bool modal=forcesConfirm!=null||forcesTownPick!=0;bool was=GUI.enabled;if(modal)GUI.enabled=false;
   // ---- the four panels ----
-  int cap=world.ServiceCapacity(0),serving=world.ServiceServing(0),reserved=world.ServiceReserved(0),free=cap-serving-reserved,short_=world.ServiceShortfall(0);
+  int cap=world.ServiceCapacity(0),limit=world.ServiceLimit(0),serving=world.ServiceServing(0),reserved=world.ServiceReserved(0),free=limit-serving-reserved,short_=world.ServiceShortfall(0);
   int arms=world.ArmsOutput(0),support=world.HorseSupport(0),horses=world.HorsesCommitted(0);var budget=world.BudgetDetail(0);
   var panels=new[]{new Rect(60,200,400,108),new Rect(470,200,375,108),new Rect(852,200,388,108),new Rect(1247,200,383,108)};
-  {var r=panels[0];SetupCapsFit(76,234,(serving+reserved)+" / "+cap,28,370);
-   var bar=new Rect(76,268,372,11);Line(bar,new Color(.08f,.11f,.2f));float k=bar.width/Math.Max(1,Math.Max(cap,serving+reserved));Line(new Rect(bar.x,bar.y,serving*k,bar.height),new Color(.47f,.62f,.95f));Line(new Rect(bar.x+serving*k,bar.y,reserved*k,bar.height),new Color(.62f,.75f,1f));
+  {var r=panels[0];SetupCapsFit(76,234,(serving+reserved)+" / "+limit,28,370);
+   var bar=new Rect(76,268,372,11);Line(bar,new Color(.08f,.11f,.2f));float k=bar.width/Math.Max(1,Math.Max(limit,serving+reserved));Line(new Rect(bar.x,bar.y,serving*k,bar.height),new Color(.47f,.62f,.95f));Line(new Rect(bar.x+serving*k,bar.y,reserved*k,bar.height),new Color(.62f,.75f,1f));
    SetupWrite(new Rect(76,282,380,20),serving+" serving · "+reserved+" reserved · "+(short_>0?short_+" OVER":Math.Max(0,free)+" free"),short_>0?new GUIStyle(milSmall){normal={textColor=ForceBad}}:milSmall,11);
-   if(r.Contains(m))forcesTip=world.ServiceText(0)+".\nServing: formations on the map. Reserved: approved orders, held until they finish."+(short_>0?"\nOver capacity by "+short_+": costs "+short_*ForcesRules.ShortfallGold+" gold a turn, and orders that add personnel are blocked. Disband or grow your cities to recover.":"");}
+   if(r.Contains(m))forcesTip=world.ServiceLimitText(0)+".\nServing: formations on the map. Reserved: approved orders, held until they finish."+(short_>0?"\nOver capacity by "+short_+": costs "+short_*ForcesRules.ShortfallGold+" gold a turn, and orders that add personnel are blocked. Disband or grow your cities to recover.":"");}
   {var r=panels[1];var list=world.ForceOrders(0);SetupCapsFit(493,234,"+"+arms+" a turn",28,340);
    SetupWrite(new Rect(493,276,340,20),list.Count==0?"Idle: no orders":"Working on: "+OrderTitle(list[0]),milSmall,11);
    if(r.Contains(m))forcesTip="Arms output each turn:\n"+string.Join("\n",world.ArmsLines(0).Select(l=>"  "+l.Key+"   +"+l.Value).ToArray())+"\nWorkshops, Factories and Barracks add to it; the Empire screen's military priority turns trade into arms while the programme has work.";}
@@ -68,7 +68,7 @@ public partial class RealmGame {
    if(why!=""&&mb.Contains(m))forcesTip=why;}
   MilFormations();MilRaise();MilProgramme();
   GUI.enabled=was;
-  if(modal)MilConfirm();
+  if(forcesConfirm!=null)MilConfirm();else if(forcesTownPick!=0)MilTownPicker();
   if(forcesTip!=null&&!modal&&e.type==EventType.Repaint){var ts=new GUIStyle(setText){fontSize=17,wordWrap=true};float w=430,h=ts.CalcHeight(new GUIContent(forcesTip),w-24)+16;var box=new Rect(Mathf.Clamp(m.x+18,30,MilW-30-w),Mathf.Clamp(m.y+18,60,MilH-30-h),w,h);
    Line(box,new Color(.72f,.56f,.3f));Line(new Rect(box.x+1.5f,box.y+1.5f,box.width-3,box.height-3),new Color(.03f,.05f,.11f,.98f));GUI.Label(new Rect(box.x+12,box.y+8,w-24,h-16),forcesTip,ts);}
   Centred();
@@ -106,8 +106,8 @@ public partial class RealmGame {
  }
  void MilRaise(){
   var mine=world.cities.Where(c=>c.owner==0).OrderBy(c=>c.id).ToList();var land=world.DeployCity(0,2);var sea=world.DeployCity(0,14);
-  SetupWrite(new Rect(760,388,318,18),"Deploy at: "+(land!=null?land.name:"no city")+(sea!=null?"; warships: "+sea.name:""),new GUIStyle(milRight){fontSize=15},10);
-  {bool w=GUI.enabled;GUI.enabled=w&&mine.Count>1;if(MilButton(new Rect(883,412,194,28),"Change city",false,true)){int at=land!=null?mine.IndexOf(land):-1;world.nations[0].landDeploy=mine[(at+1)%mine.Count].id;}GUI.enabled=w;}
+  SetupWrite(new Rect(760,388,318,18),"Raise in: "+(land!=null?land.name+" ("+Math.Max(0,world.MusterFree(land))+" to spare)":"no town")+(sea!=null?"; warships: "+sea.name:""),new GUIStyle(milRight){fontSize=15},10);
+  {bool w=GUI.enabled;GUI.enabled=w&&mine.Count>1;if(MilButton(new Rect(883,412,194,28),"Choose town",false,true)){forcesTownPick=-1;forcesTownScroll=Vector2.zero;}GUI.enabled=w;}
   var types=Enumerable.Range(0,World.UnitNames.Length).Where(t=>ForcesRules.Formation(t)&&world.FormationKnown(0,t)&&!world.IsObsolete(0,t)).ToList();
   var view=new Rect(588,448,494,430);const float Card=112;bool scroll=types.Count*Card>view.height;
   forcesRaiseScroll=GUI.BeginScrollView(view,forcesRaiseScroll,new Rect(0,0,view.width-(scroll?18:0),Math.Max(view.height,types.Count*Card)));
@@ -119,6 +119,7 @@ public partial class RealmGame {
    SetupWrite(new Rect(r.x+72,r.y+29,r.width-210,20),"Attack "+World.Attack[t]+" · Defence "+World.Defence[t]+" · Moves "+World.Moves[t],milSmall,11);
    SetupWrite(new Rect(r.x+72,r.y+51,r.width-80,20),ForcesRules.Service[t]+" service · "+cost+" arms · upkeep "+World.Upkeep[t]+(ForcesRules.Mounted(t)?" · 1 horse":"")+" · "+(turns>0?"~"+turns+" turns":"no arms output"),milSmall,11);
    if(why!="")SetupWrite(new Rect(r.x+72,r.y+72,r.width-80,30),why,new GUIStyle(milRed){fontSize=15},10);
+   else if(at!=null){int lost=world.ConscriptionAfter(at,ForcesRules.Service[t])+world.ConscriptionContent(at);SetupWrite(new Rect(r.x+72,r.y+72,r.width-80,30),"From "+at.name+": "+world.MusterFree(at)+" of its "+world.MusterOf(at)+" service to spare"+(lost>0?"; costs it "+lost+" content":""),lost>0?new GUIStyle(milSmall){normal={textColor=ForceBad}}:milSmall,10);}
    bool w=GUI.enabled;GUI.enabled=w&&why=="";
    if(MilButton(new Rect(r.xMax-127,r.y+6,115,33),"Raise",false)){var res=world.Raise(0,t,at);status=res==""?World.UnitNames[t]+" ordered for "+at.name+": "+ForcesRules.Service[t]+" service reserved now; upkeep starts when it stands on the map.":res;}
    GUI.enabled=w;
@@ -141,14 +142,36 @@ public partial class RealmGame {
    {var bar=new Rect(15,y+33,353,10);Line(bar,new Color(.02f,.03f,.07f));Line(new Rect(bar.x,bar.y,bar.width*Mathf.Clamp01(o.paid/(float)Math.Max(1,o.cost)),bar.height),o.kind==0?new Color(.97f,.62f,.3f):new Color(.55f,.62f,.85f));}
    string when=o.held?"Ready: held until "+(city==null||city.owner!=0?"you choose a city":city.name+" has room"):turns[i]>0?(turns[i]==1?"next turn":"in "+turns[i]+" turns"):"stopped (no arms output)";
    SetupWrite(new Rect(15,y+49,280,20),o.paid+" / "+o.cost+" arms · "+when,o.held?new GUIStyle(milSmall){normal={textColor=ForceBad}}:milSmall,11);
-   SetupWrite(new Rect(15,y+69,280,20),(o.kind==0?"to "+(city!=null?city.name:"?"):"")+(o.service>0?" · "+o.service+" service reserved":"")+(o.horses>0?" · 1 horse":""),milSmall,11);
+   SetupWrite(new Rect(15,y+69,280,20),(o.kind==0?"from "+(city!=null?city.name:"?"):"")+(o.service>0?" · "+o.service+" service reserved":"")+(o.horses>0?" · 1 horse":""),milSmall,11);
    bool w=GUI.enabled;
-   if(o.kind==0&&MilButton(new Rect(300,y+57,85,27),"City",false,true)){var mine=world.cities.Where(c=>c.owner==0&&world.DeployReason(c,o.type)=="").OrderBy(c=>c.id).ToList();if(mine.Count>0){int at=mine.FindIndex(c=>c.id==o.city);var next=mine[(at+1)%mine.Count];var res=world.Redeploy(0,o.id,next);status=res==""?"Will deploy at "+next.name+".":res;}}
+   if(o.kind==0&&MilButton(new Rect(300,y+57,85,27),"Town",false,true)){forcesTownPick=o.id;forcesTownScroll=Vector2.zero;}
    GUI.enabled=w&&i>0;if(MilGlyph(new Rect(388,y+7,26,24),0))world.MoveForceOrder(0,i,-1);
    GUI.enabled=w&&i<list.Count-1;if(MilGlyph(new Rect(420,y+7,26,24),1))world.MoveForceOrder(0,i,1);
    GUI.enabled=w;if(MilGlyph(new Rect(453,y+7,26,24),2)){var cancel=o;Ask("Cancel "+OrderTitle(cancel)+"? Its "+cancel.service+" reserved service"+(cancel.horses>0?" and horse support are":" is")+" released. The "+cancel.paid+" arms already spent on it are lost.",()=>{world.CancelForceOrder(0,cancel.id);status="Order cancelled.";});}
   }
   GUI.EndScrollView();
+ }
+ // Which town raises it (owner order, 20 Dec 2026): every town of yours, the best able first, each with what it can give and
+ // exactly why not. forcesTownPick: -1 the town new land formations are raised in, or the id of the order being moved.
+ void MilTownPicker(){
+  Line(new Rect(0,48,MilW,893),new Color(0,0,0,.55f));var box=new Rect(366,150,940,690);MilFrame(box,true);
+  ForceOrder o=forcesTownPick>0?world.ForceOrders(0).FirstOrDefault(x=>x.id==forcesTownPick):null;if(forcesTownPick>0&&(o==null||o.kind!=0)){forcesTownPick=0;return;}
+  int type=o!=null?o.type:MusterRules.LevyType,need=ForcesRules.Service[type];var n=world.nations[0];
+  SetupWrite(new Rect(box.x+28,box.y+18,box.width-56,30),o!=null?"Which town raises the "+World.UnitNames[type]+"?":"Which town raises your land formations?",new GUIStyle(milText){fontSize=24},12);
+  SetupWrite(new Rect(box.x+28,box.y+54,box.width-56,48),"A town supplies 1 service, +1 for every two citizens, +1 once established ("+MusterRules.EstablishedAge+" turns), +1 with a Barracks. Its soldiers stay on its count wherever they march; more than one service for every "+(n.mobilised?MusterRules.BorneMobilised:MusterRules.BornePeace)+" citizens costs it content citizens.",new GUIStyle(setText){fontSize=17,wordWrap=true},11);
+  var towns=world.MusterTowns(0,type);var view=new Rect(box.x+20,box.y+112,box.width-40,box.height-180);const float Row=85;bool scroll=towns.Count*Row>view.height;
+  forcesTownScroll=GUI.BeginScrollView(view,forcesTownScroll,new Rect(0,0,view.width-(scroll?18:0),Math.Max(view.height,towns.Count*Row)));float rw=view.width-(scroll?22:4);City chosen=null;
+  for(int i=0;i<towns.Count;i++){var c=towns[i];var r=new Rect(2,i*Row+2,rw-2,Row-8);bool here=o!=null?o.city==c.id:world.DeployCity(0,type)==c;MilFrame(r,here);
+   string why=o!=null&&o.held?world.DeployReason(c,type):world.TownRaiseReason(c,type,o);int spare=world.MusterFree(c)+(o!=null&&o.city==c.id?o.service:0);
+   SetupWrite(new Rect(r.x+14,r.y+6,330,24),c.name+(n.capital==c.id?"  (capital)":""),milText,11);
+   SetupWrite(new Rect(r.x+14,r.y+36,330,22),"Size "+c.pop+" · "+(world.Established(c)?"established":c.age+" turns old")+(world.HasBuilding(c,32)?" · Barracks":""),milSmall,10);
+   int lost=o!=null&&o.city==c.id?0:world.ConscriptionAfter(c,need)+world.ConscriptionContent(c);
+   if(why=="")SetupWrite(new Rect(r.x+356,r.y+6,rw-520,56),"Can spare "+spare+" of its "+world.MusterOf(c)+" service ("+world.HomeServing(c)+" serving)"+(lost>0?". Raising here costs it "+lost+" content citizen"+(lost==1?"":"s")+".":"."),new GUIStyle(lost>0?milRed:milSmall){fontSize=16,wordWrap=true},10);
+   else SetupWrite(new Rect(r.x+356,r.y+6,rw-520,56),why,new GUIStyle(milRed){fontSize=15,wordWrap=true},10);
+   bool w=GUI.enabled;GUI.enabled=w&&why==""&&!(o!=null&&o.city==c.id);if(MilButton(new Rect(r.xMax-150,r.y+14,136,36),here?"Chosen":"Choose",!here))chosen=c;GUI.enabled=w;}
+  GUI.EndScrollView();
+  if(chosen!=null){if(o!=null){var res=world.Redeploy(0,o.id,chosen);status=res==""?World.UnitNames[type]+" will be raised in "+chosen.name+".":res;}else{n.landDeploy=chosen.id;status="New land formations are raised in "+chosen.name+" while it can give the soldiers.";}forcesTownPick=0;Centred();GUIUtility.ExitGUI();}
+  if(MilButton(new Rect(box.xMax-284,box.yMax-56,260,36),"Keep as it is",false)){forcesTownPick=0;Centred();GUIUtility.ExitGUI();}
  }
  void MilConfirm(){
   Line(new Rect(0,48,MilW,893),new Color(0,0,0,.55f));var box=new Rect(536,330,600,260);MilFrame(box,true);

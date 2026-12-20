@@ -14,10 +14,11 @@ public partial class World {
   // Orders it can no longer deploy or afford in personnel are given up (they would sit in the programme for ever).
   list.RemoveAll(o=>o.kind==0&&!o.held&&o.paid==0&&!FormationKnown(owner,o.type));
   int want=SoldierLimit(owner)-SoldierCount(owner)-list.Count(o=>o.kind==0&&!IsNaval(o.type));
-  if(war&&!n.mobilised&&want>0&&ServiceFree(owner)<2)SetMobilised(owner,true);
+  if(war&&!n.mobilised&&want>0&&ServiceRoom(owner)<2)SetMobilised(owner,true);
   else if(!war&&n.mobilised)SetMobilised(owner,false);
   if(list.Count>=3)return;
-  if(want>0&&list.Count(o=>o.kind==0)<2){int type=FormationChoice(owner);if(type>=0){var at=ThreatenedCity(owner,type);Raise(owner,type,at);}return;}
+  // It raises where a town can give the soldiers (Muster.cs); when none can, it turns to refits instead of waiting.
+  if(want>0&&list.Count(o=>o.kind==0)<2){int type=FormationChoice(owner);if(type>=0){var at=ThreatenedCity(owner,type);if(Raise(owner,type,at)=="")return;}}
   if(list.Count==0){var u=units.FirstOrDefault(x=>x.owner==owner&&!x.refitting&&Formation(x)&&UpgradeOf(x.type)>=0&&RefitReason(owner,x)=="");if(u!=null)Refit(owner,u);}
  }
  int FormationChoice(int owner){
@@ -29,8 +30,11 @@ public partial class World {
  // The city with an enemy soldier nearest it, else the capital.
  City ThreatenedCity(int owner,int type){
   City best=null;int least=int.MaxValue;
-  foreach(var c in cities){if(c.owner!=owner||!CanDeployAt(c,type))continue;foreach(var u in units){if(Power[u.type]==0||u.owner==owner||!AtWar(owner,u.owner))continue;int d=Distance(u.x,u.y,c.x,c.y);if(d<least){least=d;best=c;}}}
-  return least<=8?best:DeployCity(owner,type);
+  int need=ForcesRules.Service[type];bool levy=EmergencyLevy(owner,type);
+  foreach(var c in cities){if(c.owner!=owner||!CanDeployAt(c,type)||!levy&&MusterReason(c,need)!="")continue;foreach(var u in units){if(Power[u.type]==0||u.owner==owner||!AtWar(owner,u.owner))continue;int d=Distance(u.x,u.y,c.x,c.y);if(d<least){least=d;best=c;}}}
+  if(least<=8)return best;
+  // No danger near: the town that can give them at the least cost to its mood, then the most service to spare.
+  return cities.Where(c=>c.owner==owner&&CanDeployAt(c,type)&&MusterReason(c,need)=="").OrderBy(c=>ConscriptionAfter(c,need)).ThenByDescending(c=>MusterFree(c)).ThenBy(c=>c.id).FirstOrDefault()??DeployCity(owner,type);
  }
 }
 }

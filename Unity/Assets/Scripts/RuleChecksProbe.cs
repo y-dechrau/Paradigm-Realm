@@ -1,0 +1,18 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Text;
+using UnityEngine;
+namespace ParadigmRealm {
+// Development aid (20 Dec 2026): "-ruleChecks <folder>" runs some of the rule checks inside the built game, where Unity's own
+// test runner is not at hand, and writes <folder>/rule-checks.txt: one line a set, PASS or the first failure. These are the
+// same checks Unity runs; passing here is not a Unity playtest.
+public partial class RealmGame {
+ IEnumerator RuleChecksProbe(string folder){
+  yield return Frames(3);var log=new StringBuilder();
+  Action<string,Action> run=(name,what)=>{var clock=System.Diagnostics.Stopwatch.StartNew();try{what();log.AppendLine("PASS "+name+" ("+clock.ElapsedMilliseconds+" ms)");}catch(Exception e){log.AppendLine("FAIL "+name+": "+e.Message);}File.WriteAllText(Path.Combine(folder,"rule-checks.txt"),log.ToString());};
+  run("forces",ForcesChecks.Run);yield return null;run("garrisons",GarrisonChecks.Run);yield return null;run("gateway sites",GateSiteChecks.Run);yield return null;run("statecraft",StatecraftChecks.Run);yield return null;run("hill relief",()=>HillReliefChecks.Run((ok,what)=>{if(!ok)throw new Exception(what);}));yield return null;run("farm fields",()=>FarmFieldsChecks.Run((ok,what)=>{if(!ok)throw new Exception(what);}));
+  Application.Quit();
+ }
+}
+}

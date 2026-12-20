@@ -1,0 +1,126 @@
+turn 120: net 84 = income 208 (cities 188, joined and palace 0, ports 0, routes 0, treaties 12, tribute 8) - expense 124 (city upkeep 20, buildings 19, army 22, civilians 0, luxury 0, treaty costs 1, roads 53, expansion 9, over service 0); gold 134, rates science 50 military 0 tax 1, programme working False (0 orders), disorder in 0 of 11 towns, cut off 10
+  capital Zarevan
+  Zarevan size 8: gold 24, science 5, shields 15, trade 16, link 0, workers 8 merchants 0 focus 4, content 8 unhappy 0, build -1
+  Shamsira size 9: gold 12, science 3, shields 29, trade 5, link 0, workers 9 merchants 0 focus 4, cut off, content 9 unhappy 0, build -1
+  Anarbad size 13: gold 23, science 3, shields 9, trade 14, link 0, workers 13 merchants 0 focus 4, cut off, content 13 unhappy 0, build -1
+  Azarvin size 8: gold 12, science 3, shields 23, trade 5, link 0, workers 8 merchants 0 focus 4, cut off, content 8 unhappy 0, build -1
+  Golrida size 14: gold 23, science 3, shields 20, trade 12, link 0, workers 14 merchants 0 focus 4, cut off, content 14 unhappy 0, build -1
+  Khorvand size 11: gold 22, science 3, shields 12, trade 13, link 0, workers 11 merchants 0 focus 4, cut off, content 11 unhappy 0, build -1
+  Narenjan size 10: gold 19, science 3, shields 7, trade 11, link 1, workers 10 merchants 0 focus 4, cut off, content 10 unhappy 0, build -1
+  Firuzkand size 10: gold 20, science 3, shields 10, trade 12, link 0, workers 10 merchants 0 focus 4, cut off, content 10 unhappy 0, build -1
+  Tavrin size 6: gold 12, science 3, shields 6, trade 7, link 1, workers 6 merchants 0 focus 4, cut off, content 6 unhappy 0, build -1
+  Rudhaven size 6: gold 15, science 3, shields 5, trade 8, link 0, workers 6 merchants 0 focus 4, cut off, content 6 unhappy 0, build -1
+  Sunhold size 2: gold 6, science 0, shields 5, trade 2, link 0, workers 2 merchants 0 focus 4, cut off, content 2 unhappy 0, build -1
+with the forces programme empty: net 84
+while the turn ran the budget read 4 to 84, the top bar 4 to 84
+turn 121: net 4 = income 130 (cities 110, joined and palace 0, ports 0, routes 0, treaties 12, tribute 8) - expense 126 (city upkeep 21, buildings 19, army 22, civilians 0, luxury 0, treaty costs 1, roads 54, expansion 9, over service 0); gold 203, rates science 50 military 0 tax 1, programme working False (0 orders), disorder in 0 of 11 towns, cut off 10
+  capital Zarevan
+  Zarevan size 8: gold 12, science 11, shields 22, trade 10, link 0, workers 8 merchants 0 focus 2, content 8 unhappy 0, build -1
+  Shamsira size 8: gold 8, science 5, shields 29, trade 4, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Anarbad size 12: gold 9, science 6, shields 20, trade 6, link 0, workers 12 merchants 0 focus 2, cut off, content 12 unhappy 0, build -1
+  Azarvin size 8: gold 8, science 6, shields 24, trade 5, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Golrida size 14: gold 12, science 7, shields 25, trade 8, link 0, workers 14 merchants 0 focus 0, cut off, content 14 unhappy 0, build -1
+  Khorvand size 12: gold 9, science 7, shields 41, trade 7, link 0, workers 12 merchants 0 focus 2, cut off, content 12 unhappy 0, build -1
+  Narenjan size 10: gold 11, science 6, shields 18, trade 6, link 1, workers 10 merchants 0 focus 2, cut off, content 10 unhappy 0, build -1
+  Firuzkand size 10: gold 9, science 7, shields 25, trade 7, link 0, workers 10 merchants 0 focus 2, cut off, content 10 unhappy 0, build -1
+  Tavrin size 6: gold 12, science 3, shields 6, trade 7, link 1, workers 6 merchants 0 focus 4, cut off, content 6 unhappy 0, build -1
+  Rudhaven size 6: gold 15, science 3, shields 5, trade 8, link 0, workers 6 merchants 0 focus 4, cut off, content 6 unhappy 0, build -1
+  Sunhold size 3: gold 5, science 1, shields 10, trade 2, link 0, workers 3 merchants 0 focus 0, cut off, content 3 unhappy 0, build -1
+while the turn ran the budget read 3 to 6, the top bar 3 to 6
+turn 122: net 3 = income 132 (cities 112, joined and palace 0, ports 0, routes 0, treaties 12, tribute 8) - expense 129 (city upkeep 21, buildings 19, army 22, civilians 0, luxury 0, treaty costs 1, roads 57, expansion 9, over service 0); gold 207, rates science 50 military 0 tax 1, programme working False (0 orders), disorder in 0 of 11 towns, cut off 10
+  capital Zarevan
+  Zarevan size 8: gold 12, science 11, shields 22, trade 10, link 0, workers 8 merchants 0 focus 2, content 8 unhappy 0, build -1
+  Shamsira size 8: gold 8, science 5, shields 29, trade 4, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Anarbad size 12: gold 9, science 6, shields 20, trade 6, link 0, workers 12 merchants 0 focus 2, cut off, content 12 unhappy 0, build -1
+  Azarvin size 8: gold 8, science 6, shields 24, trade 5, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Golrida size 13: gold 12, science 7, shields 24, trade 8, link 0, workers 13 merchants 0 focus 0, cut off, content 13 unhappy 0, build -1
+  Khorvand size 12: gold 9, science 7, shields 41, trade 7, link 0, workers 12 merchants 0 focus 2, cut off, content 12 unhappy 0, build -1
+  Narenjan size 10: gold 11, science 7, shields 18, trade 7, link 1, workers 10 merchants 0 focus 2, cut off, content 10 unhappy 0, build -1
+  Firuzkand size 10: gold 9, science 7, shields 25, trade 7, link 0, workers 10 merchants 0 focus 2, cut off, content 10 unhappy 0, build -1
+  Tavrin size 6: gold 12, science 3, shields 6, trade 7, link 1, workers 6 merchants 0 focus 4, cut off, content 6 unhappy 0, build -1
+  Rudhaven size 6: gold 17, science 3, shields 4, trade 10, link 0, workers 6 merchants 0 focus 4, cut off, content 6 unhappy 0, build -1
+  Sunhold size 3: gold 5, science 1, shields 10, trade 2, link 0, workers 3 merchants 0 focus 0, cut off, content 3 unhappy 0, build -1
+while the turn ran the budget read 3 to 5, the top bar 3 to 5
+turn 123: net 5 = income 134 (cities 114, joined and palace 0, ports 0, routes 0, treaties 12, tribute 8) - expense 129 (city upkeep 22, buildings 19, army 22, civilians 0, luxury 0, treaty costs 0, roads 57, expansion 9, over service 0); gold 160, rates science 50 military 0 tax 1, programme working False (0 orders), disorder in 0 of 11 towns, cut off 10
+  capital Zarevan
+  Zarevan size 8: gold 12, science 11, shields 22, trade 10, link 0, workers 8 merchants 0 focus 2, content 8 unhappy 0, build -1
+  Shamsira size 8: gold 8, science 5, shields 29, trade 4, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Anarbad size 12: gold 9, science 6, shields 20, trade 6, link 1, workers 12 merchants 0 focus 2, cut off, content 12 unhappy 0, build -1
+  Azarvin size 8: gold 8, science 6, shields 24, trade 5, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Golrida size 13: gold 12, science 7, shields 24, trade 8, link 0, workers 13 merchants 0 focus 0, cut off, content 13 unhappy 0, build -1
+  Khorvand size 12: gold 9, science 7, shields 41, trade 7, link 1, workers 12 merchants 0 focus 2, cut off, content 12 unhappy 0, build -1
+  Narenjan size 11: gold 13, science 8, shields 15, trade 10, link 1, workers 11 merchants 0 focus 0, cut off, content 11 unhappy 0, build -1
+  Firuzkand size 10: gold 9, science 7, shields 25, trade 7, link 0, workers 10 merchants 0 focus 2, cut off, content 10 unhappy 0, build -1
+  Tavrin size 6: gold 12, science 3, shields 6, trade 7, link 1, workers 6 merchants 0 focus 4, cut off, content 6 unhappy 0, build -1
+  Rudhaven size 6: gold 17, science 3, shields 4, trade 10, link 0, workers 6 merchants 0 focus 4, cut off, content 6 unhappy 0, build -1
+  Sunhold size 4: gold 5, science 1, shields 17, trade 2, link 0, workers 4 merchants 0 focus 0, cut off, content 4 unhappy 0, build -1
+while the turn ran the budget read 4 to 5, the top bar 4 to 10
+turn 124: net 10 = income 140 (cities 120, joined and palace 0, ports 0, routes 0, treaties 12, tribute 8) - expense 130 (city upkeep 22, buildings 19, army 22, civilians 0, luxury 0, treaty costs 0, roads 58, expansion 9, over service 0); gold 140, rates science 50 military 0 tax 1, programme working False (0 orders), disorder in 0 of 11 towns, cut off 10
+  capital Zarevan
+  Zarevan size 8: gold 12, science 11, shields 22, trade 10, link 0, workers 8 merchants 0 focus 2, content 8 unhappy 0, build -1
+  Shamsira size 8: gold 8, science 5, shields 29, trade 4, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Anarbad size 12: gold 12, science 7, shields 19, trade 8, link 1, workers 12 merchants 0 focus 2, cut off, content 12 unhappy 0, build -1
+  Azarvin size 8: gold 8, science 6, shields 24, trade 5, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Golrida size 13: gold 15, science 10, shields 19, trade 12, link 0, workers 13 merchants 0 focus 0, cut off, content 13 unhappy 0, build -1
+  Khorvand size 12: gold 9, science 7, shields 41, trade 7, link 1, workers 12 merchants 0 focus 2, cut off, content 12 unhappy 0, build -1
+  Narenjan size 11: gold 13, science 8, shields 15, trade 10, link 1, workers 11 merchants 0 focus 0, cut off, content 11 unhappy 0, build -1
+  Firuzkand size 10: gold 9, science 7, shields 25, trade 7, link 0, workers 10 merchants 0 focus 2, cut off, content 10 unhappy 0, build -1
+  Tavrin size 6: gold 12, science 3, shields 6, trade 7, link 1, workers 6 merchants 0 focus 4, cut off, content 6 unhappy 0, build -1
+  Rudhaven size 6: gold 17, science 3, shields 4, trade 10, link 0, workers 6 merchants 0 focus 4, cut off, content 6 unhappy 0, build -1
+  Sunhold size 4: gold 5, science 1, shields 17, trade 2, link 0, workers 4 merchants 0 focus 0, cut off, content 4 unhappy 0, build -1
+while the turn ran the budget read -2 to 10, the top bar -2 to 10
+turn 125: net -2 = income 135 (cities 115, joined and palace 0, ports 0, routes 0, treaties 12, tribute 8) - expense 137 (city upkeep 23, buildings 19, army 23, civilians 0, luxury 0, treaty costs 0, roads 63, expansion 9, over service 0); gold 150, rates science 50 military 0 tax 1, programme working False (0 orders), disorder in 0 of 11 towns, cut off 10
+  capital Zarevan
+  Zarevan size 8: gold 12, science 11, shields 22, trade 10, link 0, workers 8 merchants 0 focus 2, content 8 unhappy 0, build -1
+  Shamsira size 8: gold 8, science 5, shields 29, trade 4, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Anarbad size 13: gold 13, science 8, shields 16, trade 10, link 1, workers 13 merchants 0 focus 0, cut off, content 13 unhappy 0, build -1
+  Azarvin size 8: gold 8, science 6, shields 24, trade 5, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Golrida size 14: gold 15, science 10, shields 20, trade 12, link 0, workers 14 merchants 0 focus 0, cut off, content 14 unhappy 0, build -1
+  Khorvand size 12: gold 9, science 7, shields 41, trade 7, link 1, workers 12 merchants 0 focus 2, cut off, content 12 unhappy 0, build -1
+  Narenjan size 12: gold 13, science 10, shields 16, trade 11, link 1, workers 12 merchants 0 focus 0, cut off, content 12 unhappy 0, build -1
+  Firuzkand size 10: gold 9, science 7, shields 25, trade 7, link 0, workers 10 merchants 0 focus 2, cut off, content 10 unhappy 0, build -1
+  Tavrin size 6: gold 6, science 5, shields 15, trade 4, link 1, workers 6 merchants 0 focus 2, cut off, content 6 unhappy 0, build -1
+  Rudhaven size 6: gold 17, science 3, shields 4, trade 10, link 0, workers 6 merchants 0 focus 4, cut off, content 6 unhappy 0, build -1
+  Sunhold size 4: gold 5, science 1, shields 17, trade 2, link 0, workers 4 merchants 0 focus 0, cut off, content 4 unhappy 0, build -1
+while the turn ran the budget read -2 to 6, the top bar -2 to 8
+turn 126: net 8 = income 143 (cities 123, joined and palace 0, ports 0, routes 0, treaties 12, tribute 8) - expense 135 (city upkeep 22, buildings 19, army 22, civilians 0, luxury 0, treaty costs 0, roads 63, expansion 9, over service 0); gold 148, rates science 50 military 0 tax 1, programme working False (0 orders), disorder in 0 of 11 towns, cut off 10
+  capital Zarevan
+  Zarevan size 8: gold 27, science 5, shields 15, trade 17, link 0, workers 8 merchants 0 focus 4, content 8 unhappy 0, build -1
+  Shamsira size 8: gold 8, science 5, shields 29, trade 4, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Anarbad size 13: gold 11, science 8, shields 16, trade 9, link 1, workers 13 merchants 0 focus 0, cut off, content 13 unhappy 0, build -1
+  Azarvin size 8: gold 8, science 6, shields 24, trade 5, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Golrida size 14: gold 15, science 10, shields 20, trade 12, link 0, workers 14 merchants 0 focus 0, cut off, content 14 unhappy 0, build -1
+  Khorvand size 12: gold 9, science 7, shields 41, trade 7, link 1, workers 12 merchants 0 focus 2, cut off, content 12 unhappy 0, build -1
+  Narenjan size 11: gold 12, science 7, shields 19, trade 8, link 2, workers 11 merchants 0 focus 2, cut off, content 11 unhappy 0, build -1
+  Firuzkand size 10: gold 9, science 7, shields 25, trade 7, link 0, workers 10 merchants 0 focus 2, cut off, content 10 unhappy 0, build -1
+  Tavrin size 6: gold 8, science 6, shields 15, trade 5, link 2, workers 6 merchants 0 focus 2, cut off, content 6 unhappy 0, build -1
+  Rudhaven size 6: gold 11, science 7, shields 38, trade 7, link 2, workers 6 merchants 0 focus 2, cut off, content 6 unhappy 0, build -1
+  Sunhold size 5: gold 5, science 1, shields 20, trade 2, link 0, workers 5 merchants 0 focus 0, cut off, content 5 unhappy 0, build -1
+while the turn ran the budget read 8 to 10, the top bar 8 to 10
+turn 127: net 8 = income 146 (cities 126, joined and palace 0, ports 0, routes 0, treaties 12, tribute 8) - expense 138 (city upkeep 22, buildings 20, army 22, civilians 0, luxury 0, treaty costs 0, roads 65, expansion 9, over service 0); gold 141, rates science 50 military 0 tax 1, programme working False (0 orders), disorder in 0 of 11 towns, cut off 10
+  capital Zarevan
+  Zarevan size 8: gold 27, science 5, shields 15, trade 17, link 0, workers 8 merchants 0 focus 4, content 8 unhappy 0, build -1
+  Shamsira size 8: gold 8, science 5, shields 29, trade 4, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Anarbad size 14: gold 12, science 8, shields 16, trade 10, link 1, workers 14 merchants 0 focus 0, cut off, content 13 unhappy 1, build -1
+  Azarvin size 8: gold 8, science 6, shields 24, trade 5, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Golrida size 14: gold 15, science 10, shields 20, trade 12, link 0, workers 14 merchants 0 focus 0, cut off, content 14 unhappy 0, build -1
+  Khorvand size 12: gold 9, science 7, shields 41, trade 7, link 1, workers 12 merchants 0 focus 2, cut off, content 12 unhappy 0, build -1
+  Narenjan size 11: gold 13, science 10, shields 15, trade 11, link 2, workers 11 merchants 0 focus 0, cut off, content 11 unhappy 0, build -1
+  Firuzkand size 10: gold 9, science 7, shields 25, trade 7, link 0, workers 10 merchants 0 focus 2, cut off, content 10 unhappy 0, build -1
+  Tavrin size 6: gold 8, science 6, shields 15, trade 5, link 2, workers 6 merchants 0 focus 2, cut off, content 6 unhappy 0, build -1
+  Rudhaven size 7: gold 12, science 8, shields 32, trade 9, link 2, workers 7 merchants 0 focus 0, cut off, content 7 unhappy 0, build -1
+  Sunhold size 5: gold 5, science 1, shields 24, trade 2, link 0, workers 5 merchants 0 focus 0, cut off, content 5 unhappy 0, build -1
+while the turn ran the budget read 2 to 8, the top bar 2 to 8
+turn 128: net 2 = income 143 (cities 123, joined and palace 0, ports 0, routes 0, treaties 12, tribute 8) - expense 141 (city upkeep 23, buildings 20, army 22, civilians 0, luxury 0, treaty costs 0, roads 67, expansion 9, over service 0); gold 119, rates science 50 military 0 tax 1, programme working False (0 orders), disorder in 0 of 11 towns, cut off 10
+  capital Zarevan
+  Zarevan size 8: gold 27, science 5, shields 15, trade 17, link 0, workers 8 merchants 0 focus 4, content 8 unhappy 0, build -1
+  Shamsira size 8: gold 8, science 5, shields 29, trade 4, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Anarbad size 14: gold 9, science 6, shields 20, trade 6, link 1, workers 14 merchants 0 focus 2, cut off, content 13 unhappy 1, build -1
+  Azarvin size 8: gold 8, science 6, shields 24, trade 5, link 0, workers 8 merchants 0 focus 2, cut off, content 8 unhappy 0, build -1
+  Golrida size 15: gold 15, science 10, shields 21, trade 12, link 0, workers 15 merchants 0 focus 0, cut off, content 15 unhappy 0, build -1
+  Khorvand size 12: gold 9, science 7, shields 41, trade 7, link 1, workers 12 merchants 0 focus 2, cut off, content 12 unhappy 0, build -1
+  Narenjan size 12: gold 13, science 10, shields 16, trade 11, link 2, workers 12 merchants 0 focus 0, cut off, content 12 unhappy 0, build -1
+  Firuzkand size 10: gold 9, science 7, shields 25, trade 7, link 0, workers 10 merchants 0 focus 2, cut off, content 10 unhappy 0, build -1
+  Tavrin size 6: gold 8, science 6, shields 15, trade 5, link 2, workers 6 merchants 0 focus 2, cut off, content 6 unhappy 0, build -1
+  Rudhaven size 7: gold 12, science 8, shields 32, trade 9, link 2, workers 7 merchants 0 focus 0, cut off, content 7 unhappy 0, build -1
+  Sunhold size 6: gold 5, science 1, shields 27, trade 2, link 0, workers 6 merchants 0 focus 0, cut off, content 6 unhappy 0, build -1
