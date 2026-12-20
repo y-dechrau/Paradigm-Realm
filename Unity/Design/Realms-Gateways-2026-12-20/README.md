@@ -16,8 +16,8 @@ Owner orders: "what ever gate sprite a unit passes through the same gate sprite 
 Only for a place inside your borders: send the nearest Scout, Medic or Priest to study it; have the nearest town investigate or repair it; send a spare soldier to hold a shut gateway or stand guard beside an open one; open the seal orders panel; close it; buy another people's reading. Every order goes through the rules the map already uses, and a blocked order says why beside its button.
 Rivals: Scouts go first to unexplained places in their own land, and a spare soldier is posted beside an open gateway in their land (never a town's last soldier).
 
-## Decision left with the owner
-Borders give command from the screen, but the work still needs the people it always needed: a unit must stand on a gateway to steady, force or close it. ChatGPT advised this and it is what is built. If orders from the screen should work with nobody standing there, that is a rule change to the seal rules.
+## Owner decision, 20 December: keep needing a unit
+Borders give command from the screen, but the work still needs the people it always needed: a unit must stand on a gateway to steady, force or close it. ChatGPT advised this and it is what is built. Asked whether orders from the screen should work with nobody standing there, the owner answered "Keep needing a unit".
 
 ## Taken from ChatGPT, and not
 Taken: the home end decides the picture, nothing saved or moved, tiers of knowledge, orders through existing guarded rules, a guard posted beside (not on) an open gateway, rivals favouring their own gateways.

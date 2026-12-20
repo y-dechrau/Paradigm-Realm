@@ -12,7 +12,6 @@ Implemented and checked in the built game (not in Unity's test runner, not hand-
 - Mines, forts and camps on hills no longer cover the hill.
 
 Planned or left open:
-- Whether orders from the Realms page should work with no unit standing on the gateway (now they send or need one).
 - Balance of the new limit and conscription over full games has not been measured (no long automated runs were made).
 - Refits are not counted against the home town.
 - Noted in the owner's save, unchanged: 10 of 11 towns are not joined to the capital under the 18 December trade rule.
