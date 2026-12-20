@@ -2,6 +2,23 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Eight orders of 20 December 2026, night
+
+Implemented and checked in the built game (rule checks, screen probes and the owner's turn-120 save; not Unity's test runner, not hand-played):
+- Farm fields repainted in the painted map's palette, line and dithered pixels.
+- Roads keep their width on hillsides.
+- Realms screen: the gateway page took 435 ms on every event; it is now kept, and takes 12 ms when it is worked out.
+- Leaders name places without counting tiles.
+- Worker order Connect: joins cut-off towns to the capital, one after another.
+- Towns are never wider than their tile.
+- Land units sleep aboard ships until the ship's Offload order.
+- Selecting a note on the right centres the map on what it is about.
+
+Planned or left open:
+- Balance and feel over a full played game; the Offload and note clicks tried by hand.
+- Rudhaven in the owner's save cannot be joined by road (its land does not meet the capital's); whether roads over unclaimed land should carry trade is the owner's to decide.
+- Hill roads still run over the summit; routing them round it was not done.
+
 ## Soldiers from towns, gateway pairs and page, hills under improvements, steady gold (20 December 2026)
 
 Implemented and checked in the built game (not in Unity's test runner, not hand-played):

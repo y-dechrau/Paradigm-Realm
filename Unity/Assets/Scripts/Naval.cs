@@ -110,7 +110,17 @@ namespace ParadigmRealm
             return null;
         }
         // A ship carries its cargo with it from one stretch of water to the next.
-        void CarryCargo(List<Unit> cargo,int x,int y){foreach(var a in cargo){a.x=x;a.y=y;a.fortified=false;}}
+        void CarryCargo(List<Unit> cargo,int x,int y){foreach(var a in cargo){a.x=x;a.y=y;a.fortified=false;a.landing=false;}}
+        // Passengers sleep (owner order, 20 Dec 2026: "when a unit is loaded onto a boat the unit will automatically be asleep until
+        // the boat chooses to offload the unit/units"). Nothing is saved for the sleep itself: a land unit with a ship of its own
+        // people under it at sea is asleep, so it is never counted idle or shown as waiting for orders, until the ship is told to
+        // Offload. That wakes its passengers (Unit.landing) so each can be sent ashore; they sleep again the moment the ship sails on.
+        // The rivals move their passengers themselves (NavalAI.cs) and are not affected.
+        public Unit ShipUnder(Unit u){if(u==null||IsNaval(u.type))return null;var t=At(u.x,u.y);if(t==null||!IsWater(t.terrain))return null;foreach(var s in units)if(s.owner==u.owner&&CargoSpace(s.type)>0&&s.x==u.x&&s.y==u.y)return s;return null;}
+        public bool AsleepAboard(Unit u){return u!=null&&!u.landing&&ShipUnder(u)!=null;}
+        public bool CanLand(Unit a){for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){if(dx==0&&dy==0)continue;var n=Step(a.x,a.y,dx,dy);if(n!=null&&Distance(a.x,a.y,n.x,n.y)==1&&!IsWater(n.terrain)&&Passable(a,n,n.terrain))return true;}return false;}
+        public string OffloadReason(Unit ship){if(ship==null||CargoSpace(ship.type)==0)return "Only a Boat or Galley carries anyone.";var cargo=Cargo(ship);if(cargo.Count==0)return "Nobody is aboard.";if(!cargo.Any(CanLand))return "There is no land beside it to step onto.";return "";}
+        public List<Unit> Offload(Unit ship){var cargo=OffloadReason(ship)==""?Cargo(ship):new List<Unit>();foreach(var a in cargo){a.landing=true;a.sentry=false;a.fortified=false;}return cargo;}
         public bool PortValid(){return cities.All(c=>(c.portX==-1&&c.portY==-1)||At(c.portX,c.portY)!=null);}
     }
 }

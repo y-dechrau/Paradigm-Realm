@@ -39,13 +39,16 @@ public partial class World {
  public ValleyIssue OpenIssue(int owner){return Issues().Find(i=>i.owner==owner&&i.status==0);}
  // ---- Where a place is, in words a leader would use ----
  // Named for you, the reader (owner report, 27 Nov 2026: "the north-eastern woods" said nothing about where): what the place is,
- // then how far and which way from your nearest town, e.g. "the woods 3 tiles north-east of Shamsira".
+ // then how far and which way from your nearest town, e.g. "the woods a short way north-east of Shamsira".
  public string PlaceName(int owner,int cell){if(cell<0)return "that land";var t=tiles[cell];
   {var mine=cities.Where(c=>c.owner==0).OrderBy(c=>Distance(c.x,c.y,t.x,t.y)).FirstOrDefault();if(mine!=null&&Distance(mine.x,mine.y,t.x,t.y)<=14){bool f=TilesAround(t.x,t.y,1).Any(n=>n.terrain==7);int wd=TilesAround(t.x,t.y,1).Count(Wooded);int d=Distance(mine.x,mine.y,t.x,t.y);if(d==0)return mine.name;
-   return "the "+(f?"ford":wd>=3?"woods":"land")+" "+d+(d==1?" tile ":" tiles ")+CompassWord(mine.x,mine.y,t.x,t.y)+" of "+mine.name;}}
+   return "the "+(f?"ford":wd>=3?"woods":"land")+" "+HowFarWords(d,CompassWord(mine.x,mine.y,t.x,t.y))+" of "+mine.name;}}
   var cap=CapitalOf(owner)??cities.FirstOrDefault(c=>c.owner==owner);
   string dir="";if(cap!=null){int dx=DeltaX(cap.x,t.x),dy=t.y-cap.y;dir=Math.Abs(dx)>=Math.Abs(dy)*2?(dx>0?"eastern ":"western "):Math.Abs(dy)>=Math.Abs(dx)*2?(dy>0?"southern ":"northern "):(dy>0?"south":"north")+(dx>0?"-eastern ":"-western ");}
   bool ford=TilesAround(t.x,t.y,1).Any(n=>n.terrain==7);int woods=TilesAround(t.x,t.y,1).Count(Wooded);return "the "+dir+(ford?"ford":woods>=3?"woods":"valley");}
+ // How far, as people who live there would say it (owner, 20 Dec 2026: leaders "should not talk about the map in terms of tiles
+ // as from their perspective it a real world"). One turn can be many years, so never a day's march either.
+ public static string HowFarWords(int d,string way){return d<=1?"just "+way:d<=3?"a short way "+way:d<=7?"some way "+way:"far to the "+way;}
  string CompassWord(int fx,int fy,int tx,int ty){int dx=DeltaX(fx,tx),dy=ty-fy;double a=Math.Atan2(-dy,dx*1.0)*180/Math.PI;string[] names={"east","north-east","north","north-west","west","south-west","south","south-east"};int k=(int)Math.Round(((a%360)+360)%360/45.0)%8;return names[k];}
  public List<Tile> KeepTiles(int site,int radius){if(site<0)return new List<Tile>();var s=tiles[site];return TilesAround(s.x,s.y,radius).Where(t=>Distance(t.x,t.y,s.x,s.y)<=radius).ToList();}
  // ---- 1-4: the rival's own reckoning ----

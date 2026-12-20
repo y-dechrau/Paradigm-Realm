@@ -81,7 +81,7 @@ public partial class RealmGame {
  void RoadKey(Unit u){
   if(u==null||u.type!=1){status="Select a worker to build roads.";return;}
   if(!roadMode){string missing=world.JobTechMissing(u.owner,1);if(missing!=""){status=missing;return;}roadMode=true;roadBends.Clear();status="Plot the road: click where it should go. Shift-click adds a bend.";return;}
-  roadMode=false;roadBends.Clear();string reason=world.WorkerTeam(u).Select(m=>world.JobReason(m,1)).FirstOrDefault(s=>s!="")??"";status=world.StartJob(u,1)?"Building a road here.":reason;
+  roadMode=false;roadBends.Clear();string reason=world.WorkerTeam(u).Select(m=>world.JobReason(m,1)).FirstOrDefault(s=>s!="")??"";world.EndConnectOrder(u);status=world.StartJob(u,1)?"Building a road here.":reason;
  }
 }
 }

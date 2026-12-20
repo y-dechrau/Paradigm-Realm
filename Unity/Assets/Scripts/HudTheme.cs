@@ -75,9 +75,17 @@ namespace ParadigmRealm
         }
         Rect LeaderRect(int i){return new Rect(1274+RightShift-(i+1)*80,46,74,96);}
         // The current message (what just happened or why an order failed) leads, then the newest log entries of this turn and last.
-        List<string> notesMemo;int notesTurn=-1,notesLog=-1;string notesStatus;
-        List<string> RecentNotes(){if(notesMemo!=null&&notesTurn==world.turn&&notesLog==world.log.Count&&notesStatus==status)return notesMemo;notesTurn=world.turn;notesLog=world.log.Count;notesStatus=status;notesMemo=WorkOutNotes();return notesMemo;}
-        List<string> WorkOutNotes(){string now="Turn "+world.turn+":",last="Turn "+(world.turn-1)+":";var notes=new List<string>();if(!string.IsNullOrEmpty(status))notes.Add(status);foreach(var l in world.log.Where(l=>l.StartsWith(now)||l.StartsWith(last))){if(notes.Count>=3)break;string text=l.Substring(l.IndexOf(':')+1).Trim();if(text!=status)notes.Add(text);}return notes;}
+        List<string> notesMemo;int notesTurn=-1,notesLog=-1;string notesStatus;World notesWorld;
+        List<string> RecentNotes(){if(notesMemo!=null&&notesWorld==world&&notesTurn==world.turn&&notesLog==world.logEpoch&&notesStatus==status)return notesMemo;notesWorld=world;notesTurn=world.turn;notesLog=world.logEpoch;notesStatus=status;notesMemo=WorkOutNotes();return notesMemo;}
+        // notesPlace runs beside the notes: the tile each one happened on, -1 for none, -2 for the message of the moment
+        // (NoticePlaces.cs; owner order, 20 Dec 2026).
+        List<int> notesPlace=new List<int>();
+        List<string> WorkOutNotes(){string now="Turn "+world.turn+":",last="Turn "+(world.turn-1)+":";var notes=new List<string>();notesPlace=new List<int>();if(!string.IsNullOrEmpty(status)){notes.Add(status);notesPlace.Add(-2);}for(int k=0;k<world.log.Count;k++){string l=world.log[k];if(!l.StartsWith(now)&&!l.StartsWith(last))continue;if(notes.Count>=3)break;string text=l.Substring(l.IndexOf(':')+1).Trim();if(text!=status){notes.Add(text);notesPlace.Add(world.LogPlace(k));}else if(notesPlace.Count>0&&notesPlace[0]==-2&&world.LogPlace(k)>=0)notesPlace[0]=world.LogPlace(k);}return notes;}
+        // Selecting a note takes you to what it is about: its place on the map; for the message of the moment, the unit or town
+        // in hand. A note about nothing on the map opens the Chronicle, as every note did before.
+        int noteFlashCell=-1;float noteFlashAt=-99;
+        void OpenNote(int i){RecentNotes();int place=i<notesPlace.Count?notesPlace[i]:-1;if(place==-2){var u=Selected();var c=world.cities.Find(a=>a.owner==0&&a.id==cityId);place=u!=null?u.y*world.Width+u.x:c!=null?c.y*world.Width+c.x:-1;}
+         if(place<0||place>=world.tiles.Length){OpenDetails("Chronicle");return;}var t=world.tiles[place];globeZoom=false;FocusTile(t.x,t.y);noteFlashCell=place;noteFlashAt=Time.realtimeSinceStartup;}
         // Each note is as tall as its text needs (owner report, 14 Nov 2026: long notes were cut off at a fixed 46 units).
         Rect NoteRect(int i){float y=MetRivals().Count>0?150:46;var notes=RecentNotes();for(int k=0;k<i&&k<notes.Count;k++)y+=NoteHeight(notes[k])+6;return new Rect(1040+RightShift,y,234,i<notes.Count?NoteHeight(notes[i]):46);}
         float NoteHeight(string text){if(hudSmall==null)return 46;return Mathf.Max(46,Mathf.Ceil(hudSmall.CalcHeight(new GUIContent(text),188))+12);}
@@ -258,7 +266,7 @@ namespace ParadigmRealm
             var notes=RecentNotes();
             for(int i=0;i<notes.Count;i++)
             {
-                var r=NoteRect(i);if(GUI.Button(r,""))OpenDetails("Chronicle");
+                var r=NoteRect(i);if(GUI.Button(r,"")){OpenNote(i);GUIUtility.ExitGUI();}
                 DrawIcon(i==0&&notes[i]==status?PixelArt.IconHelp:PixelArt.IconChronicle,new Rect(r.x+8,r.y+11,24,24));string text=notes[i];
                 GUI.Label(new Rect(r.x+40,r.y+5,r.width-46,r.height-8),text,hudSmall);
             }
@@ -359,13 +367,15 @@ namespace ParadigmRealm
             if(u.type==0)actions.Add(new KeyValuePair<int,string>(PixelArt.IconFound,"Found"));
             // Workers always show Road, Farm, Mine and Clear (woodland); a job the civilisation lacks the technology for is greyed
             // out (owner request). Fort and the rest are in More.
-            if(u.type==1){actions.Add(new KeyValuePair<int,string>(PixelArt.IconRoad,"Road"));actions.Add(new KeyValuePair<int,string>(PixelArt.IconFood,"Farm"));actions.Add(new KeyValuePair<int,string>(PixelArt.IconShields,"Mine"));if(World.Wooded(world.At(u.x,u.y)))actions.Add(new KeyValuePair<int,string>(PixelArt.IconAxe,"Clear"));}
+            if(u.type==1){actions.Add(new KeyValuePair<int,string>(PixelArt.IconRoad,"Road"));actions.Add(new KeyValuePair<int,string>(PixelArt.IconCities,"Connect"));actions.Add(new KeyValuePair<int,string>(PixelArt.IconFood,"Farm"));actions.Add(new KeyValuePair<int,string>(PixelArt.IconShields,"Mine"));if(World.Wooded(world.At(u.x,u.y)))actions.Add(new KeyValuePair<int,string>(PixelArt.IconAxe,"Clear"));}
             if(u.type==World.PriestUnit)actions.Add(new KeyValuePair<int,string>(PixelArt.IconFaith,"Preach"));
             if(u.type==World.PriestUnit&&world.At(u.x,u.y)!=null&&world.At(u.x,u.y).gateLink>0&&!world.GateOpen(world.At(u.x,u.y)))actions.Add(new KeyValuePair<int,string>(PixelArt.IconRealms,"Unseal"));
             // Any unit standing on a sealed gateway can open the gateway panel (investigate, then choose how to open it). Until its seal is
             // read the place is only a landmark, so the order is "Examine" (GateLandmarks.cs).
             if(world.At(u.x,u.y)!=null&&world.At(u.x,u.y).gateLink>0)actions.Insert(Math.Min(1,actions.Count),new KeyValuePair<int,string>(PixelArt.IconRealms,world.GateExplained(0,world.At(u.x,u.y))?"Gateway":"Examine"));
             if(u.type==3&&world.ColonyGround(u)&&world.ColonyReason(u)=="")actions.Add(new KeyValuePair<int,string>(PixelArt.IconRealms,"Foothold"));
+            // A ship with passengers: Offload wakes them so they can be sent ashore (owner order, 20 Dec 2026).
+            if(World.CargoSpace(u.type)>0&&world.Cargo(u).Count>0)actions.Insert(1,new KeyValuePair<int,string>(PixelArt.IconNext,"Offload"));
             if(World.CanExplore(u.type))actions.Add(new KeyValuePair<int,string>(PixelArt.IconExplore,"Explore"));
             actions.Add(new KeyValuePair<int,string>(PixelArt.IconSkip,"Skip"));
             if(World.Power[u.type]>0&&!World.IsNaval(u.type))actions.Add(new KeyValuePair<int,string>(PixelArt.IconFortify,u.fortified?"Wake":"Fortify"));
@@ -373,11 +383,11 @@ namespace ParadigmRealm
             bool canStack=!World.IsNaval(u.type)&&world.UnitsToStack(u).Count>1;if(canStack&&u.type!=1)actions.Insert(1,new KeyValuePair<int,string>(PixelArt.IconMilitary,u.stack!=0?"Unstack":"Stack"));
             // On a tile of mixed units, one click gathers every unit of this kind (owner request).
             bool sameKind=canStack&&u.type!=1&&world.SameTypeHere(u)>=2&&world.UnitsToStack(u).Count>world.SameTypeHere(u);if(sameKind)actions.Insert(2,new KeyValuePair<int,string>(PixelArt.IconCities,"All "+world.SameTypeHere(u)));
-            actions=actions.Take(u.type==1?5:sameKind?6:canStack?5:4).ToList();actions.Add(new KeyValuePair<int,string>(PixelArt.IconMore,moreActions?"Less":"More"));
+            actions=actions.Take(u.type==1?6:sameKind?6:canStack?5:4).ToList();actions.Add(new KeyValuePair<int,string>(PixelArt.IconMore,moreActions?"Less":"More"));
             float w=(row.width-(actions.Count-1)*6)/actions.Count;
             for(int i=0;i<actions.Count;i++)
             {
-                var a=actions[i];bool active=a.Value=="Explore"&&u.exploring||a.Value=="Wake"||a.Value=="Less"||a.Value=="Move"&&moveMode||a.Value=="Road"&&roadMode||a.Value=="Unstack";
+                var a=actions[i];bool active=a.Value=="Explore"&&u.exploring||a.Value=="Connect"&&u.connectOrder||a.Value=="Wake"||a.Value=="Less"||a.Value=="Move"&&moveMode||a.Value=="Road"&&roadMode||a.Value=="Unstack";
                 int barJob=a.Value=="Road"?1:a.Value=="Farm"?2:a.Value=="Mine"?3:a.Value=="Clear"?5:0;
                 bool enabled=GUI.enabled;GUI.enabled=enabled&&!(cityWorker&&(barJob>0||a.Value=="Skip"))&&(idle||a.Key==PixelArt.IconMore)&&(barJob==0||world.JobTechMissing(u.owner,barJob)=="");
                 if(HudButton(new Rect(row.x+i*(w+6),row.y,w,row.height),a.Key,a.Value,active))
@@ -386,11 +396,14 @@ namespace ParadigmRealm
                     {
                         case "Move":moveMode=!moveMode;status=moveMode?"Click a destination for the "+world.UnitName(u)+" (right-click cancels).":"";break;
                         case "Found":Found();break;
+                        case "Offload":{string why=world.OffloadReason(u);if(why!=""){status=why;break;}var ashore=world.Offload(u);var firstOff=ashore.FirstOrDefault(world.CanLand)??ashore[0];selected=firstOff.id;cityId=-1;moveMode=true;status=world.UnitName(firstOff)+" is awake: click the land beside the "+World.UnitNames[u.type]+" where it goes ashore."+(ashore.Count>1?" The others aboard are awake too.":"");break;}
                         case "Stack":status=world.JoinStack(u)?"These units now move together. Soldiers protect any civilians with them.":"";break;
                         case "Unstack":world.LeaveStack(u);status="Stack broken up.";break;
                         case var all when all.StartsWith("All "):world.JoinType(u);status="All the "+World.UnitNames[u.type]+" units here now move together.";break;
                         case "Road":RoadKey(u);break;
-                        case "Farm":case "Mine":case "Clear":{int job=a.Value=="Farm"?2:a.Value=="Clear"?5:3;string reason=world.WorkerTeam(u).Select(m=>world.JobReason(m,job)).FirstOrDefault(s=>s!="")??"";if(!world.StartJob(u,job))status=reason;break;}
+                        // Connect: join the cut-off towns to the capital, one after another (ConnectTowns.cs). A second click stops it.
+                        case "Connect":if(u.connectOrder){world.CancelActivity(u);status="The worker stops joining towns.";}else status=world.OrderConnect(u);break;
+                        case "Farm":case "Mine":case "Clear":{int job=a.Value=="Farm"?2:a.Value=="Clear"?5:3;string reason=world.WorkerTeam(u).Select(m=>world.JobReason(m,job)).FirstOrDefault(s=>s!="")??"";world.EndConnectOrder(u);if(!world.StartJob(u,job))status=reason;break;}
                         case "Preach":if(!world.Preach(u))status=world.PreachReason(u);break;
                         case "Gateway":case "Examine":OpenGatePanel(world.At(u.x,u.y));break;
                         case "Foothold":{var planted=world.FoundColony(u);status=planted!=null?"Foothold planted: "+planted.name+". It becomes a colony once supplies reach it.":world.ColonyReason(u);if(planted!=null)selected=-1;break;}
@@ -405,6 +418,9 @@ namespace ParadigmRealm
                 GUI.enabled=enabled;
             }
         }
+        // Why the Connect order cannot be given, worked out at most once a second (it searches for a way; never every event).
+        string connectWhy="";long connectWhyKey=-1;float connectWhyAt=-99;
+        string ConnectWhy(Unit u){float now=Time.realtimeSinceStartup;long key=((long)u.id*4001+world.turn)*8191+u.y*world.Width+u.x;if(connectWhyKey!=key||now-connectWhyAt>5f||now<connectWhyAt){connectWhy=world.ConnectReason(u);connectWhyKey=key;connectWhyAt=now;}return connectWhy;}
         // Every other action of the selected unit or city (the former side panel), in a framed panel above the card.
         void DrawMoreActions()
         {
@@ -418,8 +434,9 @@ namespace ParadigmRealm
                 if(u.type==1&&Button(u.autoWork?"Stop auto develop":"Auto develop")){bool on=!u.autoWork;world.SetAutoWork(u,on);status=on?"Worker set to auto develop.":"Auto develop stopped.";}
                 if(world.WorkerInCity(u))GUI.enabled=false;
                 if(u.type==1&&Button("Road to a destination [R, then click; Shift-click bends]"))RoadKey(u);
+                if(u.type==1){bool was=GUI.enabled;string whyNot=u.connectOrder?"":ConnectWhy(u);GUI.enabled=enabled&&world.result==""&&whyNot=="";if(Button(u.connectOrder?"Stop joining towns":"Connect towns to the capital")){if(u.connectOrder){world.CancelActivity(u);status="The worker stops joining towns.";}else status=world.OrderConnect(u);}GUI.enabled=was;if(whyNot!="")GUILayout.Label(whyNot,small);}
                 // Every worker activity stays listed; those needing an unknown technology are greyed out and say which (owner request).
-                if(u.type==1){GUILayout.Label("Worker activities",body);int team=world.WorkerTeam(u).Count;foreach(int job in new[]{1,2,3,5,4,World.CampJob}){if(job==5&&!World.Wooded(world.At(u.x,u.y)))continue;if(job==World.CampJob&&(world.At(u.x,u.y).owner==u.owner||world.CampKind(u.owner,world.At(u.x,u.y))<0&&!World.Wooded(world.At(u.x,u.y))))continue;string missing=world.JobTechMissing(u.owner,job);bool was=GUI.enabled;GUI.enabled=was&&missing=="";bool clearFirst=missing==""&&world.ClearsFirst(u,job);string label=World.JobNames[job]+(missing!=""?" — "+missing:clearFirst?" (clears the trees first: "+((world.JobWork(u,5)+team-1)/team)+" + "+((world.JobWork(u,job)+team-1)/team)+" turns)":" ("+((world.JobWork(u,job)+team-1)/team)+" turns)");if(Button(label)){string reason=world.WorkerTeam(u).Select(a=>world.JobReason(a,job)).FirstOrDefault(r=>r!="")??"";if(!world.StartJob(u,job))status=reason;}GUI.enabled=was;}}
+                if(u.type==1){GUILayout.Label("Worker activities",body);int team=world.WorkerTeam(u).Count;foreach(int job in new[]{1,2,3,5,4,World.CampJob}){if(job==5&&!World.Wooded(world.At(u.x,u.y)))continue;if(job==World.CampJob&&(world.At(u.x,u.y).owner==u.owner||world.CampKind(u.owner,world.At(u.x,u.y))<0&&!World.Wooded(world.At(u.x,u.y))))continue;string missing=world.JobTechMissing(u.owner,job);bool was=GUI.enabled;GUI.enabled=was&&missing=="";bool clearFirst=missing==""&&world.ClearsFirst(u,job);string label=World.JobNames[job]+(missing!=""?" — "+missing:clearFirst?" (clears the trees first: "+((world.JobWork(u,5)+team-1)/team)+" + "+((world.JobWork(u,job)+team-1)/team)+" turns)":" ("+((world.JobWork(u,job)+team-1)/team)+" turns)");if(Button(label)){string reason=world.WorkerTeam(u).Select(a=>world.JobReason(a,job)).FirstOrDefault(r=>r!="")??"";world.EndConnectOrder(u);if(!world.StartJob(u,job))status=reason;}GUI.enabled=was;}}
                 GUI.enabled=enabled&&world.result=="";
                 if(u.hasOrder){GUILayout.Label("Destination: "+u.destinationX+", "+u.destinationY,body);if(Button("Cancel movement order [X]"))world.CancelActivity(u);}
                 GUI.enabled=enabled;

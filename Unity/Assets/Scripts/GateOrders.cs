@@ -17,7 +17,8 @@ public partial class World {
  static bool Walkable(Tile t){return t!=null&&!PixelArt.IsWater(t.terrain)&&!IsImpassable(t.terrain);}
  bool LastSoldierInTown(Unit u){return cities.Any(c=>c.owner==u.owner&&c.x==u.x&&c.y==u.y)&&!units.Any(a=>a.id!=u.id&&a.owner==u.owner&&Power[a.type]>0&&!IsNaval(a.type)&&a.x==u.x&&a.y==u.y);}
  // ---- someone to study an unexplained place ----
- Unit InvestigatorFor(int owner,Tile g){Unit best=null;int least=int.MaxValue;foreach(var u in units){if(u.owner!=owner||!Investigator(u.type)||u.refitting||At(u.x,u.y).realm!=g.realm)continue;int d=Distance(u.x,u.y,g.x,g.y);if(d>=least||d>GateOrderReach||d>0&&Route(u,g.x,g.y).Count==0)continue;least=d;best=u;}return best;}
+ // Nearest first, so a way is searched for one unit or two, not for every unit of the realm (20 Dec 2026, night: the page was slow).
+ Unit InvestigatorFor(int owner,Tile g){foreach(var u in units.Where(a=>a.owner==owner&&Investigator(a.type)&&!a.refitting&&At(a.x,a.y).realm==g.realm&&Distance(a.x,a.y,g.x,g.y)<=GateOrderReach).OrderBy(a=>Distance(a.x,a.y,g.x,g.y)).ThenBy(a=>a.id)){if(Distance(u.x,u.y,g.x,g.y)==0||Route(u,g.x,g.y).Count>0)return u;}return null;}
  public string SendInvestigatorReason(int owner,Tile g){
   if(g==null||g.gateLink<=0)return "Nothing to study.";if(GateExplained(owner,g))return "Your people already know what this place is.";
   if(units.Any(u=>u.owner==owner&&Investigator(u.type)&&u.x==g.x&&u.y==g.y))return "One of your people is studying it now: "+GateApproach.StudyTurns+" turns on the spot.";
@@ -39,7 +40,7 @@ public partial class World {
   for(int k=0;k<6;k++){var n=Nb(g,k);if(!Walkable(n)||n.realm!=g.realm||n.gateLink>0||units.Any(o=>o.owner!=owner&&o.x==n.x&&o.y==n.y))continue;if(!(u.x==n.x&&u.y==n.y)&&Route(u,n.x,n.y).Count==0)continue;
    int s=(n.owner==owner?0:10)+Distance(u.x,u.y,n.x,n.y);if(s<score){score=s;best=n;}}
   return best;}
- Unit GuardFor(int owner,Tile g,int reach){Unit best=null;int least=int.MaxValue;foreach(var u in units){if(u.owner!=owner||Power[u.type]<=0||IsNaval(u.type)||Investigator(u.type)||u.refitting||u.job>0||At(u.x,u.y).realm!=g.realm||LastSoldierInTown(u))continue;int d=Distance(u.x,u.y,g.x,g.y);if(d>=least||d>reach)continue;if(GuardPost(owner,g,u)==null)continue;least=d;best=u;}return best;}
+ Unit GuardFor(int owner,Tile g,int reach){foreach(var u in units.Where(a=>a.owner==owner&&Power[a.type]>0&&!IsNaval(a.type)&&!Investigator(a.type)&&!a.refitting&&a.job==0&&At(a.x,a.y).realm==g.realm&&Distance(a.x,a.y,g.x,g.y)<=reach).OrderBy(a=>Distance(a.x,a.y,g.x,g.y)).ThenBy(a=>a.id)){if(LastSoldierInTown(u))continue;if(GuardPost(owner,g,u)!=null)return u;}return null;}
  public string SendGuardReason(int owner,Tile g){
   if(g==null||g.gateLink<=0)return "Nothing to guard.";if(GateGuarded(owner,g))return GateOpen(g)?"One of your soldiers already stands guard beside it.":"One of your soldiers already holds it.";
   return GuardFor(owner,g,GateOrderReach)==null?"No soldier of yours can be spared and reach it (a town's last soldier stays).":"";}

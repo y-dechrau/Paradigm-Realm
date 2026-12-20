@@ -400,9 +400,13 @@ public partial class RealmGame {
  internal string LookHillTownName(City c){return "hilltown-"+LookTownName(c);}
  internal bool LookHillTown(City c){if(c==null||!ReliefOn)return false;var at=world.At(c.x,c.y);return at!=null&&at.terrain==2;}
  Texture2D LookTownArt(City c){return LookArt(LookTownName(c));}
- float LookTownWidth(City c){return c.walls?(c.pop<=3?.92f:c.pop<=7?1.22f:1.5f):(c.pop<=3?.86f:c.pop<=7?1.22f:1.5f);}
- // A little larger when zoomed out, so a town stays readable. A hill town keeps to its own tile, which never changes size.
- Rect LookTownRect(City c,float sx,float gy,float s){if(LookHillTown(c))return new Rect(sx-30*s,gy-42*s,60*s,60*s);var art=LookTownArt(c);if(art==null)return SettlementRect(sx,gy,s);float w=64*s*LookTownWidth(c)*(s<=.5f?1.22f:s<=.75f?1.1f:1f),h=w*art.height/art.width,bottom=gy+Mathf.Min(w*.27f,30*s);return new Rect(sx-w/2,bottom-h,w,h);}
+ // A town is never wider than its own tile (owner, 20 Dec 2026: "the scale of the cities sprite are too big ... the size of the
+ // sprite is greater than the area of a map tile"). Until then a large walled town was drawn 1.5 tiles wide, and 1.83 when
+ // zoomed out. The three sizes still read as small, middling and large; roofs and towers may stand above the tile, the ground
+ // the town covers may not leave it.
+ float LookTownWidth(City c){return c.walls?(c.pop<=3?.66f:c.pop<=7?.80f:.92f):(c.pop<=3?.60f:c.pop<=7?.76f:.88f);}
+ // The same share of its tile at every zoom. A hill town keeps to its own tile, which never changes size.
+ Rect LookTownRect(City c,float sx,float gy,float s){if(LookHillTown(c))return new Rect(sx-30*s,gy-42*s,60*s,60*s);var art=LookTownArt(c);if(art==null)return SettlementRect(sx,gy,s);float w=64*s*LookTownWidth(c),h=w*art.height/art.width,bottom=gy+Mathf.Min(w*.27f,30*s);return new Rect(sx-w/2,bottom-h,w,h);}
  Rect TownRect(City c,float sx,float gy,float s){return LookOnMap?LookTownRect(c,sx,gy,s):SettlementRect(sx,gy,s);}
  // The name plate hangs 24 units below this height; under a larger town it moves down with the town's foot.
  float TownPlateY(City c,float sx,float gy,float s){return LookOnMap?Mathf.Max(gy,LookTownRect(c,sx,gy,s).yMax-21*s):gy;}

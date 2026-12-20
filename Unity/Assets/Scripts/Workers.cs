@@ -6,13 +6,13 @@ namespace ParadigmRealm {
 public partial class World {
  // A worker on a city's own tile has nothing to develop there (owner request, 8 Nov 2026): the interface greys out its jobs.
  // A unit with nothing to do: no route, exploring, sentry, fortification, job, road route, auto develop or flight.
- public bool UnitIdle(Unit u){return u!=null&&!u.hasOrder&&!u.exploring&&!u.sentry&&!u.fortified&&u.job==0&&!u.roadOrder&&!u.autoWork&&u.flee==0&&!u.recover;}
+ public bool UnitIdle(Unit u){return u!=null&&!u.hasOrder&&!u.exploring&&!u.sentry&&!u.fortified&&u.job==0&&!u.roadOrder&&!u.autoWork&&u.flee==0&&!u.recover&&!u.connectOrder&&!AsleepAboard(u);}
  public bool WorkerInCity(Unit u){return u!=null&&u.type==1&&cities.Any(c=>c.x==u.x&&c.y==u.y);}
  public string RoadRoute(Unit u,int x,int y){
   if(u==null||u.type!=1)return "Only workers build roads.";if(!HasTech(u.owner,"wheel"))return "Requires The Wheel.";
   var goal=At(x,y);if(goal==null)return "That is beyond the edge of the world.";
   if(!(u.x==goal.x&&u.y==goal.y)&&Route(u,goal.x,goal.y).Count==0)return "No land route to that destination.";
-  foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.roadOrder=true;a.roadX=goal.x;a.roadY=goal.y;}
+  foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.connectOrder=false;a.roadOrder=true;a.roadX=goal.x;a.roadY=goal.y;}
   foreach(var a in WorkerTeam(u))RoadStep(a);
   return "Road ordered: the worker builds along the way.";
  }
@@ -21,14 +21,14 @@ public partial class World {
   if(!u.roadOrder||u.job>0)return;
   var here=At(u.x,u.y);
   if(!here.road){if(JobReason(u,1)=="")StartJob(u,1);else u.roadOrder=false;return;}
-  if(u.x==u.roadX&&u.y==u.roadY){u.roadOrder=false;if(u.roadPath!=null)u.roadPath.Clear();if(u.owner==0)Note("Road finished.");return;}
+  if(u.x==u.roadX&&u.y==u.roadY){u.roadOrder=false;if(u.roadPath!=null)u.roadPath.Clear();if(u.owner==0)NoteAt(u,"Road finished.");return;}
   // A plotted road is followed tile by tile; anything else takes the cheapest way.
   Tile next=null;if(u.roadPath!=null&&u.roadPath.Count>0){int here2=u.y*Width+u.x;int at=u.roadPath.IndexOf(here2);if(at>=0)u.roadPath.RemoveRange(0,at+1);if(u.roadPath.Count>0){var wanted=tiles[u.roadPath[0]];if(Distance(u.x,u.y,wanted.x,wanted.y)==1)next=wanted;}}
-  if(next==null){var path=Route(u,u.roadX,u.roadY);if(path.Count==0){u.roadOrder=false;if(u.owner==0)Note("Road stopped: no route.");return;}next=path[0];}
+  if(next==null){var path=Route(u,u.roadX,u.roadY);if(path.Count==0){u.roadOrder=false;if(u.owner==0)NoteAt(u,"Road stopped: no route.");return;}next=path[0];}
   if(u.moves<StepCost(u,u.x,u.y,next)||!Move(u,next.x,next.y))return;
   if(!At(u.x,u.y).road&&u.moves>0&&JobReason(u,1)=="")StartJob(u,1);
  }
- public void SetAutoWork(Unit u,bool on){if(u==null||u.type!=1)return;foreach(var a in WorkerTeam(u)){CancelOrder(a);a.roadOrder=false;a.autoWork=on;}if(on&&u.moves>0)ImproveAI(u);}
+ public void SetAutoWork(Unit u,bool on){if(u==null||u.type!=1)return;foreach(var a in WorkerTeam(u)){CancelOrder(a);a.roadOrder=false;a.connectOrder=false;a.autoWork=on;}if(on&&u.moves>0)ImproveAI(u);}
 }
 }
 namespace ParadigmRealm {

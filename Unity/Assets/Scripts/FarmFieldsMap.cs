@@ -43,11 +43,11 @@ public partial class RealmGame {
  void DrawFields(Tile source,Rect ground)
  {
   if(Event.current.type!=EventType.Repaint)return;var e=FieldsOf(source);
-  if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{if(e.tex!=null)Destroy(e.tex);var cv=new PixelCanvas(FarmFields.Wide(e.next),FarmFields.Tallness(e.next));Array.Copy(e.job.Result,cv.p,cv.p.Length);e.tex=PixelTexture(cv);e.scale=e.next.scale;e.sig=e.nextSig;fieldsPainted++;}e.job=null;}
-  if(e.site==null)return;Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double k=Math.Round((b.x-a.x)/64.0*1000)/1000;if(k<=0)return;long sig=e.shape*31+(long)(k*1000);
+  if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{if(e.tex!=null)Destroy(e.tex);var cv=new PixelCanvas(FarmFields.Wide(e.next),FarmFields.Tallness(e.next));Array.Copy(e.job.Result,cv.p,cv.p.Length);e.tex=SoftTexture(cv);e.tex.mipMapBias=-.5f;e.scale=e.next.scale;e.sig=e.nextSig;fieldsPainted++;}e.job=null;}
+  if(e.site==null)return;Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double k=Math.Round((b.x-a.x)/64.0*1000)/1000;if(k<=0)return;/* painted once at the art's own two pixels to a design pixel, whatever the zoom (20 Dec 2026, night): the picture is enlarged or reduced as the painted trees and ground are, so the fields keep the same pixels as everything round them */long sig=e.shape*31+(long)(FarmFields.Texel*1000);
   if(sig!=e.sig&&e.job==null&&Volatile.Read(ref fieldJobs[0])<16)
   {
-   var s=new FarmFields.Site{col=e.site.col,row=e.site.row,width=e.site.width,farm=e.site.farm,road=e.site.road,room=e.site.room,scale=k};var count=fieldJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
+   var s=new FarmFields.Site{col=e.site.col,row=e.site.row,width=e.site.width,farm=e.site.farm,road=e.site.road,room=e.site.room,scale=FarmFields.Texel};var count=fieldJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
    e.job=Task.Run(()=>{try{return FarmFields.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex==null)return;Vector2 mid=(a+b)/2;float w=e.tex.width,h=e.tex.height;if(Math.Abs(e.scale-k)>.0005){w=(float)(w*k/e.scale);h=(float)(h*k/e.scale);}

@@ -155,8 +155,8 @@ public partial class World {
  void Finish(int owner,ForceOrder o){
   if(o.kind==0){Deploy(owner,o);return;}
   var u=units.Find(x=>x.id==o.unit);Orders(owner).Remove(o);if(u==null)return;u.refitting=false;
-  if(o.kind==1){string was=UnitName(u);u.type=o.type;musterEpoch++;u.moves=0;var c=CityUnder(u);if(c!=null)u.gear=Math.Max(u.gear,GearFor(c,u.type));if(owner==0)Note(was+" refitted as "+UnitName(u)+"; its experience is kept.");}
-  else{u.hp=10;if(owner==0)Note(UnitName(u)+" is back at full strength.");}
+  if(o.kind==1){string was=UnitName(u);u.type=o.type;musterEpoch++;u.moves=0;var c=CityUnder(u);if(c!=null)u.gear=Math.Max(u.gear,GearFor(c,u.type));if(owner==0)NoteAt(u,was+" refitted as "+UnitName(u)+"; its experience is kept.");}
+  else{u.hp=10;if(owner==0)NoteAt(u,UnitName(u)+" is back at full strength.");}
  }
  // A finished formation stands in its chosen city (warships at its port). If that city is lost or full the formation is held,
  // with its commitments, until there is room or another city is chosen; rivals send it to another city at once.

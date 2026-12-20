@@ -14,7 +14,9 @@ public static class FarmFieldsChecks {
   var below=FarmFields.Paint(all(4,7,40));var left=FarmFields.Paint(all(3,7,40));int slantSame=0,slantOther=0;
   for(int y=60;y<h;y++)for(int x=0;x<w;x++){uint p=a[y*w+x];if(p==0)continue;if(x>=64){uint q=below[(y-60)*w+x-64];if(q!=0){if(p==q)slantSame++;else slantOther++;}}if(x<w-64){uint q=left[(y-60)*w+x+64];if(q!=0){if(p==q)slantSame++;else slantOther++;}}}
   check(slantSame>200&&slantOther==0,"and across its slanting sides ("+slantSame+" pixels alike, "+slantOther+" not)");
-  check(a.Count(p=>p==0xff1c2816u)>60,"hedges and trees carry the map's dark line");
+  check(a.Count(p=>p==0xff162424u)>60,"hedges and trees carry the painted trees' own dark line");
+  // 20 Dec 2026, night: tones come from short ramps and are dithered, never blended, as the painted trees and ground are.
+  {int tones=a.Where(p=>(p>>24)==255).Distinct().Count();check(tones<=90,"a field picture is made of a short list of tones, not blends ("+tones+")");}
   // The same where only some tiles are farmed and roads run through others (trees keep off a road's hedges): where two pictures overlap, painted and clear pixels alike agree.
   int[] e0={1,0,-1,-1,-1,0},e1={1,1,0,-1,0,1},er={0,1,1,0,-1,-1};
   Func<int,int,FarmFields.Site> some=(tc,tr)=>{var s=all(tc,tr,0);for(int i=0;i<7;i++){int cc=i<6?tc+((tr&1)!=0?e1[i]:e0[i]):tc,rr=i<6?tr+er[i]:tr;s.farm[i]=(cc*3+rr*5)%4!=0;s.road[i]=(cc+rr*2)%3==0;}return s;};
@@ -25,7 +27,7 @@ public static class FarmFieldsChecks {
   var west=FarmFields.Paint(all(0,6,40));var east=FarmFields.Paint(all(40,6,40));int apart=0;for(int i=0;i<west.Length;i++)if(west[i]!=east[i])apart++;check(apart*500<west.Length,"and where a round world meets itself ("+apart+" pixels differ)");
   var none=all(4,6,40);none.farm=new bool[7];check(FarmFields.Paint(none).All(p=>p==0),"nothing is painted where nothing is farmed");
   var shore=all(4,6,40);shore.room=new float[FarmFields.RW*FarmFields.RH];check(FarmFields.Paint(shore).All(p=>p==0),"no field lies on water");
-  check(a.Distinct().Count()>40&&a.Count(p=>p>>24==255)>w*h/2,"a farmed tile is covered with fields");
+  check(a.Distinct().Count()>12&&a.Count(p=>p>>24==255)>w*h/2,"a farmed tile is covered with fields");
  }
 }
 }

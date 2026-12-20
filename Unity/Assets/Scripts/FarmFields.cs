@@ -93,9 +93,27 @@ public static class FarmFields
  // ---------- paint ----------
  static uint C(int r,int g,int b){return 0xff000000u|(uint)(r<<16|g<<8|b);}
  static uint Lit(uint c,double f){int r=(int)((c>>16&255)*f),g=(int)((c>>8&255)*f),b=(int)((c&255)*f);return (c&0xff000000u)|(uint)(Math.Min(255,r)<<16|Math.Min(255,g)<<8|Math.Min(255,b));}
- // The map's own colours: its broadleaf trees' olive greens and near-black green line, and crops a little quieter than the hedges round them.
- static readonly uint WheatA=C(238,204,104),WheatB=C(226,188,88),WheatC=C(198,156,66),LeafA=C(142,182,74),LeafB=C(114,156,60),LeafC=C(84,122,50),SoilA=C(152,110,72),SoilB=C(134,94,60),SoilC=C(106,72,46),StubA=C(212,188,122),StubB=C(196,170,104),StubC=C(150,120,62),GrassA=C(134,166,74),GrassB=C(120,152,66),GrassC=C(94,126,52),
-  TreeHi=C(156,184,72),TreeA=C(120,156,58),TreeB=C(84,122,46),TreeC=C(54,86,38),HedgeA=C(116,150,60),HedgeB=C(76,110,46),HedgeC=C(48,74,36),Ink=C(28,40,22),Track=C(180,152,100),TrackB=C(150,122,80);
+ // The palette is taken from the map's own painted art (owner, 20 Dec 2026, night: "the style of the farms is still not the same,
+ // compare the textures, the lines to the trees"). Measured from wood-0, tree-0 and savanna-0: the trees' line is a near-black
+ // teal (24,40,40), their leaves run from (40,72,56) up to (88,136,72), and the open ground is olive and ochre. The fields had
+ // been brighter and purer than anything else on the map, shaded smoothly, with fine grey-green lines. Now every colour comes
+ // from a short ramp of four tones (light, middle, dark, deep) and a tone is never blended: where light changes, the next tone
+ // of the ramp is dithered in, pixel by pixel, as the painted trees and ground are; hedges and trees use the trees' own ramp and
+ // line; and the picture is painted at the art's own two pixels to a design pixel at every zoom, not at the screen's.
+ public const double Texel=2;
+ static uint Deep(uint c){return C((int)((c>>16&255)*.56+12),(int)((c>>8&255)*.56+20),(int)((c&255)*.56+20));}
+ static readonly uint WheatA=C(214,184,100),WheatB=C(184,148,72),WheatC=C(140,104,52),LeafA=C(140,160,78),LeafB=C(108,132,62),LeafC=C(72,98,48),SoilA=C(158,118,78),SoilB=C(126,90,60),SoilC=C(88,62,44),StubA=C(196,172,110),StubB=C(170,144,90),StubC=C(128,100,58),GrassA=C(128,146,70),GrassB=C(104,124,58),GrassC=C(76,98,48),
+  TreeHi=C(104,146,74),TreeA=C(72,120,72),TreeB=C(44,88,62),TreeC=C(34,64,52),HedgeA=C(88,136,72),HedgeB=C(56,104,68),HedgeC=C(38,72,54),Ink=C(22,36,36),Track=C(172,144,98),TrackB=C(136,108,74);
+ static readonly uint[] WheatR={WheatA,WheatB,WheatC,Deep(WheatC)},LeafR={LeafA,LeafB,LeafC,Deep(LeafC)},SoilR={SoilA,SoilB,SoilC,Deep(SoilC)},StubR={StubA,StubB,StubC,Deep(StubC)},GrassR={GrassA,GrassB,GrassC,Deep(GrassC)};
+ // A field's colour under this much light: the tone of its ramp, moved on by shade and dithered. Clusters two texels wide carry
+ // most of the dither, single texels the rest, so the grain is the size of the painted ground's.
+ static uint Toned(int kind,uint c,double shade,double gx,double gy,double round)
+ {
+  uint[] r=kind==0?WheatR:kind==1?LeafR:kind==2?SoilR:kind==3?StubR:GrassR;int i=c==r[0]?0:c==r[1]?1:c==r[2]?2:-1;
+  if(i<0)return Lit(c,shade<.7?.66:shade<.88?.84:1);
+  int tx=(int)Math.Floor(gx*Texel),ty=(int)Math.Floor(gy*Texel);if(round>0){int n=(int)(round*Texel);tx=((tx%n)+n)%n;}
+  double d=.6*Hash(tx>>1,ty>>1,971)+.4*Hash(tx,ty,972),level=i+(1-shade)*3.3+(d-.5)*1.05;int q=(int)Math.Floor(level+.5);return r[q<0?0:q>3?3:q];
+ }
  const uint Shadow=0x5c0c1406u;// what a hedge or tree throws on ground that is not a field
  public static int Wide(Site s){return Math.Max(1,(int)Math.Ceiling(2*Side*s.scale));}
  public static int Tallness(Site s){return Math.Max(1,(int)Math.Ceiling(2*High*s.scale));}
@@ -107,7 +125,7 @@ public static class FarmFields
    double x=(px+.5)*step-Side,y=(py+.5)*step-High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;
    bool soft;uint c=Sample(l,x,y,k,out soft);
    // Crops and trees keep their hard pixels; only lines between plots are smoothed, and everything when a tile is very small.
-   if(soft||k<1.1){int a=0,r=0,g=0,b=0;bool no;for(int i=0;i<4;i++){uint q=Sample(l,x+((i&1)-.5)*step*.5,y+((i>>1)-.5)*step*.5,k,out no);int qa=(int)(q>>24);a+=qa;r+=(int)(q>>16&255)*qa;g+=(int)(q>>8&255)*qa;b+=(int)(q&255)*qa;}if(a==0)continue;c=(uint)(a/4)<<24|(uint)(r/a)<<16|(uint)(g/a)<<8|(uint)(b/a);}
+   if(k<1.1){int a=0,r=0,g=0,b=0;bool no;for(int i=0;i<4;i++){uint q=Sample(l,x+((i&1)-.5)*step*.5,y+((i>>1)-.5)*step*.5,k,out no);int qa=(int)(q>>24);a+=qa;r+=(int)(q>>16&255)*qa;g+=(int)(q>>8&255)*qa;b+=(int)(q&255)*qa;}if(a==0)continue;c=(uint)(a/4)<<24|(uint)(r/a)<<16|(uint)(g/a)<<8|(uint)(b/a);}
    o[py*w+px]=c;
   }
   return o;
@@ -141,7 +159,7 @@ public static class FarmFields
    if(q.farm){double outer=Math.Max(least,.8+(bush-.35)*.7);if(line<outer){soft=line>outer-1.2/k;return Hedge(line,outer,toward,bush,k,dim);}if(toward>.1&&line<outer+2.2){soft=true;return Shadow;}}
    return dim?Shadow:0;
   }
-  bool edge=!q.farm;double thick=Math.Max(least,(edge?1.5:1.2)+(bush-.35)*.9);
+  bool edge=!q.farm;double thick=Math.Max(least,(edge?1.9:1.55)+(bush-.35)*.9);
   if(room<2.4){soft=true;line=Math.Min(line,(room-1.1)*.8);edge=true;thick=Math.Max(least,1);toward=.3;}
   soft|=line<thick+1.2/k&&line>thick-1.2/k;
   if(line<thick)
@@ -170,12 +188,12 @@ public static class FarmFields
    if(inside>1.6){if(d<2){double rim=Math.Max(.5,1/k);c=d>2-rim&&k>1.6?(lit>.45?TreeA:Ink):lit>.3?TreeHi:lit>-.1?TreeA:lit>-.5?TreeB:TreeC;return Lit(c,dim?.8:1);}if(sx*sx+sy*sy<3.4)c=GrassC;}
   }
   else{double t=Noise(gx,gy,2.56,1.8,989,round);c=t>.8?GrassC:t<.3?GrassA:GrassB;}
-  return Lit(c,shade);
+  return Toned(p.kind,c,shade,gx,gy,round);
  }
  // A hedge, seen across: a dark line along each side, the side toward the light bright with sunlit tips, the far side deep green.
  static uint Hedge(double line,double thick,double toward,double bush,double k,bool dim)
  {
-  double across=line/thick,rim=Math.Max(.28,.95/(k*thick)),light=-toward*across+(bush-.5)*1.2;uint c;
+  double across=line/thick,rim=Math.Max(.28,(toward>.2?1.5:.95)/(k*thick)),light=-toward*across+(bush-.5)*1.2;uint c;
   if(thick*k>1.6&&across>1-rim)c=toward<-.2&&bush>.62?HedgeA:Ink;else c=light>.3?HedgeA:light>-.2?HedgeB:HedgeC;
   return dim?Lit(c,.74):c;
  }

@@ -90,7 +90,7 @@ public partial class World {
  void WriteAncientHistory(){
   var r=new Random(seed*17+5);var homes=Enumerable.Range(0,civCount).Where(HasPeople).ToList();if(homes.Count<2)return;int events=Math.Min(6,2+homes.Count/2);
   for(int k=0;k<events;k++){int a=homes[r.Next(homes.Count)],b=homes[r.Next(homes.Count)];if(a==b)continue;string place=SharedCityNames[r.Next(SharedCityNames.Length)];int years=50+r.Next(16)*25;string what=string.Format(AncientWrongs[r.Next(AncientWrongs.Length)],place);
-   AddGrudge(b,a,2,what+", "+years+" years ago");log.Insert(0,"Before history: "+years+" years ago "+NationName(a)+" "+what+". "+NationName(b)+" has not forgotten.");}
+   AddGrudge(b,a,2,what+", "+years+" years ago");LogInsert("Before history: "+years+" years ago "+NationName(a)+" "+what+". "+NationName(b)+" has not forgotten.",-1);}
  }
  // ---------- materials ----------
  // Gear from what the city can really supply: a Workshop or Barracks, and iron (or bronze) reaching it by road.

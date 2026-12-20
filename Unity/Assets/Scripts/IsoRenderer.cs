@@ -400,6 +400,8 @@ namespace ParadigmRealm
         void DrawTileFolk(Tile source,Tile t,bool visible,float sx,float sy,float s)
         {
                 int width=world.Width;bool water=PixelArt.IsWater(t.terrain);float gy=sy;int cell=t.y*width+t.x;
+                // The place a note was about, ringed for two seconds after the note is selected (HudTheme.OpenNote, 20 Dec 2026).
+                if(cell==noteFlashCell){float since=Time.realtimeSinceStartup-noteFlashAt;if(since>2f)noteFlashCell=-1;else{float k=1.25f+.25f*Mathf.Sin(since*9f);var old=GUI.color;GUI.color=new Color(1f,.86f,.35f,Mathf.Clamp01(2f-since));GUI.DrawTexture(new Rect(sx-20*s*k,gy-8*s*k+2*s,40*s*k,15*s*k),IsoPicture(4,8,0));GUI.color=old;}}
                 Unit first=null,picked=null;int count=0;List<Unit> stackAt;
                 if(viewStacks.TryGetValue(cell,out stackAt))foreach(var a in stackAt){if(!(a.owner==0||visible)||Gliding(a.id))continue;count++;if(first==null)first=a;if(a.id==selected)picked=a;}
                 // At sea the ship is drawn, not the units it carries.

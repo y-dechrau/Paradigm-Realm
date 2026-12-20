@@ -1,0 +1,68 @@
+place 1 away: the land just north of Zarevan
+place 2 away: the woods a short way north-west of Zarevan
+place 5 away: the woods some way north of Zarevan
+place 9 away: the land far to the north-west of Zarevan
+place 13 away: the land far to the north-west of Zarevan
+map: 19.1 ms a frame
+Realms, world map: 16.7 ms a frame
+Realms, landmarks and gateways: 17.0 ms a frame
+working the gateway page out afresh costs 12.5 ms; it used to be done on every event
+working the world list out afresh costs 1 ms; it used to be done on every event
+cut off before: Shamsira (road to lay: 3), Anarbad (road to lay: 6), Azarvin (road to lay: 9), Golrida (road to lay: 6), Khorvand (road to lay: 7), Narenjan (road to lay: 14), Firuzkand (road to lay: 11), Tavrin (road to lay: 14), Rudhaven (road to lay: -1), Sunhold (road to lay: 5)
+workers: 17
+ worker 3 at 15,52: Joining Shamsira to your capital: 3 tiles of road to lay. The worker goes on to the next cut-off town after it. | idle False | Joining Shamsira to the capital
+ worker 1027 at 17,33: Joining Golrida to your capital: 6 tiles of road to lay. The worker goes on to the next cut-off town after it. | idle False | Fleeing from enemy soldiers
+ worker 1140 at 1,45: Joining Anarbad to your capital: 6 tiles of road to lay. The worker goes on to the next cut-off town after it. | idle False | Joining Anarbad to the capital
+turn 121: cut off 10; 14,51 Joining Shamsira to the capital | 17,32 Going back to work | 3,44 Joining Anarbad to the capital
+turn 122: cut off 10; 13,49 Joining Shamsira to the capital | 17,31 Going back to work | 3,43 Joining Anarbad to the capital
+turn 123: cut off 10; 12,49 Joining Shamsira to the capital | 17,32 Building road | 3,43 Building road
+turn 124: cut off 10; 11,48 Joining Shamsira to the capital | 17,32 Building road | 3,43 Building road
+turn 125: cut off 10; 9,49 Joining Shamsira to the capital | 17,32 Joining Golrida to the capital | 3,43 Joining Anarbad to the capital
+turn 126: cut off 10; 10,48 Joining Shamsira to the capital | 17,33 Joining Golrida to the capital | 4,43 Building road
+turn 127: cut off 10; 10,46 Joining Shamsira to the capital | 15,37 Joining Golrida to the capital | 4,43 Building road
+turn 128: cut off 10; 10,46 Building road | 14,39 Joining Golrida to the capital | 4,43 Joining Anarbad to the capital
+turn 129: cut off 10; 10,46 Building road | 14,41 Joining Golrida to the capital | 5,42 Building road
+turn 130: cut off 9; 10,46 Joining Shamsira to the capital | 15,43 Joining Golrida to the capital | 5,42 Building road
+turn 131: cut off 9; 10,49 Joining Sunhold to the capital | 15,45 Joining Golrida to the capital | 5,42 Joining Anarbad to the capital
+turn 132: cut off 9; 11,50 Joining Sunhold to the capital | 16,45 Joining Golrida to the capital | 6,42 Building road
+cut off after: Anarbad (3), Azarvin (8), Golrida (6), Khorvand (4), Narenjan (10), Firuzkand (10), Tavrin (10), Rudhaven (-1), Sunhold (2)
+  (no place)  Turn 132: Holy Imperium / Serpent League: Trade deal agreed.
+  (no place)  Turn 132: Holy Imperium / Dragon Crown: New diplomatic proposal. Respond within three turns.
+  at 103,50  Turn 132: A Cave bear attacked your Scout; it is getting away and will explore on.
+  (no place)  Turn 132: Serpent League is now peaceful builder.
+  at 20,42  Turn 131: Workers completed an improvement.
+  at 13,53  Turn 131: Sunhold constructed Courthouse.
+  at 13,53  Turn 131: Sunhold grew to population 8.
+  at 8,51  Turn 131: Houses of Remembrance took hold in Shamsira: brought along the road from Zarevan.
+  (no place)  Turn 131: Lutetian Empire / Dragon Crown: New diplomatic proposal. Respond within three turns.
+  at 29,39  Turn 131: Barbarians wrecked a mine on your land. Workers can rebuild it.
+  at 27,44  Turn 131: A Barbarian raider attacked your Worker.
+  (no place)  Turn 131: Turning Serpent League down has lowered your reputation with them (-3 opinion).
+  at 25,48  Turn 130: Road finished.
+  at 23,46  Turn 130: Workers completed an improvement.
+  at 25,48  Turn 130: Workers completed an improvement.
+  at 5,42  Turn 130: Workers completed an improvement.
+  at 17,33  Turn 130: Rudhaven grew to population 9.
+  at 17,45  Turn 130: Golrida grew to population 16.
+  at 8,51  Turn 130: Shamsira is joined to your capital again: its trade flows freely.
+  (no place)  Turn 130: Turning Holy Imperium down has lowered your reputation with them (-3 opinion).
+  at 10,46  Turn 129: Road finished.
+  at 48,837  Turn 129: Archer explored a relic site of the Stonehold Deeps and found an ancient map of the land around.
+  at 10,46  Turn 129: Road finished.
+  at 10,46  Turn 129: Workers completed an improvement.
+  at 10,46  Turn 129: Workers completed an improvement.
+  at 13,53  Turn 129: Sunhold grew to population 7.
+  at 30,40  Turn 129: Tavrin constructed Courthouse.
+  at 27,45  Turn 129: Narenjan: Growth blocked: population limit 12. Without a way to bring clean water from afar, more people would crowd round the wells and fall sick. Your scholars must learn how to build for water before the city can grow further.
+  (no place)  Turn 129: Lutetian Empire / Holy Imperium: Lutetian Empire and Holy Imperium recognise each other's colonial claims.
+  at 26,44  Turn 129: A Barbarian raider attacked your Worker.
+  (no place)  Turn 129: Turning Lutetian Empire down has lowered your reputation with them (-3 opinion).
+  at 16,38  Turn 128: Workers completed an improvement.
+  at 18,31  Turn 128: Workers completed an improvement.
+  at 2,45  Turn 128: Workers completed an improvement.
+  (no place)  Turn 128: Trireme Design discovered.
+  at 13,53  Turn 128: Sunhold constructed Library.
+  at 17,33  Turn 128: Rudhaven grew to population 8.
+  at 3,45  Turn 128: Anarbad: Growth blocked: population limit 14. Without a way to bring clean water from afar, more people would crowd round the wells and fall sick. Your scholars must learn how to build for water before the city can grow further.
+  (no place)  Turn 128: Serpent League / Holy Imperium: Refused: Serpent League asks Holy Imperium to share its Horses for 15 turns, for 1 gold.
+  (no place)  Turn 128: Serpent League / Holy Imperium: Serpent League sent an envoy to Holy Imperium.

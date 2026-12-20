@@ -22,6 +22,7 @@ public static class HillRelief
  public const int None=0,Hill=1,Mountain=2;
  public const int Rock=0,Downs=1,Dry=2,Snow=3;
  public const double Lift=19;// a full summit, in design pixels; mountains stand 90 to 100
+ public const int RoadAcross=22;// ground samples (half design pixels): a run of road no deeper than this is a road crossing the slope
  // What the painter is told. Entry 6 is the tile itself, 0 to 5 its neighbours E, SE, SW, W, NW, NE (World.HexDi order).
  public sealed class Site
  {
@@ -137,9 +138,21 @@ public static class HillRelief
   var f=Build(s);var px=new uint[W*H];int gw=W/Fine+3,gh=Below+Below+22;double gy0=-(Below+10);
   var hs=new double[gw*gh];for(int j=0;j<gh;j++)for(int i=0;i<gw;i++)hs[j*gw+i]=Height(f,i-1-Left,(gy0+j)*Flat);
   Func<double,double,double> at=(x,y)=>{double u=x+Left+1,v=y-gy0;int i=(int)Math.Floor(u),j=(int)Math.Floor(v);i=i<0?0:i>gw-2?gw-2:i;j=j<0?0:j>gh-2?gh-2:j;u-=i;v-=j;double a=hs[j*gw+i],b=hs[j*gw+i+1],c=hs[(j+1)*gw+i],d=hs[(j+1)*gw+i+1];return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;};
+  // A road keeps its own width on a slope (owner, 20 Dec 2026: "roads and other tile improvements shouldn't be stretched on
+  // hills"). The ground of a face that looks toward us is drawn several rows deep for each row of level ground, and the road
+  // lying on it was drawn that deep too: a path a few pixels wide became a broad grey smear down the hillside. Where a road
+  // crosses such a face it is now painted only as many rows deep as it is wide, in the middle of the face; the rest of the
+  // face is the hill's own ground. A road running straight up or down the slope is as long as the slope and is left alone.
+  int rowsN=(gh-3)*Fine;var roadless=new bool[H];var topOf=new int[Math.Max(1,rowsN)];
   for(int xi=0;xi<W;xi++)
   {
    double x=(xi+.5)/Fine-Left;int last=int.MinValue;
+   if(s.road!=null){Array.Clear(roadless,0,H);int run=-1;
+    for(int yi=0;yi<=rowsN;yi++){bool on=false;if(yi<rowsN){double y=gy0+1+(yi+.5)/Fine;topOf[yi]=(int)Math.Round((Top+y-at(x,y)*Lift)*Fine);on=(s.road(x,y)>>24)>40;}
+     if(on){if(run<0)run=yi;continue;}if(run<0)continue;
+     int n=yi-run,lo=run>0?Math.Min(topOf[run],topOf[run-1]+1):topOf[run],hi=topOf[yi-1];
+     if(n<=RoadAcross&&hi-lo+1>n+1){int mid=(lo+hi)/2,a=mid-n/2,b=a+n-1;for(int r=lo;r<=hi;r++)if((r<a||r>b)&&r>=0&&r<H)roadless[r]=true;}
+     run=-1;}}
    for(int yi=0;yi<(gh-3)*Fine;yi++)
    {
     double y=gy0+1+(yi+.5)/Fine,ly=y*Flat;
@@ -148,8 +161,8 @@ public static class HillRelief
     // Whose ground this is: the nearest of the hills and mountains round it.
     double mine=x*x+ly*ly;bool own=true;for(int k=0;k<6&&own;k++)if(s.what[k]!=None){double dx=x-EX[k],dy=ly-EY[k];if(dx*dx+dy*dy<mine-110)own=false;}// each picture runs a pixel under its neighbour's, so smoothing leaves no line
     if(!own)continue;
-    double wy=f.oy/Flat+y,wx=f.ox+x;uint c=Colour(f,at,x,y,wx,wy,h,f.oy/Flat+top/(double)Fine,skirt);
-    for(int r=from;r<=top;r++)if(r>=0&&r<H)px[r*W+xi]=from==top?c:Colour(f,at,x,y-(top-r)*.5/Math.Max(1,top-from+1),wx,wy,h,f.oy/Flat+r/(double)Fine,skirt);
+    double wy=f.oy/Flat+y,wx=f.ox+x;uint c=Colour(f,at,x,y,wx,wy,h,f.oy/Flat+top/(double)Fine,skirt,top<0||top>=H||!roadless[top]);
+    for(int r=from;r<=top;r++)if(r>=0&&r<H)px[r*W+xi]=from==top?c:Colour(f,at,x,y-(top-r)*.5/Math.Max(1,top-from+1),wx,wy,h,f.oy/Flat+r/(double)Fine,skirt,!roadless[r]);
     // A town's wall stands on the land as it finds it: the land itself is never changed by a town.
     if(s.wall>0){double up,side;bool gate;if(WallOver(f,x,ly,out up,out side,out gate)){int head=top-(int)Math.Round(up*Fine);for(int r=head;r<=top;r++)if(r>=0&&r<H)px[r*W+xi]=WallColour(s.wall,x,r-head,top-r,side,gate,(int)Math.Round(f.oy/Flat*Fine)+r);}}
    }
@@ -164,7 +177,7 @@ public static class HillRelief
    for(int j=0;j<6;j++)if(s.what[j]!=Hill){double q=32-(x*EX[j]+ly*EY[j])/64;a*=Smooth(-2,11,q);}if(a>best)best=a;}
   return best;
  }
- static uint Colour(Frame f,Func<double,double,double> at,double x,double y,double wx,double wy,double h,double page,double skirt)
+ static uint Colour(Frame f,Func<double,double,double> at,double x,double y,double wx,double wy,double h,double page,double skirt,bool road=true)
  {
   var s=f.s;double hx=(at(x+1,y)-at(x-1,y))*Lift/2,hy=(at(x,y+.8)-at(x,y-.8))*Lift/(1.6*Flat);
   double steep=Math.Sqrt(hx*hx+hy*hy),ly=y*Flat;
@@ -193,7 +206,7 @@ public static class HillRelief
   }
   // Fields on a farmed hill follow the contours: ledges of crops with a dark bank below each.
   if(s.farm&&h>.1){double inX=x/27,inY=ly/30;if(inX*inX+inY*inY<.9+(grain-.5)*.2){double lv=h*5.2+.2*Noise(wx,wy*Flat,32,95),i=Math.Floor(lv),r=lv-i;int crop=(int)(Hash((int)i,(int)(Math.Floor((x+40+i*9)/30)),s.col[6]*13+s.row[6])*4);uint[] crops={C(190,170,78),C(120,150,60),C(146,134,72),C(164,168,76)};uint q=Lit(crops[crop],.6+.5*band);if(((int)Math.Floor(ly*.9+x*.15)&1)==0)q=Lit(q,.93);c=r<.16?Lit(q,.62):q;}}
-  if(s.road!=null){uint q=s.road(x,y);if((q>>24)>0)c=Mix(c,Lit(q|0xff000000u,.7+.36*light),(q>>24)/255.0);}
+  if(road&&s.road!=null){uint q=s.road(x,y);if((q>>24)>0)c=Mix(c,Lit(q|0xff000000u,.7+.36*light),(q>>24)/255.0);}
   if(s.wash!=0)c=Mix(c,s.wash|0xff000000u,.13);
   // At the foot the picture fades into the ground it rises from.
   double a=Math.Max(skirt,Smooth(.012,.15,h+(grain-.5)*.05));return (c&0xffffffu)|(uint)(a*255)<<24;

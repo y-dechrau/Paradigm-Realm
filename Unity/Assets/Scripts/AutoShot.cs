@@ -26,6 +26,7 @@ namespace ParadigmRealm
             i=Array.IndexOf(args,"-ruleChecks");if(i>=0&&i+1<args.Length){Directory.CreateDirectory(args[i+1]);StartCoroutine(RuleChecksProbe(args[i+1]));}
             i=Array.IndexOf(args,"-pageProbe");if(i>=0&&i+2<args.Length){probeFolder=autoSaveFolder=args[i+2];Directory.CreateDirectory(probeFolder);StartCoroutine(PageProbe(args[i+1],args[i+2]));}
             i=Array.IndexOf(args,"-goldProbe");if(i>=0&&i+2<args.Length){probeFolder=autoSaveFolder=args[i+2];Directory.CreateDirectory(probeFolder);StartCoroutine(GoldProbe(args[i+1],args[i+2]));}
+            i=Array.IndexOf(args,"-nightProbe");if(i>=0&&i+2<args.Length){probeFolder=autoSaveFolder=args[i+2];Directory.CreateDirectory(probeFolder);StartCoroutine(NightProbe(args[i+1],args[i+2]));}
             i=Array.IndexOf(args,"-turnProbe");if(i>=0&&i+2<args.Length){probeFolder=autoSaveFolder=args[i+2];Directory.CreateDirectory(probeFolder);StartCoroutine(TurnProbe(args[i+1],args[i+2]));}
             i=Array.IndexOf(args,"-lifeShot");if(i>=0&&i+1<args.Length)StartCoroutine(LifeShot(args[i+1]));
             i=Array.IndexOf(args,"-inputProbe");if(i>=0&&i+1<args.Length)StartCoroutine(InputProbeRun(args[i+1]));

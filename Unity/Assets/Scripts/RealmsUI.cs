@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 namespace ParadigmRealm {
 // Parallel worlds in the interface (owner request, 31 Oct 2026): the Realms screen switches the map between the home world
@@ -59,21 +60,30 @@ public partial class RealmGame {
   }
   GUILayout.EndScrollView();GUILayout.EndArea();
  }
+ // Which worlds you know, how many are hidden and how many gateways you have explained, worked out at most once every two
+ // seconds (owner report, 20 Dec 2026: the Realms screen was slow; these scans of the whole map ran on every event).
+ sealed class WorldsKnown{public World world;public int turn;public float at;public HashSet<int> known=new HashSet<int>();public int hidden,gates;public bool hint;}
+ WorldsKnown worldsKnown;GUIStyle worldsWrap;
+ WorldsKnown WorldsNow(){float now=Time.realtimeSinceStartup;var k=worldsKnown;if(k!=null&&k.world==world&&k.turn==world.turn&&now>=k.at&&now-k.at<2f)return k;
+  k=new WorldsKnown{world=world,turn=world.turn,at=now};for(int r=0;r<=World.RealmCount;r++)if(world.RealmDiscovered(0,r))k.known.Add(r);
+  k.hidden=Enumerable.Range(1,world.RealmsHere).Count(r=>world.WorldMade(r)&&!k.known.Contains(r));k.hint=k.hidden>0&&Enumerable.Range(1,world.RealmsHere).Any(r=>world.WorldKnownAtHome(r)||k.known.Contains(r));
+  k.gates=world.tiles.Count(t=>t.realm==0&&t.gateLink>0&&t.seen&&world.GateExplained(0,t));worldsKnown=k;return k;}
  void DrawWorldSwitcher(){
   if(!world.HasRealms)return;
+  var sum=WorldsNow();if(worldsWrap==null)worldsWrap=new GUIStyle(small){wordWrap=true};
   var panel=new Rect(800,0,350,500);GUI.Box(panel,"");float y=10;
   GUI.Label(new Rect(panel.x+14,y,panel.width-28,28),"Worlds",heading);y+=32;
   for(int r=0;r<=World.RealmCount;r++){
-   bool known=world.RealmDiscovered(0,r);if(!known)continue;
+   if(!sum.known.Contains(r))continue;
    var row=new Rect(panel.x+12,y,panel.width-24,30);if(r==viewRealm)Fill(new Rect(row.x-4,row.y-2,row.width+8,row.height+4),UiAccent);
    if(GUI.Button(row,(r==viewRealm?"▸ ":"")+World.RealmNames[r]+(r==viewRealm?" (on the map)":""),button)){ShowRealm(r);GUIUtility.ExitGUI();}
    y+=36;
   }
   // What the world on the map is like.
-  y+=4;GUI.Label(new Rect(panel.x+14,y,panel.width-28,22),World.RealmNames[viewRealm],hudTitle);y+=24;GUI.Label(new Rect(panel.x+14,y,panel.width-28,70),World.RealmTexts[viewRealm],new GUIStyle(small){wordWrap=true});y+=74;
-  int hidden=Enumerable.Range(1,world.RealmsHere).Count(r=>world.WorldMade(r)&&!world.RealmDiscovered(0,r));
-  if(hidden>0&&Enumerable.Range(1,world.RealmsHere).Any(r=>world.WorldKnownAtHome(r)||world.RealmDiscovered(0,r))){GUI.Label(new Rect(panel.x+14,y,panel.width-28,54),hidden+" parallel world"+(hidden==1?" is":"s are")+(world.gatesLocked?" sealed behind the ancient gateways.":" still unknown. Find an ancient gateway and move a land unit onto it to cross over."),new GUIStyle(small){wordWrap=true});y+=58;}
-  int gates=world.tiles.Count(t=>t.realm==0&&t.gateLink>0&&t.seen&&world.GateExplained(0,t));if(gates>0){GUI.Label(new Rect(panel.x+14,y,panel.width-28,22),"Gateways known: "+gates,small);y+=28;}
+  y+=4;GUI.Label(new Rect(panel.x+14,y,panel.width-28,22),World.RealmNames[viewRealm],hudTitle);y+=24;GUI.Label(new Rect(panel.x+14,y,panel.width-28,70),World.RealmTexts[viewRealm],worldsWrap);y+=74;
+  int hidden=sum.hidden;
+  if(sum.hint){GUI.Label(new Rect(panel.x+14,y,panel.width-28,54),hidden+" parallel world"+(hidden==1?" is":"s are")+(world.gatesLocked?" sealed behind the ancient gateways.":" still unknown. Find an ancient gateway and move a land unit onto it to cross over."),worldsWrap);y+=58;}
+  int gates=sum.gates;if(gates>0){GUI.Label(new Rect(panel.x+14,y,panel.width-28,22),"Gateways known: "+gates,small);y+=28;}
   if(GUI.Button(new Rect(panel.x+12,y,panel.width-24,34),"Book of Legends",button)){legendsOpen=true;world.ForgetWorldsFound();legendsScroll=Vector2.zero;GUIUtility.ExitGUI();}
  }
  // A banner on the map while you look at a parallel world.

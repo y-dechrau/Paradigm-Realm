@@ -16,9 +16,9 @@ namespace ParadigmRealm {
 public static class ProposalKinds{public static readonly string[] Names={"They leave a place unsettled","We leave a place unsettled","We sell timber now","We buy timber each turn"};public const int MaxArea=37;}
 public partial class World {
  public List<int> ProposalArea(int cell,List<int> area){if(area!=null&&area.Count>0)return area;return KeepTiles(cell,ValleyTuning.KeepRadius).Select(t=>t.y*Width+t.x).ToList();}
- // The cell nearest the middle of an area, used to name it ("the 9 tiles around the ford north of Northwind").
+ // The cell nearest the middle of an area, used to name it ("the country around the ford just north of Northwind"; never a count of tiles, 20 Dec 2026).
  public int AreaCentre(List<int> area){if(area==null||area.Count==0)return -1;int best=area[0],least=int.MaxValue;foreach(var c in area){int sum=0;foreach(var d in area)sum+=Distance(tiles[c].x,tiles[c].y,tiles[d].x,tiles[d].y);if(sum<least){least=sum;best=c;}}return best;}
- public string AreaName(int o,List<int> area){int c=AreaCentre(area);if(c<0)return "nowhere";return area.Count==1?PlaceName(o,c):"the "+area.Count+" tiles around "+PlaceName(o,c);}
+ public string AreaName(int o,List<int> area){int c=AreaCentre(area);if(c<0)return "nowhere";return area.Count==1?PlaceName(o,c):"the country around "+PlaceName(o,c);}
  // What a place is worth to a leader, in gold, from its own knowledge; with the reasons in its voice.
  public int PlaceStake(int o,int cell,out string why){return PlaceStake(o,cell<0?null:ProposalArea(cell,null),out why);}
  public int PlaceStake(int o,List<int> area,out string why){

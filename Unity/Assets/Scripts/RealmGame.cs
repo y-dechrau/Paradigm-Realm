@@ -348,7 +348,7 @@ namespace ParadigmRealm
         }
         void IssueOrder(Unit u,int x,int y)
         {
-            if(u==null)return;world.CancelActivity(u);
+            if(u==null)return;if(world.AsleepAboard(u)){var under=world.ShipUnder(u);status=world.UnitName(u)+" is asleep aboard the "+World.UnitNames[under.type]+". Select the "+World.UnitNames[under.type]+" and choose Offload to send it ashore.";return;}world.CancelActivity(u);
             if(u.x==x&&u.y==y){status="Movement order cancelled.";return;}
             // No early route check: orders into unexplored land or water find their own way, or stop at the coast (World.Order).
             if(world.At(x,y)==null){status="That is beyond the edge of the world.";return;}

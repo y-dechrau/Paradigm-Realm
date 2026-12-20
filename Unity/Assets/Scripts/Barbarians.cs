@@ -109,9 +109,9 @@ public partial class World {
   // A fortified unit stays fortified when struck (owner request, 13 Dec 2026); others without a route are shaken out of their work.
   bool holds=prey.fortified;if(!holds&&!prey.hasOrder&&!prey.exploring)CancelOrder(prey);
   string name=BarbarianRules.Names[raider.mounted];
-  if(prey.owner==0)Note(prey.hp<=0?"A "+name+" killed your "+UnitName(prey)+".":"A "+name+" attacked your "+UnitName(prey)+(holds?"; it holds its position.":"."));
-  else{var paid=Contract(CampOf(raider));if(paid!=null&&paid.payer==0&&prey.owner==paid.target)Note("Your hired barbarians "+(prey.hp<=0?"killed":"attacked")+" a "+UnitName(prey)+" of "+NationName(prey.owner)+".");}
-  if(prey.hp<=0){units.Remove(prey);DrownStranded();}else if(raider.hp<=0){Victory(prey);if(prey.owner==0)Note("Your "+UnitName(prey)+" cut down the "+name+".");}
+  if(prey.owner==0)NoteAt(prey,prey.hp<=0?"A "+name+" killed your "+UnitName(prey)+".":"A "+name+" attacked your "+UnitName(prey)+(holds?"; it holds its position.":"."));
+  else{var paid=Contract(CampOf(raider));if(paid!=null&&paid.payer==0&&prey.owner==paid.target)NoteAt(prey,"Your hired barbarians "+(prey.hp<=0?"killed":"attacked")+" a "+UnitName(prey)+" of "+NationName(prey.owner)+".");}
+  if(prey.hp<=0){units.Remove(prey);DrownStranded();}else if(raider.hp<=0){Victory(prey);if(prey.owner==0)NoteAt(prey,"Your "+UnitName(prey)+" cut down the "+name+".");}
  }
  void Plunder(Raider raider,City c){
   var n=nations[c.owner];int take=Math.Min(n.gold,15+5*BarbarianEra());n.gold-=take;if(c.owner==0)gold=n.gold;
@@ -122,7 +122,7 @@ public partial class World {
  }
  void Pillage(Raider raider,Tile t){
   string what=t.farm?"farm":t.mine?"mine":"road";GodPillaged(t);if(t.farm)t.farm=false;else if(t.mine)t.mine=false;else t.road=false;raider.pillaged=turn;networks=null;
-  if(t.owner==0)Note("Barbarians wrecked a "+what+" on your land. Workers can rebuild it.");
+  if(t.owner==0)Note("Barbarians wrecked a "+what+" on your land. Workers can rebuild it.",t.y*Width+t.x);
   else{var paid=Contract(CampOf(raider));if(paid!=null&&paid.payer==0&&t.owner==paid.target)Note("Your hired barbarians wrecked a "+what+" of "+NationName(t.owner)+".");}
  }
  void RaiderHunts(Raider raider,Animal g){
@@ -142,17 +142,17 @@ public partial class World {
  public void CampExchange(Unit u,BarbarianCamp c,out int dealt,out int taken){int own=Strength(u,null,false);dealt=Damage(own,CampDefence(c));taken=IsRanged(u.type)?0:Damage(CampDefence(c),own);}
  bool FightRaider(Unit u,Raider raider){
   if(Power[u.type]==0)return false;BreakBargain(u.owner,CampOf(raider));int dealt,taken;RaiderExchange(u,raider,out dealt,out taken);LogStrike(u,raider.x,raider.y);raider.hp-=dealt;u.hp-=taken;u.moves=0;
-  string name=BarbarianRules.Names[raider.mounted];if(u.owner==0)Note(UnitName(u)+" attacks a "+name+".");
+  string name=BarbarianRules.Names[raider.mounted];if(u.owner==0)NoteAt(u,UnitName(u)+" attacks a "+name+".");
   if(raider.hp<=0){raiders.Remove(raider);if(u.hp>0)Victory(u);if(u.owner==0)Note("The "+name+" is dead.");}
-  if(u.hp<=0){if(u.owner==0)Note("The "+name+" killed your "+UnitName(u)+".");units.Remove(u);DrownStranded();}
+  if(u.hp<=0){if(u.owner==0)NoteAt(u,"The "+name+" killed your "+UnitName(u)+".");units.Remove(u);DrownStranded();}
   CheckVictory();return true;
  }
  bool AttackCamp(Unit u,BarbarianCamp c){
   if(Power[u.type]==0)return false;BreakBargain(u.owner,c);int dealt,taken;CampExchange(u,c,out dealt,out taken);LogStrike(u,c.x,c.y);c.hp-=dealt;u.hp-=taken;u.moves=0;
-  if(c.hp<=0){if(u.owner!=0&&CampSpares(c,0))Note("A barbarian camp you had paid has been burned by "+NationName(u.owner)+".");camps.Remove(c);int reward=CampReward();nations[u.owner].gold+=reward;if(u.owner==0){gold=nations[0].gold;Note("Your "+UnitName(u)+" burned the barbarian camp: "+reward+" gold.");}
+  if(c.hp<=0){if(u.owner!=0&&CampSpares(c,0))Note("A barbarian camp you had paid has been burned by "+NationName(u.owner)+".");camps.Remove(c);int reward=CampReward();nations[u.owner].gold+=reward;if(u.owner==0){gold=nations[0].gold;NoteAt(u,"Your "+UnitName(u)+" burned the barbarian camp: "+reward+" gold.");}
    if(u.hp>0){Victory(u);if(At(c.x,c.y)!=null&&!units.Any(o=>o.owner!=u.owner&&o.x==c.x&&o.y==c.y)){LogStep(u,c.x,c.y);u.x=c.x;u.y=c.y;}}}
-  else if(u.owner==0)Note(UnitName(u)+" attacks the barbarian camp ("+c.hp+" of 10 left).");
-  if(u.hp<=0){if(u.owner==0)Note("Your "+UnitName(u)+" fell attacking the barbarian camp.");units.Remove(u);DrownStranded();}
+  else if(u.owner==0)NoteAt(u,UnitName(u)+" attacks the barbarian camp ("+c.hp+" of 10 left).");
+  if(u.hp<=0){if(u.owner==0)NoteAt(u,"Your "+UnitName(u)+" fell attacking the barbarian camp.");units.Remove(u);DrownStranded();}
   CheckVictory();return true;
  }
  public bool GoodRaid(Unit u,int dealt,int taken,int theirHp){if(dealt>=theirHp)return true;return taken<u.hp&&dealt>=taken;}

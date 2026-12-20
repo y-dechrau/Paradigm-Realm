@@ -105,7 +105,7 @@ public partial class RealmGame {
     void DrawGlobeAt(Rect area,bool controls){
         // The globe is the home world only; a parallel world in view has no globe.
         if(viewRealm!=0){globeZoom=false;return;}
-        EnsureGlobeSource();
+        if(Event.current.type==EventType.Repaint||globeSrc==null)EnsureGlobeSource();
         int W=world.Width,H=world.MainHeight;
         var e=Event.current;
         // Dragging turns it at the same rate whatever its size on screen. The Rotate and Tilt buttons are gone (owner request,

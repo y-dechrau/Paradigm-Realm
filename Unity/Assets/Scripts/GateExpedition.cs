@@ -151,7 +151,7 @@ public partial class World {
   {
    if(!Investigator(u.type))continue;var t=At(u.x,u.y);if(t==null||t.gateLink<=0||GateSteady(t))continue;int pair=GatePair(t);if(!counted.Add((long)pair*100+u.owner))continue;
    var s=StudyFor(u.owner,t);if(s.known)continue;s.turns++;
-   if(s.turns>=GateApproach.StudyTurns){s.known=true;if(u.owner==0){Note("Your "+UnitName(u)+" has read the seal of the "+LandmarkName(t)+": it leads to the "+RealmNames[GateRealm(t)]+". Choose how to open it.");AddGateNotice(t);}}
+   if(s.turns>=GateApproach.StudyTurns){s.known=true;if(u.owner==0){NoteAt(u,"Your "+UnitName(u)+" has read the seal of the "+LandmarkName(t)+": it leads to the "+RealmNames[GateRealm(t)]+". Choose how to open it.");AddGateNotice(t);}}
   }
   foreach(var s in gateStudies.ToArray())
   {

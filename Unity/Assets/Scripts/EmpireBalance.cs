@@ -64,7 +64,7 @@ public partial class World {
  // first turn); from the second turn the costliest soldier deserts each turn; from the third a building is sold off each turn.
  void DebtConsequences(int owner){
   var n=nations[owner];if(!modernRules||n.arrears<=0)return;
-  if(n.arrears>=2){var deserter=units.Where(u=>u.owner==owner&&Power[u.type]>0).OrderBy(u=>AtHome(u)?1:0).ThenByDescending(u=>Upkeep[u.type]).ThenByDescending(u=>u.id).FirstOrDefault();if(deserter!=null){units.Remove(deserter);if(owner==0)Note("Unpaid, a "+UnitName(deserter)+" has deserted. The treasury is empty: cut costs or raise money.");}}
+  if(n.arrears>=2){var deserter=units.Where(u=>u.owner==owner&&Power[u.type]>0).OrderBy(u=>AtHome(u)?1:0).ThenByDescending(u=>Upkeep[u.type]).ThenByDescending(u=>u.id).FirstOrDefault();if(deserter!=null){units.Remove(deserter);if(owner==0)NoteAt(deserter,"Unpaid, a "+UnitName(deserter)+" has deserted. The treasury is empty: cut costs or raise money.");}}
   if(n.arrears>=3){City from=null;int sold=-1;foreach(var c in cities.Where(a=>a.owner==owner)){foreach(int b in c.buildings){if(IsWonder(b)||IsProject(b)||BuildingUpkeep(b)<=0)continue;if(sold<0||BuildingUpkeep(b)>BuildingUpkeep(sold)){sold=b;from=c;}}}
    if(from!=null){from.buildings.Remove(sold);int price=Cost(sold)/4;n.gold+=price;if(owner==0){gold=n.gold;Note("Creditors seized the "+BuildName(sold)+" in "+from.name+" and sold it for "+price+" gold.");}}}
  }
@@ -185,7 +185,7 @@ public partial class World {
  public int NewRoadTiles(IEnumerable<Tile> course,int owner=0){int n=0;foreach(var t in course)if(!t.road&&!IsWater(t.terrain))n+=t.terrain==7&&HasBridges(owner)?BridgeTiles:1;return n;}
  public string PlanRoad(Unit u,List<Tile> course){
   if(u==null||u.type!=1)return "Only workers build roads.";if(!HasTech(u.owner,"wheel"))return "Requires The Wheel.";if(course==null||course.Count==0)return "No land route to that destination.";
-  var last=course[course.Count-1];foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.roadOrder=true;a.roadX=last.x;a.roadY=last.y;if(a.roadPath==null)a.roadPath=new List<int>();a.roadPath.Clear();foreach(var t in course)a.roadPath.Add(t.y*Width+t.x);}
+  var last=course[course.Count-1];foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.connectOrder=false;a.roadOrder=true;a.roadX=last.x;a.roadY=last.y;if(a.roadPath==null)a.roadPath=new List<int>();a.roadPath.Clear();foreach(var t in course)a.roadPath.Add(t.y*Width+t.x);}
   foreach(var a in WorkerTeam(u))RoadStep(a);return "Road ordered: "+NewRoadTiles(course)+" new tiles.";
  }
  // ---------- sealed gateways the player has found ----------

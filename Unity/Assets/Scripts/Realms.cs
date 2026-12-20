@@ -180,13 +180,13 @@ public partial class World {
  // A land unit that enters a gateway it knows of is carried to the twin gateway (or the nearest free tile beside it).
  void GatewayTravel(Unit u){
   var here=At(u.x,u.y);var twin=GateTwin(here);if(twin==null||IsNaval(u.type))return;
-  if(!GateOpen(here)){if(u.owner==0&&!u.exploring)Note(ConditionOf(here)==GateCondition.Cycling?"The gateway is shut for now. "+GateSchedule(here)+" Your "+UnitName(u)+" can wait on it.":(GateExplained(0,here)?"The "+LandmarkName(here)+" is sealed. Your "+UnitName(u)+" cannot open it.":"Your "+UnitName(u)+" stands at the "+LandmarkName(here)+". Nothing happens."));return;}
+  if(!GateOpen(here)){if(u.owner==0&&!u.exploring)NoteAt(u,ConditionOf(here)==GateCondition.Cycling?"The gateway is shut for now. "+GateSchedule(here)+" Your "+UnitName(u)+" can wait on it.":(GateExplained(0,here)?"The "+LandmarkName(here)+" is sealed. Your "+UnitName(u)+" cannot open it.":"Your "+UnitName(u)+" stands at the "+LandmarkName(here)+". Nothing happens."));return;}
   {string hold=GateTroopHold(u,here);if(hold!=""){if(u.owner==0)Note(hold);return;}}
   Tile landing=GateLanding(u,twin);
   if(landing==null){if(u.owner==0)Note("The gateway flickers but will not open: the far side is blocked.");return;}
   int from=here.realm;CancelOrder(u);u.exploring=false;u.x=landing.x;u.y=landing.y;u.moves=0;
-  if(u.owner==0){Note("Your "+UnitName(u)+" stepped through the ancient gateway into the "+RealmNames[landing.realm]+(landing.realm>0?". "+RealmTexts[landing.realm]:"."));lastGateArrival=landing.realm;}
-  else if(KnowsNation(u.owner)&&(landing.realm>0&&RealmDiscovered(0,landing.realm)))Note("A "+UnitName(u)+" of "+NationName(u.owner)+" came through a gateway into the "+RealmNames[landing.realm]+".");
+  if(u.owner==0){NoteAt(u,"Your "+UnitName(u)+" stepped through the ancient gateway into the "+RealmNames[landing.realm]+(landing.realm>0?". "+RealmTexts[landing.realm]:"."));lastGateArrival=landing.realm;}
+  else if(KnowsNation(u.owner)&&(landing.realm>0&&RealmDiscovered(0,landing.realm)))NoteAt(u,"A "+UnitName(u)+" of "+NationName(u.owner)+" came through a gateway into the "+RealmNames[landing.realm]+".");
   networks=null;Reveal();
  }
  // The free land at a gateway or beside it where a unit can come out; null when it is all blocked.
@@ -202,7 +202,7 @@ public partial class World {
    var t=At(u.x,u.y);if(t==null||t.realm<0)continue;int home=u.owner<nations.Length?HomeRealm(u.owner):0;
    if(t.realm==home||cities.Any(c=>c.owner==u.owner&&RealmOf(c.x,c.y)==t.realm))continue;
    var gate=tiles.FirstOrDefault(g=>g.gateLink>0&&g.realm==t.realm&&(t.realm>0||GateTwin(g).realm==home));var twin=GateTwin(gate);var landing=twin==null?null:GateLanding(u,twin);if(landing==null)continue;
-   CancelOrder(u);u.exploring=false;u.x=landing.x;u.y=landing.y;if(u.owner==0)Note("The ancient gateways have sealed. Your "+UnitName(u)+" came back through just in time.");
+   CancelOrder(u);u.exploring=false;u.x=landing.x;u.y=landing.y;if(u.owner==0)NoteAt(u,"The ancient gateways have sealed. Your "+UnitName(u)+" came back through just in time.");
   }
   networks=null;
  }
@@ -235,7 +235,7 @@ public partial class World {
    else if((t.realm==2||t.realm==4)&&!inCity)u.hp=Math.Max(1,u.hp-Math.Max(0,1-relief));
    else if(t.realm==3&&!inCity)u.hp=Math.Max(1,u.hp-Math.Max(0,2-relief));
    if(t.realm==4)u.plague=5;
-   else if(u.plague>0){u.plague--;var c=cities.Find(a=>a.x==u.x&&a.y==u.y&&a.owner==u.owner);if(c!=null&&c.plague<5){c.plague=5;if(owner==0)Note("Plague! Your "+UnitName(u)+" brought sickness from the Plague Marshes into "+c.name+": -2 food a turn for 5 turns.");}}
+   else if(u.plague>0){u.plague--;var c=cities.Find(a=>a.x==u.x&&a.y==u.y&&a.owner==u.owner);if(c!=null&&c.plague<5){c.plague=5;if(owner==0)NoteAt(u,"Plague! Your "+UnitName(u)+" brought sickness from the Plague Marshes into "+c.name+": -2 food a turn for 5 turns.");}}
   }
   foreach(var c in cities.Where(a=>a.owner==owner))if(c.plague>0)c.plague--;
  }
