@@ -2,6 +2,14 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Farms with more definition (20 December 2026)
+
+**Implemented (drawing only, no rule or save change):** level farmland is drawn after aerial photographs of patchwork country, in the map's own style: thick hedges with a dark line, a lit side and a shadow; round hedgerow trees that throw shadows; squarer fields of different sizes with a headland round each; quieter crop rows (`FarmFields.cs`). Trees keep off hedges a road runs along.
+
+**Checked:** `FarmFieldsChecks` outside Unity (8 pass); neighbouring tiles identical over 2 million pixels offline; `-hudShot -lookOnly` on a copy of the build, 17 probes pass. **Not checked:** Unity's own checks, an editor build, hand play.
+
+**Not built:** sheep, ponds, farm buildings on the fields, different farms by age. Details and pictures: `Unity/Design/Farm-Definition-2026-12-20/README.md`.
+
 ## The fantasy world's own biomes (19 December 2026)
 
 **Implemented:** a game with elf, orc and dwarf rivals, or played as one of them, shows the fantasy world: every kind of land has its own name, ground colours, painted scenery (92 new pictures after the owner's tile pack of 27 Nov) and movement (spores, glows, marsh lights, glints on crystal and water). **One rule change:** new fantasy games also hold ten of the designed "dimensional" resources on the home map, each on its own land, shown with Mysticism. A game of the kingdoms is unchanged.

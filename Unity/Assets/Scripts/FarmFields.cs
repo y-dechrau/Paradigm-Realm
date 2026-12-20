@@ -8,60 +8,95 @@ namespace ParadigmRealm
 // plots run on across tile edges and neighbouring farms are one stretch of country. A plot belongs to the tile its middle lies in,
 // so farmland ends at a hedge, not in a blur. Painted at the screen's own pixels for the zoom it is seen at (the older hatching,
 // PixelArt.Farmland of 13 Dec, was painted at 64 pixels to a tile and enlarged). ChatGPT reviewed the plan.
+// Owner, 20 Dec 2026: "the farms need more definition like the rest of the map. look at aerial photos and use these as a template
+// but design the aesthetic like the rest of the game." From the air the country is drawn by its hedges and their trees, not by the
+// crops: so the hedges are thick, lit from the upper left with a dark line round them as the map's trees are, trees stand along
+// them and throw shadows, fields are four-sided and of different sizes with a headland round each, and the rows are quieter.
+// ChatGPT advised that plan too.
 // No Unity types: RealmGame (FarmFieldsMap.cs) says what stands round the tile. Lengths are design pixels (a tile is 64 x 40).
 public static class FarmFields
 {
- public const int Room=7,RW=64+2*Room,RH=40+2*Room;// the grid that says how far the nearest water, hill or river is
+ public const int Room=10,RW=64+2*Room,RH=40+2*Room;// the grid that says how far the nearest water, hill or river is
  public const double Side=33,High=21;// a picture reaches a pixel past its tile, under its neighbours'
  public sealed class Site
  {
   public int col,row,width;         // width: tiles round the world, 0 if it does not wrap
   public bool[] farm=new bool[7];   // 0-5 the neighbours E, SE, SW, W, NW, NE, 6 the tile itself
+  public bool[] road=new bool[7];   // the same seven: a road is known there, and no tree stands on its hedges for it to cut through
   public float[] room;              // RW x RH, distance from ground that can hold no field; null where there is none
   public double scale;              // screen pixels to a design pixel
-  internal object laid;             // its plots, worked out once
+  internal object laid;             // its plots and trees, worked out once
  }
  static readonly double[] EX={64,32,-32,-64,-32,32,0},EY={0,30,30,0,-30,-30,0};
  const double CW=64/3.0,CH=13.5,Tall=1.5;// the plots' grid: three to a tile's width, so it meets at the world's seam
+ const double TW=6.4,TH=4.4;// the grid trees are dealt from: ten to a tile's width, for the same reason
  static double Hash(int x,int y,int s){unchecked{uint h=(uint)(x*374761393+y*668265263+s*1442695041);h=(h^(h>>13))*1274126177u;h^=h>>16;return h/4294967295.0;}}
  // Slow variation, sx by sy units a step. round: the world's width in units (0 if it has edges), where it must meet itself.
  static double Noise(double gx,double gy,double sx,double sy,int s,double round)
  {
   double x=gx/sx,y=gy/sy;int ix=(int)Math.Floor(x),iy=(int)Math.Floor(y),i1=ix+1;double fx=x-ix,fy=y-iy;if(round>0){int n=(int)Math.Round(round/sx);ix=((ix%n)+n)%n;i1=((i1%n)+n)%n;}fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);double a=Hash(ix,iy,s),b=Hash(i1,iy,s),c=Hash(ix,iy+1,s),d=Hash(i1,iy+1,s);return (a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy;
  }
- struct Plot{public double x,y,turnX,turnY,tone;public int kind,id;public bool farm;}
- sealed class Layout{public Plot[] plots;public double ox,oy;public Site s;}
+ struct Plot{public double x,y,mx,my,turnX,turnY,tone;public int kind,id;public bool farm;}
+ struct Tree{public double x,y,r,turn;}// a hedgerow tree, or one alone in a field: where its foot stands and how wide its crown is
+ sealed class Layout{public Plot[] plots;public Tree[] trees;public double ox,oy;public Site s;}
+ static int Round(int c,Site s,int per){if(s.width<=0)return c;int n=s.width*per;return ((c%n)+n)%n;}
+ // Which of the seven tiles a point lies in.
+ static int Tile(double x,double y){double best=1e9;int own=6;for(int k=0;k<7;k++){double dx=x-EX[k],dy=(y-EY[k])*Slant,d=dx*dx+dy*dy;if(d<best-1e-6){best=d;own=k;}}return own;}
+ const double Slant=1.8475;// makes the nearest middle the tile whose hexagon the point is in (its slanting sides run from 0,20 to 32,10)
+ static bool RoadBy(Site s,double x,double y){return s.road[Tile(x,y)]||s.road[Tile(x-4,y-5)]||s.road[Tile(x+4,y-5)]||s.road[Tile(x-4,y+1)]||s.road[Tile(x+4,y+1)];}// a road in a tile the crown would reach
  static Layout Lay(Site s)
  {
   var l=new Layout{s=s,ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30};int c0=(int)Math.Floor((l.ox-Side)/CW)-2,c1=(int)Math.Floor((l.ox+Side)/CW)+2,r0=(int)Math.Floor((l.oy-High)/CH)-2,r1=(int)Math.Floor((l.oy+High)/CH)+2;l.plots=new Plot[(c1-c0+1)*(r1-r0+1)];int n=0;
   for(int r=r0;r<=r1;r++)for(int c=c0;c<=c1;c++)
   {
-   int h=c;if(s.width>0){int round=s.width*3;h=((c%round)+round)%round;}var p=new Plot();p.x=(c+.15+.7*Hash(h,r,961))*CW-l.ox;p.y=(r+.15+.7*Hash(h,r,963))*CH-l.oy;p.id=h*7919+r*104729;
-   // Whose land the plot is: the nearest tile's.
-   double best=1e9;int own=6;for(int k=0;k<7;k++){double dx=p.x-EX[k],dy=(p.y-EY[k])*1.6,d=dx*dx+dy*dy;if(d<best-1e-6){best=d;own=k;}}p.farm=s.farm[own];
-   double kind=Hash(h,r,969);p.kind=kind<.32?0:kind<.55?1:kind<.71?2:kind<.81?3:kind<.89?4:5;
-   // Rows lie in one of six ways, none quite level or upright, so they stay clean on the screen's own grid.
-   double a=(.5+(int)(Hash(h,r,971)*6))*Math.PI/6;p.turnX=Math.Cos(a);p.turnY=Math.Sin(a);p.tone=.94+.12*Hash(h,r,973);l.plots[n++]=p;
+   int h=Round(c,s,3);var p=new Plot();p.x=(c+.15+.7*Hash(h,r,961))*CW-l.ox;p.y=(r+.15+.7*Hash(h,r,963))*CH-l.oy;
+   // Fields differ in size as real ones do: some plots are one field with the plot to their east, and take everything from it.
+   int mc=c,m=h;if(((h+r)&1)==0&&Hash(h,r,975)<.42){mc=c+1;m=Round(mc,s,3);}p.mx=(mc+.15+.7*Hash(m,r,961))*CW-l.ox;p.my=(r+.15+.7*Hash(m,r,963))*CH-l.oy;p.id=m*7919+r*104729;
+   p.farm=s.farm[Tile(p.x,p.y)];// whose land the plot is: the tile's its own middle lies in
+   double kind=Hash(m,r,969);p.kind=kind<.32?0:kind<.55?1:kind<.71?2:kind<.81?3:kind<.89?4:5;
+   // Rows run along one side of the field or the other, a little off, and never quite level or upright on the screen's own grid.
+   double a=Lean+(Hash(m,r,971)<.6?0:Math.PI/2)+(Hash(m,r,977)-.5)*.16;p.turnX=Math.Cos(a);p.turnY=Math.Sin(a);p.tone=.95+.1*Hash(m,r,973);l.plots[n++]=p;
   }
-  return l;
+  // Trees: dealt over the world, kept where one falls on a hedge (more along some hedges than others) or, rarely, out in a field.
+  int i0=(int)Math.Floor((l.ox-Side-9)/TW),i1=(int)Math.Floor((l.ox+Side+9)/TW),j0=(int)Math.Floor((l.oy-High-9)/TH),j1=(int)Math.Floor((l.oy+High+9)/TH);var trees=new System.Collections.Generic.List<Tree>();double round=s.width*64;
+  for(int j=j0;j<=j1;j++)for(int i=i0;i<=i1;i++)
+  {
+   int h=Round(i,s,10);double tx=(i+.2+.6*Hash(h,j,993))*TW-l.ox,ty=(j+.2+.6*Hash(h,j,995))*TH-l.oy,gx=l.ox+tx,gy=l.oy+ty,deal=Hash(h,j,991);int a,b;double line,nx,ny;At(l,tx,ty,out a,out b,out line,out nx,out ny);var p=l.plots[a];var q=l.plots[b];
+   bool hedge=line<.9&&(p.farm||q.farm)&&deal<.12+.51*Noise(gx,gy,12.8,10,979,round),alone=!hedge&&deal>.972&&p.farm&&line>5.5&&(p.kind==0||p.kind==3||p.kind==5);if(!hedge&&!alone)continue;
+   if(RoomAt(s,tx,ty)<3.4||hedge&&RoadBy(s,tx,ty))continue;// not on a bank, and not where a road keeps to the hedge
+   if(hedge&&p.farm&&q.farm&&Noise(gx,gy,64/13.0,4,Pair(p,q),round)>.84)continue;// nor in a gateway
+   trees.Add(new Tree{x=tx,y=ty,r=alone?3.6+1.2*Hash(h,j,997):2.8+1.7*Hash(h,j,997),turn=Hash(h,j,999)*6.283});
+  }
+  l.trees=trees.ToArray();return l;
  }
- // The plot a point lies in, the next one, and how far the line between them is (measured on level ground).
- static void At(Layout l,double x,double y,out int one,out int two,out double line)
+ static int Pair(Plot p,Plot q){return unchecked(p.id*31^q.id*31)&1023;}
+ // Fields are four-sided more often than not: nearness is measured so that a plot's reach is squarish, in a frame that leans a little.
+ const double Lean=-.21;static readonly double LeanX=Math.Cos(Lean),LeanY=Math.Sin(Lean);
+ // The field a point lies in (one of its plots), the nearest plot of another field, how far the line between the two fields is
+ // (measured on level ground), and which way it lies from here.
+ static void At(Layout l,double x,double y,out int one,out int two,out double line,out double nx,out double ny)
  {
-  double gx=l.ox+x,gy=l.oy+y;x+=(Noise(gx,gy,8,6,981,l.s.width*64)-.5)*2.2;y+=(Noise(gx,gy,8,6,983,l.s.width*64)-.5)*1.5;double d1=1e18,d2=1e18;one=two=0;var q=l.plots;
-  for(int i=0;i<q.Length;i++){double dx=x-q[i].x,dy=(y-q[i].y)*Tall,d=dx*dx+dy*dy;if(d<d1){d2=d1;two=one;d1=d;one=i;}else if(d<d2){d2=d;two=i;}}
-  double ax=q[one].x-q[two].x,ay=(q[one].y-q[two].y)*Tall;line=(d2-d1)/(2*Math.Sqrt(ax*ax+ay*ay)+1e-9);
+  double gx=l.ox+x,gy=l.oy+y;x+=(Noise(gx,gy,8,6,981,l.s.width*64)-.5)*1.2;y+=(Noise(gx,gy,8,6,983,l.s.width*64)-.5)*.8;double d1=1e30,d2=1e30,u1=0,v1=0,u2=0,v2=0;one=two=0;var q=l.plots;
+  for(int i=0;i<q.Length;i++){double dx=x-q[i].x,dy=(y-q[i].y)*Tall,u=dx*LeanX+dy*LeanY,v=dy*LeanX-dx*LeanY,d=u*u*u*u+v*v*v*v;if(d<d1){d1=d;one=i;u1=u;v1=v;}}
+  int id=q[one].id;bool farm=q[one].farm;
+  for(int i=0;i<q.Length;i++){if(q[i].id==id&&q[i].farm==farm)continue;double dx=x-q[i].x,dy=(y-q[i].y)*Tall,u=dx*LeanX+dy*LeanY,v=dy*LeanX-dx*LeanY,d=u*u*u*u+v*v*v*v;if(d<d2){d2=d;two=i;u2=u;v2=v;}}
+  double D1=Math.Sqrt(Math.Sqrt(d1)),D2=Math.Sqrt(Math.Sqrt(d2)),a1=D1<1e-6?0:1/(D1*D1*D1),a2=D2<1e-6?0:1/(D2*D2*D2),gu=u2*u2*u2*a2-u1*u1*u1*a1,gv=v2*v2*v2*a2-v1*v1*v1*a1,gl=Math.Sqrt(gu*gu+gv*gv)+1e-9;
+  line=(D2-D1)/gl;nx=(gv*LeanY-gu*LeanX)/gl;ny=(-gu*LeanY-gv*LeanX)/gl;
  }
+ static bool UnderTree(Layout l,double x,double y){var t=l.trees;for(int i=0;i<t.Length;i++){double dx=x-t[i].x,dy=y-t[i].y+t[i].r*.6;if(dx*dx+dy*dy<t[i].r*t[i].r*1.5)return true;}return false;}
  static float RoomAt(Site s,double x,double y){return s.room==null?99:RoomIn(s.room,x,y);}
  public static float RoomIn(float[] r,double x,double y){double u=x+32+Room-.5,v=y+20+Room-.5;int i=(int)Math.Floor(u),j=(int)Math.Floor(v);i=i<0?0:i>RW-2?RW-2:i;j=j<0?0:j>RH-2?RH-2:j;u-=i;v-=j;u=u<0?0:u>1?1:u;v=v<0?0:v>1?1:v;return (float)((r[j*RW+i]*(1-u)+r[j*RW+i+1]*u)*(1-v)+(r[(j+1)*RW+i]*(1-u)+r[(j+1)*RW+i+1]*u)*v);}
- // What grows at a point of the tile: 0 wheat, 1 a green crop, 2 anything else; -1 where no field lies or on a hedge.
- public static int Grows(Site s,double x,double y){var l=s.laid as Layout;if(l==null)s.laid=l=Lay(s);int a,b;double line;At(l,x,y,out a,out b,out line);var p=l.plots[a];return !p.farm||line<1.8||RoomAt(s,x,y)<3.5?-1:p.kind<2?p.kind:2;}
+ // What grows at a point of the tile: 0 wheat, 1 a green crop, 2 anything else; -1 where no field lies, on a hedge or its headland, or under a tree.
+ public static int Grows(Site s,double x,double y){var l=s.laid as Layout;if(l==null)s.laid=l=Lay(s);int a,b;double line,nx,ny;At(l,x,y,out a,out b,out line,out nx,out ny);var p=l.plots[a];return !p.farm||line<3.4||RoomAt(s,x,y)<3.5||UnderTree(l,x,y)?-1:p.kind<2?p.kind:2;}
  // Where a road would have to cross a crop: the inside of a plot, not the hedge line round it or open land (FarmKeepOff).
- public static bool[] Crops(Site s){var l=Lay(s);var o=new bool[64*40];for(int y=0;y<40;y++)for(int x=0;x<64;x++){int a,b;double line;At(l,x+.5-32,y+.5-20,out a,out b,out line);o[y*64+x]=l.plots[a].farm&&line>1.3&&RoomAt(s,x+.5-32,y+.5-20)>2;}return o;}
+ public static bool[] Crops(Site s){var l=Lay(s);var o=new bool[64*40];for(int y=0;y<40;y++)for(int x=0;x<64;x++){int a,b;double line,nx,ny;At(l,x+.5-32,y+.5-20,out a,out b,out line,out nx,out ny);o[y*64+x]=l.plots[a].farm&&line>1.3&&RoomAt(s,x+.5-32,y+.5-20)>2;}return o;}
  // ---------- paint ----------
  static uint C(int r,int g,int b){return 0xff000000u|(uint)(r<<16|g<<8|b);}
  static uint Lit(uint c,double f){int r=(int)((c>>16&255)*f),g=(int)((c>>8&255)*f),b=(int)((c&255)*f);return (c&0xff000000u)|(uint)(Math.Min(255,r)<<16|Math.Min(255,g)<<8|Math.Min(255,b));}
- static readonly uint WheatA=C(240,206,98),WheatB=C(220,178,72),WheatC=C(176,130,48),LeafA=C(150,192,80),LeafB=C(106,150,56),LeafC=C(70,106,44),SoilA=C(160,116,74),SoilB=C(130,90,56),SoilC=C(98,66,42),StubA=C(214,190,120),StubB=C(190,162,94),StubC=C(150,120,62),GrassA=C(134,166,74),GrassB=C(120,152,66),GrassC=C(94,126,52),TreeA=C(112,152,58),TreeB=C(70,110,42),TreeC=C(38,66,32),HedgeA=C(100,136,56),HedgeB=C(62,94,42),HedgeC=C(36,60,32),Track=C(172,144,94);
+ // The map's own colours: its broadleaf trees' olive greens and near-black green line, and crops a little quieter than the hedges round them.
+ static readonly uint WheatA=C(238,204,104),WheatB=C(226,188,88),WheatC=C(198,156,66),LeafA=C(142,182,74),LeafB=C(114,156,60),LeafC=C(84,122,50),SoilA=C(152,110,72),SoilB=C(134,94,60),SoilC=C(106,72,46),StubA=C(212,188,122),StubB=C(196,170,104),StubC=C(150,120,62),GrassA=C(134,166,74),GrassB=C(120,152,66),GrassC=C(94,126,52),
+  TreeHi=C(156,184,72),TreeA=C(120,156,58),TreeB=C(84,122,46),TreeC=C(54,86,38),HedgeA=C(116,150,60),HedgeB=C(76,110,46),HedgeC=C(48,74,36),Ink=C(28,40,22),Track=C(180,152,100),TrackB=C(150,122,80);
+ const uint Shadow=0x5c0c1406u;// what a hedge or tree throws on ground that is not a field
  public static int Wide(Site s){return Math.Max(1,(int)Math.Ceiling(2*Side*s.scale));}
  public static int Tallness(Site s){return Math.Max(1,(int)Math.Ceiling(2*High*s.scale));}
  public static uint[] Paint(Site s)
@@ -71,40 +106,78 @@ public static class FarmFields
   {
    double x=(px+.5)*step-Side,y=(py+.5)*step-High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;
    bool soft;uint c=Sample(l,x,y,k,out soft);
-   // Crops keep their hard pixels; only lines between plots are smoothed, and everything when a tile is very small.
+   // Crops and trees keep their hard pixels; only lines between plots are smoothed, and everything when a tile is very small.
    if(soft||k<1.1){int a=0,r=0,g=0,b=0;bool no;for(int i=0;i<4;i++){uint q=Sample(l,x+((i&1)-.5)*step*.5,y+((i>>1)-.5)*step*.5,k,out no);int qa=(int)(q>>24);a+=qa;r+=(int)(q>>16&255)*qa;g+=(int)(q>>8&255)*qa;b+=(int)(q&255)*qa;}if(a==0)continue;c=(uint)(a/4)<<24|(uint)(r/a)<<16|(uint)(g/a)<<8|(uint)(b/a);}
    o[py*w+px]=c;
   }
   return o;
  }
+ // Light comes from the upper left, as on the rest of the map: hedges and trees have a lit side, a dark side and a line round them,
+ // and throw a shadow to the lower right.
  static uint Sample(Layout l,double x,double y,double k,out bool soft)
  {
-  soft=false;double room=RoomAt(l.s,x,y);if(room<1.1)return 0;int a,b;double line;At(l,x,y,out a,out b,out line);var p=l.plots[a];var q=l.plots[b];double gx=l.ox+x,gy=l.oy+y,round=l.s.width*64,least=.55/k;
-  // Which way the nearest line lies: to the north-west of here, its hedge's shadow falls on this ground.
-  double nx=q.x-p.x,ny=(q.y-p.y)*Tall,nl=Math.Sqrt(nx*nx+ny*ny)+1e-9,toward=(-nx*.55-ny*.83)/nl;
-  if(!p.farm){if(q.farm&&toward>.15&&line<1.5){soft=true;return 0x50101806u;}return 0;}
-  bool edge=!q.farm;double bush=Noise(gx,gy,3.2,2.4,985,round),thick=Math.Max(least,(edge?1.35:.72)+(bush-.35)*.9);
+  soft=false;double room=RoomAt(l.s,x,y);if(room<1.1)return 0;double gx=l.ox+x,gy=l.oy+y,round=l.s.width*64,least=.55/k;
+  // Trees stand over everything; the one whose foot is lowest is in front. dim: a tree's shadow lies here.
+  var ts=l.trees;int top=-1;double td=0,tdx=0,tdy=0;bool dim=false;
+  for(int i=0;i<ts.Length;i++)
+  {
+   double ax=x-ts[i].x,ay=y-ts[i].y,r=ts[i].r;if(ax<-r*1.3||ax>r*2.1||ay<-r*1.8||ay>r*.8)continue;
+   double sx=(ax-r*.85)/(r*1.1),sy=(ay-r*.1)/(r*.55);if(sx*sx+sy*sy<1)dim=true;
+   double dx=ax/r,dy=(ay+r*.6)/(r*.84),d=dx*dx+dy*dy;if(d>1.45)continue;double ang=Math.Atan2(dy,dx);d=Math.Sqrt(d)/(1+.12*Math.Sin(ang*3+ts[i].turn)+.07*Math.Sin(ang*5+ts[i].turn*2.3));
+   if(d<1&&(top<0||ts[i].y>ts[top].y)){top=i;td=d;tdx=dx;tdy=dy;}
+  }
+  if(top>=0)
+  {
+   double rim=Math.Max(.2,1.05/(k*ts[top].r)),leaf=Noise(gx,gy,1.6,1.28,1001,round),light=-tdx*.6-tdy*.8;if(rim>.6)return TreeB;
+   if(td>1-rim)return light>.3&&leaf>.6?TreeA:Ink;// sunlit tips break the line
+   light+=(leaf-.5)*.9;return light>.5?TreeHi:light>.08?TreeA:light>-.42?TreeB:TreeC;
+  }
+  int a,b;double line,nx,ny;At(l,x,y,out a,out b,out line,out nx,out ny);var p=l.plots[a];var q=l.plots[b];
+  // Which way the nearest line lies: to the upper left of here, its hedge's shadow falls on this ground.
+  double toward=-nx*.55-ny*.83,bush=Noise(gx,gy,3.2,2.4,985,round);
+  if(!p.farm)
+  {
+   // Open land beside a field: the outer half of the hedge round the farmland, and its shadow.
+   if(q.farm){double outer=Math.Max(least,.8+(bush-.35)*.7);if(line<outer){soft=line>outer-1.2/k;return Hedge(line,outer,toward,bush,k,dim);}if(toward>.1&&line<outer+2.2){soft=true;return Shadow;}}
+   return dim?Shadow:0;
+  }
+  bool edge=!q.farm;double thick=Math.Max(least,(edge?1.5:1.2)+(bush-.35)*.9);
   if(room<2.4){soft=true;line=Math.Min(line,(room-1.1)*.8);edge=true;thick=Math.Max(least,1);toward=.3;}
-  soft|=line<thick+1.2/k;
+  soft|=line<thick+1.2/k&&line>thick-1.2/k;
   if(line<thick)
   {
-   int pair=unchecked(p.id*31^q.id*31);if(!edge&&Noise(gx,gy,64/13.0,4,pair&1023,round)>.82)return Track;// a gate, and the trodden way through it
-   return bush>.62?HedgeA:bush>.36||toward<-.2&&bush>.28?HedgeB:HedgeC;
+   if(!edge&&Noise(gx,gy,64/13.0,4,Pair(p,q),round)>.9)return Lit(line>thick-Math.Max(.3,.9/k)?TrackB:Track,dim?.72:1);// a gate, and the trodden way through it
+   return Hedge(line,thick,toward,bush,k,dim);
   }
-  double shade=p.tone*(.95+.1*Noise(gx,gy,64/3.0,15,987,round));if(toward>.15&&line<thick+1.5)shade*=.76;
-  // Rows: so many units apart, but never closer than three pixels of the screen; counted from the plot's middle, so every tile agrees.
-  double ux=x-p.x,uy=y-p.y,u=ux*p.turnX+uy*Tall*p.turnY,v=-ux*p.turnY+uy*Tall*p.turnX,grain=Hash((int)Math.Floor(ux*k*.5),(int)Math.Floor(uy*k*.5),965);uint c;
-  if(p.kind==0){double f=Part(u/Math.Max(3,3.2/k));c=f<.42?WheatA:f<.74?WheatB:WheatC;if(f<.42&&grain>.8)c=WheatB;}
-  else if(p.kind==1){double f=Part(u/Math.Max(3.5,3.6/k)),g=Part(v/Math.Max(2.6,3/k));c=f<.62?(g<.3?LeafB:f<.3?LeafA:LeafB):LeafC;}
-  else if(p.kind==2){double f=Part(u/Math.Max(2.9,3.2/k));c=f<.36?SoilA:f<.7?SoilB:SoilC;if(grain>.93)c=SoilA;}
+  // The field itself. Its tone drifts a little; the hedge to its upper left throws a shadow on it; a headland runs round it,
+  // where nothing is sown in rows.
+  double inside=line-thick,shade=p.tone*(.94+.12*Noise(gx,gy,64/3.0,15,987,round));bool head=inside<1.5;
+  if(toward>.1&&inside<2.6)shade*=inside<1.4?.64:.82;else if(head)shade*=toward<-.25?1.04:.93;if(dim)shade*=.68;
+  // Rows: so many units apart, but never closer than three pixels of the screen; counted from the field's middle, so every tile agrees.
+  double ux=x-p.mx,uy=y-p.my,u=ux*p.turnX+uy*Tall*p.turnY,v=-ux*p.turnY+uy*Tall*p.turnX,grain=Hash((int)Math.Floor(ux*k*.5),(int)Math.Floor(uy*k*.5),965);uint c;
+  if(p.kind==0){double f=Part(u/Math.Max(4.2,3.4/k));c=head?WheatB:f<.2?WheatC:f<.62?WheatA:WheatB;if(grain>.86)c=WheatB;}
+  else if(p.kind==1){double f=Part(u/Math.Max(4.4,3.6/k)),g=Part(v/Math.Max(3.2,3/k));c=head?LeafB:f<.64?(g<.26?LeafB:f<.3?LeafA:LeafB):LeafC;}
+  else if(p.kind==2){double f=Part(u/Math.Max(3.6,3.2/k));c=head?SoilB:f<.46?SoilA:f<.8?SoilB:SoilC;if(grain>.93)c=SoilA;}
   else if(p.kind==3)
   {
-   double f=Part(u/Math.Max(3.4,3.2/k));c=f<.7?StubA:StubB;double m=Part(u/7.5)-.5,n=Part(v/8.5)-.5,d=m*m*56+n*n*72;// stooks, and the shadow each throws
-   if(d<2.3)c=m*p.turnX-n*p.turnY<0?WheatA:WheatC;else if(d<4.4&&m*p.turnX-n*p.turnY>0)c=StubC;
+   double f=Part(u/Math.Max(4.2,3.2/k));c=f<.72||head?StubA:StubB;double m=Part(u/7.5)-.5,n=Part(v/8.5)-.5,d=m*m*56+n*n*72,lit=-(m*p.turnX-n*p.turnY)*.55-(m*p.turnY+n*p.turnX)*.83;// stooks, and the shadow each throws
+   if(inside>2.6){if(d<2.3)c=lit>0?WheatA:WheatC;else if(d<4.6&&lit<-.05)c=StubC;}
   }
-  else if(p.kind==4){double m=Part(u/5.4)-.5,n=Part(v/5.4)-.5,d=(m*m+n*n)*29,lit=(m*p.turnX-n*p.turnY)+(m*p.turnY+n*p.turnX);c=d<2.9?(lit<-.1?TreeA:TreeB):d<5&&lit>0?TreeC:GrassB;}
+  else if(p.kind==4)
+  {
+   // An orchard: rows of small round trees, each lit, lined and shadowed as the hedgerow trees are.
+   double m=(Part(u/5.8)-.5)*5.8,n=(Part(v/5.8)-.5)*5.8,ex=m*p.turnX-n*p.turnY,ey=m*p.turnY+n*p.turnX,d=Math.Sqrt(ex*ex+ey*ey),lit=(-ex*.55-ey*.83)/2,sx=ex-1.3,sy=(ey-.9)*1.5;c=bush>.7?GrassA:GrassB;
+   if(inside>1.6){if(d<2){double rim=Math.Max(.5,1/k);c=d>2-rim&&k>1.6?(lit>.45?TreeA:Ink):lit>.3?TreeHi:lit>-.1?TreeA:lit>-.5?TreeB:TreeC;return Lit(c,dim?.8:1);}if(sx*sx+sy*sy<3.4)c=GrassC;}
+  }
   else{double t=Noise(gx,gy,2.56,1.8,989,round);c=t>.8?GrassC:t<.3?GrassA:GrassB;}
   return Lit(c,shade);
+ }
+ // A hedge, seen across: a dark line along each side, the side toward the light bright with sunlit tips, the far side deep green.
+ static uint Hedge(double line,double thick,double toward,double bush,double k,bool dim)
+ {
+  double across=line/thick,rim=Math.Max(.28,.95/(k*thick)),light=-toward*across+(bush-.5)*1.2;uint c;
+  if(thick*k>1.6&&across>1-rim)c=toward<-.2&&bush>.62?HedgeA:Ink;else c=light>.3?HedgeA:light>-.2?HedgeB:HedgeC;
+  return dim?Lit(c,.74):c;
  }
  static double Part(double v){return v-Math.Floor(v);}
 }

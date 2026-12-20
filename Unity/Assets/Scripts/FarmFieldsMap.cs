@@ -33,7 +33,7 @@ public partial class RealmGame {
  FieldShown FieldsOf(Tile source)
  {
   if(fieldsWorld!=world){ClearFields();fieldsWorld=world;}int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;FieldShown e;if(!fields.TryGetValue(cell,out e)){e=new FieldShown();fields[cell]=e;}e.used=now;if(now<e.due)return e;e.due=now+.6f+(cell%13)*.03f;
-  var site=new FarmFields.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0};bool any=false;long shape=7;for(int k=0;k<7;k++){site.farm[k]=FieldTile(k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]));any|=site.farm[k];shape=shape*2+(site.farm[k]?1:0);}
+  var site=new FarmFields.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0};bool any=false;long shape=7;for(int k=0;k<7;k++){var n=k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);site.farm[k]=FieldTile(n);site.road[k]=n!=null&&n.seen&&n.road;any|=site.farm[k];shape=shape*4+(site.farm[k]?1:0)+(site.road[k]?2:0);}
   if(!any||PixelArt.IsWater(IsoKnownTerrain(source))){e.site=null;e.sig=0;if(e.tex!=null){Destroy(e.tex);e.tex=null;}return e;}
   var shut=new bool[9];for(int k=0;k<9;k++){var n=world.Step(source.x,source.y,k%3-1,k/3-1);int land=n==null?0:k==4?IsoKnownTerrain(source):IsoKnownTerrain(n);shut[k]=n!=null&&(land<0||land==2||land==5||land==17||PixelArt.IsWater(land)||land==7&&!FieldTile(n)||n.gateLink>0);shape=shape*2+(shut[k]?1:0);}
   int river=IsoKnownTerrain(source)==7&&site.farm[6]?RiverMaskOf(source):0;shape=shape*1000003+river;
@@ -47,7 +47,7 @@ public partial class RealmGame {
   if(e.site==null)return;Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double k=Math.Round((b.x-a.x)/64.0*1000)/1000;if(k<=0)return;long sig=e.shape*31+(long)(k*1000);
   if(sig!=e.sig&&e.job==null&&Volatile.Read(ref fieldJobs[0])<16)
   {
-   var s=new FarmFields.Site{col=e.site.col,row=e.site.row,width=e.site.width,farm=e.site.farm,room=e.site.room,scale=k};var count=fieldJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
+   var s=new FarmFields.Site{col=e.site.col,row=e.site.row,width=e.site.width,farm=e.site.farm,road=e.site.road,room=e.site.room,scale=k};var count=fieldJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
    e.job=Task.Run(()=>{try{return FarmFields.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex==null)return;Vector2 mid=(a+b)/2;float w=e.tex.width,h=e.tex.height;if(Math.Abs(e.scale-k)>.0005){w=(float)(w*k/e.scale);h=(float)(h*k/e.scale);}
