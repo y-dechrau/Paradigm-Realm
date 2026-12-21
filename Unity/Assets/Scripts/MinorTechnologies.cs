@@ -61,6 +61,7 @@ public static partial class TechnologyCatalog {
   }
   ChooseActive();
  }
+ static string ByRefit(string cls){return cls=="naval"?"":" (those in the field: by refit)";}
  public static string EffectText(string effect){
   if(string.IsNullOrEmpty(effect))return "";var parts=effect.Split('|');var head=parts[0].Split(':');
   string Terrains(){return string.Join(", ",new[]{head[1]}.Concat(parts.Skip(1)).Select(s=>(Skin==1?World.FantasyTerrainNames:World.TerrainNames)[int.Parse(s)]).ToArray());}
@@ -68,7 +69,7 @@ public static partial class TechnologyCatalog {
    case "F":return "+1 food on worked "+Terrains();case "P":return "+1 shields on worked "+Terrains();case "T":return "+1 trade on worked "+Terrains();
    case "R":return "+1 "+(head[2]=="F"?"food":head[2]=="P"?"shields":"trade")+" on "+World.ResourceNames[int.Parse(head[1])];
    case "S":return "+"+head[1]+"% science in every city";case "G":return "+"+head[1]+"% gold in every city";case "W":return "+"+head[1]+"% production in every city";
-   case "H":return "+1 content citizen in every city";case "A":return "+1 attack for "+head[1]+" units";case "D":return "+1 defence for "+head[1]+" units";
+   case "H":return "+1 content citizen in every city";case "A":return "+1 attack for "+head[1]+" units"+ByRefit(head[1]);case "D":return "+1 defence for "+head[1]+" units"+ByRefit(head[1]);
   }
   return effect;
  }

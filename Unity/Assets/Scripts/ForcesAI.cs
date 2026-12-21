@@ -19,7 +19,7 @@ public partial class World {
   if(list.Count>=3)return;
   // It raises where a town can give the soldiers (Muster.cs); when none can, it turns to refits instead of waiting.
   if(want>0&&list.Count(o=>o.kind==0)<2){int type=FormationChoice(owner);if(type>=0){var at=ThreatenedCity(owner,type);if(Raise(owner,type,at)=="")return;}}
-  WarshipAI(owner,war);if(list.Count==0){var u=units.FirstOrDefault(x=>x.owner==owner&&!x.refitting&&Formation(x)&&UpgradeTarget(x)>=0&&RefitReason(owner,x)=="");if(u!=null)Refit(owner,u);}
+  WarshipAI(owner,war);if(list.Count==0){var u=units.FirstOrDefault(x=>x.owner==owner&&!x.refitting&&Formation(x)&&RefitGoal(x)>=0&&RefitReason(owner,x)=="");if(u!=null)Refit(owner,u);}
  }
  internal int FormationChoice(int owner){
   // The role it is shortest of against 40 line / 20 against mounted / 20 ranged / 10 mounted / 10 siege (the share of a role it

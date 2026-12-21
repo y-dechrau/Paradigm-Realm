@@ -45,6 +45,14 @@ public partial class RealmGame {
   world.MineBesideCapitalForChecks(0,World.IronResource);for(int t=16;t<23;t++)world.Add(0,t,home.x,home.y);
   for(int k=0;k<3;k++){forcesRaiseScroll=new Vector2(0,k*400);yield return Frames(5);yield return Shot(folder,"soldiers-iron-"+k+".bmp",10);}
   {var b=world.units.First(u=>u.owner==0&&u.type==World.PikemanUnit);forcesPick=b.id;forcesUnitScroll=new Vector2(0,400);yield return Frames(5);yield return Shot(folder,"soldiers-picked.bmp",10);forcesPick=-1;}
+  // Soldiers stage three (21 Dec 2026): a formation with a home word, under-supplied and owed arms, and the town picker.
+  {var b=world.units.First(u=>u.owner==0&&u.type==World.SwordsmanUnit);b.x=home.x;b.y=home.y;b.homeWord=World.WordHighland;b.shortSupply=true;b.kit=1;b.kitA=0;b.kitD=0;world.nations[0].tech[TechnologyCatalog.Index("feudalism")]=true;
+   Probe("soldier ties: arms are owed and the card says so ("+world.TieText(b)+")",world.ArmsDue(b)&&world.TieText(b).Contains("Highlanders")&&world.TieText(b).Contains("under-supplied")&&world.TieText(b).Contains("new arms due"));
+   Probe("soldier ties: the refit offered is a re-equipping ("+world.RefitGoal(b)+")",world.RefitGoal(b)==b.type);
+   forcesPick=b.id;forcesUnitScroll=new Vector2(0,0);yield return Frames(5);yield return Shot(folder,"ties-picked.bmp",10);
+   int goal=world.RefitGoal(b);string why=world.Refit(0,b);Probe("soldier ties: the order is taken ("+why+")",why==""&&b.refitting);yield return Frames(5);yield return Shot(folder,"ties-ordered.bmp",10);forcesPick=-1;
+   Probe("soldier ties: the home town's word is one of the four ("+world.TownWord(home)+")",world.TownWord(home)>=World.WordNone&&world.TownWord(home)<=World.WordMarine);
+   forcesTownPick=-1;yield return Frames(5);yield return Shot(folder,"ties-town-picker.bmp",10);forcesTownPick=0;yield return Frames(3);}
   // Soldiers stage two (21 Dec 2026): the Forces page as an elf, an orc and a dwarf people see it.
   Probe("race soldiers: the Kennel has its icon",BuildingArt(World.KennelBuilding)!=null);
   foreach(int sp in new[]{SpeciesPeoples.Elves,SpeciesPeoples.Orcs,SpeciesPeoples.Dwarves}){

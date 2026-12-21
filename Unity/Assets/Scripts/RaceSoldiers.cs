@@ -33,7 +33,7 @@ public partial class World {
  public static bool IsHealer(int type){return type==10||type==MistSingerUnit||type==RunesmithUnit;}
  public int EliteTarget(Unit u){if(u==null)return -1;int t=EliteOf(u.type);if(t<0||Barred(u.owner,t)||u.promotion<EliteRank||UnitTech[t]>=0&&!nations[u.owner].tech[UnitTech[t]])return -1;return t;}
  public int WildHuntLimit(int owner){return Math.Max(1,cities.Count(c=>c.owner==owner)/3);}
- public string EliteReason(int owner,Unit u,int target){if(target!=WildHuntUnit)return "";int have=units.Count(x=>x.owner==owner&&x.type==WildHuntUnit)+Orders(owner).Count(o=>o.kind==1&&o.type==WildHuntUnit),lim=WildHuntLimit(owner);return have>=lim?"One Wild Hunt for every three towns: "+have+" of "+lim+".":"";}
+ public string EliteReason(int owner,Unit u,int target){if(target!=WildHuntUnit)return "";int have=units.Count(x=>x.owner==owner&&x.type==WildHuntUnit)+Orders(owner).Count(o=>o.kind==1&&o.type==WildHuntUnit&&!units.Any(x=>x.id==o.unit&&x.type==WildHuntUnit)),lim=WildHuntLimit(owner);return have>=lim?"One Wild Hunt for every three towns: "+have+" of "+lim+".":"";}
  // ---- beasts: the horse rule made general ----
  public int DeerSources(int owner){int n=0;foreach(int cell in Network(owner)){var t=tiles[cell];if(t.owner==owner&&t.resource==DeerResource&&t.farm)n++;}if(ImportedResource(owner,DeerResource))n++;return n;}
  public int StagSupport(int owner){return DeerSources(owner)*StagsPerSource;}

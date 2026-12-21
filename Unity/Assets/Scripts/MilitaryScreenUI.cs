@@ -86,23 +86,23 @@ public partial class RealmGame {
    GUI.DrawTexture(new Rect(r.x+12,r.y+6,44,44),people[u.type],ScaleMode.ScaleToFit,true);
    var city=world.cities.Find(c=>c.x==u.x&&c.y==u.y);var ord=world.ForceOrders(0).FirstOrDefault(o=>o.unit==u.id);
    SetupWrite(new Rect(r.x+72,r.y+6,r.width-80,22),world.UnitName(u)+(u.promotion>0?(u.promotion>1?"  ★★":"  ★"):""),milText,11);
-   SetupWrite(new Rect(r.x+72,r.y+30,r.width-80,20),FormationRole(u.type)+" · "+(ord!=null?(ord.kind==1?"refitting":"taking replacements"):city!=null?"in "+city.name:"in the field")+" · "+u.hp+"/10 · upkeep "+World.Upkeep[u.type],milSmall,11);
+   SetupWrite(new Rect(r.x+72,r.y+30,r.width-80,20),FormationRole(u.type)+" · "+(ord!=null?(ord.kind==1?"refitting":"taking replacements"):city!=null?"in "+city.name:"in the field")+" · "+u.hp+"/10 · upkeep "+World.Upkeep[u.type]+(u.homeWord>=World.WordHighland?" · "+World.HomeWordNames[u.homeWord]:"")+(u.shortSupply?" · under-supplied":"")+(world.ArmsDue(u)?" · new arms due":""),milSmall,9);
    if(GUI.Button(r,GUIContent.none,GUIStyle.none))forcesPick=u.id;}
   GUI.EndScrollView();
   // Under the painting: what to do, or the chosen formation's actions.
   var pu=own.Find(u=>u.id==forcesPick);
   if(pu==null){SetupWrite(new Rect(66,780,476,60),own.Count==0?"Raise a formation from the middle column; it appears here once it stands on the map.":"Choose a formation to go to it, refit it, replace its losses or disband it.",new GUIStyle(setText){fontSize=18});return;}
   SetupWrite(new Rect(66,775,476,22),world.UnitName(pu)+" ("+World.UnitNames[pu.type]+", "+pu.victories+" victories)",milText,11);
-  int target=world.UpgradeTarget(pu);string refitWhy=world.RefitReason(0,pu),repWhy=world.ReplaceReason(0,pu);
-  string refitLine=target<0?"No refit available for a "+World.UnitNames[pu.type]+".":"Refit to "+World.UnitNames[target]+": attack "+World.Attack[pu.type]+"→"+World.Attack[target]+", defence "+World.Defence[pu.type]+"→"+World.Defence[target]+", moves "+World.Moves[pu.type]+"→"+World.Moves[target]+(World.IsRanged(pu.type)&&!World.IsRanged(target)?"; gives up ranged attack":"")+(World.Moves[target]<World.Moves[pu.type]?"; slower":"")+". "+world.RefitCost(pu,target)+" arms"+(ForcesRules.Service[target]>ForcesRules.Service[pu.type]?", +"+(ForcesRules.Service[target]-ForcesRules.Service[pu.type])+" service":"")+", upkeep "+World.Upkeep[pu.type]+"→"+World.Upkeep[target]+"."+(refitWhy!=""?"  "+refitWhy:"");
-  SetupWrite(new Rect(66,798,476,38),refitLine,new GUIStyle(setText){fontSize=15},10);
+  int target=world.RefitGoal(pu);string refitWhy=world.RefitReason(0,pu),repWhy=world.ReplaceReason(0,pu);
+  string tieLine=(pu.homeWord>=World.WordHighland?World.HomeWordShort(pu.homeWord)+" ":"")+world.SupplyShort(pu);string refitLine=target<0?"No refit available for a "+World.UnitNames[pu.type]+".":target==pu.type?"Re-equip with new arms: "+world.ArmsDueText(pu)+", for "+world.RefitCost(pu,target)+" arms."+(refitWhy!=""?"  "+refitWhy:""):"Refit to "+World.UnitNames[target]+": attack "+World.Attack[pu.type]+"→"+World.Attack[target]+", defence "+World.Defence[pu.type]+"→"+World.Defence[target]+", moves "+World.Moves[pu.type]+"→"+World.Moves[target]+(World.IsRanged(pu.type)&&!World.IsRanged(target)?"; gives up ranged attack":"")+(World.Moves[target]<World.Moves[pu.type]?"; slower":"")+". "+world.RefitCost(pu,target)+" arms"+(ForcesRules.Service[target]>ForcesRules.Service[pu.type]?", +"+(ForcesRules.Service[target]-ForcesRules.Service[pu.type])+" service":"")+", upkeep "+World.Upkeep[pu.type]+"→"+World.Upkeep[target]+"."+(refitWhy!=""?"  "+refitWhy:"");
+  SetupWrite(new Rect(66,798,476,38),tieLine!=""?tieLine.Trim()+"  "+refitLine:refitLine,new GUIStyle(setText){fontSize=15,wordWrap=true},9);
   float bw=(476-18)/4f;bool w=GUI.enabled;var bGo=new Rect(66,840,bw,30);var bRefit=new Rect(66+bw+6,840,bw,30);var bRep=new Rect(66+2*(bw+6),840,bw,30);var bDis=new Rect(66+3*(bw+6),840,bw,30);
   if(MilButton(bGo,"Go to",false)){Centred();selected=pu.id;cityId=-1;detailsScreen="";cityScreen=false;Center();GUIUtility.ExitGUI();}
-  GUI.enabled=w&&refitWhy=="";if(MilButton(bRefit,"Refit",false)){var why=world.Refit(0,pu);status=why==""?World.UnitNames[pu.type]+" refit ordered; it cannot move or fight until it is done.":why;}
+  GUI.enabled=w&&refitWhy=="";if(MilButton(bRefit,target==pu.type?"Re-equip":"Refit",false)){var why=world.Refit(0,pu);status=why==""?World.UnitNames[pu.type]+" refit ordered; it cannot move or fight until it is done.":why;}
   GUI.enabled=w&&repWhy=="";if(MilButton(bRep,"Replace",false)){var why=world.Replace(0,pu);status=why==""?"Replacements ordered: "+world.ReplaceCost(pu)+" arms; it stays in the city until they arrive.":why;}
   GUI.enabled=w;if(MilButton(bDis,"Disband",false)){var victim=pu;Ask("Disband "+world.UnitName(victim)+"? It frees "+ForcesRules.Service[victim.type]+" service"+(ForcesRules.Mounted(victim.type)?" and 1 horse support":"")+" and saves "+World.Upkeep[victim.type]+" upkeep. Its equipment and its "+victim.victories+" victories are lost; nothing is refunded.",()=>{world.Disband(0,victim);forcesPick=-1;status="Disbanded.";});}
   if(bRep.Contains(m))forcesTip=repWhy!=""?repWhy:"Restore it to full strength for "+world.ReplaceCost(pu)+" arms (half the new price per lost point). It also heals as usual while it waits; replacements simply make it whole at once.";
-  if(bRefit.Contains(m)&&refitWhy!="")forcesTip=refitWhy;
+  if(bRefit.Contains(m)&&refitWhy!="")forcesTip=refitWhy;else if(bRefit.Contains(m)&&target==pu.type)forcesTip="The same soldier, issued the arms your research has given since it was raised or last refitted. It cannot move or fight until it is done.";
  }
  void MilRaise(){
   var mine=world.cities.Where(c=>c.owner==0).OrderBy(c=>c.id).ToList();var land=world.DeployCity(0,2);var sea=world.DeployCity(0,14);
@@ -164,7 +164,7 @@ public partial class RealmGame {
   for(int i=0;i<towns.Count;i++){var c=towns[i];var r=new Rect(2,i*Row+2,rw-2,Row-8);bool here=o!=null?o.city==c.id:world.DeployCity(0,type)==c;MilFrame(r,here);
    string why=o!=null&&o.held?world.DeployReason(c,type):world.TownRaiseReason(c,type,o);int spare=world.MusterFree(c)+(o!=null&&o.city==c.id?o.service:0);
    SetupWrite(new Rect(r.x+14,r.y+6,330,24),c.name+(n.capital==c.id?"  (capital)":""),milText,11);
-   SetupWrite(new Rect(r.x+14,r.y+36,330,22),"Size "+c.pop+" · "+(world.Established(c)?"established":c.age+" turns old")+(world.HasBuilding(c,32)?" · Barracks":""),milSmall,10);
+   SetupWrite(new Rect(r.x+14,r.y+36,330,22),"Size "+c.pop+" · "+(world.Established(c)?"established":c.age+" turns old")+(world.HasBuilding(c,32)?" · Barracks":"")+(World.TakesHomeWord(type)&&world.TownWord(c)>=World.WordHighland?" · raises "+World.HomeWordNames[world.TownWord(c)]:""),milSmall,9);
    int lost=o!=null&&o.city==c.id?0:world.ConscriptionAfter(c,need)+world.ConscriptionContent(c);
    if(why=="")SetupWrite(new Rect(r.x+356,r.y+6,rw-520,56),"Can spare "+spare+" of its "+world.MusterOf(c)+" service ("+world.HomeServing(c)+" serving)"+(lost>0?". Raising here costs it "+lost+" content citizen"+(lost==1?"":"s")+".":"."),new GUIStyle(lost>0?milRed:milSmall){fontSize=16,wordWrap=true},10);
    else SetupWrite(new Rect(r.x+356,r.y+6,rw-520,56),why,new GUIStyle(milRed){fontSize=15,wordWrap=true},10);

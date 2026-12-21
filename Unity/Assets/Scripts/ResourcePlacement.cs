@@ -25,7 +25,7 @@ public partial class World {
  bool BesideWater(Tile t){for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var n=Step(t.x,t.y,dx,dy);if(n!=null&&n!=t&&IsWater(n.terrain))return true;}return false;}
  // Absolute latitude on the home world, 0 at the equator to 1 at the poles.
  double Latitude(Tile t){double h=Math.Max(2,MainHeight);return Math.Min(1,Math.Abs(t.y-(h-1)/2.0)/(h/2.0));}
- bool BesideSea(Tile t){for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var n=Step(t.x,t.y,dx,dy);if(n!=null&&n!=t&&(n.terrain==4||n.terrain==12))return true;}return false;}
+ internal bool BesideSea(Tile t){for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var n=Step(t.x,t.y,dx,dy);if(n!=null&&n!=t&&(n.terrain==4||n.terrain==12))return true;}return false;}
  bool BesideFreshWater(Tile t){if(t.terrain==7||t.terrain==6)return true;for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var n=Step(t.x,t.y,dx,dy);if(n!=null&&n!=t&&(n.terrain==7||n.terrain==6))return true;}return false;}
  bool BesideLand(Tile t){for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var n=Step(t.x,t.y,dx,dy);if(n!=null&&n!=t&&!IsWater(n.terrain))return true;}return false;}
  // The home world's land and seas.

@@ -337,7 +337,7 @@ namespace ParadigmRealm
                 // What the unit is doing, on its own line (owner request), with the time left for jobs and journeys; rank below.
                 string doing=world.Activity(u);if(!u.unfed&&(u.job>0||u.hasOrder))doing+=" — "+world.Remaining(u);if(u.stack!=0)doing=world.StackOf(u).Count+" in stack: "+doing;
                 FitLines(new Rect(tx,r.y+91,tw-8,27),doing,new GUIStyle(hudLabel){fontSize=13,normal={textColor=UiGold}});
-                FitLabel(new Rect(tx,r.y+118,tw-8,16),World.RankText(u)+world.GearText(u),hudSmall,8);
+                FitLabel(new Rect(tx,r.y+118,tw-8,16),World.RankText(u)+world.GearText(u)+world.TieText(u),hudSmall,8);
                 DrawUnitActions(u,new Rect(r.x+10,r.y+136,r.width-20,56));
             }
             else if(c!=null)

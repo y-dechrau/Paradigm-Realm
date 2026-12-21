@@ -2,6 +2,16 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Soldiers, stage three (21 December 2026)
+
+**Implemented** (rules; `SoldierTies.cs`; record in `Unity/Design/Military-Units-2026-12-21/stage-three/README.md`):
+- Arms from research: the existing class bonuses reach land formations by issue: new formations at once, those in the field by a Refit order in a town ("Re-equip").
+- A word from the home town: Highlanders, Rangers, Marines.
+- Upkeep in kind: a formation without its resource or beast support has 1 attack less until it is restored; nobody is disbanded.
+- Checked by `SoldierTieChecks` and by `-hudShot -forcesOnly` in a csc-built copy of the game (rule checks and screenshots, not Unity playtesting).
+
+**Not implemented**: rivals choosing a town for its word or marching home to re-equip; warships (research still reaches them at once); stages four and five of the proposal. Not hand-played; whole games not run.
+
 ## Soldiers, stage two (21 December 2026)
 
 **Implemented (rule checks and screenshots only; not hand-played, balance unmeasured):** fourteen soldiers of the elf, orc

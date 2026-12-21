@@ -107,21 +107,21 @@ public partial class World {
  ForceOrder OrderFor(Unit u){return u==null?null:Orders(u.owner).FirstOrDefault(o=>o.unit==u.id);}
  public bool InOrder(Unit u){return OrderFor(u)!=null;}
  City CityUnder(Unit u){return cities.Find(c=>c.owner==u.owner&&c.x==u.x&&c.y==u.y);}
- public int RefitCost(Unit u,int target){var c=CityUnder(u)??cities.Find(x=>x.owner==u.owner);if(c==null)return 0;int full=ArmsPrice(c,u.owner,target),old=CostFor(c,UnitBuild(u.type));return Math.Max(full/4,full-old);}
+ public int RefitCost(Unit u,int target){var c=CityUnder(u)??cities.Find(x=>x.owner==u.owner);if(c==null)return 0;int full=ArmsPrice(c,u.owner,target),old=CostFor(c,UnitBuild(u.type));if(target==u.type)return Math.Max(1,old/4);return Math.Max(full/4,full-old);}
  public string RefitReason(int owner,Unit u){
   if(!nationalForces)return "Upgrades are bought with gold in this game.";if(u==null||u.owner!=owner||!Formation(u))return "Not one of your formations.";
-  int t=UpgradeTarget(u);if(t<0)return World.UnitNames[u.type]+" has no refit yet.";{string el=EliteReason(owner,u,t);if(el!="")return el;}
-  if(InOrder(u))return "Already in the programme.";if(UnitTech[t]>=0&&!nations[owner].tech[UnitTech[t]])return "Refit to "+UnitNames[t]+" requires "+TechNames[UnitTech[t]]+".";
-  int r=UnitResource[t];if(r>0&&r!=ForcesRules.HorseResource&&!HasResource(owner,r))return "Refit to "+UnitNames[t]+" requires connected "+ResourceNames[r]+".";
+  int t=RefitGoal(u);if(t<0)return World.UnitNames[u.type]+" has no refit yet.";bool same=t==u.type;if(!same){string el=EliteReason(owner,u,t);if(el!="")return el;}
+  if(InOrder(u))return "Already in the programme.";if(!same&&UnitTech[t]>=0&&!nations[owner].tech[UnitTech[t]])return "Refit to "+UnitNames[t]+" requires "+TechNames[UnitTech[t]]+".";
+  int r=same?0:UnitResource[t];if(r>0&&r!=ForcesRules.HorseResource&&!HasResource(owner,r))return "Refit to "+UnitNames[t]+" requires connected "+ResourceNames[r]+".";
   if(CityUnder(u)==null)return "Must stand in one of your cities to refit.";
   if(Orders(owner).Count>=ForcesRules.MaxOrders)return "The programme is full ("+ForcesRules.MaxOrders+" orders).";
-  int extra=Math.Max(0,ForcesRules.Service[t]-ForcesRules.Service[u.type]);if(extra>ServiceRoom(owner))return "Refit needs "+extra+" more service; "+Math.Max(0,ServiceRoom(owner))+" free.";
+  int extra=Math.Max(0,ForcesRules.Service[t]-ForcesRules.Service[u.type]);if(extra>0&&extra>ServiceRoom(owner))return "Refit needs "+extra+" more service; "+Math.Max(0,ServiceRoom(owner))+" free.";
   // A mounted formation keeps its own horse support through a refit.
   if(ForcesRules.Mounted(t)&&!ForcesRules.Mounted(u.type)&&HorsesCommitted(owner)>=HorseSupport(owner))return "Requires 1 free horse support; all "+HorseSupport(owner)+" are committed.";
   return "";
  }
  public string Refit(int owner,Unit u){
-  var why=RefitReason(owner,u);if(why!="")return why;int t=UpgradeTarget(u);
+  var why=RefitReason(owner,u);if(why!="")return why;int t=RefitGoal(u);
   Orders(owner).Add(new ForceOrder{id=nextId++,kind=1,type=t,unit=u.id,cost=Math.Max(1,RefitCost(u,t)),service=Math.Max(0,ForcesRules.Service[t]-ForcesRules.Service[u.type]),horses=ForcesRules.Mounted(t)&&!ForcesRules.Mounted(u.type)?1:0});
   u.refitting=true;CancelOrder(u);u.fortified=false;u.moves=0;return "";
  }
@@ -158,7 +158,7 @@ public partial class World {
  void Finish(int owner,ForceOrder o){
   if(o.kind==0){Deploy(owner,o);return;}
   var u=units.Find(x=>x.id==o.unit);Orders(owner).Remove(o);if(u==null)return;u.refitting=false;
-  if(o.kind==1){string was=UnitName(u);u.type=o.type;musterEpoch++;u.moves=0;var c=CityUnder(u);if(c!=null)u.gear=Math.Max(u.gear,GearFor(c,u.type));if(owner==0)NoteAt(u,was+" refitted as "+UnitName(u)+"; its experience is kept.");}
+  if(o.kind==1){string was=UnitName(u);bool same=u.type==o.type;u.type=o.type;musterEpoch++;u.moves=0;var c=CityUnder(u);if(c!=null)u.gear=Math.Max(u.gear,GearFor(c,u.type));IssueArms(u);if(owner==0)NoteAt(u,same?was+" has been issued the arms your research has given.":was+" refitted as "+UnitName(u)+"; its experience is kept.");}
   else{u.hp=10;if(owner==0)NoteAt(u,UnitName(u)+" is back at full strength.");}
  }
  // A finished formation stands in its chosen city (warships at its port). If that city is lost or full the formation is held,
@@ -167,7 +167,7 @@ public partial class World {
   var c=cities.Find(x=>x.id==o.city&&x.owner==owner);
   if((c==null||!CanDeployAt(c,o.type))&&owner!=0){c=cities.Where(x=>x.owner==owner&&CanDeployAt(x,o.type)).OrderBy(x=>x.id==nations[owner].capital?0:1).FirstOrDefault();if(c!=null)o.city=c.id;}
   if(c==null||!CanDeployAt(c,o.type)){if(!o.held&&owner==0)Note("A new "+UnitNames[o.type]+" is ready but "+(c==null?"its city is no longer yours":c.name+" has no room")+"; choose another city on the Forces screen.");o.held=true;return;}
-  var launch=IsNaval(o.type)?LaunchTile(c,o.type):At(c.x,c.y);var made=Add(owner,o.type,launch.x,launch.y);made.moves=0;made.homeCity=c.id;musterEpoch++;made.gear=GearFor(c,o.type);
+  var launch=IsNaval(o.type)?LaunchTile(c,o.type):At(c.x,c.y);var made=Add(owner,o.type,launch.x,launch.y);made.moves=0;made.homeCity=c.id;musterEpoch++;GiveHomeWord(made);made.gear=GearFor(c,o.type);
   if(HasBuilding(c,32)||OwnWonder(owner,63)||UnitRace[o.type]==SpeciesPeoples.Elves||HasEdict(owner,3,2)||HasTrait(owner,TraitMilitaristic)||StatecraftOf(owner)==StatecraftRules.Centralised){made.victories=2;made.promotion=1;}
   Orders(owner).Remove(o);if(owner==0){Note(UnitNames[o.type]+" raised at "+c.name+".");AddBuildNotice(c,UnitBuild(o.type),false,"raised");}
  }

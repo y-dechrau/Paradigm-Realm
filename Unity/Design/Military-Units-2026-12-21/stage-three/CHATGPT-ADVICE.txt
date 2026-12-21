@@ -1,0 +1,32 @@
+**I’d proceed with stage three, with five corrections before implementation.** The largest risks are elite refits, save migration and assigning home-town words too early.
+
+### 1. Creation, conversion and saves
+
+- `World.cs:282`, `Add`, is the only production constructor I found that inserts a unit into `units`. However, `RaceSoldiers.cs:79`, `RaceSoldiersTurn`, converts Warriors directly into Warbands. Refresh issued equipment after conversion. `World.cs:764`, `Upgrade`, also changes type directly, although national Forces bypasses that branch.
+- **Do not assign the home word inside `Add`.** `Forces.cs:170` and `World.cs:810` assign `homeCity` afterwards. Starting soldiers acquire homes through `Muster.cs:75–78`, `RehomeForces`. Assign the word after initial home assignment, and preserve it through subsequent transfers (`Muster.cs:88–91`).
+- Initialise old saves in `World.cs:870–934`, `UpgradeSave`, after technology restoration and rehoming. Initialise kit even when both bonuses are zero. Otherwise an untouched old formation could receive future research free. Guard missing homes and eliminated nations.
+- `Forces.cs:176`, `MigrateToForces`, also needs consideration when enabling these rules on older saves.
+
+### 2. Hypothetical units and missed callers
+
+I found **no production hypothetical unit passed to `Strength`**. The probes in `EmpireBalance.cs:184`, `InfrastructureAI.cs:78`, `Naval.cs:104`, `Priests.cs:14`, `Forces.cs:174` and `World.cs:810` concern routing, launch or capacity.
+
+Update these callers too:
+
+- `FoundationUI.cs:115` hides refits without an upgrade target.
+- `MilitaryScreenUI.cs:96–97` would display unchanged base statistics or “No refit available”.
+- `ForcesAI.cs:22` explicitly requires `UpgradeTarget>=0`. It also only refits with an empty programme, potentially starving equipment orders.
+
+### 3. Rule conflicts and player surprises
+
+- **Do not use `CanField` unchanged for `RefitGoal`.** `RaceSoldiers.cs:65` rejects promotion-only units. `EliteReason` at line 36 would also prevent an existing Wild Hunt re-equipping at its limit, and queued re-equipment would inflate that limit count.
+- `Forces.cs:110`, `RefitCost`, is not necessarily one quarter. Its `full-old` calculation can charge more when resource surcharges apply.
+- `Forces.cs:161` already improves gear on refit. `LivingWorld.cs:98`, `GearBonus`, independently gives −1 through +1. Preserve both systems and explain both benefits. Reissue equipment only on completed refits, never replacements.
+- `World.cs:729`, `Strength`, already subtracts arrears from both statistics. Supply therefore stacks to −2 attack. Greenwood Bow Rangers gain +2 in woodland (`RaceSoldiers.cs:70`), and civilisation terrain bonuses stack too (`CivLore.cs:378–384`). Guard `enemy!=null` for Marines.
+- Use separate beast pools (`Forces.cs:34`, `RaceSoldiers.cs:39–42`). Wild Hunts consume stags. Count deployed formations only for shortages, excluding queued recruits. Explain that second-resource loss has no upkeep penalty.
+
+### 4. Existing checks
+
+`RaceSoldierChecks.cs:31–32` expects exactly +1 woodland strength. `EmpireChecks.cs:367–369`, `ContentChecks.cs:175` and `DimensionChecks.cs:86–89` contain terrain-sensitive or exact strength expectations. `ForcesChecks.cs:73` explicitly expects newly added soldiers to lack homes. Preserve that behaviour. `ForcesChecks.cs:101` should extend migration idempotence coverage to the new fields.
+
+These are conditional failure risks, not confirmed failures. I reviewed README lines 188–237 and source only. No files changed, builds run or Unity playtests performed.
