@@ -19,7 +19,7 @@ namespace ParadigmRealm {
 }
 public static class ForcesRules {
  // Service points each unit type commits (0: not a formation).
- public static readonly int[] Service={0,0,1,0,1,2,2,1,2,2,0,0,0,0,3,0};
+ public static readonly int[] Service={0,0,1,0,1,2,2,1,2,2,0,0,0,0,3,0, 1,1,1,2,2,2,2,3};
  public const int BaseService=2,PeacePercent=50,MobilisedPercent=100;
  public const int BaseArms=3,CityArms=1,WorkshopArms=3,FactoryArms=5,BarracksArms=1,IronPercent=25;
  public const int HorsesPerSource=2,HorseResource=4;
@@ -30,7 +30,7 @@ public static class ForcesRules {
  public const int MaxOrders=8;
  public static readonly string[] KindNames={"Raise","Refit","Replace losses"};
  public static bool Formation(int type){return type>=0&&type<World.UnitNames.Length&&Service[type]>0;}
- public static bool Mounted(int type){return type==5||type==8;}
+ public static bool Mounted(int type){return World.Mounted(type);}
 }
 public partial class World {
  public bool nationalForces;
@@ -79,9 +79,9 @@ public partial class World {
  public bool FormationKnown(int owner,int type){return ForcesRules.Formation(type)&&(UnitTech[type]<0||nations[owner].tech[UnitTech[type]]);}
  public City DeployCity(int owner,int type){
   var n=nations[owner];int id=IsNaval(type)?n.seaDeploy:n.landDeploy;var c=cities.Find(x=>x.id==id&&x.owner==owner);
-  int need=ForcesRules.Service[type];if(c!=null&&DeployReason(c,type)==""&&MusterReason(c,need)=="")return c;
+  int need=ForcesRules.Service[type];if(c!=null&&HomeReason(c,type)==""&&MusterReason(c,need)=="")return c;
   // Otherwise the town best able to raise it: one that can now, then the most service to spare, the largest, the oldest.
-  return cities.Where(x=>x.owner==owner&&DeployReason(x,type)=="").OrderBy(x=>MusterReason(x,need)==""?0:1).ThenByDescending(x=>MusterFree(x)).ThenByDescending(x=>x.pop).ThenByDescending(x=>x.age).ThenBy(x=>x.id).FirstOrDefault();
+  return cities.Where(x=>x.owner==owner&&HomeReason(x,type)=="").OrderBy(x=>MusterReason(x,need)==""?0:1).ThenByDescending(x=>MusterFree(x)).ThenByDescending(x=>x.pop).ThenByDescending(x=>x.age).ThenBy(x=>x.id).FirstOrDefault();
  }
  public string DeployReason(City c,int type){if(c==null)return "No city to deploy to.";if(IsNaval(type)&&!PlaceAllows(c,UnitBuild(type)))return c.name+" has no port for warships.";return "";}
  public string RaiseReason(int owner,int type,City at){
@@ -92,22 +92,22 @@ public partial class World {
   int need=ForcesRules.Service[type],free=ServiceRoom(owner);bool levy=EmergencyLevy(owner,type);
   if(need>free&&!levy){int mood=ServiceMoodLoss(owner),money=ServiceMoneyLoss(owner);return "Requires "+need+" service; "+Math.Max(0,free)+" free ("+ServiceServing(owner)+" serving + "+ServiceReserved(owner)+" reserved of "+ServiceLimit(owner)+(mood>0?"; unrest takes "+mood:"")+(money>0?"; the treasury's losses take "+money:"")+(ServiceShortfall(owner)>0?"; "+ServiceShortfall(owner)+" over capacity":"")+").";}
   if(ForcesRules.Mounted(type)){int support=HorseSupport(owner),used=HorsesCommitted(owner);if(support==0)return "Requires horse support: a pasture on Horses joined to your capital by road.";if(used>=support)return "Requires 1 free horse support; all "+support+" are committed.";}
-  if(at==null)at=DeployCity(owner,type);var why=DeployReason(at,type);if(why!="")return why;
+  if(at==null)at=DeployCity(owner,type);if(at==null&&NeedsStable(type)&&cities.Any(x=>x.owner==owner))return "Requires a Stable in the town that raises them.";var why=HomeReason(at,type);if(why!="")return why;
   if(!levy){why=MusterReason(at,need);if(why!="")return why;}
   return "";
  }
  public string Raise(int owner,int type,City at){
   if(at==null)at=DeployCity(owner,type);var why=RaiseReason(owner,type,at);if(why!="")return why;
-  Orders(owner).Add(new ForceOrder{id=nextId++,kind=0,type=type,city=at.id,cost=Math.Max(1,CostFor(at,UnitBuild(type))),service=ForcesRules.Service[type],horses=ForcesRules.Mounted(type)?1:0});
+  Orders(owner).Add(new ForceOrder{id=nextId++,kind=0,type=type,city=at.id,cost=ArmsPrice(at,owner,type),service=ForcesRules.Service[type],horses=ForcesRules.Mounted(type)?1:0});
   return "";
  }
  ForceOrder OrderFor(Unit u){return u==null?null:Orders(u.owner).FirstOrDefault(o=>o.unit==u.id);}
  public bool InOrder(Unit u){return OrderFor(u)!=null;}
  City CityUnder(Unit u){return cities.Find(c=>c.owner==u.owner&&c.x==u.x&&c.y==u.y);}
- public int RefitCost(Unit u,int target){var c=CityUnder(u)??cities.Find(x=>x.owner==u.owner);if(c==null)return 0;int full=CostFor(c,UnitBuild(target)),old=CostFor(c,UnitBuild(u.type));return Math.Max(full/4,full-old);}
+ public int RefitCost(Unit u,int target){var c=CityUnder(u)??cities.Find(x=>x.owner==u.owner);if(c==null)return 0;int full=ArmsPrice(c,u.owner,target),old=CostFor(c,UnitBuild(u.type));return Math.Max(full/4,full-old);}
  public string RefitReason(int owner,Unit u){
   if(!nationalForces)return "Upgrades are bought with gold in this game.";if(u==null||u.owner!=owner||!Formation(u))return "Not one of your formations.";
-  int t=UpgradeOf(u.type);if(t<0)return World.UnitNames[u.type]+" has no refit yet.";
+  int t=RefitTargetFor(owner,u.type);if(t<0)return World.UnitNames[u.type]+" has no refit yet.";
   if(InOrder(u))return "Already in the programme.";if(UnitTech[t]>=0&&!nations[owner].tech[UnitTech[t]])return "Refit to "+UnitNames[t]+" requires "+TechNames[UnitTech[t]]+".";
   int r=UnitResource[t];if(r>0&&r!=ForcesRules.HorseResource&&!HasResource(owner,r))return "Refit to "+UnitNames[t]+" requires connected "+ResourceNames[r]+".";
   if(CityUnder(u)==null)return "Must stand in one of your cities to refit.";
@@ -118,7 +118,7 @@ public partial class World {
   return "";
  }
  public string Refit(int owner,Unit u){
-  var why=RefitReason(owner,u);if(why!="")return why;int t=UpgradeOf(u.type);
+  var why=RefitReason(owner,u);if(why!="")return why;int t=RefitTargetFor(owner,u.type);
   Orders(owner).Add(new ForceOrder{id=nextId++,kind=1,type=t,unit=u.id,cost=Math.Max(1,RefitCost(u,t)),service=Math.Max(0,ForcesRules.Service[t]-ForcesRules.Service[u.type]),horses=ForcesRules.Mounted(t)&&!ForcesRules.Mounted(u.type)?1:0});
   u.refitting=true;CancelOrder(u);u.fortified=false;u.moves=0;return "";
  }
@@ -132,7 +132,7 @@ public partial class World {
  // Arms already put into it are lost.
  public bool CancelForceOrder(int owner,int id){var list=Orders(owner);var o=list.Find(x=>x.id==id);if(o==null)return false;list.Remove(o);var u=units.Find(x=>x.id==o.unit);if(u!=null)u.refitting=false;return true;}
  public bool MoveForceOrder(int owner,int index,int dir){var list=Orders(owner);int j=index+dir;if(index<0||index>=list.Count||j<0||j>=list.Count)return false;var k=list[index];list[index]=list[j];list[j]=k;return true;}
- public string Redeploy(int owner,int id,City c){var o=Orders(owner).Find(x=>x.id==id);if(o==null||o.kind!=0)return "No such order.";if(c==null||c.owner!=owner)return "Not your city.";var why=DeployReason(c,o.type);if(why!="")return why;if(!o.held&&c.id!=o.city){why=MusterReason(c,o.service,o);if(why!="")return why;}o.city=c.id;return "";}
+ public string Redeploy(int owner,int id,City c){var o=Orders(owner).Find(x=>x.id==id);if(o==null||o.kind!=0)return "No such order.";if(c==null||c.owner!=owner)return "Not your city.";var why=o.held?DeployReason(c,o.type):HomeReason(c,o.type);if(why!="")return why;if(!o.held&&c.id!=o.city){why=MusterReason(c,o.service,o);if(why!="")return why;}o.city=c.id;return "";}
  // Disbanding removes the formation; its service and horse support are free at once. Its equipment is not recovered.
  public bool Disband(int owner,Unit u){if(u==null||u.owner!=owner||!Formation(u))return false;var o=OrderFor(u);if(o!=null)Orders(owner).Remove(o);units.Remove(u);DrownStranded();return true;}
  // ---- mobilisation ----

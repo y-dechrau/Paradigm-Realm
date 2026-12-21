@@ -15,7 +15,7 @@ public partial class RealmGame {
  static readonly Color ForceCell=new Color(.06f,.09f,.17f,.9f),ForceBad=new Color(1f,.6f,.45f),ForceGood=new Color(.55f,.88f,.6f);
  GUIStyle fSmall,fTiny,fBig,fHead;
  void ForcesStyles(){if(fSmall!=null)return;fSmall=new GUIStyle(small){wordWrap=true};fTiny=new GUIStyle(small){fontSize=11,wordWrap=true};fBig=new GUIStyle(heading){fontSize=20,wordWrap=false,clipping=TextClipping.Overflow};fHead=new GUIStyle(heading){wordWrap=false};}
- static string FormationRole(int t){return World.IsNaval(t)?"Warship":ForcesRules.Mounted(t)?"Mounted":t==9?"Siege":World.IsRanged(t)?"Ranged":"Infantry";}
+ static string FormationRole(int t){return string.Join(" · ",World.CardWords(t));}
  void ForcesFrame(Rect r){Fill(r,ForceCell);Fill(new Rect(r.x,r.y,r.width,1),new Color(UiGold.r,UiGold.g,UiGold.b,.7f));}
  string OrderTitle(ForceOrder o){if(o.kind==0)return "Raise "+World.UnitNames[o.type];var u=world.units.Find(x=>x.id==o.unit);string who=u!=null?world.UnitName(u):"formation";return o.kind==1?"Refit "+who+" to "+World.UnitNames[o.type]:"Replace losses: "+who;}
  void Ask(string text,Action yes){forcesConfirm=text;forcesConfirmDo=yes;}

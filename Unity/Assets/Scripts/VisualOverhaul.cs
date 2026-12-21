@@ -50,7 +50,9 @@ namespace ParadigmRealm {
   }
   // Civilisations waiting for portrait art join the game as soon as their picture is in Resources/Leaders.
   void EnableCivilisationsWithArt(){for(int i=0;i<CivilisationCatalog.Count;i++)if(CivilisationCatalog.AwaitingArt[i]&&Portrait(CivilisationCatalog.Portraits[i])!=null){CivilisationCatalog.Enabled[i]=true;CivilisationCatalog.AwaitingArt[i]=false;}}
-  Texture2D Art(string name){Texture2D t;if(!visualArt.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("Visuals/"+name);visualArt[name]=t;}return t;}
+  Texture2D Art(string name){Texture2D t;if(!visualArt.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("Visuals/"+name);if(t==null&&name.StartsWith("unit-")&&name.Length==7)t=LooseUnit(name);visualArt[name]=t;}return t;}
+  // Pictures added while the editor could not build (21 Dec 2026) are read from ParadigmRealm_Data\Units beside the game.
+  static Texture2D LooseUnit(string name){try{string file=System.IO.Path.Combine(Application.dataPath,"Units",name+".png");if(!System.IO.File.Exists(file))return null;var t=new Texture2D(2,2,TextureFormat.RGBA32,false);if(!t.LoadImage(System.IO.File.ReadAllBytes(file),false)){UnityEngine.Object.Destroy(t);return null;}t.name=name;return t;}catch(Exception){return null;}}
   void LoadVisualArt(){
    unitSprites=new Texture2D[people.Length];
    for(int i=0;i<people.Length;i++){var t=Art("unit-"+i.ToString("00"));if(t!=null){Destroy(people[i]);people[i]=t;}
@@ -58,6 +60,7 @@ namespace ParadigmRealm {
     try{unitSprites[i]=SoftTexture(PixelArt.UnitSprite(ReadArtPixels(people[i]),people[i].width,people[i].height,people[i].width>=96?128:64));}catch(Exception){unitSprites[i]=null;}}
    // Vessels are drawn by the pixel-art generator (no supplied art); the same picture serves the build list.
    for(int i=World.BoatUnit;i<=World.WarGalleyUnit&&i<people.Length;i++){if(Art("unit-"+i.ToString("00"))!=null)continue;unitSprites[i]=SoftTexture(PixelArt.Scale2x(PixelArt.ShipSprite(i-World.BoatUnit)));people[i]=unitSprites[i];}
+   if(World.FrigateUnit<people.Length&&Art("unit-23")==null){unitSprites[World.FrigateUnit]=SoftTexture(PixelArt.Scale2x(PixelArt.ShipSprite(2)));people[World.FrigateUnit]=unitSprites[World.FrigateUnit];}
    LoadGuardSprites();
    if(World.PriestUnit<people.Length&&Art("unit-15")==null){unitSprites[World.PriestUnit]=SoftTexture(PixelArt.Scale2x(PixelArt.PriestSprite()));people[World.PriestUnit]=unitSprites[World.PriestUnit];}
    EnableCivilisationsWithArt();

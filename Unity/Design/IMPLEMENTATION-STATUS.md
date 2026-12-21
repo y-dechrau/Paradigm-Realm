@@ -2,6 +2,12 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Soldiers, stage one (21 December 2026)
+
+**Implemented in source and in the csc-built game** (rule checks and on-screen probes pass; not a Unity test run, not hand-played): eight soldiers (Swordsman, Pikeman, Crossbowman, Trebuchet, Musketeer, Bombard, Cavalry, Frigate), the soft second resource, the Stable, the refit lines, card words on the Forces page, rivals raising by role and raising warships. Details and the decisions taken for the owner: `Military-Units-2026-12-21/stage-one/README.md`.
+
+**Planned, not built**: stages two onward of `Military-Units-2026-12-21/README.md` (the rest of the roster of 34, soldiers of the elves, orcs and dwarves, Barracks/Workshop/Harbour needs, Skirmish and Guard as rules of their own, folding of older lines on the Forces page), movement and attack clips for the new soldiers, any balance measurement.
+
 ## The fantasy world's own research tree (21 December 2026)
 
 Implemented and checked in the built game (rule checks and screen probes on a csc-built copy; not Unity's test runner, not hand-played):

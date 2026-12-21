@@ -38,6 +38,13 @@ public partial class RealmGame {
   yield return Frames(10);yield return Shot(folder,"forces-orders.bmp",10);
   var f=world.units.First(u=>u.owner==0&&ForcesRules.Formation(u.type));forcesPick=f.id;yield return Frames(5);yield return Shot(folder,"forces-picked.bmp",10);
   AskMobilise(true);yield return Frames(5);yield return Shot(folder,"forces-mobilise.bmp",10);forcesConfirm=null;forcesConfirmDo=null;
+  // Soldiers stage one (21 Dec 2026): the new soldiers on the raise list, first with saltpetre and no iron (the Bombard dearer), then with iron.
+  for(int t=16;t<World.UnitNames.Length;t++)Probe("soldiers: "+World.UnitNames[t]+" has its own picture",Art("unit-"+t)!=null&&people[t]==Art("unit-"+t));Probe("soldiers: the Stable has its icon",BuildingArt(World.StableBuilding)!=null);
+  world.Orders0ForShots();for(int t=16;t<World.UnitNames.Length;t++)world.nations[0].tech[World.UnitTech[t]]=true;world.nations[0].tech[TechnologyCatalog.Index("chivalry")]=true;home.pop=20;world.MineBesideCapitalForChecks(0,World.SaltpetreResource);forcesPick=-1;
+  for(int k=0;k<3;k++){forcesRaiseScroll=new Vector2(0,k*400);yield return Frames(5);yield return Shot(folder,"soldiers-no-iron-"+k+".bmp",10);}
+  world.MineBesideCapitalForChecks(0,World.IronResource);for(int t=16;t<23;t++)world.Add(0,t,home.x,home.y);
+  for(int k=0;k<3;k++){forcesRaiseScroll=new Vector2(0,k*400);yield return Frames(5);yield return Shot(folder,"soldiers-iron-"+k+".bmp",10);}
+  {var b=world.units.First(u=>u.owner==0&&u.type==World.PikemanUnit);forcesPick=b.id;forcesUnitScroll=new Vector2(0,400);yield return Frames(5);yield return Shot(folder,"soldiers-picked.bmp",10);forcesPick=-1;}
   {var mtx=MilMatrix();var p=mtx.MultiplyPoint3x4(new Vector3(517,161,0));yield return ClickAt(p.x,p.y);yield return Frames(5);Probe("forces: the Units tab opens the list",militaryTab==1);yield return Shot(folder,"forces-units.bmp",10);}
   militaryTab=0;yield return Frames(3);{var p=MilMatrix().MultiplyPoint3x4(new Vector3(1485,106,0));yield return ClickAt(p.x,p.y);yield return Frames(5);Probe("forces: Back closes the screen",detailsScreen=="");}
   Application.Quit();

@@ -101,7 +101,7 @@ public partial class World {
  }
  // Extra food, shields and trade a worked tile gives its owner from minor technologies.
  public int MinorTileBonus(int owner,Tile t,int yield){if(owner<0||t==null)return 0;var m=Minors(owner);int b=t.terrain>=0&&t.terrain<21?m.terrain[yield,t.terrain]:0;if(t.resource>0&&t.resource<16&&ResourceKnown(owner,t.resource))b+=m.resource[yield,t.resource];return b;}
- public static string UnitClass(int type){return IsNaval(type)?"naval":IsRanged(type)?(type==9?"siege":"ranged"):Mounted(type)?"mounted":"melee";}
+ public static string UnitClass(int type){return IsNaval(type)?"naval":IsRanged(type)?(IsSiege(type)?"siege":"ranged"):Mounted(type)?"mounted":"melee";}
  public int MinorStrength(Unit u,bool defending){if(u==null||Power[u.type]==0&&!defending)return 0;var m=Minors(u.owner);int v;return (defending?m.defence:m.attack).TryGetValue(UnitClass(u.type),out v)?v:0;}
  public int MinorContent(int owner){return owner<0?0:Minors(owner).content;}
  public int MinorFaith(int owner){return owner<0||!modernRules?0:Minors(owner).faith;}

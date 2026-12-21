@@ -2066,7 +2066,7 @@ namespace ParadigmRealm
         public static PixelCanvas GuardSpriteHD(uint[] src,int sw,int sh,int type)
         {
             var from=new PixelCanvas(sw,sh);Array.Copy(src,from.p,Math.Min(src.Length,from.p.Length));int foot=FootRow(from),target=FootRowTarget*2;
-            var cv=new PixelCanvas(sw,sh);bool mounted=type==5||type==8||type==9;double squash=mounted?.95:.86;
+            var cv=new PixelCanvas(sw,sh);bool mounted=World.Mounted(type)||World.IsSiege(type);double squash=mounted?.95:.86;
             for(int y=0;y<sh;y++){int back=foot-(int)Math.Round((target-y)/squash);if(back<0||back>=sh)continue;for(int x=0;x<sw;x++){var c=from.Get(x,back);if((c>>24)!=0)cv.Set(x,y,c);}}
             var over=Scale2x(GuardSprite(new uint[64*64],64,64,type));for(int i=0;i<over.p.Length&&i<cv.p.Length;i++)if((over.p[i]>>24)!=0)cv.p[i]=over.p[i];
             return cv;
@@ -2089,17 +2089,17 @@ namespace ParadigmRealm
         public static PixelCanvas GuardSprite(uint[] src,int sw,int sh,int type)
         {
             var from=new PixelCanvas(sw,sh);Array.Copy(src,from.p,Math.Min(src.Length,from.p.Length));int foot=FootRow(from);
-            var cv=new PixelCanvas(64,64);bool mounted=type==5||type==8||type==9;double squash=mounted?.95:.86;
+            var cv=new PixelCanvas(64,64);bool mounted=World.Mounted(type)||World.IsSiege(type);double squash=mounted?.95:.86;
             for(int y=0;y<64;y++){int back=foot-(int)Math.Round((FootRowTarget-y)/squash);if(back<0||back>=sh)continue;for(int x=0;x<Math.Min(64,sw);x++){var c=from.Get(x,back);if((c>>24)!=0)cv.Set(x,y,c);}}
             uint dark=Rgb(26,20,16),wood=Rgb(120,84,48),woodLit=Rgb(160,118,70),steel=Rgb(150,160,174),steelLit=Rgb(214,222,232),bronze=Rgb(176,130,58),bronzeLit=Rgb(232,196,110);
             Action<int,int,int,int,uint> box=(x0,y0,x1,y1,col)=>{for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++)cv.Set(x,y,col);};
             if(type==6){// Rifleman: rows of sandbags in front, rifle resting on top.
                 for(int row=0;row<3;row++){int y0=FootRowTarget-5-row*6,shift=row%2*5;for(int x=8+shift+row*3;x<54-row*3;x+=10){box(x,y0,x+10,y0+6,dark);box(x+1,y0+1,x+9,y0+5,Rgb(170,150,108));box(x+1,y0+1,x+9,y0+2,Rgb(204,186,144));}}
                 box(14,FootRowTarget-20,52,FootRowTarget-19,dark);box(15,FootRowTarget-20,51,FootRowTarget-20,Rgb(74,56,40));return Finish(cv);}
-            if(type==9){// Catapult: a row of sharpened stakes.
+            if(World.IsSiege(type)){// Catapult: a row of sharpened stakes.
                 for(int x=6;x<58;x+=7){int tip=FootRowTarget-22-(x*7%5);box(x-1,tip+2,x+5,FootRowTarget,dark);box(x,tip+3,x+4,FootRowTarget-1,wood);box(x,tip+3,x+1,FootRowTarget-1,woodLit);box(x+1,tip,x+3,tip+2,dark);}
                 box(4,FootRowTarget-9,59,FootRowTarget-7,dark);box(4,FootRowTarget-8,59,FootRowTarget-8,woodLit);return Finish(cv);}
-            if(type==4){// Archer: a tall wooden pavise planted in front.
+            if(type==4||type==World.CrossbowmanUnit){// Archer: a tall wooden pavise planted in front.
                 int l=30,r=50,t=FootRowTarget-38;box(l-1,t-1,r+1,FootRowTarget,dark);box(l,t,r,FootRowTarget-1,wood);for(int x=l+4;x<r;x+=5)box(x,t,x,FootRowTarget-1,dark);box(l,t,r,t+2,woodLit);box(l+7,t+12,r-7,t+25,bronze);box(l+8,t+13,r-8,t+15,bronzeLit);return Finish(cv);}
             // Spear, lance, club or staff held upright, then a round shield over the body. (The smaller shield with no spear of
             // 11 Nov 2026 was taken back out at the owner's request the same day.)

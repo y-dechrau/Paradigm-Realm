@@ -202,7 +202,7 @@ public partial class World {
  public bool foodRations;
  public const int FieldRations=1;
  // In halves of a food a turn: horses, siege trains and big crews eat twice as much.
- public static int UnitRation(int type){return type==5||type==8||type==9||type==13||type==14?2:1;}
+ public static int UnitRation(int type){return type==5||type==8||type==9||type==13||type==14||type==World.TrebuchetUnit||type==World.BombardUnit||type==World.CavalryUnit||type==World.FrigateUnit?2:1;}
  public void FoodOutlook(int owner,List<City> own,int[][] yields,out int surplus,out int need){
   int halves=0;foreach(var u in units)if(u.owner==owner)halves+=UnitRation(u.type);
   need=Math.Max(0,(halves+1)/2-own.Count*FieldRations);surplus=0;for(int i=0;i<own.Count;i++)surplus+=Math.Max(0,yields[i][0]);

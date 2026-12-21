@@ -8,7 +8,7 @@ public static class EmpireChecks {
   for(int o=1;o<w.civCount;o++)w.nations[o].civ=-1;return w;}
  static void Grant(World w,int owner,string id){w.nations[owner].tech[TechnologyCatalog.Index(id)]=true;}
  public static void Run(){
- Check(World.UnitNames.Length==World.Power.Length&&World.Power.Length==World.Moves.Length&&World.Moves.Length==World.UnitCosts.Length&&World.UnitCosts.Length==World.UnitTech.Length&&World.UnitTech.Length==World.UnitResource.Length&&World.UnitResource.Length==World.Upkeep.Length,"unit definition alignment");
+ Check(World.UnitNames.Length==World.Power.Length&&World.Power.Length==World.Moves.Length&&World.Moves.Length==World.UnitCosts.Length&&World.UnitCosts.Length==World.UnitTech.Length&&World.UnitTech.Length==World.UnitResource.Length&&World.UnitResource.Length==World.Upkeep.Length&&World.Upkeep.Length==World.Defence.Length&&World.Defence.Length==World.UnitResource2.Length&&World.UnitResource2.Length==ForcesRules.Service.Length,"unit definition alignment");
  Check(World.BuildingIds.Length==World.BuildingNames.Length&&World.BuildingIds.Length==World.BuildingCosts.Length&&World.BuildingIds.Length==World.BuildingTech.Length,"building definition alignment");
  var w=Setup();var c=w.cities.First(a=>a.owner==0);c.pop=3;int worked=w.Worked(c).Count;Check(w.AdjustSpecialist(c,0,1)&&w.Worked(c).Count==worked-1,"specialists replace workers");Check(w.AdjustSpecialist(c,1,1)&&w.AdjustSpecialist(c,2,1)&&!w.AdjustSpecialist(c,0,1),"specialist population cap");c.pop=1;w.NormaliseSpecialists(c);Check(c.scientists+c.merchants+c.entertainers==1,"starvation specialist clamp");
  Check(!w.ChangeGovernment(0,2),"government research gate");Grant(w,0,"philosophy");Check(w.ChangeGovernment(0,2)&&w.nations[0].revolution==2&&!w.ChangeGovernment(0,0),"revolution blocks repeated switch");w.EndTurn();w.EndTurn();Check(w.nations[0].revolution==0,"revolution expires");
@@ -156,8 +156,8 @@ public static class EmpireChecks {
   // Only soldiers count against the limit, and the limit grows with cities.
   int soldiers=w.SoldierCount(1);for(int i=0;i<5;i++)w.Add(1,1,rc.x,rc.y);Check(w.SoldierCount(1)==soldiers&&w.SoldierLimit(1)==3+2*w.cities.Count(c=>c.owner==1),"workers do not count against a rival's soldier limit");
   // Upgrades cost what they cost the player, and need the money.
-  w.nations[1].tech[World.UnitTech[7]]=true;var old=w.Add(1,2,rc.x,rc.y);old.moves=4;w.nations[1].gold=10;Check(!w.AIUpgrade(old)&&old.type==2,"a poor rival keeps its Warrior");
-  w.MineBesideCapitalForChecks(1,World.CopperResource);w.nations[1].gold=500;Check(w.AIUpgrade(old)&&old.type==7&&w.nations[1].gold==460,"a rich rival upgrades at the player's price");
+  w.nations[1].tech[World.UnitTech[16]]=true;var old=w.Add(1,2,rc.x,rc.y);old.moves=4;w.nations[1].gold=10;Check(!w.AIUpgrade(old)&&old.type==2,"a poor rival keeps its Warrior");
+  w.MineBesideCapitalForChecks(1,World.IronResource);w.nations[1].gold=500;Check(w.AIUpgrade(old)&&old.type==16&&w.nations[1].gold==420,"a rich rival upgrades at the player's price");
   // Rush buying.
   w.nations[1].gold=2000;rc.build=World.UnitBuild(2);rc.production=0;int price=w.RushPrice(rc,false);w.AIRush(rc);Check(rc.production==w.CostFor(rc,rc.build)&&w.nations[1].gold==2000-price,"a rival with spare gold buys what its city is making");
   w.nations[1].gold=50;rc.production=0;w.AIRush(rc);Check(rc.production==0,"a rival keeps a reserve");

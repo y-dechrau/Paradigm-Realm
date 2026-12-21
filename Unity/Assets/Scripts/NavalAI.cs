@@ -54,7 +54,7 @@ namespace ParadigmRealm
             if(InvasionTarget(owner)!=null&&fleet(GalleyUnit)<(FerryWanted.Contains(owner)?2:1)&&BuildReason(c,UnitBuild(GalleyUnit))=="")return UnitBuild(GalleyUnit);
             bool atWar=Enumerable.Range(0,civCount).Any(o=>o!=owner&&AtWar(owner,o));
             bool enemyShips=units.Any(a=>IsNaval(a.type)&&a.owner!=owner&&AtWar(owner,a.owner)&&VisibleTo(owner,a.x,a.y));
-            int guards=fleet(WarGalleyUnit),ports=cities.Count(a=>a.owner==owner&&a.portLinked);
+            int guards=fleet(WarGalleyUnit)+fleet(FrigateUnit),ports=cities.Count(a=>a.owner==owner&&a.portLinked);
             if((atWar&&guards<Math.Min(ports,3)||enemyShips&&guards<Math.Min(ports*2,4))&&BuildReason(c,UnitBuild(WarGalleyUnit))=="")return UnitBuild(WarGalleyUnit);
             return -1;
         }
@@ -63,7 +63,7 @@ namespace ParadigmRealm
         {
             if(u.moves<=0)return;
             if(u.type==BoatUnit){if(!u.exploring)AutoExplore(u);return;}
-            if(u.type==WarGalleyUnit)
+            if(IsWarship(u.type))
             {
                 var prey=units.Where(a=>IsNaval(a.type)&&AtWar(u.owner,a.owner)&&VisibleTo(u.owner,a.x,a.y)&&Distance(u.x,u.y,a.x,a.y)<=8).OrderBy(a=>Distance(u.x,u.y,a.x,a.y)).FirstOrDefault();
                 if(prey!=null){if(Distance(u.x,u.y,prey.x,prey.y)==1)Move(u,prey.x,prey.y);else Order(u,prey.x,prey.y);return;}

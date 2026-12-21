@@ -134,6 +134,8 @@ namespace ParadigmRealm {
    if(v[0]<=0)priority.Add(43);
    if(units.Any(u=>AtWar(c.owner,u.owner)&&VisibleTo(c.owner,u.x,u.y)&&Distance(c.x,c.y,u.x,u.y)<=4))priority.Add(9);
    if(AIWantsPort(c))priority.Add(PortBuilding);
+   // One Stable to a people with horses, in its capital first, so that its riders can still be raised (soldiers stage one).
+   if(HorseSupport(c.owner)>0&&!cities.Any(x=>x.owner==c.owner&&(HasBuilding(x,StableBuilding)||x.buildingProject==StableBuilding||x.buildingQueue.Contains(StableBuilding)))&&(c.id==nations[c.owner].capital||!cities.Any(x=>x.owner==c.owner&&x.id==nations[c.owner].capital)))priority.Insert(0,StableBuilding);
    priority.AddRange(c.focus==3?new[]{8,38,30,40}:new[]{30,8,38,40});
    priority.AddRange(available.OrderBy(Cost));
    return priority.Where(b=>available.Contains(b)).DefaultIfEmpty(-1).First();
