@@ -33,7 +33,7 @@ namespace ParadigmRealm
         void DrawTechnologyGlyph(Rect r,int id){
             // The owner's painted icon for the technology (owner request, 13 Nov 2026: Resources/UI/Tech/tech-<id>, 128 x 128,
             // cut from the six age sheets); the coded glyph below is kept for any technology without one.
-            if(id>=0&&id<TechnologyCatalog.Count){var art=UiTex("Tech/tech-"+TechnologyCatalog.Ids[id]);if(art!=null){GUI.DrawTexture(r,art,ScaleMode.ScaleToFit,true);return;}}
+            if(id>=0&&id<TechnologyCatalog.Count){var art=(TechnologyCatalog.Skin==1?FantasyTechArt(TechnologyCatalog.Ids[id]):null)??UiTex("Tech/tech-"+TechnologyCatalog.Ids[id]);if(art!=null){GUI.DrawTexture(r,art,ScaleMode.ScaleToFit,true);return;}}
             // An era-coloured glyph with a unique seven-bit centre pattern for each technology.
             Fill(r,new Color(.10f,.18f,.22f));float cell=r.width/8;int bits=id+1;
             for(int y=0;y<8;y++)for(int x=0;x<8;x++)if(x==0||x==7||y==0||y==7||(y==3&&(bits&(1<<(x-1)))!=0)||(y==4&&x==2&&(bits&64)!=0)||(y==5&&x==1+TechnologyCatalog.Eras[id]%6))Fill(new Rect(r.x+x*cell,r.y+y*cell,cell,cell),new Color(.85f,.55f+TechnologyCatalog.Eras[id]*.02f,.35f));

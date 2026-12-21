@@ -2,6 +2,19 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## The fantasy world's own research tree (21 December 2026)
+
+Implemented and checked in the built game (rule checks and screen probes on a csc-built copy; not Unity's test runner, not hand-played):
+- A game on the fantasy world shows 101 technologies with their own names, lore and painted pictures, and six ages of its own.
+- Each technology is credited to elves, dwarves, orcs or all three (lore only).
+- Messages name a technology as the world on show names it.
+
+Unchanged: every cost, requirement and effect, and saved games. An Earth game shows the Earth tree.
+
+Planned, not implemented:
+- A different tree or rules for each people.
+- More soldier types and units of each people: design only, in `Military-Units-2026-12-21`.
+
 ## Orders of 21 December 2026
 
 Implemented and checked in the built game (rule checks, screen probes, the owner's turn-120 save; not Unity's test runner, not hand-played):

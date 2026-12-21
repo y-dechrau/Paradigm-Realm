@@ -49,7 +49,7 @@ public partial class World {
   bool stone=owner>=0&&far==4&&HasSunstone(owner,gate),shrine=owner>=0&&far==1&&ShrineNear(owner,gate);
   switch(far)
   {
-   case 0:c.techs.Add("writing");c.gold+=h(40);c.main="Frost seal: read its frozen inscription (Writing) and bring fuel to thaw it ("+h(40)+" gold).";break;
+   case 0:c.techs.Add("writing");c.gold+=h(40);c.main="Frost seal: read its frozen inscription ("+TechnologyCatalog.Called("writing")+") and bring fuel to thaw it ("+h(40)+" gold).";break;
    case 1:if(shrine)c.main="Grove seal: the Shrine in your city nearby tends the shrine before the gate. Nothing more is asked.";else{c.faith+=h(40);c.main="Grove seal: restore the shrine that stands before it ("+h(40)+" faith), or build a Shrine in a city of yours within "+GateApproach.ShrineReach+" tiles.";}break;
    case 2:c.resource=2;c.main="Obsidian seal: break it with iron (a source of Iron), and expect its guardians to fight harder.";break;
    case 4:if(stone)c.main="Sun seal: the sunstone your people recovered from the ruin is ready to set in its arch.";else{c.gold+=h(80);c.main="Sun seal: set a sunstone in its arch, bought from traders ("+h(80)+" gold)"+(RuinNear(gate)?", or recovered by exploring the ruin within "+GateApproach.RuinReach+" tiles.":".");}break;
@@ -59,7 +59,7 @@ public partial class World {
   switch(near)
   {
    case 5:c.influence+=h(20);c.activation="Arcane gate: its custodians must give leave ("+h(20)+" influence).";break;
-   case 7:c.techs.Add("bronze");c.gold+=h(30);c.activation="Steam gate: mend its works with metal (Bronze Working and "+h(30)+" gold).";break;
+   case 7:c.techs.Add("bronze");c.gold+=h(30);c.activation="Steam gate: mend its works with metal ("+TechnologyCatalog.Called("bronze")+" and "+h(30)+" gold).";break;
    case 6:c.techCount=8;c.activation="Sky gate: charge its crystals with learning (know 8 technologies).";break;
    case 3:c.faith+=h(20);c.activation="Void gate: quiet what whispers in it ("+h(20)+" faith).";break;
    default:c.activation="";break;
@@ -100,7 +100,7 @@ public partial class World {
  {
   if(gate==null||gate.gateLink<=0)return "Not a gateway.";if(GateSteady(gate))return "This gateway is already open.";if(result!="")return "The game has ended.";
   var s=StudyOf(owner,gate);if(s==null||!s.known)return "Its seal has not been read: keep a Scout, Medic or Priest on it for "+GateApproach.StudyTurns+" turns, or have a city within "+DimensionSettings.InvestigateRange+" tiles investigate it.";
-  {var st=FindState(gate);if(st!=null&&st.condition==GateCondition.Damaged&&st.repair>0)return "This gateway is damaged. A city within "+DimensionSettings.InvestigateRange+" tiles must repair it first (the Repair Gateway project, Bronze Working).";}
+  {var st=FindState(gate);if(st!=null&&st.condition==GateCondition.Damaged&&st.repair>0)return "This gateway is damaged. A city within "+DimensionSettings.InvestigateRange+" tiles must repair it first (the Repair Gateway project, "+TechnologyCatalog.Called("bronze")+").";}
   if(s.approach!=GateApproach.None)return GateApproach.Names[s.approach]+" is already under way.";
   if(Holders(owner,gate).Count==0)return "One of your units must stand on the gateway.";
   if(approach==GateApproach.Stabilise)return GateLacks(owner,gate,false,GateApproach.StabiliseGold);

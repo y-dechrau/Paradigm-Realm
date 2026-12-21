@@ -88,7 +88,7 @@ if(IsNativeNation(o)&&!IsNativeNation(owner))continue;any=true;if(!Conquered(own
             var building=home??cities.Where(c=>c.owner==owner&&c.buildingProject==next).OrderByDescending(c=>c.buildingProduction).FirstOrDefault();
             if(building!=null&&building.buildingProject==next)return "building stage "+(n.projectStage+1)+" in "+building.name+" ("+building.buildingProduction+" / "+CostFor(building,next)+")";
             if(n.projectStage>0)return n.projectStage+" of 3 stages active; stage "+(n.projectStage+1)+" not started";
-            return HasTech(owner,"computers")?"not started":"needs Computing";
+            return HasTech(owner,"computers")?"not started":"needs "+TechnologyCatalog.Called("computers")+"";
         }
         // Progress figures for the Victory screen. Each is 0..1 with a one-line explanation.
         public string[] VictoryText(out float[] progress)
@@ -102,7 +102,7 @@ if(IsNativeNation(o)&&!IsNativeNation(owner))continue;any=true;if(!Conquered(own
             string rivalLine=leader<0?"No rival has begun.":(HasContact(0,leader)?NationName(leader):"An unknown rival")+": "+ProjectStatus(leader)+".";
             return new[]{
                 "Conquest: "+held+" of "+rivals+" rivals conquered (their capital held by you, or eliminated). A rival holding every capital, yours included, wins instead.",
-                "Transcendence: "+ProjectStatus(0)+". Three stages of 300, 400 and 500 shields in one city of size "+ProjectSize+" or more with Computing; each activates over "+ActivationTurns(0)+" turns. Losing the city loses the project. "+rivalLine,
+                "Transcendence: "+ProjectStatus(0)+". Three stages of 300, 400 and 500 shields in one city of size "+ProjectSize+" or more with "+TechnologyCatalog.Called("computers")+"; each activates over "+ActivationTurns(0)+" turns. Losing the city loses the project. "+rivalLine,
                 "Religion: "+faithLine}.Take(progress.Length).ToArray();
         }
     }

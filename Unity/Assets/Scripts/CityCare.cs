@@ -40,7 +40,7 @@ public partial class World {
   if(garrisonRules&&MartialLimit(c.owner)==0)tips.Add("Under "+Governments[n.government].ToLower()+" a garrison does not keep citizens quiet.");
   if(WarUnhappiness(c.owner)>0)tips.Add("Make peace: the war costs "+WarUnhappiness(c.owner)+" content places.");
   if(n.arrears>0)tips.Add("Pay your upkeep: an empty treasury costs a content place.");
-  if(modernRules&&CutOff(c))tips.Add(HasTech(c.owner,"sailing")?"Join the city to your capital by road; a river through your land or the sea between coastal towns also joins it.":"Join the city to your capital by road. With Sailing, rivers and the sea join towns too.");
+  if(modernRules&&CutOff(c))tips.Add(HasTech(c.owner,"sailing")?"Join the city to your capital by road; a river through your land or the sea between coastal towns also joins it.":"Join the city to your capital by road. With "+TechnologyCatalog.Called("sailing")+", rivers and the sea join towns too.");
   if(!HasResource(c.owner,5))tips.Add("Connect a luxury resource by road (+2).");
   if(modernRules){var rr=CityResources(c);if(rr.idle.Any(t=>KindOf(t.resource)==ResourceLuxuryKind)||rr.inUse.Any(t=>KindOf(t.resource)==ResourceLuxuryKind&&!ResourceDeveloped(c,t)))tips.Add("Work and develop the luxury resource in this city's land (+1).");if(rr.variety<3&&rr.idle.Count>0)tips.Add("Work more kinds of resource: three kinds add 1 content place.");}
   tips.Add("Or let it shrink to a size it can keep happy: stop growth by working fewer food tiles.");

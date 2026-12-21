@@ -175,7 +175,7 @@ public partial class RealmGame {
   if(known)GUI.DrawTexture(new Rect(pill.x-4*z,pill.y-3*z,26*z,26*z),CheckArt());else if(mark)GUI.DrawTexture(new Rect(pill.x+6*z,pill.y+2*z,16*z,16*z),LockArt());
   GUI.Label(new Rect(pill.x+(mark?22:0)*z,pill.y,pill.width-(mark?22:0)*z,pill.height),word,sPill);
   if(!known){
-   var benefits=World.ActiveTechBenefits(i);string lines=benefits.Length>0?string.Join("\n",benefits.Take(2).Select(v=>"• "+v).ToArray()):"• Opens the next steps of research";
+   var benefits=World.ActiveTechBenefits(i);string lines=benefits.Length>0?string.Join("\n",benefits.Take(2).Select(v=>"• "+v).ToArray()):"• Opens the next steps of research";if(benefits.Length>1&&sBullet.CalcHeight(new GUIContent(lines),tw)>44*z+1)lines="• "+benefits[0];
    GUI.Label(new Rect(tx,r.y+66*z,tw,44*z),lines,sBullet);
    var low=new Rect(r.x+12*z,r.y+114*z,r.width-24*z,30*z);
    if(now)ProgressBar(new Rect(low.x,low.y+3*z,low.width,24*z),TechProgress(i)/(float)Math.Max(1,world.ResearchCost(i)),TechProgress(i)+" / "+world.ResearchCost(i)+" Science  ·  "+TurnsWords(i));
@@ -194,8 +194,8 @@ public partial class RealmGame {
   {var med=UiTex("medallion");var m=new Rect(cx-64,panel.y+66,128,132);if(med!=null)GUI.DrawTexture(m,med,ScaleMode.ScaleToFit);DrawTechnologyGlyph(new Rect(cx-38,m.y+28,76,76),i);
    var ribbon=new Rect(cx-74,m.yMax-12,148,26);GUI.DrawTexture(ribbon,RoundBox("gold",256,48,9,true));GUI.Label(ribbon,TechnologyCatalog.EraNames[TechnologyCatalog.Eras[i]].ToUpperInvariant(),chSmallCaps);}
   float y=panel.y+226;
-  {string desc=TechnologyCatalog.Descriptions[i];string line=TechnologyCatalog.IsKeystone(i)&&!string.IsNullOrEmpty(desc)?desc.Split(new[]{". "},StringSplitOptions.None)[0].TrimEnd('.')+".":EraLines[Mathf.Clamp(TechnologyCatalog.Eras[i],0,EraLines.Length-1)];
-   var st=new GUIStyle(chItalic){fontSize=15,wordWrap=true};GUI.Label(new Rect(x,y,w,46),line,st);}
+  {string desc=TechnologyCatalog.Descriptions[i];string line=TechnologyCatalog.Skin==1&&!string.IsNullOrEmpty(desc)?TechnologyCatalog.FirstSentence(i):TechnologyCatalog.IsKeystone(i)&&!string.IsNullOrEmpty(desc)?desc.Split(new[]{". "},StringSplitOptions.None)[0].TrimEnd('.')+".":EraLines[Mathf.Clamp(TechnologyCatalog.Eras[i],0,EraLines.Length-1)];
+   var st=new GUIStyle(chItalic){fontSize=15,wordWrap=true};if(st.CalcHeight(new GUIContent(line),w)>46)st.fontSize=13;GUI.Label(new Rect(x,y,w,46),line,st);}
   y+=52;GoldRule(x,y,w);y+=10;
   GUI.Label(new Rect(x,y,w,20),"BENEFITS",chHead);Fill(new Rect(x,y+22,w,1),new Color(.78f,.62f,.32f,.35f));y+=28;
   bool tight=false;

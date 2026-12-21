@@ -53,7 +53,7 @@ public partial class World {
   return best;}
  // "" when the order can be given; otherwise why not, for the button.
  public string ConnectReason(Unit u){
-  if(u==null||u.type!=1)return "Only workers build roads.";if(!HasTech(u.owner,"wheel"))return "Requires The Wheel.";
+  if(u==null||u.type!=1)return "Only workers build roads.";if(!HasTech(u.owner,"wheel"))return "Requires "+TechnologyCatalog.Called("wheel")+".";
   if(CapitalCity(u.owner)==null)return "You have no capital to join towns to.";if(cities.Count(c=>c.owner==u.owner)<2)return "You have only one town.";
   var open=CutOffTowns(u.owner);if(open.Count==0)return "Every town is already joined to your capital.";
   if(ConnectTarget(u)==null)return "No way for a road from "+(open.Count==1?open[0].name:"any cut-off town")+" to the capital's roads that this worker can reach.";

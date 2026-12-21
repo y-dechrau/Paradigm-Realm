@@ -23,7 +23,7 @@ public partial class RealmGame {
   if(me.pantheon>=0)GUILayout.Label(ReligionCatalog.PantheonNames[me.pantheon]+" — "+ReligionCatalog.PantheonText[me.pantheon],body);
   else{string why=world.PantheonReason(0);GUILayout.Label(why!=""?why:"Choose a god for your people:",small);bool was=GUI.enabled;GUI.enabled=was&&why=="";for(int p=0;p<ReligionCatalog.PantheonNames.Length;p++){GUILayout.BeginHorizontal();if(GUILayout.Button(ReligionCatalog.PantheonNames[p],button,GUILayout.Width(220)))world.ChoosePantheon(0,p);GUILayout.Label(ReligionCatalog.PantheonText[p],small);GUILayout.EndHorizontal();}GUI.enabled=was;}
   GUILayout.Space(6);GUILayout.Label("Your faith",heading);
-  if(state<0)GUILayout.Label("Your civilisation has no faith yet. Found one under Beliefs once you have a pantheon, Mysticism and a city with a Temple, or let one spread to your capital.",small);
+  if(state<0)GUILayout.Label("Your civilisation has no faith yet. Found one under Beliefs once you have a pantheon, "+TechnologyCatalog.Called("mysticism")+" and a city with a Temple, or let one spread to your capital.",small);
   else{var f=world.Record(state);long people=world.WorldFollowers(state),all=Math.Max(1,world.cities.Where(c=>world.At(c.x,c.y).realm==0).Sum(c=>world.CityPeople(c)));
    GUILayout.Label(world.FaithName(state)+(r==state?" (founded by you)":" (your state faith)")+" — "+World.PeopleText(people)+" followers, "+(people*100/all)+"% of the world's people, majority in "+world.Followers(state)+" cities",body);
    if(f!=null){int level=world.InstitutionLevel(state);
@@ -48,7 +48,7 @@ public partial class RealmGame {
    GUILayout.Label("Afterlife — "+FaithCatalog.Afterlives[f.afterlife]+": "+FaithCatalog.AfterlifeTexts[f.afterlife]+" (identity, no direct effect)",body);
    GUILayout.Label("Tenet — "+ReligionCatalog.TenetName(Math.Min(f.religion,ReligionCatalog.FoundableCount-1))+": "+(f.parent>=0?"inherited from "+world.FaithName(f.parent):ReligionCatalog.TenetText(f.religion)),small);
    GUILayout.Space(8);GUILayout.Label("Reformation ("+world.ReformCost(0)+" faith; authority -10, reform movement -40)",heading);
-   GUILayout.Label("Change the social doctrine, the economic doctrine, or both. Needs Philosophy.",small);
+   GUILayout.Label("Change the social doctrine, the economic doctrine, or both. Needs "+TechnologyCatalog.Called("philosophy")+".",small);
    if(reformSocial<0)reformSocial=f.social;if(reformEconomic<0)reformEconomic=f.economic;
    reformSocial=GUILayout.SelectionGrid(reformSocial,FaithCatalog.Socials,5);GUILayout.Label(FaithCatalog.SocialTexts[reformSocial],small);
    reformEconomic=GUILayout.SelectionGrid(reformEconomic,FaithCatalog.Economics,6);GUILayout.Label(FaithCatalog.EconomicTexts[reformEconomic],small);
@@ -108,7 +108,7 @@ public partial class RealmGame {
    var targets=world.cities.Where(c=>c.religion!=me.founded&&world.At(c.x,c.y).seen&&!world.MissionReason(0,c).StartsWith("Too far")).OrderBy(c=>c.owner==0?0:1).ThenBy(c=>c.name).Take(16).ToList();
    if(targets.Count==0)GUILayout.Label("No known city within reach needs converting.",small);
    foreach(var c in targets){GUILayout.BeginHorizontal();GUILayout.Label(c.name+" ("+world.NationName(c.owner)+") — "+(c.religion>=0?world.FaithName(c.religion):"no majority")+", yours "+world.ShareOf(c,me.founded)+"%",body,GUILayout.Width(560));string why=world.MissionReason(0,c);bool was=GUI.enabled;GUI.enabled=was&&why=="";if(GUILayout.Button("Send missionaries",button,GUILayout.Width(200)))world.SendMissionaries(0,c);GUI.enabled=was;if(why!="")GUILayout.Label(why,small);GUILayout.EndHorizontal();}}
-  GUILayout.Label("Faith also spreads by itself: holy cities and Temples press on cities within "+(state>=0?world.PressureRange(state):10)+" tiles; trade agreements carry it a quarter further; an old majority resists newcomers; Industry leaves more people unaffiliated. Conquest brings the conqueror's faith.",small);
+  GUILayout.Label("Faith also spreads by itself: holy cities and Temples press on cities within "+(state>=0?world.PressureRange(state):10)+" tiles; trade agreements carry it a quarter further; an old majority resists newcomers; "+TechnologyCatalog.Called("industrialisation")+" leaves more people unaffiliated. Conquest brings the conqueror's faith.",small);
  }
  void FaithDiplomacy(){
   var me=world.nations[0];int state=world.StateReligion(0);

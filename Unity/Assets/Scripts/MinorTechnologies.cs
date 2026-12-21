@@ -63,7 +63,7 @@ public static partial class TechnologyCatalog {
  }
  public static string EffectText(string effect){
   if(string.IsNullOrEmpty(effect))return "";var parts=effect.Split('|');var head=parts[0].Split(':');
-  string Terrains(){return string.Join(", ",new[]{head[1]}.Concat(parts.Skip(1)).Select(s=>World.TerrainNames[int.Parse(s)]).ToArray());}
+  string Terrains(){return string.Join(", ",new[]{head[1]}.Concat(parts.Skip(1)).Select(s=>(Skin==1?World.FantasyTerrainNames:World.TerrainNames)[int.Parse(s)]).ToArray());}
   switch(head[0]){
    case "F":return "+1 food on worked "+Terrains();case "P":return "+1 shields on worked "+Terrains();case "T":return "+1 trade on worked "+Terrains();
    case "R":return "+1 "+(head[2]=="F"?"food":head[2]=="P"?"shields":"trade")+" on "+World.ResourceNames[int.Parse(head[1])];

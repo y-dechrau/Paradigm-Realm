@@ -42,7 +42,7 @@ public partial class World {
  public string CampReason(Unit u){if(u==null||u.type!=1||u.moves<=0)return "Worker needs movement.";return CampSiteReason(u.owner,At(u.x,u.y));}
  public string CampSiteReason(int owner,Tile t){
   if(t==null)return "No land here.";if(CityCentres().Contains(t.y*Width+t.x))return "A city stands here.";int kind=CampKind(owner,t);
-  if(kind<0)return Wooded(t)||t.terrain==2||t.resource==MaterialRules.TimberResource||t.resource==MaterialRules.StoneResource?(Wooded(t)?"Requires Stone Tools.":"Requires Mining."):"Only woodland, hills or a timber or stone resource can have a camp.";
+  if(kind<0)return Wooded(t)||t.terrain==2||t.resource==MaterialRules.TimberResource||t.resource==MaterialRules.StoneResource?(Wooded(t)?"Requires "+TechnologyCatalog.Called("toolmaking")+".":"Requires "+TechnologyCatalog.Called("mining")+"."):"Only woodland, hills or a timber or stone resource can have a camp.";
   if(t.owner==owner)return "Inside your borders your cities work it directly.";if(OutpostAt(t.x,t.y)!=null)return "There is already a camp here.";
   if(t.owner>=0&&!CanEnter(owner,t))return NationName(t.owner)+"'s land: needs an open borders agreement with them.";
   int blocker;if(HomeSteps(owner,t,false,out blocker)<0){int b2;bool through=HomeSteps(owner,t,true,out b2)>=0;return through&&blocker>=0?"The way home runs through "+NationName(blocker)+"'s land: open borders with them would open it.":"Too far from your land to bring anything home (more than "+CampReach+" steps).";}
@@ -92,7 +92,7 @@ public partial class World {
   bool wood=Wooded(t)||t.resource==MaterialRules.TimberResource&&ResourceKnown(owner,t.resource),stoneSite=t.terrain==2&&!Wooded(t)||t.resource==MaterialRules.StoneResource&&ResourceKnown(owner,t.resource);
   if(!wood&&!stoneSite){r.lines.Add("Nothing here we know how to gather.");return r;}
   r.kind=CampKind(owner,t);string mat=wood?"timber":"stone";
-  if(r.kind<0){r.lines.Add("Here is "+(wood?"woodland":"stone")+", but we do not yet know how to gather it ("+(wood?"Stone Tools":"Mining")+").");return r;}
+  if(r.kind<0){r.lines.Add("Here is "+(wood?"woodland":"stone")+", but we do not yet know how to gather it ("+(wood?""+TechnologyCatalog.Called("toolmaking")+"":""+TechnologyCatalog.Called("mining")+"")+").");return r;}
   var jobs=MaterialJobs(owner).Where(j=>r.kind==0?j.totalT>j.instT:j.totalS>j.instS).ToList();
   r.understood=jobs.Count>0;
   r.lines.Add(r.understood?"We could use its "+mat+" now for: "+string.Join(", ",jobs.Take(3).Select(j=>j.name).ToArray())+(jobs.Count>3?" and more":"")+".":"We know how to use its "+mat+", but nothing we are building needs more of it now.");

@@ -1,0 +1,101 @@
+toolmaking|a knapped flint hand-axe lashed to a bone handle
+agriculture|a glowing golden seed sprouting two green leaves from dark soil
+archery|a green wooden longbow with one nocked arrow
+bronze|a stone crucible pouring glowing molten bronze
+wheel|a wooden cart wheel with a leather saddle resting against it
+writing|a grey standing stone carved with glowing blue angular runes
+m_fire|a carved animal horn holding a glowing orange ember
+m_basketry|a woven willow basket
+m_herding|a shepherd's crook beside a woolly horned ram's head
+m_fletching|three feathered arrows fanned out with thorn tips
+m_copper|a lump of green-streaked ore beside a shiny copper ingot
+currency|a twisted silver arm-ring with a few cut silver pieces
+laws|a small ring of standing stones on a grass mound
+maths|a mason's set square and dividers lying on a cut stone block
+mysticism|a large open eye whose pupil is a violet crystal
+sailing|a small sailing boat with a carved swan-neck prow and white sail
+philosophy|a lit clay oil lamp standing on an open scroll
+m_coinage|a stack of stamped silver coins with a small minting hammer
+m_marketdays|a market stall with a red and white striped awning
+m_census|a thick leather ledger book with a notched tally stick
+m_magistrates|bronze balance scales hanging from a carved wooden staff
+m_geometry|a brass plumb-bob on a cord beside a wooden set square
+m_arches|a stone arch bridge over blue water
+m_starcharts|a round brass star chart disc with constellations
+m_triremes|the prow of a war galley with an iron ram beak and a row of oars
+m_rhetoric|a small silver harp
+engineering|a wooden treadwheel crane lifting a stone block
+feudalism|a heraldic banner on a pole with a steel sword in front
+education|an open illuminated book with a white quill
+banking|a round iron vault door with a wheel handle
+printing|a wooden screw printing press
+military_science|a wooden powder keg with a sparking fuse
+m_windmills|a windmill with cloth sails
+m_watermills|a wooden waterwheel with splashing water
+m_keeps|a square stone tower keep on a rocky crag
+m_plough|an iron plough with wooden handles
+m_scholastic|a wooden lectern holding a chained book
+m_monastic|a bronze bell hanging under a small tiled roof
+m_guildhalls|a hanging guild sign shield with crossed hammer and tongs
+m_movable|a handful of metal printing type blocks with runes on their faces
+m_crossbows|a heavy steel crossbow with a crank and gear
+industrialisation|a brick foundry furnace with a tall chimney and glowing mouth
+electricity|a glass jar with a bright lightning bolt captured inside
+rifling|a long rifled musket with brass fittings
+chemistry|a glass alembic flask with bubbling green liquid
+medicine|a stone mortar and pestle with green herbs and a root
+flight|a wooden airship with a balloon and small propeller
+m_steam|a small brass steam engine with a flywheel and puff of steam
+m_railnet|the front of a black steam locomotive on rails
+m_assembly|a conveyor belt carrying three identical steel helmets
+m_telegraph|a wooden pole with wires and a brass telegraph key at its foot
+m_lighting|an iron street lamp with a glowing blue mushroom inside the glass
+m_dynamos|a copper-wound dynamo wheel throwing sparks
+m_breech|a break-open pistol with a brass cartridge
+m_trenches|a spade stuck in an earth rampart beside a wicker gabion
+m_fertilisers|a burlap sack spilling grey meal with a green sprout growing from it
+m_dyes|three glass flasks of vivid red, blue and yellow dye with a rainbow ribbon
+m_vaccination|a small glass vial with a red drop and a thin steel lancet
+m_sanitation|a stone fountain with clear flowing water
+m_aerial|a rolled parchment map with a brass spyglass
+m_airmail|a sealed letter with two white feathered wings
+computers|a slab of clear quartz engraved with glowing runes, set in a brass frame with cogs
+satellites|a lantern-like beacon of metal and crystal floating in the air with a small ring orbiting it
+fission|a violet crystal split into two halves with a brilliant burst of light between them
+robotics|the head and shoulders of a metal and clay golem with a glowing rune on its forehead
+genetics|two green vines twisted into a double spiral with small leaves
+globalisation|a globe encircled by a golden ring with tiny ships on it
+m_microchips|a thin square wafer of quartz etched with fine golden lines
+m_networks|a cluster of five crystals joined by threads of light
+m_software|a scroll of glowing rune lines unrolling from a small crystal
+m_gps|a brass compass with a bright star above it
+m_weather|a golden wheat sheaf under a hovering crystal lens
+m_reactors|a sealed riveted iron vessel with a round window showing a violet glowing core
+m_isotopes|a softly glowing green shard inside a glass phial wrapped with a healer's leaf
+m_automation|a mechanical arm holding a hammer over an anvil
+m_drones|a mechanical wasp built of scrap metal with thin wings
+m_hybrids|a large ear of grain with kernels of many colours
+m_biotech|a round flask with a glowing blue flower growing inside
+m_aquaculture|two silver fish inside a round net pen with coral
+m_containers|an iron-bound crate stamped with a rune hanging from a crane hook
+m_freetrade|an open treasure chest of goods under a striped merchant flag
+m_tourism|a traveller's backpack with a walking staff and wide-brimmed hat
+m_composite|a layered breastplate with pale bone ridges
+m_jets|a metal engine nozzle shaped like a dragon's head spouting blue flame
+m_desalination|a white salt crystal with a single clear water drop falling from it
+m_fibre|a bundle of hair-thin glass threads glowing at their tips
+nanotech|a tiny hammer and anvil inside a swirl of golden motes
+quantum|an amber crystal containing a branching tree of light
+longevity|an hourglass wound round with a flowering vine
+fusion|a small blazing sun held inside a ring of dark metal
+uploading|a tall clear crystal containing a glowing face in profile
+transcendence|a figure made of white light stepping through a broken golden ring among stars
+m_nanofabs|an open metal cabinet in which a shining sword forms out of glittering dust
+m_smartmatter|a stone cube melting and flowing upward into a spiral
+m_qcomms|two matching blue crystals joined by an arc of light
+m_qsensors|a round dark stone shield with an arrow stopped in mid-air before it
+m_regen|a small stone well filled with glowing turquoise water
+m_geneforge|a shaggy white goat standing on blue crystal shards
+m_fusiongrid|three small suns linked in a triangle by lines of light
+m_mindnet|a ring of small glowing stones linked by threads of light to a bright centre
+m_rifts|a jagged tear in the air showing a starry sky beyond

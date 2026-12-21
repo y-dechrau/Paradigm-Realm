@@ -84,7 +84,7 @@ public partial class World {
   }
  }
  public Tile NearestSealedGate(int x,int y,int range){Tile best=null;int least=int.MaxValue;foreach(int i in GateCells()){var t=tiles[i];if(t.realm!=0||GateSteady(t))continue;int d=Distance(x,y,t.x,t.y);if(d<=range&&d<least){least=d;best=t;}}return best;}
- public string RiteReason(Unit u){if(u==null||u.type!=PriestUnit)return "Only a priest can perform the rite.";var t=At(u.x,u.y);if(t==null||t.gateLink<=0)return "Stand on a gateway.";if(GateOpen(t))return "This gateway is already open.";if(!HasTech(u.owner,"mysticism"))return "Requires Mysticism.";if(u.moves<=0)return "The priest needs movement.";if(nations[u.owner].faith<RiteFaith)return "Needs "+RiteFaith+" faith.";return "";}
+ public string RiteReason(Unit u){if(u==null||u.type!=PriestUnit)return "Only a priest can perform the rite.";var t=At(u.x,u.y);if(t==null||t.gateLink<=0)return "Stand on a gateway.";if(GateOpen(t))return "This gateway is already open.";if(!HasTech(u.owner,"mysticism"))return "Requires "+TechnologyCatalog.Called("mysticism")+".";if(u.moves<=0)return "The priest needs movement.";if(nations[u.owner].faith<RiteFaith)return "Needs "+RiteFaith+" faith.";return "";}
  public bool PerformRite(Unit u){if(RiteReason(u)!="")return false;nations[u.owner].faith-=RiteFaith;var t=At(u.x,u.y);units.Remove(u);OpenGate(t,(u.owner==0?"Your":NationName(u.owner)+"'s")+" priest gave their life to the rite of unsealing.",u.owner);return true;}
  public string GateName(Tile t){int r=GateRealm(t);if(!GateOpen(t))return "Sealed ancient gateway";return t.realm==0?"Ancient gateway to the "+RealmNames[r]:"Ancient gateway home";}
  // Called once a new world has been generated: appends the five worlds and links their gateways to the home world.

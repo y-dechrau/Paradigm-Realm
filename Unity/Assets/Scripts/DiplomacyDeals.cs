@@ -23,7 +23,7 @@ public partial class World {
   if(o.kind==TreatyKind.Trade&&!Recurring(o)&&o.giveGold+o.askGold==0&&!HasPassageTerms(o))return "Add a payment, resource or passage to the deal.";
   {string passage=PassageProblem(o);if(passage!="")return passage;}
   int k=Pacts.Of(o.kind);
-  if(k>=0){if(Pact(o.from,o.to,k))return Pacts.Names[k]+" already in force.";string tech=PactTech(k);if(tech!=null&&(!HasTech(o.from,tech)||!HasTech(o.to,tech)))return "Both sides need "+(tech=="writing"?"Writing":"Code of Laws")+".";
+  if(k>=0){if(Pact(o.from,o.to,k))return Pacts.Names[k]+" already in force.";string tech=PactTech(k);if(tech!=null&&(!HasTech(o.from,tech)||!HasTech(o.to,tech)))return "Both sides need "+TechnologyCatalog.Called(tech)+".";
    if(k==Pacts.GateAccess&&!OwnsGate(o.from)&&!OwnsGate(o.to))return "Neither of you holds a gateway.";}
   {string terms=PeaceTermsProblem(o);if(terms!="")return terms;}
   return "";

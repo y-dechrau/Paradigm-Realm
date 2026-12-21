@@ -36,7 +36,7 @@ public partial class World {
   int chance=EpidemicChance(c);if(chance<=0)return;
   if(new Random(seed*7919+turn*104729+c.id*31).Next(1000)>=chance)return;
   c.pop--;c.food=0;NormaliseSpecialists(c);
-  if(c.owner==0)Note("Sickness sweeps through "+c.name+": it falls to size "+c.pop+(HasBuilding(c,37)?".":". An Aqueduct would halve the risk; Medicine ends it."));
+  if(c.owner==0)Note("Sickness sweeps through "+c.name+": it falls to size "+c.pop+(HasBuilding(c,37)?".":". An Aqueduct would halve the risk; "+TechnologyCatalog.Called("medicine")+" ends it."));
  }
  public static string PeopleText(long people){
   if(people>=10000000)return (people/1000000)+" million";if(people>=1000000)return (people/100000/10.0).ToString("0.0")+" million";

@@ -51,7 +51,7 @@ public partial class RealmGame {
   var adopted=Enumerable.Range(0,TechnologyCatalog.EraCount).Where(e=>n.edicts!=null&&n.edicts[e]>=0).Select(e=>World.EdictNames[e][n.edicts[e]]).ToArray();
   if(adopted.Length>0){KitHeading(new Rect(0,y,cw,22),"Your edicts");y+=26;y+=KitPara(0,y,cw,string.Join(", ",adopted),kitSmall,KitIvory)+10;}
   // The age and what it is.
-  KitText(new Rect(0,y,cw,18),TechnologyCatalog.EraNames[TechnologyCatalog.Eras[i]]+"   •   "+(TechnologyCatalog.IsKeystone(i)?"Keystone discovery":"Lesser discovery"),kitLabel,KitGold);y+=24;
+  KitText(new Rect(0,y,cw,18),TechnologyCatalog.EraNames[TechnologyCatalog.Eras[i]]+"   •   "+(TechnologyCatalog.IsKeystone(i)?"Keystone discovery":"Lesser discovery"),kitLabel,KitGold);y+=22;if(TechnologyCatalog.PeopleCredit(i)!=""){KitText(new Rect(0,y,cw,18),TechnologyCatalog.PeopleCredit(i),kitLabel,KitGold);y+=22;}y+=2;
   {string about=TechnologyCatalog.Descriptions[i]??"";int cut=about.IndexOf(" Includes ",System.StringComparison.Ordinal);if(cut>=0)about=about.Substring(0,cut); // the catalogue's "Includes ..." names older technologies folded in, some of which are researched separately again
    if(about.Length>0)y+=KitPara(0,y,cw,about,kitBody,KitIvory)+8;}
   // Cost, progress and where it stands.

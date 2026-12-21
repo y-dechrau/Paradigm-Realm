@@ -54,7 +54,7 @@ public partial class World {
  City WorkerTown(Unit u){return u==null?null:cities.Find(c=>c.x==u.x&&c.y==u.y&&c.owner==u.owner);}
  // "" when a worker standing in a town can be told to lay the road into it.
  public string TownRoadReason(Unit u){
-  if(u==null||u.type!=1)return "Only workers build roads.";if(!HasTech(u.owner,"wheel"))return "Requires The Wheel.";var town=WorkerTown(u);if(town==null)return "The worker is not in one of your towns.";
+  if(u==null||u.type!=1)return "Only workers build roads.";if(!HasTech(u.owner,"wheel"))return "Requires "+TechnologyCatalog.Called("wheel")+".";var town=WorkerTown(u);if(town==null)return "The worker is not in one of your towns.";
   if(cities.Count(c=>c.owner==u.owner)<2)return "You have only one town.";
   var course=TownRoadCourse(town);if(course==null)return town.name+" already has a road to every town a road can reach.";
   if(NearestRun(u,ConnectRuns(u.owner,course,0))==null)return "The worker cannot reach where the road must be laid.";return "";}

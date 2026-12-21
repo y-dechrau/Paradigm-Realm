@@ -116,8 +116,8 @@ namespace ParadigmRealm
             for(int i=0;i<BuildingIds.Length;i++)if(BuildingTech[i]==id)benefits.Add("Build "+BuildingNames[i]);
             for(int g=1;g<Governments.Length;g++)if(TechnologyCatalog.Index(GovernmentTech[g])==id)benefits.Add("Government: "+Governments[g]);
             foreach(string key in TechnologyCatalog.Folded[id])switch(key){
-                case "writing":benefits.Add("Sign research agreements: +2 science at your capital for each; both sides require Writing");break;
-                case "laws":benefits.Add("Sign defensive pacts; both sides require Code of Laws");benefits.Add("Choose a Statecraft");break;
+                case "writing":benefits.Add("Sign research agreements: +2 science at your capital for each; both sides require "+TechnologyCatalog.Called("writing"));break;
+                case "laws":benefits.Add("Sign defensive pacts; both sides require "+TechnologyCatalog.Called("laws")+"");benefits.Add("Choose a Statecraft");break;
                 case "agriculture":benefits.Add("Workers can build farms / pastures");break;
                 case "wheel":benefits.Add("Workers can build roads");benefits.Add("Roads join towns to your capital: a joined town pays gold by its size, a town left cut off keeps only half its trade");break;
                 case "sailing":benefits.Add("Rivers through your land and the sea between your coastal towns join them to your capital, with no road to keep up");break;

@@ -9,7 +9,7 @@ public partial class World {
  public bool UnitIdle(Unit u){return u!=null&&!u.hasOrder&&!u.exploring&&!u.sentry&&!u.fortified&&u.job==0&&!u.roadOrder&&!u.autoWork&&u.flee==0&&!u.recover&&!u.connectOrder&&!AsleepAboard(u);}
  public bool WorkerInCity(Unit u){return u!=null&&u.type==1&&cities.Any(c=>c.x==u.x&&c.y==u.y);}
  public string RoadRoute(Unit u,int x,int y){
-  if(u==null||u.type!=1)return "Only workers build roads.";if(!HasTech(u.owner,"wheel"))return "Requires The Wheel.";
+  if(u==null||u.type!=1)return "Only workers build roads.";if(!HasTech(u.owner,"wheel"))return "Requires "+TechnologyCatalog.Called("wheel")+".";
   var goal=At(x,y);if(goal==null)return "That is beyond the edge of the world.";
   if(!(u.x==goal.x&&u.y==goal.y)&&Route(u,goal.x,goal.y).Count==0)return "No land route to that destination.";
   foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.connectOrder=false;a.connectGoal=-1;a.roadOrder=true;a.roadX=goal.x;a.roadY=goal.y;}

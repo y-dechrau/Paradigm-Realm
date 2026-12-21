@@ -255,7 +255,7 @@ public partial class World {
  public string TreatyReason(int a,int b){if(!modernRules)return "Not in this game's rules.";if(a==b||!HasContact(a,b))return "No contact.";if(FaithTreaty(a,b))return "A treaty is already in force.";if(AtWar(a,b))return "Not at war.";if(Opinion(b,a)<0)return NationName(b)+" will not sign (opinion below 0).";return "";}
  public bool SignFaithTreaty(int a,int b){if(TreatyReason(a,b)!="")return false;Relation(a,b).faithTreatyUntil=turn+30;AddOpinion(b,a,OpinionMods.Dealings,3);DiplomacyEvent(a,b,"Religious treaty: no missionaries or funded clergy between them for 30 turns.");return true;}
  // ---------- reformation and schism ----------
- public string ReformReason(int owner){if(!modernRules)return "Not in this game's rules.";var f=Record(nations[owner].founded);if(f==null)return "Found a faith first.";if(!HasTech(owner,"philosophy"))return "Requires Philosophy.";int cost=ReformCost(owner);if(nations[owner].faith<cost)return "Needs "+cost+" faith.";return "";}
+ public string ReformReason(int owner){if(!modernRules)return "Not in this game's rules.";var f=Record(nations[owner].founded);if(f==null)return "Found a faith first.";if(!HasTech(owner,"philosophy"))return "Requires "+TechnologyCatalog.Called("philosophy")+".";int cost=ReformCost(owner);if(nations[owner].faith<cost)return "Needs "+cost+" faith.";return "";}
  public int ReformCost(int owner){var f=Record(nations[owner].founded);return f!=null&&f.core==0?40:80;}
  public bool Reform(int owner,int social,int economic){if(ReformReason(owner)!="")return false;var f=Record(nations[owner].founded);nations[owner].faith-=ReformCost(owner);if(social>=0)f.social=Clamp(social,FaithCatalog.Socials.Length);if(economic>=0)f.economic=Clamp(economic,FaithCatalog.Economics.Length);f.authority=Math.Max(0,f.authority-10);f.reform=Math.Max(0,f.reform-40);History(FaithName(f.religion)+" reformed: now "+FaithCatalog.Socials[f.social].ToLower()+", "+FaithCatalog.Economics[f.economic].ToLower()+".");return true;}
  // A branch takes a free slot; the cities that follow the parent far from its holy city, or under another civilisation, go over.
@@ -331,7 +331,7 @@ public partial class World {
  public string Motto(int r){var f=Record(r);return f==null?"":Mottos[Math.Max(0,Math.Min(Mottos.Length-1,f.core))];}
  public int WorldShare(int r){long all=cities.Where(c=>At(c.x,c.y).realm==0).Sum(c=>CityPeople(c));return all<=0?0:(int)(WorldFollowers(r)*1000/all);}
  public string FaithSummary(int r){
-  if(r<0)return "Your people have no faith of their own yet. Choose a pantheon, learn Mysticism and raise a Temple, then found one under Beliefs.";
+  if(r<0)return "Your people have no faith of their own yet. Choose a pantheon, learn "+TechnologyCatalog.Called("mysticism")+" and raise a Temple, then found one under Beliefs.";
   var f=Record(r);int share=WorldShare(r);string standing=share>=500?"A dominant faith":share>=200?"A great faith":share>=50?"A growing faith":"A young faith";
   string core=f==null?"":new[]{"many gods","one god","the way of wisdom","the spirits of nature","reverence for the ancestors"}[Math.Max(0,Math.Min(4,f.core))];int civs=cities.Where(c=>c.religion==r).Select(c=>c.owner).Distinct().Count();
   return standing+", "+FaithName(r)+(core!=""?" teaches "+core:"")+" in "+Followers(r)+(Followers(r)==1?" city":" cities")+" of "+civs+(civs==1?" civilisation":" civilisations")+"."+(f!=null&&f.reform>=60?" A reform movement is stirring.":f!=null&&f.authority>=75?" Its clergy speak with great authority.":"");
