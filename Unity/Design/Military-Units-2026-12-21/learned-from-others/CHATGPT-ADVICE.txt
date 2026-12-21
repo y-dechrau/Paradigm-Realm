@@ -1,0 +1,30 @@
+**The plan is workable.** I found two significant gameplay traps and several missed call sites. The nine eligible soldiers match the stage-two roster.
+
+### 1. Recruitment and visibility
+
+- `SoldierRoster.cs:32`, `RefitTargetFor` directly compares `UnitRace[t]` with the owner's race. Use `Barred(owner,t)` instead. However, `Fielded` currently selects native replacements, so learning alone won't create new refit routes.
+- `WorldContent.cs:115–116`, `ActiveTechBenefits` hides foreign soldiers and Kennels using static `ViewerRace`. It needs access to the player's learned types.
+- `World.cs:503,506`, `BuildReason` and `TechAllows`, both explicitly restrict Kennels to orcs. `CityStrategy.cs:138` independently restricts AI Kennel construction.
+- `MilitaryScreenUI.cs:111` and `ForcesAI.cs:27` exclude obsolete formations. A newly learned soldier may immediately be unavailable. `World.cs:762–765`, `UpgradeOf` and `IsObsolete`, use the learner's replacement tree.
+
+**Important:** `Forces.cs:88–104`, `RaiseReason` must return `""` on success. Adding informational text there would prevent recruitment, including AI recruitment. Put the explanation on the card instead.
+
+### 2. Race assumptions
+
+- `Forces.cs:173` grants Veteran status by **unit race**. Foreign Greenwood Bows and Stag Riders would arrive as Veterans, cancelling their attack penalty and gaining defence. Require native ownership for that bonus.
+- `RaceSoldiers.cs:68–80` retains type-specific abilities. Apply the penalty only when attacking and `UnitRace[type]!=0`. The opening Warband conversion already checks ownership correctly.
+- `SpeciesPeoples.cs:45`, `VisualOverhaul.cs:192–199` use dedicated pictures for these types. Service costs remain type-based (`Forces.cs:22`). No evident crash.
+- `ForcesAI.cs:32` scores `MilitaryValue` without the proposed penalty. Rivals may overvalue copies.
+
+### 3. Combat and acquisition
+
+- Count immediately after actual `Exchange` calls in `World.cs:742,753`. **Never count inside `Exchange`** because `EmpireSystems.cs:55` also calls it for previews.
+- Use `BestDefender`, not the selected target. Study each distinct native attacking type once per exchange, and the defender once. `Siege.cs:22–27` automatically groups adjacent-on-tile rival attackers.
+- Exclude wall-only breaches, empty-town attacks, wildlife, raiders and gate expeditions. Naval attacks against eligible land defenders can count.
+- Capture before `c.owner` changes (`World.cs:743`). Guard against repeated recapture farming. Count pact turns once per learner/race, avoiding multiple allies accelerating progress. Automatic defensive-pact learning broadens README row D's explicit mission clause.
+
+### 4. Saves
+
+`World.cs:939`, `Valid`, and `Forces.cs:186–190`, `ForcesValid`, show no conflicting restriction. Initialise missing lists in `UpgradeSave` (872), validate matching lengths, unique eligible IDs and bounded counters. Race IDs are **1, 2, 7**. I found `WhyInvalid`, not `ValidWhy`.
+
+Read-only review. No files changed, compilation, Unity playtesting or save round-trip performed.

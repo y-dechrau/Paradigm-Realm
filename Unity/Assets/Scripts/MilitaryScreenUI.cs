@@ -62,7 +62,7 @@ public partial class RealmGame {
    if(r.Contains(m))forcesTip="Soldiers and warships "+budget.army+" (half price inside your borders; your capital's best guard is free)"+(budget.forceShortfall>0?"\nPersonnel over capacity "+budget.forceShortfall:"")+".\nUpkeep starts the turn a formation stands on the map, not while it is being equipped.";}
   // ---- policy ----
   {var n=world.nations[0];
-   SetupWrite(new Rect(76,327,1250,26),n.mobilised?"Mobilised: service capacity "+cap+" (all citizens), every city gives up "+ForcesRules.MobiliseShieldPercent+"% of its shields":"Peacetime service: capacity "+cap+" ("+ForcesRules.PeacePercent+"% of citizens)",new GUIStyle(setText){fontSize=19,wordWrap=false},12);
+   SetupWrite(new Rect(76,327,1250,26),(n.mobilised?"Mobilised: service capacity "+cap+" (all citizens), every city gives up "+ForcesRules.MobiliseShieldPercent+"% of its shields":"Peacetime service: capacity "+cap+" ("+ForcesRules.PeacePercent+"% of citizens)")+(world.ForeignArmsLine(0)!=""?"   ·   "+world.ForeignArmsLine(0):""),new GUIStyle(setText){fontSize=19,wordWrap=false},9);
    string why=world.MobiliseReason(0,!n.mobilised);bool w2=GUI.enabled;GUI.enabled=w2&&why=="";var mb=new Rect(1355,322,260,35);
    if(MilButton(mb,n.mobilised?"Demobilise…":"Mobilise…",true))AskMobilise(!n.mobilised);GUI.enabled=w2;
    if(why!=""&&mb.Contains(m))forcesTip=why;}
@@ -116,7 +116,7 @@ public partial class RealmGame {
    GUI.DrawTexture(new Rect(r.x+8,r.y+10,52,52),people[t],ScaleMode.ScaleToFit,true);
    SetupWrite(new Rect(r.x+72,r.y+6,r.width-210,22),World.UnitNames[t]+"  ·  "+FormationRole(t),milText,11);
    int cost=world.ArmsPrice(at,0,t);bool lacks=world.LacksSecond(0,t);string second=World.UnitResource2[t]>0?World.ResourceNames[World.UnitResource2[t]]:"";int list=world.ForceOrders(0).Sum(o=>Math.Max(0,o.cost-o.paid));int turns=arms>0?(list+cost+arms-1)/arms:-1;
-   SetupWrite(new Rect(r.x+72,r.y+29,r.width-210,20),"Attack "+World.Attack[t]+" · Defence "+World.Defence[t]+" · Moves "+World.Moves[t],milSmall,11);
+   SetupWrite(new Rect(r.x+72,r.y+29,r.width-210,20),"Attack "+(world.Learned(0,t)?(World.Attack[t]-World.CopyAttackLoss)+" (learned)":""+World.Attack[t])+" · Defence "+World.Defence[t]+" · Moves "+World.Moves[t],milSmall,11);
    SetupWrite(new Rect(r.x+72,r.y+51,r.width-80,20),ForcesRules.Service[t]+" service · "+cost+" arms"+(lacks?" (no "+second+")":"")+" · upkeep "+World.Upkeep[t]+(ForcesRules.Mounted(t)?" · 1 horse":t==World.StagRiderUnit?" · 1 stag herd":t==World.WolfRiderUnit?" · 1 wolf pack":"")+" · "+(turns>0?"~"+turns+" turns":"no arms output"),milSmall,11);
    if(why!="")SetupWrite(new Rect(r.x+72,r.y+72,r.width-80,30),why,new GUIStyle(milRed){fontSize=15},10);
    else if(lacks)SetupWrite(new Rect(r.x+72,r.y+72,r.width-80,30),"No connected "+second+": half as much again in arms.",new GUIStyle(milSmall){normal={textColor=ForceBad}},10);else if(at!=null){int lost=world.ConscriptionAfter(at,ForcesRules.Service[t])+world.ConscriptionContent(at);SetupWrite(new Rect(r.x+72,r.y+72,r.width-80,30),"From "+at.name+": "+world.MusterFree(at)+" of its "+world.MusterOf(at)+" service to spare"+(lost>0?"; costs it "+lost+" content":""),lost>0?new GUIStyle(milSmall){normal={textColor=ForceBad}}:milSmall,10);}

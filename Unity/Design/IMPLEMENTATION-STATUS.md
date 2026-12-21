@@ -2,6 +2,12 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Learned from others (21 December 2026)
+
+**Implemented** (rules; record in `Unity/Design/Military-Units-2026-12-21/learned-from-others/README.md`): a people learns another race's formation soldier by five fights, by taking a town with a Barracks or a capital, or by ten turns of defensive pact, and raises a copy with 1 attack less. Shown on Military > Forces. Checked by `ForeignArmsChecks` and `-hudShot -forcesOnly` in a csc-built copy (rule checks and screenshots, not Unity playtesting).
+
+**Not implemented**: a military-mission clause in diplomacy; refit lines into learned soldiers; rivals building a Kennel for learned Wolf Riders. Numbers are first guesses; not hand-played; whole games not run.
+
 ## Soldiers, stage four (21 December 2026)
 
 **Implemented** (rules and five pictures; record in `Unity/Design/Military-Units-2026-12-21/stage-four/README.md`):

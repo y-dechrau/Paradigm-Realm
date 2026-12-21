@@ -14,7 +14,7 @@ public partial class World {
  // Whose soldier a unit type is: 0 anyone's, else SpeciesPeoples.Elves (1), Orcs (2) or Dwarves (7).
  public static readonly int[] UnitRace={0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 1,1,1,1, 2,2,2,2,2, 7,7,7,7,7, 0,0,0,0,0};
  // The race of the player's people, for texts that have no world to ask (technology benefits). Set by SyncLandSkin.
- public static int ViewerRace;
+ public static int ViewerRace;public static System.Collections.Generic.List<int> ViewerLearned;
  public static string RaceWord(int race){return race==SpeciesPeoples.Elves?"elves":race==SpeciesPeoples.Orcs?"orcs":race==SpeciesPeoples.Dwarves?"dwarves":"kingdoms";}
  // Elves, orcs and dwarves of the home map only: the peoples of the locked worlds keep the common soldiers.
  public int RaceOf(int owner){if(owner<0||owner>=civCount||nations[owner].civ<0||IsNativeNation(owner))return 0;return CivilisationCatalog.FantasySpeciesOf(nations[owner].civ);}
@@ -25,8 +25,8 @@ public partial class World {
   if(race==SpeciesPeoples.Dwarves)switch(type){case SwordsmanUnit:return HearthguardUnit;case 8:case 5:case CavalryUnit:return WarWagonUnit;case TrebuchetUnit:case BombardUnit:return ForgeBombardUnit;case 10:return RunesmithUnit;}
   return type;}
  public int Fielded(int owner,int type){if(type<0)return type;int race=RaceOf(owner);if(race==0)return type;var e=Civ(owner);if(e!=null&&e.UnitBase==type)return type;return SwapFor(race,type);}
- public bool Barred(int owner,int type){if(type<0||type>=UnitRace.Length)return false;if(UnitRace[type]!=0)return UnitRace[type]!=RaceOf(owner);return Fielded(owner,type)!=type;}
- public string RaceReason(int owner,int type){if(!Barred(owner,type))return "";if(UnitRace[type]!=0)return "Only the "+RaceWord(UnitRace[type])+" raise the "+UnitNames[type]+".";int f=Fielded(owner,type);return f<0?"Your people do not field the "+UnitNames[type]+".":"Your people raise the "+UnitNames[f]+" in its place.";}
+ public bool Barred(int owner,int type){if(type<0||type>=UnitRace.Length)return false;if(UnitRace[type]!=0)return UnitRace[type]!=RaceOf(owner)&&!Learned(owner,type);return Fielded(owner,type)!=type;}
+ public string RaceReason(int owner,int type){if(!Barred(owner,type))return "";if(UnitRace[type]!=0)return "Only the "+RaceWord(UnitRace[type])+" raise the "+UnitNames[type]+"."+LearnHint(owner,type);int f=Fielded(owner,type);return f<0?"Your people do not field the "+UnitNames[type]+".":"Your people raise the "+UnitNames[f]+" in its place.";}
  // Elites are made, not raised: the refit of a formation that has reached Elite rank.
  public static bool PromotedOnly(int type){return type==WildHuntUnit||type==BerserkerUnit;}
  public static int EliteOf(int type){return type==StagRiderUnit?WildHuntUnit:type==WarbandUnit?BerserkerUnit:-1;}
@@ -66,7 +66,7 @@ public partial class World {
  public bool CanField(int owner,int t){if(t<0||Barred(owner,t)||PromotedOnly(t))return false;if(UnitTech[t]>=0&&!nations[owner].tech[UnitTech[t]])return false;if(!HasResource(owner,UnitResource[t]))return false;if(UnitRace[t]==0&&!ForcesRules.Mounted(t)&&t!=TankUnit)return true;return cities.Any(c=>c.owner==owner&&TownNeed(c,t)=="");}
  // ---- strength, healing and the turn ----
  public int RaceStrength(Unit u,Unit enemy,bool defending){
-  int s=0;
+  int s=!defending&&nationalForces&&IsCopy(u)?-CopyAttackLoss:0;
   switch(u.type){
    case GreenwoodBowUnit:if(Wooded(At(u.x,u.y)))s+=1;break;
    case WildHuntUnit:if(!defending&&enemy!=null&&enemy.hp<10)s+=2;break;

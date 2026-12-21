@@ -59,6 +59,14 @@ public partial class RealmGame {
    Probe("late soldiers: Rifleman, Bombard and Cavalry have left the list",world.IsObsolete(0,6)&&world.IsObsolete(0,World.BombardUnit)&&world.IsObsolete(0,World.CavalryUnit));
    for(int k=0;k<3;k++){forcesRaiseScroll=new Vector2(0,k*420);yield return Frames(5);yield return Shot(folder,"late-"+k+".bmp",10);}
    var tk=world.Add(0,World.TankUnit,home.x,home.y);forcesPick=tk.id;forcesUnitScroll=new Vector2(0,9999);yield return Frames(5);yield return Shot(folder,"late-picked.bmp",10);forcesPick=-1;forcesRaiseScroll=Vector2.zero;forcesUnitScroll=Vector2.zero;}
+  // Learned from others (21 Dec 2026): a learned soldier on the raise list and the line that says so.
+  {world.nations[0].tech[TechnologyCatalog.Index("archery")]=true;Probe("foreign arms: the Greenwood Bow is refused before it is learned",world.Barred(0,World.GreenwoodBowUnit)&&world.RaceReason(0,World.GreenwoodBowUnit).Contains("It can be learned"));
+   world.Learn(0,World.GreenwoodBowUnit,"by fighting it");var seenBand=new Unit{owner=1,type=World.WarbandUnit};var own=world.units.First(u=>u.owner==0);
+   int orc=CivilisationCatalog.FantasyPeoples(SpeciesPeoples.Orcs).First();int was=world.nations[1].civ;bool born=world.nations[1].homeBorn;world.nations[1].civ=orc;world.nations[1].homeBorn=true;for(int k=0;k<3;k++)world.StudyFight(own,seenBand);world.nations[1].civ=was;world.nations[1].homeBorn=born;world.Orders0ForShots();
+   Probe("foreign arms: the Greenwood Bow is learned and on the raise list",world.Learned(0,World.GreenwoodBowUnit)&&world.FormationKnown(0,World.GreenwoodBowUnit)&&!world.Barred(0,World.GreenwoodBowUnit));
+   Probe("foreign arms: the page says what is learned and studied",world.ForeignArmsLine(0).Contains("learned Greenwood Bow")&&world.ForeignArmsLine(0).Contains("Warband 3/5"));
+   forcesRaiseScroll=Vector2.zero;yield return Frames(5);yield return Shot(folder,"arms-top.bmp",10);
+   for(int k=1;k<4;k++){forcesRaiseScroll=new Vector2(0,k*420);yield return Frames(5);yield return Shot(folder,"arms-"+k+".bmp",10);}forcesRaiseScroll=Vector2.zero;world.nations[0].learnedUnits.Clear();world.nations[0].studiedUnits.Clear();world.nations[0].studiedCount.Clear();world.Orders0ForShots();}
   // Soldiers stage two (21 Dec 2026): the Forces page as an elf, an orc and a dwarf people see it.
   Probe("race soldiers: the Kennel has its icon",BuildingArt(World.KennelBuilding)!=null);
   foreach(int sp in new[]{SpeciesPeoples.Elves,SpeciesPeoples.Orcs,SpeciesPeoples.Dwarves}){
