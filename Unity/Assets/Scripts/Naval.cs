@@ -17,7 +17,7 @@ namespace ParadigmRealm
     public partial class World
     {
         public const int PortBuilding=44,BoatUnit=12,GalleyUnit=13,WarGalleyUnit=14;// FrigateUnit=23 is in SoldierRoster.cs: the range below must never be stretched to it
-        public static bool IsNaval(int type){return type>=BoatUnit&&type<=WarGalleyUnit||type==FrigateUnit;}
+        public static bool IsNaval(int type){return type>=BoatUnit&&type<=WarGalleyUnit||type==FrigateUnit||type==IroncladUnit||type==BattleshipUnit;}
         public static bool Sailable(int t){return t==4||t==6;}
         public static int CargoSpace(int type){return type==BoatUnit?1:type==GalleyUnit?3:0;}
         bool NextToLand(Tile t){for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var n=Step(t.x,t.y,dx,dy);if(n!=null&&!IsWater(n.terrain))return true;}return false;}

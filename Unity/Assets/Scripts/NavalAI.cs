@@ -54,7 +54,7 @@ namespace ParadigmRealm
             if(InvasionTarget(owner)!=null&&fleet(GalleyUnit)<(FerryWanted.Contains(owner)?2:1)&&BuildReason(c,UnitBuild(GalleyUnit))=="")return UnitBuild(GalleyUnit);
             bool atWar=Enumerable.Range(0,civCount).Any(o=>o!=owner&&AtWar(owner,o));
             bool enemyShips=units.Any(a=>IsNaval(a.type)&&a.owner!=owner&&AtWar(owner,a.owner)&&VisibleTo(owner,a.x,a.y));
-            int guards=fleet(WarGalleyUnit)+fleet(FrigateUnit),ports=cities.Count(a=>a.owner==owner&&a.portLinked);
+            int guards=units.Count(a=>a.owner==owner&&IsWarship(a.type)),ports=cities.Count(a=>a.owner==owner&&a.portLinked);
             if((atWar&&guards<Math.Min(ports,3)||enemyShips&&guards<Math.Min(ports*2,4))&&BuildReason(c,UnitBuild(WarGalleyUnit))=="")return UnitBuild(WarGalleyUnit);
             return -1;
         }
@@ -65,6 +65,8 @@ namespace ParadigmRealm
             if(u.type==BoatUnit){if(!u.exploring)AutoExplore(u);return;}
             if(IsWarship(u.type))
             {
+                // A warship that shoots (the Battleship) fires at what is in reach before it hunts (stage four, 21 Dec 2026).
+                if(IsRanged(u.type)){var shots=RangedTargets(u);if(shots.Count>0&&Ranged(u,shots[0].id))return;}
                 var prey=units.Where(a=>IsNaval(a.type)&&AtWar(u.owner,a.owner)&&VisibleTo(u.owner,a.x,a.y)&&Distance(u.x,u.y,a.x,a.y)<=8).OrderBy(a=>Distance(u.x,u.y,a.x,a.y)).FirstOrDefault();
                 if(prey!=null){if(Distance(u.x,u.y,prey.x,prey.y)==1)Move(u,prey.x,prey.y);else Order(u,prey.x,prey.y);return;}
                 var home=cities.Where(c=>c.owner==u.owner&&c.portLinked).OrderBy(c=>Distance(u.x,u.y,c.x,c.y)).FirstOrDefault();

@@ -19,7 +19,7 @@ namespace ParadigmRealm {
 }
 public static class ForcesRules {
  // Service points each unit type commits (0: not a formation).
- public static readonly int[] Service={0,0,1,0,1,2,2,1,2,2,0,0,0,0,3,0, 1,1,1,2,2,2,2,3, 2,3,3,0, 1,2,1,2,0, 1,1,2,2,0};
+ public static readonly int[] Service={0,0,1,0,1,2,2,1,2,2,0,0,0,0,3,0, 1,1,1,2,2,2,2,3, 2,3,3,0, 1,2,1,2,0, 1,1,2,2,0, 2,2,3,3,4};
  public const int BaseService=2,PeacePercent=50,MobilisedPercent=100;
  public const int BaseArms=3,CityArms=1,WorkshopArms=3,FactoryArms=5,BarracksArms=1,IronPercent=25;
  public const int HorsesPerSource=2,HorseResource=4;
@@ -106,14 +106,16 @@ public partial class World {
  }
  ForceOrder OrderFor(Unit u){return u==null?null:Orders(u.owner).FirstOrDefault(o=>o.unit==u.id);}
  public bool InOrder(Unit u){return OrderFor(u)!=null;}
- City CityUnder(Unit u){return cities.Find(c=>c.owner==u.owner&&c.x==u.x&&c.y==u.y);}
+ City CityUnder(Unit u){var here=cities.Find(c=>c.owner==u.owner&&c.x==u.x&&c.y==u.y);if(here!=null||!IsNaval(u.type))return here;
+  // A warship refits lying beside one of its own ports (stage four, 21 Dec 2026): it cannot stand in the town.
+  return cities.Where(c=>c.owner==u.owner&&c.portLinked).FirstOrDefault(c=>{var p=PortTile(c);return p!=null&&Distance(u.x,u.y,p.x,p.y)<=1;});}
  public int RefitCost(Unit u,int target){var c=CityUnder(u)??cities.Find(x=>x.owner==u.owner);if(c==null)return 0;int full=ArmsPrice(c,u.owner,target),old=CostFor(c,UnitBuild(u.type));if(target==u.type)return Math.Max(1,old/4);return Math.Max(full/4,full-old);}
  public string RefitReason(int owner,Unit u){
   if(!nationalForces)return "Upgrades are bought with gold in this game.";if(u==null||u.owner!=owner||!Formation(u))return "Not one of your formations.";
   int t=RefitGoal(u);if(t<0)return World.UnitNames[u.type]+" has no refit yet.";bool same=t==u.type;if(!same){string el=EliteReason(owner,u,t);if(el!="")return el;}
   if(InOrder(u))return "Already in the programme.";if(!same&&UnitTech[t]>=0&&!nations[owner].tech[UnitTech[t]])return "Refit to "+UnitNames[t]+" requires "+TechNames[UnitTech[t]]+".";
   int r=same?0:UnitResource[t];if(r>0&&r!=ForcesRules.HorseResource&&!HasResource(owner,r))return "Refit to "+UnitNames[t]+" requires connected "+ResourceNames[r]+".";
-  if(CityUnder(u)==null)return "Must stand in one of your cities to refit.";
+  if(CityUnder(u)==null)return IsNaval(u.type)?"Must lie beside one of your ports to refit.":"Must stand in one of your cities to refit.";
   if(Orders(owner).Count>=ForcesRules.MaxOrders)return "The programme is full ("+ForcesRules.MaxOrders+" orders).";
   int extra=Math.Max(0,ForcesRules.Service[t]-ForcesRules.Service[u.type]);if(extra>0&&extra>ServiceRoom(owner))return "Refit needs "+extra+" more service; "+Math.Max(0,ServiceRoom(owner))+" free.";
   // A mounted formation keeps its own horse support through a refit.
@@ -128,7 +130,7 @@ public partial class World {
  public int ReplaceCost(Unit u){var c=CityUnder(u)??cities.Find(x=>x.owner==u.owner);if(c==null)return 0;return Math.Max(1,CostFor(c,UnitBuild(u.type))*(10-u.hp)/20);}
  public string ReplaceReason(int owner,Unit u){
   if(!nationalForces)return "";if(u==null||u.owner!=owner||!Formation(u))return "Not one of your formations.";if(u.hp>=10)return "At full strength.";if(InOrder(u))return "Already in the programme.";
-  if(CityUnder(u)==null)return "Must stand in one of your cities to take on replacements.";if(Orders(owner).Count>=ForcesRules.MaxOrders)return "The programme is full.";return "";
+  if(CityUnder(u)==null)return IsNaval(u.type)?"Must lie beside one of your ports to take on replacements.":"Must stand in one of your cities to take on replacements.";if(Orders(owner).Count>=ForcesRules.MaxOrders)return "The programme is full.";return "";
  }
  public string Replace(int owner,Unit u){var why=ReplaceReason(owner,u);if(why!="")return why;Orders(owner).Add(new ForceOrder{id=nextId++,kind=2,type=u.type,unit=u.id,cost=ReplaceCost(u)});u.refitting=true;CancelOrder(u);u.moves=0;return "";}
  // Cancelling releases the order's reservations (they are read from the list, so exactly once) and frees a locked formation.

@@ -2,6 +2,15 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Soldiers, stage four (21 December 2026)
+
+**Implemented** (rules and five pictures; record in `Unity/Design/Military-Units-2026-12-21/stage-four/README.md`):
+- Infantry, Field Artillery, Tank, Ironclad and Battleship, with their technologies, resources, refit lines, card words and rival use.
+- The Tank needs a Factory in its town; warships refit beside a port; the Battleship shoots.
+- Checked by `LateSoldierChecks` and by `-hudShot -forcesOnly` in a csc-built copy of the game (rule checks and screenshots, not Unity playtesting).
+
+**Not implemented**: the optional soldiers of the proposal and Man-at-Arms, Lancer, Chariot, Mechanised Infantry, Gate Warden; clips for the five; stage five. Balance unmeasured; not hand-played; whole games not run.
+
 ## Soldiers, stage three (21 December 2026)
 
 **Implemented** (rules; `SoldierTies.cs`; record in `Unity/Design/Military-Units-2026-12-21/stage-three/README.md`):

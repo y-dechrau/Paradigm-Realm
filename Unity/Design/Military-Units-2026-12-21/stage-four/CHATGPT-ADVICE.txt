@@ -1,0 +1,38 @@
+## Stage four review
+
+The working tree already contains much of the proposed implementation. I found **four important faults** to address before considering it complete.
+
+### 1. Tank and Factory requirements
+
+- `RaceSoldiers.cs:66`, `CanField`, returns true for common non-mounted soldiers without checking `TownNeed`. Consequently, `World.cs:765`, `IsObsolete`, can retire Cavalry before the nation owns a Factory.
+- `World.cs:503`, `BuildReason`, only checks `TownNeed` for race-specific soldiers. Older games without national forces can train Tanks without Factories.
+- `Forces.cs:111–121`, `RefitReason`, and `World.cs:766`, `Upgrade`, allow conversion without a Factory. Decide whether that is intentional. Stage one explicitly exempts refits from Stable requirements.
+- Horse support correctly becomes available upon completion (`Forces.cs:53,161`). War Wagons remain trainable because their replacement loses ranged fire, consistent with stage one.
+
+### 2. Battleships and ranged combat
+
+**Rival Battleships will never deliberately bombard.** `World.cs:851`, `AISteps`, sends ships to `NavalUnitAI` and continues before reaching ranged fire at line 859. `NavalAI.cs:66–73` hunts ships exclusively. Add ranged targeting there before pursuing prey.
+
+Other issues:
+
+- `World.cs:752–753`, `RangedTargets` and `Ranged`, permit attacks inland, including civilians and embarked troops. Woods and mountains can block shots despite targets appearing eligible. `BestDefender` (733) redirects fire to another occupant. `FoundationUI.cs:117` misleadingly names the selected individual.
+- Battleships cannot damage walls or empty towns. Only `IsSiege` removes walls. This differs from the proposal’s coastal bombardment wording.
+- `Siege.cs:22–26`, `AttackGroup`, excludes ranged companions but accepts a ranged leader. `World.cs:738,742`, `Exchange` and `MoveStep`, then calculate damage using the Battleship alone while potentially exhausting accompanying Ironclads. Return a singleton group for ranged leaders.
+- Adjacent movement attacks receive no retaliation and can retain movement. Explicit ranged fire consumes everything and skips equipment wear. This makes repeated adjacent attacks particularly powerful.
+
+### 3. Missed tables, AI and saves
+
+- `NavalAI.cs:57–58`, `AINavalBuild`, counts only War Galleys and Frigates and orders War Galleys. Update this older production path.
+- `MaterialEconomy.cs:31`, `UnitTimber`, explicitly lists Frigates. Decide whether modern ships consume construction timber.
+- `RaceSoldierChecks.cs:15` still asserts `n==38`. Change to 43.
+- `MinorTechnologies.cs:105`, `UnitClass`, correctly prioritises naval classification. Tanks count as melee. `SoldierRoster.cs:38` likewise makes Tanks line troops, competing directly with Infantry.
+- `Naval.cs:20–34,96–104` handles movement, cargo, ports and launches generically. Ships must enter an owned coastal town to refit, which can exclude inland towns with distant ports.
+- Appending preserves old IDs. `World.cs:496,942`, `Forces.cs:186` and `ValidWhy.cs:21` use dynamic bounds. I found no necessary save-version change.
+
+### 4. Damage and gateways
+
+No integer overflow risk (`World.cs:155,738`). Attack 10 immediately kills an unmodified defence-3 unit. Defence 7 in a city becomes 21, reducing Battleship damage to one. Balance needs testing.
+
+**Add combustion attack dependencies for 38–40** in `Dimensions.cs:63–67`. Consider both steamships too. `Adaptation.cs:138–142` reduces attack only, so Tanks retain movement and armour when combustion fails.
+
+Read-only review. No files changed, compilation, Unity playtesting or save round-trip performed.

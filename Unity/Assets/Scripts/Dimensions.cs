@@ -62,6 +62,9 @@ public static class CapabilityCatalog {
  // later units declare theirs.
  static readonly Dictionary<int,CapabilityNeed[]> units=new Dictionary<int,CapabilityNeed[]>{
   {6,new[]{new CapabilityNeed(DimensionFamily.Combustion,CapabilityNeed.Attack,"its firearms")}},
+  {World.InfantryUnit,new[]{new CapabilityNeed(DimensionFamily.Combustion,CapabilityNeed.Attack,"its firearms")}},
+  {World.FieldArtilleryUnit,new[]{new CapabilityNeed(DimensionFamily.Combustion,CapabilityNeed.Attack,"its guns")}},
+  {World.TankUnit,new[]{new CapabilityNeed(DimensionFamily.Combustion,CapabilityNeed.Attack,"its gun and engine")}},
  };
  static readonly CapabilityNeed[] none=new CapabilityNeed[0];
  public static CapabilityNeed[] OfUnit(int type){CapabilityNeed[] found;return units.TryGetValue(type,out found)?found:none;}

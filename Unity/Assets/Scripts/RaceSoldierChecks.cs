@@ -12,15 +12,15 @@ public static class RaceSoldierChecks {
  static void Know(World w,params string[] ids){foreach(var id in ids)w.nations[0].tech[TechnologyCatalog.Index(id)]=true;}
  public static void Run(){
   int n=World.UnitNames.Length;
-  Check(n==38&&World.UnitNames[24]=="Greenwood Bow"&&World.UnitNames[28]=="Warband"&&World.UnitNames[33]=="Hearthguard"&&World.UnitNames[37]=="Runesmith"&&World.UnitNames[23]=="Frigate","fourteen soldiers appended after the Frigate ("+n+")");
+  Check(n==43&&World.UnitNames[24]=="Greenwood Bow"&&World.UnitNames[28]=="Warband"&&World.UnitNames[33]=="Hearthguard"&&World.UnitNames[37]=="Runesmith"&&World.UnitNames[23]=="Frigate","fourteen soldiers appended after the Frigate, five more after them ("+n+")");
   Check(World.Attack.Length==n&&World.Defence.Length==n&&World.Moves.Length==n&&World.UnitCosts.Length==n&&World.UnitTech.Length==n&&World.UnitResource.Length==n&&World.UnitResource2.Length==n&&World.Upkeep.Length==n&&ForcesRules.Service.Length==n&&World.UnitRace.Length==n,"every unit table has "+n+" entries");
   Check(World.UnitTech.Skip(24).All(t=>t>=0)&&Enumerable.Range(24,14).All(t=>World.BuildUnit(World.UnitBuild(t))==t)&&Enumerable.Range(24,14).All(t=>SpeciesPeoples.ArtFile("elf",t)==null),"each has a technology, a build number and its own picture, not a species stand-in");
   Check(!World.Mounted(35)&&World.IsRanged(35)&&World.AgainstMounted(35)&&World.IsSiege(36)&&World.IsRanged(36)&&World.Mounted(25)&&World.Mounted(29)&&!ForcesRules.Mounted(25)&&!ForcesRules.Mounted(29)&&ForcesRules.Mounted(22),"stags and wolves are riders in battle but ask for no horses or Stable; the War Wagon is no rider");
   Check(!ForcesRules.Formation(27)&&!ForcesRules.Formation(32)&&!ForcesRules.Formation(37)&&World.IsHealer(27)&&World.IsHealer(37)&&World.IsHealer(10)&&!World.IsHealer(32),"Mist-Singer, War Drummer and Runesmith are trained in towns; two of them heal");
   // The kingdoms: refused with a reason, never a crash, and their lists and research cards are as before.
   {var w=Fresh(521,0);var c=w.cities.First(x=>x.owner==0);World.ViewerRace=0;
-   Check(w.RaceOf(0)==0&&Enumerable.Range(24,14).All(t=>w.Barred(0,t))&&Enumerable.Range(0,24).All(t=>!w.Barred(0,t)&&w.Fielded(0,t)==t),"a kingdom fields every common soldier and no race's");
-   for(int t=24;t<n;t++)if(ForcesRules.Formation(t))Check(w.RaiseReason(0,t,null).StartsWith("Only the "),"a kingdom is told why it cannot raise the "+World.UnitNames[t]+" ("+w.RaiseReason(0,t,null)+")");
+   Check(w.RaceOf(0)==0&&Enumerable.Range(24,14).All(t=>w.Barred(0,t))&&Enumerable.Range(38,5).All(t=>!w.Barred(0,t))&&Enumerable.Range(0,24).All(t=>!w.Barred(0,t)&&w.Fielded(0,t)==t),"a kingdom fields every common soldier and no race's");
+   for(int t=24;t<38;t++)if(ForcesRules.Formation(t))Check(w.RaiseReason(0,t,null).StartsWith("Only the "),"a kingdom is told why it cannot raise the "+World.UnitNames[t]+" ("+w.RaiseReason(0,t,null)+")");
    Check(w.BuildReason(c,World.UnitBuild(27)).StartsWith("Only the elves")&&w.BuildReason(c,World.KennelBuilding).StartsWith("Only the orc"),"a kingdom's town trains no Mist-Singer and builds no Kennel");
    Check(!World.ActiveTechBenefits(TechnologyCatalog.Index("archery")).Any(b=>b.Contains("Greenwood"))&&!World.ActiveTechBenefits(TechnologyCatalog.Index("horseback")).Any(b=>b.Contains("Kennel")||b.Contains("Wolf")),"a kingdom's research cards name no race soldier");}
   // Elves.

@@ -17,7 +17,7 @@ public static class SoldierChecks {
   Check(World.IsRanged(18)&&World.IsRanged(19)&&World.IsRanged(21)&&World.IsSiege(19)&&World.IsSiege(21)&&!World.IsSiege(18)&&World.Mounted(22)&&ForcesRules.Mounted(22)&&!World.IsRanged(20),"ranged, siege and mounted are told by one rule each");
   // Refit lines.
   Func<int,string> line=t=>{string s=World.UnitNames[t];for(int k=0;k<8&&World.UpgradeOf(t)>=0;k++){t=World.UpgradeOf(t);s+=">"+World.UnitNames[t];}return s;};
-  Check(line(2)=="Warrior>Swordsman>Musketeer>Rifleman"&&line(7)=="Spearman>Pikeman>Musketeer>Rifleman"&&line(4)=="Archer>Crossbowman>Musketeer>Rifleman"&&line(8)=="Horseman>Knight>Cavalry"&&line(9)=="Catapult>Trebuchet>Bombard"&&line(14)=="War Galley>Frigate","the refit lines ("+line(2)+"; "+line(7)+"; "+line(4)+"; "+line(8)+"; "+line(9)+"; "+line(14)+")");
+  Check(line(2)=="Warrior>Swordsman>Musketeer>Rifleman>Infantry"&&line(7)=="Spearman>Pikeman>Musketeer>Rifleman>Infantry"&&line(4)=="Archer>Crossbowman>Musketeer>Rifleman>Infantry"&&line(8)=="Horseman>Knight>Cavalry>Tank"&&line(9)=="Catapult>Trebuchet>Bombard>Field Artillery"&&line(14)=="War Galley>Frigate>Ironclad>Battleship","the refit lines ("+line(2)+"; "+line(7)+"; "+line(4)+"; "+line(8)+"; "+line(9)+"; "+line(14)+")");
   // The card words.
   Check(string.Join(",",World.CardWords(21))=="Siege,Ranged"&&string.Join(",",World.CardWords(17))=="Against mounted"&&string.Join(",",World.CardWords(22))=="Mounted"&&string.Join(",",World.CardWords(16))=="Infantry"&&string.Join(",",World.CardWords(23))=="Warship"&&World.CardWords(0).Length==0,"the words on the cards");
   // The Pikeman's +2 against riders; none against foot.

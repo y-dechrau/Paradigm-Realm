@@ -53,6 +53,12 @@ public partial class RealmGame {
    int goal=world.RefitGoal(b);string why=world.Refit(0,b);Probe("soldier ties: the order is taken ("+why+")",why==""&&b.refitting);yield return Frames(5);yield return Shot(folder,"ties-ordered.bmp",10);forcesPick=-1;
    Probe("soldier ties: the home town's word is one of the four ("+world.TownWord(home)+")",world.TownWord(home)>=World.WordNone&&world.TownWord(home)<=World.WordMarine);
    forcesTownPick=-1;yield return Frames(5);yield return Shot(folder,"ties-town-picker.bmp",10);forcesTownPick=0;yield return Frames(3);}
+  // Soldiers stage four (21 Dec 2026): the soldiers after Rifling on the raise list.
+  {foreach(var id in new[]{"industrialisation","chemistry","rifling","military_science","printing"})world.nations[0].tech[TechnologyCatalog.Index(id)]=true;world.MineBesideCapitalForChecks(0,World.CoalResource);world.MineBesideCapitalForChecks(0,World.OilResource);if(!home.buildings.Contains(World.FactoryBuilding))home.buildings.Add(World.FactoryBuilding);world.Orders0ForShots();
+   foreach(int t in new[]{38,39,40,42})Probe("late soldiers: the "+World.UnitNames[t]+" is on the raise list",world.FormationKnown(0,t)&&!world.IsObsolete(0,t));Probe("late soldiers: the Ironclad leaves the list once a Battleship can be built",world.IsObsolete(0,41));
+   Probe("late soldiers: Rifleman, Bombard and Cavalry have left the list",world.IsObsolete(0,6)&&world.IsObsolete(0,World.BombardUnit)&&world.IsObsolete(0,World.CavalryUnit));
+   for(int k=0;k<3;k++){forcesRaiseScroll=new Vector2(0,k*420);yield return Frames(5);yield return Shot(folder,"late-"+k+".bmp",10);}
+   var tk=world.Add(0,World.TankUnit,home.x,home.y);forcesPick=tk.id;forcesUnitScroll=new Vector2(0,9999);yield return Frames(5);yield return Shot(folder,"late-picked.bmp",10);forcesPick=-1;forcesRaiseScroll=Vector2.zero;forcesUnitScroll=Vector2.zero;}
   // Soldiers stage two (21 Dec 2026): the Forces page as an elf, an orc and a dwarf people see it.
   Probe("race soldiers: the Kennel has its icon",BuildingArt(World.KennelBuilding)!=null);
   foreach(int sp in new[]{SpeciesPeoples.Elves,SpeciesPeoples.Orcs,SpeciesPeoples.Dwarves}){

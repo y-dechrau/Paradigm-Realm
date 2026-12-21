@@ -12,7 +12,7 @@ public partial class World {
  public const int GreenwoodBowUnit=24,StagRiderUnit=25,WildHuntUnit=26,MistSingerUnit=27,WarbandUnit=28,WolfRiderUnit=29,BerserkerUnit=30,ArenaChampionUnit=31,WarDrummerUnit=32,HearthguardUnit=33,SapperUnit=34,WarWagonUnit=35,ForgeBombardUnit=36,RunesmithUnit=37;
  public const int KennelBuilding=49,DeerResource=43,StagsPerSource=2,WolvesPerKennel=2,SapTurns=3,EliteRank=2;
  // Whose soldier a unit type is: 0 anyone's, else SpeciesPeoples.Elves (1), Orcs (2) or Dwarves (7).
- public static readonly int[] UnitRace={0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 1,1,1,1, 2,2,2,2,2, 7,7,7,7,7};
+ public static readonly int[] UnitRace={0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 1,1,1,1, 2,2,2,2,2, 7,7,7,7,7, 0,0,0,0,0};
  // The race of the player's people, for texts that have no world to ask (technology benefits). Set by SyncLandSkin.
  public static int ViewerRace;
  public static string RaceWord(int race){return race==SpeciesPeoples.Elves?"elves":race==SpeciesPeoples.Orcs?"orcs":race==SpeciesPeoples.Dwarves?"dwarves":"kingdoms";}
@@ -20,7 +20,7 @@ public partial class World {
  public int RaceOf(int owner){if(owner<0||owner>=civCount||nations[owner].civ<0||IsNativeNation(owner))return 0;return CivilisationCatalog.FantasySpeciesOf(nations[owner].civ);}
  // What a race fields in the place of a common soldier: the same type, its own, or -1 for none.
  public static int SwapFor(int race,int type){
-  if(race==SpeciesPeoples.Elves)switch(type){case 4:case CrossbowmanUnit:return GreenwoodBowUnit;case 8:case 5:case CavalryUnit:return StagRiderUnit;case 10:return MistSingerUnit;case BombardUnit:return -1;}
+  if(race==SpeciesPeoples.Elves)switch(type){case 4:case CrossbowmanUnit:return GreenwoodBowUnit;case 8:case 5:case CavalryUnit:return StagRiderUnit;case 10:return MistSingerUnit;case BombardUnit:case FieldArtilleryUnit:return -1;}
   if(race==SpeciesPeoples.Orcs)switch(type){case 2:case SwordsmanUnit:return WarbandUnit;case 8:return WolfRiderUnit;case 10:return WarDrummerUnit;case CrossbowmanUnit:return -1;}
   if(race==SpeciesPeoples.Dwarves)switch(type){case SwordsmanUnit:return HearthguardUnit;case 8:case 5:case CavalryUnit:return WarWagonUnit;case TrebuchetUnit:case BombardUnit:return ForgeBombardUnit;case 10:return RunesmithUnit;}
   return type;}
@@ -58,11 +58,12 @@ public partial class World {
    case ArenaChampionUnit:return HasBuilding(c,42)?"":c.name+" has no Colosseum: champions are made in the ring.";
    case WarDrummerUnit:return HasBuilding(c,36)?"":"Requires a Temple in this town";
    case HearthguardUnit:case ForgeBombardUnit:return HasBuilding(c,30)?"":c.name+" has no Workshop: the "+UnitNames[type]+" is forged where there is one.";
+   case TankUnit:return HasBuilding(c,FactoryBuilding)?"":c.name+" has no Factory: Tanks are built where there is one.";
    case SapperUnit:return LandCount(c,true)>=1?"":c.name+" has no mine in its land: Sappers are miners first.";
    case RunesmithUnit:return HasBuilding(c,30)&&HasBuilding(c,38)?"":"Requires a Workshop and a University in this town";}
   return "";}
  // Whether this people could raise the soldier somewhere now (for taking older soldiers off the list).
- public bool CanField(int owner,int t){if(t<0||Barred(owner,t)||PromotedOnly(t))return false;if(UnitTech[t]>=0&&!nations[owner].tech[UnitTech[t]])return false;if(!HasResource(owner,UnitResource[t]))return false;if(UnitRace[t]==0&&!ForcesRules.Mounted(t))return true;return cities.Any(c=>c.owner==owner&&TownNeed(c,t)=="");}
+ public bool CanField(int owner,int t){if(t<0||Barred(owner,t)||PromotedOnly(t))return false;if(UnitTech[t]>=0&&!nations[owner].tech[UnitTech[t]])return false;if(!HasResource(owner,UnitResource[t]))return false;if(UnitRace[t]==0&&!ForcesRules.Mounted(t)&&t!=TankUnit)return true;return cities.Any(c=>c.owner==owner&&TownNeed(c,t)=="");}
  // ---- strength, healing and the turn ----
  public int RaceStrength(Unit u,Unit enemy,bool defending){
   int s=0;

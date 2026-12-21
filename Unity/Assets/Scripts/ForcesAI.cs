@@ -8,7 +8,7 @@ namespace ParadigmRealm {
 //    field, every fourth one ranged, mounted only with free horse support, deployed at the city nearest danger;
 //  - refits one formation when nothing new is wanted.
 public partial class World {
- static readonly int[] LandFormations={2,7,6,4,8,5,9,SwordsmanUnit,PikemanUnit,CrossbowmanUnit,TrebuchetUnit,MusketeerUnit,BombardUnit,CavalryUnit,GreenwoodBowUnit,StagRiderUnit,WarbandUnit,WolfRiderUnit,ArenaChampionUnit,HearthguardUnit,WarWagonUnit,ForgeBombardUnit};
+ static readonly int[] LandFormations={2,7,6,4,8,5,9,SwordsmanUnit,PikemanUnit,CrossbowmanUnit,TrebuchetUnit,MusketeerUnit,BombardUnit,CavalryUnit,GreenwoodBowUnit,StagRiderUnit,WarbandUnit,WolfRiderUnit,ArenaChampionUnit,HearthguardUnit,WarWagonUnit,ForgeBombardUnit,InfantryUnit,FieldArtilleryUnit,TankUnit};
  void ForcesAI(int owner){
   if(!nationalForces||owner==0)return;var n=nations[owner];var list=Orders(owner);bool war=AtWarWithAnyone(owner);
   // Orders it can no longer deploy or afford in personnel are given up (they would sit in the programme for ever).
@@ -33,7 +33,7 @@ public partial class World {
   return best;
  }
   // A warship for a rival at war with a port: before stage one of the soldiers work no rival under national forces raised any.
- void WarshipAI(int owner,bool war){var list=Orders(owner);if(!war||list.Count>=3||list.Any(o=>o.kind==0&&IsNaval(o.type)))return;int ports=cities.Count(c=>c.owner==owner&&c.portLinked);if(ports==0||units.Count(u=>u.owner==owner&&IsWarship(u.type))>=Math.Min(ports,3))return;foreach(int t in new[]{FrigateUnit,WarGalleyUnit})if(Raise(owner,t,null)=="")return;}
+ void WarshipAI(int owner,bool war){var list=Orders(owner);if(!war||list.Count>=3||list.Any(o=>o.kind==0&&IsNaval(o.type)))return;int ports=cities.Count(c=>c.owner==owner&&c.portLinked);if(ports==0||units.Count(u=>u.owner==owner&&IsWarship(u.type))>=Math.Min(ports,3))return;foreach(int t in new[]{BattleshipUnit,IroncladUnit,FrigateUnit,WarGalleyUnit})if(Raise(owner,t,null)=="")return;}
  // The city with an enemy soldier nearest it, else the capital.
  City ThreatenedCity(int owner,int type){
   City best=null;int least=int.MaxValue;

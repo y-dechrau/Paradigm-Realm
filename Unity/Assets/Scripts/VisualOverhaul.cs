@@ -60,6 +60,7 @@ namespace ParadigmRealm {
     try{unitSprites[i]=SoftTexture(PixelArt.UnitSprite(ReadArtPixels(people[i]),people[i].width,people[i].height,people[i].width>=96?128:64));}catch(Exception){unitSprites[i]=null;}}
    // Vessels are drawn by the pixel-art generator (no supplied art); the same picture serves the build list.
    for(int i=World.BoatUnit;i<=World.WarGalleyUnit&&i<people.Length;i++){if(Art("unit-"+i.ToString("00"))!=null)continue;unitSprites[i]=SoftTexture(PixelArt.Scale2x(PixelArt.ShipSprite(i-World.BoatUnit)));people[i]=unitSprites[i];}
+   foreach(int ship in new[]{World.IroncladUnit,World.BattleshipUnit})if(ship<people.Length&&Art("unit-"+ship)==null){unitSprites[ship]=SoftTexture(PixelArt.Scale2x(PixelArt.ShipSprite(2)));people[ship]=unitSprites[ship];}
    if(World.FrigateUnit<people.Length&&Art("unit-23")==null){unitSprites[World.FrigateUnit]=SoftTexture(PixelArt.Scale2x(PixelArt.ShipSprite(2)));people[World.FrigateUnit]=unitSprites[World.FrigateUnit];}
    LoadGuardSprites();
    if(World.PriestUnit<people.Length&&Art("unit-15")==null){unitSprites[World.PriestUnit]=SoftTexture(PixelArt.Scale2x(PixelArt.PriestSprite()));people[World.PriestUnit]=unitSprites[World.PriestUnit];}

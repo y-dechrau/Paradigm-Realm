@@ -20,7 +20,7 @@ public partial class World {
  }
  // The soldiers that attack together with this one.
  public List<Unit> AttackGroup(Unit u){
-  var group=new List<Unit>{u};if(u==null||Power[u.type]==0)return group;
+  var group=new List<Unit>{u};if(u==null||Power[u.type]==0||IsRanged(u.type))return group;
   IEnumerable<Unit> mates=u.owner==0?(u.stack!=0?StackOf(u):Enumerable.Empty<Unit>()):units.Where(a=>a.owner==u.owner);
   foreach(var m in mates){if(group.Count>=MaxAttackGroup)break;if(m==u||m.x!=u.x||m.y!=u.y||m.hp<=0||m.moves<=0||m.refitting||Power[m.type]==0||IsRanged(m.type)||IsNaval(m.type)!=IsNaval(u.type))continue;group.Add(m);}
   return group;
