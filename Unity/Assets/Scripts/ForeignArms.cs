@@ -54,6 +54,8 @@ public partial class World {
  public int MissionLeft(int owner,int race){var n=ArmsNation(owner);if(n==null)return -1;int i=n.missionRaces.IndexOf(race);return i<0||NextToLearn(owner,race)<0?-1:MissionTurns-n.missionTurns[i];}
  // How a people that cannot raise a race's soldier could come to: the end of the reason on the Forces page.
  public string LearnHint(int owner,int type){if(!nationalForces||!Learnable(type))return "";int c=Studied(owner,type);return " It can be learned: fight it "+FightsToLearn+" times"+(c>0?" ("+c+" so far)":"")+", take a town of theirs with a Barracks, or hold a defensive pact with them for "+MissionTurns+" turns.";}
+ // A rival wants one Kennel when it can field Wolf Riders: the orcs, and any people that has learned them (owner, 21 Dec 2026).
+ public bool WantsKennel(City c){return c!=null&&(RaceOf(c.owner)==SpeciesPeoples.Orcs||Learned(c.owner,WolfRiderUnit))&&nations[c.owner].tech[TechnologyCatalog.Index("horseback")]&&!cities.Any(x=>x.owner==c.owner&&(HasBuilding(x,KennelBuilding)||x.buildingProject==KennelBuilding||x.buildingQueue.Contains(KennelBuilding)));}
  // One line for Military > Forces: what has been learned and what is being studied ("" when there is nothing to say).
  public string ForeignArmsLine(int owner){
   var n=ArmsNation(owner);if(n==null||!nationalForces)return "";var parts=new List<string>();

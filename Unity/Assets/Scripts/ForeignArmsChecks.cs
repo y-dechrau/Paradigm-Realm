@@ -47,7 +47,8 @@ public static class ForeignArmsChecks {
    w.ForeignArmsTurn(0);Check(w.Learned(0,28),"after "+World.MissionTurns+" turns the Warband is learned");
    for(int k=0;k<World.MissionTurns;k++)w.ForeignArmsTurn(0);Check(w.Learned(0,29),"and the Wolf Rider after as many again");
    Check(w.BuildReason(c,World.KennelBuilding)==""||!w.BuildReason(c,World.KennelBuilding).StartsWith("Only the orc"),"a people that has learned the Wolf Rider may build the Kennel it needs ("+w.BuildReason(c,World.KennelBuilding)+")");
-   Know(w,0,"horseback");Check(w.RaiseReason(0,29,c).Contains("Kennel"),"and is told the town needs one ("+w.RaiseReason(0,29,c)+")");}
+   Check(!w.WantsKennel(c),"without the technology no Kennel is wanted");Know(w,0,"horseback");Check(w.WantsKennel(c),"a people that has learned the Wolf Rider wants one Kennel");c.buildingQueue.Add(World.KennelBuilding);Check(!w.WantsKennel(c),"and not a second");c.buildingQueue.Remove(World.KennelBuilding);{var k=Fresh(557,SpeciesPeoples.Elves);Know(k,0,"horseback");Check(!k.WantsKennel(k.cities.First(x=>x.owner==0)),"a people that has not learned it wants none");}
+   Check(w.RaiseReason(0,29,c).Contains("Kennel"),"and is told the town needs one ("+w.RaiseReason(0,29,c)+")");}
   // Saving keeps it.
   {var w=Fresh(556,SpeciesPeoples.Elves);w.Learn(0,24,"x");var a=w.Add(0,2,0,0);var b=w.Add(1,25,0,0);w.StudyFight(a,b);
    var back=UnityEngine.JsonUtility.FromJson<Nation>(UnityEngine.JsonUtility.ToJson(w.nations[0]));Check(back.learnedUnits.SequenceEqual(new[]{24})&&back.studiedUnits.SequenceEqual(new[]{25})&&back.studiedCount.SequenceEqual(new[]{1}),"what is learned and studied is written to a save and read back");

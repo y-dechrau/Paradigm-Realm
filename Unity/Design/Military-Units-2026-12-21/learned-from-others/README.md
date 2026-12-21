@@ -25,7 +25,7 @@ A learned soldier:
 - does not arrive a Veteran as the elves' own do.
 - teaches nobody: only the makers' own soldiers can be studied.
 
-The kingdoms have no soldier of their own, so nothing is learned from them. Rivals learn by the same rules and may raise copies through their usual choice by role.
+The kingdoms have no soldier of their own, so nothing is learned from them. Rivals learn by the same rules and may raise copies through their usual choice by role. A rival that has learned the Wolf Rider builds one Kennel for it, as the orcs do (`WantsKennel`; owner, 21 Dec, "Teach the rivals").
 
 ## What the player sees
 
@@ -45,7 +45,7 @@ The kingdoms have no soldier of their own, so nothing is learned from them. Riva
 
 **Taken**: a copy must not arrive a Veteran through the elves' rule (`Forces.cs`); the Kennel was barred to non-orcs in two places (`BuildReason`, `TechAllows`); research cards hid foreign soldiers; count beside the real exchanges only, never inside `Exchange` (previews call it); a town must not teach again on recapture; one count per race however many allies.
 
-**Not taken**: rivals' `MilitaryValue` does not know of the 1 attack less, so a rival may slightly overvalue a copy; rivals other than orcs are not taught to build a Kennel (`CityStrategy`), so a rival that learns the Wolf Rider will not field it; only the leading attacker of a stack is studied, not every type in it.
+**Not taken**: rivals' `MilitaryValue` does not know of the 1 attack less, so a rival may slightly overvalue a copy; only the leading attacker of a stack is studied, not every type in it.
 
 ## Checks
 

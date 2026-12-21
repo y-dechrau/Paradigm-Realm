@@ -6,7 +6,7 @@
 
 **Implemented** (rules; record in `Unity/Design/Military-Units-2026-12-21/learned-from-others/README.md`): a people learns another race's formation soldier by five fights, by taking a town with a Barracks or a capital, or by ten turns of defensive pact, and raises a copy with 1 attack less. Shown on Military > Forces. Checked by `ForeignArmsChecks` and `-hudShot -forcesOnly` in a csc-built copy (rule checks and screenshots, not Unity playtesting).
 
-**Not implemented**: a military-mission clause in diplomacy; refit lines into learned soldiers; rivals building a Kennel for learned Wolf Riders. Numbers are first guesses; not hand-played; whole games not run.
+**Not implemented**: a military-mission clause in diplomacy; refit lines into learned soldiers. Numbers are first guesses; not hand-played; whole games not run.
 
 ## Soldiers, stage four (21 December 2026)
 
