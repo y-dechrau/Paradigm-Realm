@@ -18,8 +18,10 @@ public partial class World {
  bool CarriesTrade(int owner,Tile t,bool sailing){return t.road||sailing&&t.terrain==7&&t.owner==owner||cities.Any(c=>c.x==t.x&&c.y==t.y&&c.owner==owner);}
  // The cheapest way from a cut-off town to the capital's network, town first; empty when it is joined, null when there is none.
  public List<Tile> ConnectCourse(City town){
-  if(town==null)return null;int owner=town.owner;var net=Network(owner);int start=town.y*Width+town.x;if(net.Contains(start))return new List<Tile>();
-  bool sailing=HasTech(owner,"sailing");var best=new Dictionary<int,int>();var from=new Dictionary<int,int>();var open=new SortedSet<long>();
+  if(town==null)return null;var net=Network(town.owner);if(net.Contains(town.y*Width+town.x))return new List<Tile>();return CourseTo(town,net,HasTech(town.owner,"sailing"));}
+ // The cheapest way for a road from a town to any tile of a set, town first; null when there is none.
+ List<Tile> CourseTo(City town,HashSet<int> net,bool sailing){
+  int owner=town.owner,start=town.y*Width+town.x;var best=new Dictionary<int,int>();var from=new Dictionary<int,int>();var open=new SortedSet<long>();
   best[start]=0;open.Add(start);int goal=-1;
   while(open.Count>0){long top=open.Min;open.Remove(top);int cost=(int)(top>>24),at=(int)(top&0xFFFFFF);if(best[at]!=cost)continue;if(net.Contains(at)){goal=at;break;}
    var t=tiles[at];
@@ -27,8 +29,8 @@ public partial class World {
     int c=n.y*Width+n.x,total=cost+(CarriesTrade(owner,n,sailing)?1:10+(Wooded(n)?2:0)+(n.terrain==7?6:0));int old;if(best.TryGetValue(c,out old)&&old<=total)continue;best[c]=total;from[c]=at;open.Add(((long)total<<24)|(uint)c);}}
   if(goal<0)return null;var course=new List<Tile>();for(int at=goal;;){course.Add(tiles[at]);if(at==start)break;at=from[at];}course.Reverse();return course;}
  // The gaps in a course: each run of neighbouring tiles that still needs a road.
- List<List<Tile>> ConnectRuns(int owner,List<Tile> course){
-  var runs=new List<List<Tile>>();if(course==null)return runs;bool sailing=HasTech(owner,"sailing");List<Tile> run=null;
+ List<List<Tile>> ConnectRuns(int owner,List<Tile> course,int rivers=-1){
+  var runs=new List<List<Tile>>();if(course==null)return runs;bool sailing=rivers<0?HasTech(owner,"sailing"):rivers>0;List<Tile> run=null;
   foreach(var t in course){if(CarriesTrade(owner,t,sailing)){run=null;continue;}if(run==null){run=new List<Tile>();runs.Add(run);}run.Add(t);}
   return runs;}
  static int RunsWork(List<List<Tile>> runs){int n=0;foreach(var r in runs)n+=r.Count;return n;}
@@ -58,11 +60,11 @@ public partial class World {
   return "";}
  public string OrderConnect(Unit u){
   string why=ConnectReason(u);if(why!="")return why;var town=ConnectTarget(u);
-  foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.roadOrder=false;if(a.roadPath!=null)a.roadPath.Clear();a.connectOrder=true;a.connectCity=town.id;a.blockedTurns=0;}
+  foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.roadOrder=false;if(a.roadPath!=null)a.roadPath.Clear();a.connectOrder=true;a.connectCity=town.id;a.connectGoal=-1;a.blockedTurns=0;}
   int work=ConnectWork(town);ConnectStep(u);return "Joining "+town.name+" to your capital: "+work+(work==1?" tile":" tiles")+" of road to lay. The worker goes on to the next cut-off town after it.";}
- void EndConnect(Unit u,string note){foreach(var a in WorkerTeam(u)){a.connectOrder=false;a.connectCity=-1;}if(u.owner==0&&note!="")Note(note,u.y*Width+u.x);}
+ void EndConnect(Unit u,string note){foreach(var a in WorkerTeam(u)){a.connectOrder=false;a.connectCity=-1;a.connectGoal=-1;}if(u.owner==0&&note!="")Note(note,u.y*Width+u.x);}
  // A job or road given by hand replaces the order: it does not come back when that job is done (ChatGPT's review).
- public void EndConnectOrder(Unit u){if(u==null)return;foreach(var a in WorkerTeam(u)){if(!a.connectOrder)continue;a.connectOrder=false;a.connectCity=-1;a.roadOrder=false;if(a.roadPath!=null)a.roadPath.Clear();}}
+ public void EndConnectOrder(Unit u){if(u==null)return;foreach(var a in WorkerTeam(u)){if(!a.connectOrder)continue;a.connectOrder=false;a.connectCity=-1;a.connectGoal=-1;a.roadOrder=false;if(a.roadPath!=null)a.roadPath.Clear();}}
  // Called each turn, and when the order is given: start the next piece of work whenever the worker is free.
  public void ConnectStep(Unit u){
   if(u==null||!u.connectOrder||u.flee!=0)return;if(u.job>0||u.hasOrder){u.blockedTurns=0;return;}
@@ -70,16 +72,19 @@ public partial class World {
   // is thought out again, so an enemy on the road never holds the worker for ever (ChatGPT's review).
   if(u.roadOrder){if(++u.blockedTurns<3)return;foreach(var a in WorkerTeam(u)){a.roadOrder=false;if(a.roadPath!=null)a.roadPath.Clear();}}
   u.blockedTurns=0;
-  var town=cities.Find(c=>c.id==u.connectCity&&c.owner==u.owner);List<Tile> run=town!=null&&!Connected(town)?ConnectRun(u,town):null;
+  var town=cities.Find(c=>c.id==u.connectCity&&c.owner==u.owner);List<Tile> run=null;
+  // The road into one town (CaravanRoads.cs): that road and no other.
+  if(u.connectGoal>0){if(town==null){EndConnect(u,"");return;}run=TownRoadRun(u,town);if(run==null)return;}
+  else run=town!=null&&!Connected(town)?ConnectRun(u,town):null;
   if(run==null){town=ConnectTarget(u);if(town==null){EndConnect(u,CutOffTowns(u.owner).Count==0?"Every town is joined to your capital: the worker's task is done.":"The worker can join no more towns to your capital: no way is left for a road.");return;}
    foreach(var a in WorkerTeam(u))a.connectCity=town.id;run=ConnectRun(u,town);if(run==null){EndConnect(u,"");return;}}
-  var first=run[0];var team=WorkerTeam(u).ToList();int id=town.id;
+  var first=run[0];var team=WorkerTeam(u).ToList();int id=town.id,goal=u.connectGoal;
   // Everyone in the team walks to the start of the gap; the road is begun once they are all there.
   var away=team.Where(m=>m.x!=first.x||m.y!=first.y).ToList();
-  if(away.Count>0){bool leader=away.Contains(u);foreach(var m in away){if(m.hasOrder)continue;if(!Order(m,first.x,first.y)){m.connectOrder=false;m.connectCity=-1;continue;}m.connectOrder=true;m.connectCity=id;}
+  if(away.Count>0){bool leader=away.Contains(u);foreach(var m in away){if(m.hasOrder)continue;if(!Order(m,first.x,first.y)){m.connectOrder=false;m.connectCity=-1;m.connectGoal=-1;continue;}m.connectOrder=true;m.connectCity=id;m.connectGoal=goal;}
    if(leader&&!u.connectOrder&&u.owner==0)Note("The worker cannot reach the road it was to lay for "+town.name+".",u.y*Width+u.x);return;}
   if(u.moves>0){string why=JobReason(u,1);if(why!=""){EndConnect(u,"The road to "+town.name+" stopped: "+why);return;}}
-  PlanRoad(u,run);foreach(var a in team){a.connectOrder=true;a.connectCity=id;}
+  PlanRoad(u,run);foreach(var a in team){a.connectOrder=true;a.connectCity=id;a.connectGoal=goal;}
  }
 }
 }

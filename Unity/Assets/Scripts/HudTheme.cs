@@ -310,17 +310,14 @@ namespace ParadigmRealm
             DrawMiniTip(under);
             if((e.type==EventType.MouseDown||e.type==EventType.MouseDrag)&&e.button==0&&part.Contains(e.mousePosition)&&GUI.enabled)
             {int tx=Mathf.Clamp((int)((e.mousePosition.x-under.x)/sx),0,world.Width-1),ty=ViewTop+Mathf.Clamp((int)((e.mousePosition.y-drawn.y)/sy),0,ViewRows-1);globeZoom=false;FocusTile(tx,ty);e.Use();}
-            float bh=(MiniButtons.height-12)/4;
+            // Three buttons: the classic view and its button are gone (owner, 21 Dec 2026).
+            float bh=(MiniButtons.height-8)/3;
             if(GUI.Button(new Rect(MiniButtons.x,MiniButtons.y,MiniButtons.width,bh),"")){if(diamondView)IsoZoom(1);else ClassicZoom(8);}DrawIcon(PixelArt.IconZoomIn,new Rect(MiniButtons.x+4,MiniButtons.y+bh/2-12,24,24));
             if(GUI.Button(new Rect(MiniButtons.x,MiniButtons.y+bh+4,MiniButtons.width,bh),"")){if(diamondView)IsoZoom(-1);else ClassicZoom(-8);}DrawIcon(PixelArt.IconZoomOut,new Rect(MiniButtons.x+4,MiniButtons.y+bh*1.5f+4-12,24,24));
-            var viewButton=new Rect(MiniButtons.x,MiniButtons.y+bh*2+8,MiniButtons.width,bh);
-            if(GUI.Button(viewButton,""))ToggleView();DrawIcon(PixelArt.IconLayers,new Rect(MiniButtons.x+4,MiniButtons.y+bh*2.5f+8-12,24,24));
             // Tile yields on the map, on and off (owner request, 13 Dec 2026; TileYields.cs).
-            {var yieldButton=new Rect(MiniButtons.x,MiniButtons.y+bh*3+12,MiniButtons.width,bh);if(GUI.Button(yieldButton,""))ToggleTileYields();DrawIcon(PixelArt.IconFood,new Rect(MiniButtons.x+4,MiniButtons.y+bh*3.5f+12-12,24,24));
+            {var yieldButton=new Rect(MiniButtons.x,MiniButtons.y+bh*2+8,MiniButtons.width,bh);if(GUI.Button(yieldButton,""))ToggleTileYields();DrawIcon(PixelArt.IconFood,new Rect(MiniButtons.x+4,MiniButtons.y+bh*2.5f+8-12,24,24));
              if(TileYieldsOn){var lit=GUI.color;GUI.color=UiGold;GUI.DrawTexture(new Rect(yieldButton.x+1,yieldButton.yMax-4,yieldButton.width-2,3),Texture2D.whiteTexture);GUI.color=lit;}
              if(yieldButton.Contains(e.mousePosition)){string tip=TileYieldsOn?"Hide tile yields (Y)":"Show what every tile yields (Y)";var size=small.CalcSize(new GUIContent(tip));var tipRect=new Rect(e.mousePosition.x-size.x-26,e.mousePosition.y-size.y-10,size.x+12,size.y+6);Fill(tipRect,new Color(.05f,.08f,.16f,.95f));Fill(new Rect(tipRect.x,tipRect.yMax-1,tipRect.width,1),new Color(.85f,.68f,.3f));GUI.Label(new Rect(tipRect.x+6,tipRect.y+3,size.x,size.y),tip,small);}}
-            // Hovering names the view the button switches to, beside the pointer (kept on screen to its left).
-            if(viewButton.Contains(e.mousePosition)){string tip=world.Hex?"Classic view is not available on a hex map":diamondView?"Classic view (V)":"Pixel-art view (V)";var size=small.CalcSize(new GUIContent(tip));var tipRect=new Rect(e.mousePosition.x-size.x-26,e.mousePosition.y-size.y-10,size.x+12,size.y+6);Fill(tipRect,new Color(.05f,.08f,.16f,.95f));Fill(new Rect(tipRect.x,tipRect.yMax-1,tipRect.width,1),new Color(.85f,.68f,.3f));GUI.Label(new Rect(tipRect.x+6,tipRect.y+3,size.x,size.y),tip,small);}
         }
         // The selected unit or city: picture, name, health or growth, key figures and the main actions. "More" opens every
         // other action in a panel above the card.
@@ -345,9 +342,9 @@ namespace ParadigmRealm
             }
             else if(c!=null)
             {
-                GUI.DrawTexture(new Rect(picture.x,picture.y,picture.width,picture.height),SettlementTexture(CityVisualEra(c.owner),c.pop,SettlementFlags(c),c.id),ScaleMode.ScaleToFit,true);
+                DrawCardTown(c,picture);
                 FitLabel(new Rect(tx,r.y+8,tw-6,24),c.name.ToUpper(),hudTitle);
-                var y=world.Yield(c);GUI.Label(new Rect(tx,r.y+36,tw,22),"Size "+c.pop,hudLabel);
+                var y=world.Yield(c);{string sizeText="Size "+c.pop;float sizeW=hudLabel.CalcSize(new GUIContent(sizeText)).x+10;GUI.Label(new Rect(tx,r.y+36,sizeW,22),sizeText,hudLabel);string join=c.owner==0?CardJoinLine(c):"";if(join!=""){var keepJ=GUI.color;GUI.color=join.StartsWith("Cut off")?new Color(1f,.62f,.48f):new Color(.66f,.88f,.7f);FitLabel(new Rect(tx+sizeW,r.y+38,tw-sizeW-6,20),join,hudSmall,8);GUI.color=keepJ;}}
                 DrawIcon(PixelArt.IconFood,new Rect(tx,r.y+60,20,20));GUI.Label(new Rect(tx+24,r.y+60,40,22),(y[0]>=0?"+":"")+y[0],hudLabel);
                 DrawIcon(PixelArt.IconShields,new Rect(tx+70,r.y+60,20,20));GUI.Label(new Rect(tx+94,r.y+60,40,22),y[1].ToString(),hudLabel);
                 DrawIcon(PixelArt.IconScience,new Rect(tx+140,r.y+60,20,20));GUI.Label(new Rect(tx+164,r.y+60,40,22),y[2].ToString(),hudLabel);
@@ -387,9 +384,9 @@ namespace ParadigmRealm
             float w=(row.width-(actions.Count-1)*6)/actions.Count;
             for(int i=0;i<actions.Count;i++)
             {
-                var a=actions[i];bool active=a.Value=="Explore"&&u.exploring||a.Value=="Connect"&&u.connectOrder||a.Value=="Wake"||a.Value=="Less"||a.Value=="Move"&&moveMode||a.Value=="Road"&&roadMode||a.Value=="Unstack";
+                var a=actions[i];bool active=a.Value=="Explore"&&u.exploring||a.Value=="Connect"&&u.connectOrder&&u.connectGoal<0||a.Value=="Road"&&u.connectOrder&&u.connectGoal>=0||a.Value=="Wake"||a.Value=="Less"||a.Value=="Move"&&moveMode||a.Value=="Road"&&roadMode||a.Value=="Unstack";
                 int barJob=a.Value=="Road"?1:a.Value=="Farm"?2:a.Value=="Mine"?3:a.Value=="Clear"?5:0;
-                bool enabled=GUI.enabled;GUI.enabled=enabled&&!(cityWorker&&(barJob>0||a.Value=="Skip"))&&(idle||a.Key==PixelArt.IconMore)&&(barJob==0||world.JobTechMissing(u.owner,barJob)=="");
+                bool enabled=GUI.enabled;GUI.enabled=enabled&&!(cityWorker&&(barJob>1||a.Value=="Skip"||barJob==1&&TownRoadWhy(u)!=""))&&(idle||a.Key==PixelArt.IconMore)&&(barJob==0||world.JobTechMissing(u.owner,barJob)=="");
                 if(HudButton(new Rect(row.x+i*(w+6),row.y,w,row.height),a.Key,a.Value,active))
                 {
                     switch(a.Value)
@@ -402,7 +399,7 @@ namespace ParadigmRealm
                         case var all when all.StartsWith("All "):world.JoinType(u);status="All the "+World.UnitNames[u.type]+" units here now move together.";break;
                         case "Road":RoadKey(u);break;
                         // Connect: join the cut-off towns to the capital, one after another (ConnectTowns.cs). A second click stops it.
-                        case "Connect":if(u.connectOrder){world.CancelActivity(u);status="The worker stops joining towns.";}else status=world.OrderConnect(u);break;
+                        case "Connect":if(u.connectOrder&&u.connectGoal<0){world.CancelActivity(u);status="The worker stops joining towns.";}else status=world.OrderConnect(u);break;
                         case "Farm":case "Mine":case "Clear":{int job=a.Value=="Farm"?2:a.Value=="Clear"?5:3;string reason=world.WorkerTeam(u).Select(m=>world.JobReason(m,job)).FirstOrDefault(s=>s!="")??"";world.EndConnectOrder(u);if(!world.StartJob(u,job))status=reason;break;}
                         case "Preach":if(!world.Preach(u))status=world.PreachReason(u);break;
                         case "Gateway":case "Examine":OpenGatePanel(world.At(u.x,u.y));break;
@@ -434,7 +431,8 @@ namespace ParadigmRealm
                 if(u.type==1&&Button(u.autoWork?"Stop auto develop":"Auto develop")){bool on=!u.autoWork;world.SetAutoWork(u,on);status=on?"Worker set to auto develop.":"Auto develop stopped.";}
                 if(world.WorkerInCity(u))GUI.enabled=false;
                 if(u.type==1&&Button("Road to a destination [R, then click; Shift-click bends]"))RoadKey(u);
-                if(u.type==1){bool was=GUI.enabled;string whyNot=u.connectOrder?"":ConnectWhy(u);GUI.enabled=enabled&&world.result==""&&whyNot=="";if(Button(u.connectOrder?"Stop joining towns":"Connect towns to the capital")){if(u.connectOrder){world.CancelActivity(u);status="The worker stops joining towns.";}else status=world.OrderConnect(u);}GUI.enabled=was;if(whyNot!="")GUILayout.Label(whyNot,small);}
+                if(u.type==1&&world.WorkerInCity(u)){bool wasR=GUI.enabled;bool laying=u.connectOrder&&u.connectGoal>=0;string whyR=laying?"":TownRoadWhy(u);GUI.enabled=enabled&&world.result==""&&whyR=="";if(Button(laying?"Stop laying the road":"Lay the road into this town")){if(laying){world.CancelActivity(u);status="The worker stops laying the road.";}else{status=world.OrderTownRoad(u);townRoadKey=-1;}}GUI.enabled=wasR;if(whyR!="")GUILayout.Label(whyR,small);}
+                if(u.type==1){bool was=GUI.enabled;string whyNot=u.connectOrder&&u.connectGoal<0?"":ConnectWhy(u);GUI.enabled=enabled&&world.result==""&&whyNot=="";if(Button(u.connectOrder&&u.connectGoal<0?"Stop joining towns":"Connect towns to the capital")){if(u.connectOrder&&u.connectGoal<0){world.CancelActivity(u);status="The worker stops joining towns.";}else status=world.OrderConnect(u);}GUI.enabled=was;if(whyNot!="")GUILayout.Label(whyNot,small);}
                 // Every worker activity stays listed; those needing an unknown technology are greyed out and say which (owner request).
                 if(u.type==1){GUILayout.Label("Worker activities",body);int team=world.WorkerTeam(u).Count;foreach(int job in new[]{1,2,3,5,4,World.CampJob}){if(job==5&&!World.Wooded(world.At(u.x,u.y)))continue;if(job==World.CampJob&&(world.At(u.x,u.y).owner==u.owner||world.CampKind(u.owner,world.At(u.x,u.y))<0&&!World.Wooded(world.At(u.x,u.y))))continue;string missing=world.JobTechMissing(u.owner,job);bool was=GUI.enabled;GUI.enabled=was&&missing=="";bool clearFirst=missing==""&&world.ClearsFirst(u,job);string label=World.JobNames[job]+(missing!=""?" — "+missing:clearFirst?" (clears the trees first: "+((world.JobWork(u,5)+team-1)/team)+" + "+((world.JobWork(u,job)+team-1)/team)+" turns)":" ("+((world.JobWork(u,job)+team-1)/team)+" turns)");if(Button(label)){string reason=world.WorkerTeam(u).Select(a=>world.JobReason(a,job)).FirstOrDefault(r=>r!="")??"";world.EndConnectOrder(u);if(!world.StartJob(u,job))status=reason;}GUI.enabled=was;}}
                 GUI.enabled=enabled&&world.result=="";

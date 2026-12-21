@@ -12,7 +12,7 @@ public partial class World {
   if(u==null||u.type!=1)return "Only workers build roads.";if(!HasTech(u.owner,"wheel"))return "Requires The Wheel.";
   var goal=At(x,y);if(goal==null)return "That is beyond the edge of the world.";
   if(!(u.x==goal.x&&u.y==goal.y)&&Route(u,goal.x,goal.y).Count==0)return "No land route to that destination.";
-  foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.connectOrder=false;a.roadOrder=true;a.roadX=goal.x;a.roadY=goal.y;}
+  foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.connectOrder=false;a.connectGoal=-1;a.roadOrder=true;a.roadX=goal.x;a.roadY=goal.y;}
   foreach(var a in WorkerTeam(u))RoadStep(a);
   return "Road ordered: the worker builds along the way.";
  }
@@ -28,7 +28,7 @@ public partial class World {
   if(u.moves<StepCost(u,u.x,u.y,next)||!Move(u,next.x,next.y))return;
   if(!At(u.x,u.y).road&&u.moves>0&&JobReason(u,1)=="")StartJob(u,1);
  }
- public void SetAutoWork(Unit u,bool on){if(u==null||u.type!=1)return;foreach(var a in WorkerTeam(u)){CancelOrder(a);a.roadOrder=false;a.connectOrder=false;a.autoWork=on;}if(on&&u.moves>0)ImproveAI(u);}
+ public void SetAutoWork(Unit u,bool on){if(u==null||u.type!=1)return;foreach(var a in WorkerTeam(u)){CancelOrder(a);a.roadOrder=false;a.connectOrder=false;a.connectGoal=-1;a.autoWork=on;}if(on&&u.moves>0)ImproveAI(u);}
 }
 }
 namespace ParadigmRealm {

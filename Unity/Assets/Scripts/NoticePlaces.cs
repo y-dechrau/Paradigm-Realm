@@ -26,6 +26,6 @@ public partial class World {
    if(at<0)continue;int end=at+c.name.Length;if(at>0&&char.IsLetter(s[at-1])||end<s.Length&&char.IsLetter(s[end]))continue;best=c;}
   return best!=null?best.y*Width+best.x:-1;}
  // A land unit that has stepped aboard a ship goes to sleep there (Naval.cs).
- public bool Move(Unit u,int x,int y){/* asleep aboard: nothing moves it but its ship, until the ship offloads it (the rivals move their own passengers) */if(u!=null&&u.owner==0&&AsleepAboard(u))return false;int was=noteHere;var to=At(x,y);noteHere=to!=null?to.y*Width+to.x:-1;try{bool moved=MoveStep(u,x,y);if(moved&&!IsNaval(u.type)){var on=At(u.x,u.y);if(on!=null&&IsWater(on.terrain)){u.landing=false;if(u.owner==0){u.hasOrder=false;u.exploring=false;u.autoWork=false;u.roadOrder=false;u.connectOrder=false;}}}return moved;}finally{noteHere=was;}}
+ public bool Move(Unit u,int x,int y){/* asleep aboard: nothing moves it but its ship, until the ship offloads it (the rivals move their own passengers) */if(u!=null&&u.owner==0&&AsleepAboard(u))return false;int was=noteHere;var to=At(x,y);noteHere=to!=null?to.y*Width+to.x:-1;try{bool moved=MoveStep(u,x,y);if(moved&&!IsNaval(u.type)){var on=At(u.x,u.y);if(on!=null&&IsWater(on.terrain)){u.landing=false;if(u.owner==0){u.hasOrder=false;u.exploring=false;u.autoWork=false;u.roadOrder=false;u.connectOrder=false;u.connectGoal=-1;}}}return moved;}finally{noteHere=was;}}
 }
 }

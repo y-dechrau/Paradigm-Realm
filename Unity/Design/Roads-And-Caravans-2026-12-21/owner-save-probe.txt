@@ -1,0 +1,16 @@
+workers: 17
+joined: Golrida (size 16, walled): Cut off from Zarevan | caravan: Requires a road from Golrida to another town: caravans keep to the roads
+joined: Anarbad (size 14, walled): Cut off from Zarevan | caravan: Requires a road from Anarbad to another town: caravans keep to the roads
+joined: Khorvand (size 12, walled): Cut off from Zarevan | caravan: Requires a road from Khorvand to another town: caravans keep to the roads
+joined: Narenjan (size 12, walled): Cut off from Zarevan; road to Tavrin | caravan: may be built
+joined: Firuzkand (size 10, walled): Cut off from Zarevan | caravan: Requires a road from Firuzkand to another town: caravans keep to the roads
+joined: Rudhaven (size 9, walled): Cut off from Zarevan | caravan: Requires a road from Rudhaven to another town: caravans keep to the roads
+joined: Zarevan (size 8, walled): Capital: 1 of 10 towns joined to it | caravan: may be built
+joined: Shamsira (size 8, walled): Joined to Zarevan by road | caravan: may be built
+joined: Azarvin (size 8, walled): Cut off from Zarevan | caravan: Requires a road from Azarvin to another town: caravans keep to the roads
+joined: Sunhold (size 8): Cut off from Zarevan | caravan: Requires a road from Sunhold to another town: caravans keep to the roads
+joined: Tavrin (size 6, walled): Cut off from Zarevan; road to Narenjan | caravan: may be built
+worker in Golrida: may lay the road
+order: Laying the road out of Golrida to Zarevan's roads: 6 tiles of road. | Laying the road into Golrida
+after 152: order ended; Golrida: Joined to Zarevan by road
+quick world button at home leads to: Stonehold Deeps

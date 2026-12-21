@@ -185,7 +185,7 @@ public partial class World {
  public int NewRoadTiles(IEnumerable<Tile> course,int owner=0){int n=0;foreach(var t in course)if(!t.road&&!IsWater(t.terrain))n+=t.terrain==7&&HasBridges(owner)?BridgeTiles:1;return n;}
  public string PlanRoad(Unit u,List<Tile> course){
   if(u==null||u.type!=1)return "Only workers build roads.";if(!HasTech(u.owner,"wheel"))return "Requires The Wheel.";if(course==null||course.Count==0)return "No land route to that destination.";
-  var last=course[course.Count-1];foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.connectOrder=false;a.roadOrder=true;a.roadX=last.x;a.roadY=last.y;if(a.roadPath==null)a.roadPath=new List<int>();a.roadPath.Clear();foreach(var t in course)a.roadPath.Add(t.y*Width+t.x);}
+  var last=course[course.Count-1];foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.connectOrder=false;a.connectGoal=-1;a.roadOrder=true;a.roadX=last.x;a.roadY=last.y;if(a.roadPath==null)a.roadPath=new List<int>();a.roadPath.Clear();foreach(var t in course)a.roadPath.Add(t.y*Width+t.x);}
   foreach(var a in WorkerTeam(u))RoadStep(a);return "Road ordered: "+NewRoadTiles(course)+" new tiles.";
  }
  // ---------- sealed gateways the player has found ----------

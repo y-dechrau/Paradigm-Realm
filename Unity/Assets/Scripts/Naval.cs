@@ -33,6 +33,8 @@ namespace ParadigmRealm
                 if(Sailable(terrain))return u.type!=BoatUnit||NextToLand(t);
                 var harbour=cities.Find(c=>c.x==t.x&&c.y==t.y);return harbour!=null&&harbour.owner==u.owner&&NextToSea(t.x,t.y);
             }
+            // Caravans keep to the roads (owner, 21 Dec 2026; CaravanRoads.cs).
+            if(u.type==CaravanUnit&&!CaravanMayEnter(u,t))return false;
             if(!IsImpassable(terrain))return true;
             if(!Sailable(terrain))return false;
             var ship=units.FirstOrDefault(s=>s.owner==u.owner&&CargoSpace(s.type)>0&&s.x==t.x&&s.y==t.y);

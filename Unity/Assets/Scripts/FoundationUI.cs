@@ -120,7 +120,6 @@ namespace ParadigmRealm
             }
             GUILayout.Space(10);
             GUILayout.BeginHorizontal();if(GUILayout.Button("Zoom -")){if(diamondView)IsoZoom(-1);else ClassicZoom(-8);}if(GUILayout.Button("Zoom +")){if(diamondView)IsoZoom(1);else ClassicZoom(8);}GUILayout.EndHorizontal();
-            if(GUILayout.Button(diamondView?"View: pixel art (V)":"View: classic textures (V)"))ToggleView();
         }
         void ClassicZoom(int step){
             if(globeZoom){if(step>0)globeZoom=false;return;}
@@ -148,7 +147,7 @@ namespace ParadigmRealm
                 mapScroll=(mapScroll+point)*(tilePixels/old)-point;ClampMapScroll();ResetMapGesture();e.Use();
             }
             string focus=GUI.GetNameOfFocusedControl();if(focus=="rename"||focus=="cityrename")return;
-            if(e.type==EventType.KeyDown&&!e.control&&!e.alt&&!e.command){if(e.keyCode==KeyCode.V){ToggleView();e.Use();}else if(e.keyCode==KeyCode.W){if(diamondView)IsoPan(0,-64);else mapScroll.y-=64;e.Use();}else if(e.keyCode==KeyCode.S){if(diamondView)IsoPan(0,64);else mapScroll.y+=64;e.Use();}else if(e.keyCode==KeyCode.A){if(diamondView)IsoPan(-64,0);else mapScroll.x-=64;e.Use();}else if(e.keyCode==KeyCode.D){if(diamondView)IsoPan(64,0);else mapScroll.x+=64;e.Use();}else if(e.keyCode==KeyCode.F1){guide=true;e.Use();}}
+            if(e.type==EventType.KeyDown&&!e.control&&!e.alt&&!e.command){if(e.keyCode==KeyCode.W){if(diamondView)IsoPan(0,-64);else mapScroll.y-=64;e.Use();}else if(e.keyCode==KeyCode.S){if(diamondView)IsoPan(0,64);else mapScroll.y+=64;e.Use();}else if(e.keyCode==KeyCode.A){if(diamondView)IsoPan(-64,0);else mapScroll.x-=64;e.Use();}else if(e.keyCode==KeyCode.D){if(diamondView)IsoPan(64,0);else mapScroll.x+=64;e.Use();}else if(e.keyCode==KeyCode.F1){guide=true;e.Use();}}
             if(e.type==EventType.MouseDrag&&e.button==2&&MapView.Contains(e.mousePosition)){if(diamondView)IsoPan(-e.delta.x,-e.delta.y);else mapScroll-=e.delta;e.Use();}
             if(diamondView)ClampCamera();else ClampMapScroll();
         }

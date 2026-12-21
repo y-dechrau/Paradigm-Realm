@@ -2,6 +2,18 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Orders of 21 December 2026
+
+Implemented and checked in the built game (rule checks, screen probes, the owner's turn-120 save; not Unity's test runner, not hand-played):
+- The town card shows the town's own map picture and how the town is joined.
+- The classic view option is removed.
+- Caravans keep to roads; a town builds one only when a road leads to another town.
+- The quick world button works from the home world too.
+- A worker in a town can lay the road that joins the town.
+
+Left open:
+- How the rivals fare with fewer caravans over a full game.
+
 ## Eight orders of 20 December 2026, night
 
 Implemented and checked in the built game (rule checks, screen probes and the owner's turn-120 save; not Unity's test runner, not hand-played):

@@ -39,6 +39,16 @@ public partial class RealmGame {
   // ---- passengers ----
   foreach(var ship in world.units.Where(u=>u.owner==0&&World.CargoSpace(u.type)>0))log.AppendLine("ship "+World.UnitNames[ship.type]+" at "+ship.x+","+ship.y+": "+string.Join(", ",world.Cargo(ship).Select(a=>world.UnitName(a)+(world.AsleepAboard(a)?" asleep":" awake")+" idle "+world.UnitIdle(a)).ToArray())+" | offload: "+world.OffloadReason(ship));
   if(cap!=null){isoWidth=150;viewRealm=0;FocusTile(cap.x,cap.y);yield return Frames(90);yield return Shot(folder,"map-after.bmp",30);}
+  // 21 Dec 2026: the town card's picture and joined line, the worker's road into a town, the quick world button both ways.
+  {viewRealm=0;isoWidth=150;moreActions=false;var mine=world.cities.Where(c=>c.owner==0).OrderByDescending(c=>c.pop).ToList();
+   foreach(var c in mine)log.AppendLine("joined: "+c.name+" (size "+c.pop+(c.walls?", walled":"")+"): "+world.JoinLine(c)+" | caravan: "+(world.CaravanReason(c)==""?"may be built":world.CaravanReason(c)));
+   int shot=0;foreach(var c in new[]{mine[0],mine[mine.Count-1],mine[mine.Count/2]}.Distinct()){selected=-1;cityId=c.id;FocusTile(c.x,c.y);yield return Frames(60);yield return Shot(folder,"card-"+(shot++)+".bmp",30);}
+   var cut=mine.FirstOrDefault(c=>world.Isolated(c)&&world.TownRoadCourse(c)!=null)??mine[0];var man=world.units.FirstOrDefault(u=>u.owner==0&&u.type==1);
+   if(man!=null){world.CancelActivity(man);man.job=0;man.x=cut.x;man.y=cut.y;man.moves=world.MaxMoves(man);cityId=-1;selected=man.id;FocusTile(cut.x,cut.y);log.AppendLine("worker in "+cut.name+": "+(world.TownRoadReason(man)==""?"may lay the road":world.TownRoadReason(man)));
+    moreActions=true;yield return Frames(60);yield return Shot(folder,"worker-in-town.bmp",30);moreActions=false;RoadKey(man);log.AppendLine("order: "+status+" | "+world.Activity(man));yield return Frames(30);yield return Shot(folder,"worker-laying.bmp",30);
+    for(int t=0;t<34&&man.connectOrder;t++){EndTurn();while(turnRunning)yield return null;yield return Frames(5);}log.AppendLine("after "+(world.turn)+": order "+(man.connectOrder?"still running":"ended")+"; "+cut.name+": "+world.JoinLine(cut));}
+   foreach(var v in world.units.Where(u=>u.owner==0&&u.type==World.CaravanUnit)){var on=world.At(v.x,v.y);log.AppendLine("caravan at "+v.x+","+v.y+(on.road?" on a road":" off the road"));}
+   int to=QuickRealm();log.AppendLine("quick world button at home leads to: "+(to>0?World.RealmNames[to]:"(no other world known)"));if(to>0){selected=-1;cityId=-1;ShowRealm(to);yield return Frames(60);yield return Shot(folder,"other-world.bmp",30);ShowRealm(0);yield return Frames(60);yield return Shot(folder,"home-again.bmp",30);}}
   File.WriteAllText(Path.Combine(folder,"night.txt"),log.ToString());Application.Quit();
  }
 }
