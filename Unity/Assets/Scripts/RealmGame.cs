@@ -27,7 +27,7 @@ namespace ParadigmRealm
         bool HasSavedGame(){return File.Exists(SavePath)||NamedSaves().Length>0;}
         string[] NamedSaves(){try{return Directory.GetFiles(Application.persistentDataPath,"earth-named-*.json").OrderByDescending(File.GetLastWriteTimeUtc).ToArray();}catch{return new string[0];}}
         void Load(){var candidates=NamedSaves().Concat(File.Exists(SavePath)?new[]{SavePath}:new string[0]);LoadFile(activeSavePath??candidates.OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault()??SavePath);}
-        void LoadFile(string path){try{var next=SaveCompaction.FromSave(File.ReadAllText(path));if(next!=null)next.UpgradeSave();if(next==null||!next.Valid())throw new Exception("Invalid or incompatible save.");world=next;world.dormantWorlds=true;world.lifeways=true;world.EnableStatecraft();world.EnableGarrisons();world.ForgetRumouredGates();world.PartRaiders();world.RetireMegatheriums();world.RetireConcord();world.RebalanceOpinion();world.EnableMaterials();ResetDiplomacyUI();renameText=world.civilisationName;selected=world.units.Where(u=>u.owner==0).Select(u=>u.id).DefaultIfEmpty(-1).First();cityId=-1;cityScreen=false;researchScreen=false;detailsScreen="";pauseMenu=false;loadScreen=false;Center();hasSession=true;mainMenu=false;activeSavePath=Path.GetFileName(path).StartsWith("earth-auto-")?null:path;status="Game loaded.";}catch(Exception e){status="Could not load: "+e.Message;}}
+        void LoadFile(string path){try{var next=SaveCompaction.FromSave(File.ReadAllText(path));if(next!=null)next.UpgradeSave();if(next==null||!next.Valid())throw new Exception("Invalid or incompatible save.");world=next;world.dormantWorlds=true;world.lifeways=true;world.EnableStatecraft();world.EnableDiplomacyTech();world.EnableGarrisons();world.ForgetRumouredGates();world.PartRaiders();world.RetireMegatheriums();world.RetireConcord();world.RebalanceOpinion();world.EnableMaterials();ResetDiplomacyUI();renameText=world.civilisationName;selected=world.units.Where(u=>u.owner==0).Select(u=>u.id).DefaultIfEmpty(-1).First();cityId=-1;cityScreen=false;researchScreen=false;detailsScreen="";pauseMenu=false;loadScreen=false;Center();hasSession=true;mainMenu=false;activeSavePath=Path.GetFileName(path).StartsWith("earth-auto-")?null:path;status="Game loaded.";}catch(Exception e){status="Could not load: "+e.Message;}}
         void NextUnit(){idleDue=false;ShowIdle(true);}
         void EndTurn(){if(turnRunning||world.result!="")return;turnRunning=true;StartCoroutine(RunTurn());}
         void Styles(){if(title!=null)return;title=new GUIStyle(GUI.skin.label){fontSize=26,fontStyle=FontStyle.Bold};heading=new GUIStyle(GUI.skin.label){fontSize=17,fontStyle=FontStyle.Bold};body=new GUIStyle(GUI.skin.label){fontSize=14,wordWrap=true};small=new GUIStyle(body){fontSize=12};button=new GUIStyle(GUI.skin.button){fontSize=13,wordWrap=true};}
@@ -74,7 +74,7 @@ namespace ParadigmRealm
             if(cityScreen){DrawTopBar();Centred();DrawCityScreen();DrawSaveToast();return;}
             NavigationInput();
             GUI.enabled=!guide&&!confirmNew&&pendingUnit==-1&&!PromptOpen()&&!turnRunning;
-            FollowGateArrival();mapClock.Start();DrawMap();mapClock.Stop();hudClock.Start();DrawHud();hudClock.Stop();DrawRealmBanner();DrawComposePickBar();DrawValleyMarkBar();DrawRealmMenu();
+            FollowGateArrival();mapClock.Start();DrawMap();mapClock.Stop();hudClock.Start();if(editorOn)DrawEditor();else DrawHud();hudClock.Stop();DrawRealmBanner();DrawComposePickBar();DrawValleyMarkBar();DrawRealmMenu();
             // Prompts, the tutorial and the guide keep their 1280 design, centred on the display.
             if(tilePicker&&gateScene==null&&gatePanel==null&&!CampPanelOpen()&&!SitePanelOpen()&&!ValleyTalkOpen()&&!ComposeOpen()&&foundStage<=0)DrawTilePicker();
             Centred();if(!guide)DrawTutorial();
@@ -89,7 +89,7 @@ namespace ParadigmRealm
         void Update()
         {
             FreezeWatch.Beat();MenuMusicStep();MapDrift();StillWatch();
-            if(turnRunning||world==null||mainMenu||nameSetup||pauseMenu||guide||confirmNew||pendingUnit!=-1||cityScreen||researchScreen||detailsScreen!=""||world.result!="")return;
+            if(turnRunning||world==null||editorOn||mainMenu||nameSetup||pauseMenu||guide||confirmNew||pendingUnit!=-1||cityScreen||researchScreen||detailsScreen!=""||world.result!="")return;
             if(gateScene==null&&world.gatesLocked){var found=world.NextNewGate();if(found!=null)StartGateScene(found);}
             // A seal one of your investigators has just read opens the gateway panel.
             if(gateScene==null&&gatePanel==null&&world.gateNotices!=null&&world.gateNotices.Count>0){int cell=world.gateNotices[0];world.gateNotices.RemoveAt(0);var read=world.tiles[cell];if(!world.GateOpen(read)){FocusTile(read.x,read.y);OpenGatePanel(read);}}
@@ -103,7 +103,7 @@ namespace ParadigmRealm
 
         void StartGame()
         {
-            int parsed; int chosenSeed=int.TryParse(seedText,out parsed)?parsed:Environment.TickCount&int.MaxValue; bool custom=setupCiv>=CivilisationCatalog.Count;world=World.New(chosenSeed,custom?proposedName:CivilisationCatalog.Names[setupCiv],setupMap,setupSpeed,1,0,setupSize,setupShape,setupCivs,custom?-1:setupCiv,customLeader,customPortrait,customTraitA,customTraitB,civGroupReal,hex:true,peoplesPerWorld:setupPeoples,level:setupLevel,wild:setupAnimals>0,rations:true,animalShare:World.AnimalShares[setupAnimals],climate:setupClimate,worlds:World.WorldsInPlay,fantasyRivals:setupFantasyRivals);world.aiProfile=setupProfile;world.religiousVictory=World.ReligiousChoices[Mathf.Clamp(setupFaith,0,World.ReligiousChoices.Length-1)];world.barbarians=setupBarbarians;world.nationalForces=true;world.dormantWorlds=true;world.lifeways=true;world.EnableStatecraft();world.EnableGarrisons();world.EnableMaterials();world.EnableDimensions();world.gods=GodsTest;setupPage=0;ResetDiplomacyUI();renameText=world.civilisationName;nameSetup=false;
+            int parsed; int chosenSeed=int.TryParse(seedText,out parsed)?parsed:Environment.TickCount&int.MaxValue; bool custom=setupCiv>=CivilisationCatalog.Count;World.variedStarts=true;world=World.New(chosenSeed,custom?proposedName:CivilisationCatalog.Names[setupCiv],setupMap,setupSpeed,1,0,setupSize,setupShape,setupCivs,custom?-1:setupCiv,customLeader,customPortrait,customTraitA,customTraitB,civGroupReal,hex:true,peoplesPerWorld:setupPeoples,level:setupLevel,wild:setupAnimals>0,rations:true,animalShare:World.AnimalShares[setupAnimals],climate:setupClimate,worlds:World.WorldsInPlay,fantasyRivals:setupFantasyRivals);World.variedStarts=false;world.aiProfile=setupProfile;world.religiousVictory=World.ReligiousChoices[Mathf.Clamp(setupFaith,0,World.ReligiousChoices.Length-1)];world.barbarians=setupBarbarians;world.nationalForces=true;world.dormantWorlds=true;world.lifeways=true;world.EnableStatecraft();world.EnableDiplomacyTech();world.EnableGarrisons();world.EnableMaterials();world.EnableDimensions();world.gods=GodsTest;setupPage=0;ResetDiplomacyUI();renameText=world.civilisationName;nameSetup=false;
             selected=world.units.First(u=>u.owner==0).id;cityId=-1;
             sideScroll=Vector2.zero;researchScreen=false;detailsScreen="";cityScreen=false;pauseMenu=false;activeSavePath=null;Center();hasSession=true;mainMenu=false;
             // With the tutorial on, its guide replaces the opening help page.
@@ -315,7 +315,7 @@ namespace ParadigmRealm
         }
         void HandleMapInput()
         {
-            var e=Event.current;if(RealmMenuBlocks(e))return;if(MiniResBlocks(e))return;
+            var e=Event.current;if(EditorMapInput(e))return;if(RealmMenuBlocks(e))return;if(MiniResBlocks(e))return;
             // A press on the bar shown after "Show the land" belongs to its buttons: before move mode, road plotting or anything else
             // could read it as a click on the map beneath (ChatGPT's review, 13 Dec 2026). A drag let go over it ends there.
             if(ValleyMarkInput(e)&&(e.type==EventType.MouseDown||e.type==EventType.MouseUp)){if(e.type==EventType.MouseUp){dragUnit=-1;dragging=false;mapPointerDown=false;}return;}

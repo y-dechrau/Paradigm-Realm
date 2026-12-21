@@ -52,7 +52,7 @@ namespace ParadigmRealm
             s.wordWrap=true;s.fontSize=Mathf.Min(top,minOne+1);while(s.fontSize>minimum&&s.CalcHeight(g,r.width)>r.height)s.fontSize--;GUI.Label(r,g,s);}
         void FitLabel(Rect r,string text,GUIStyle style,int minimum=9){var s=new GUIStyle(style){wordWrap=false,clipping=TextClipping.Overflow};while(s.fontSize>minimum&&s.CalcSize(new GUIContent(text)).x>r.width)s.fontSize--;GUI.Label(r,text,s);}
         // Clicks and the mouse wheel reach the map only where no widget is drawn over it.
-        bool OverHud(Vector2 p){foreach(var r in hudRects)if(r.Contains(p))return true;return false;}
+        bool OverHud(Vector2 p){if(EditorBlocks(p))return true;foreach(var r in hudRects)if(r.Contains(p))return true;return false;}
         bool hudCovered;
         bool UnderFrontPanel(Vector2 p){
             if(CardShown()){if(UnitCard.Contains(p)||moreActions&&MorePanel.Contains(p))return true;Rect site;if(SiteCard(Selected(),out site,out _,out _)&&site.Contains(p))return true;}

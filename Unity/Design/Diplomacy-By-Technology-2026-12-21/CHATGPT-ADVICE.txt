@@ -1,0 +1,92 @@
+## 1. Historical research and strategy-game precedents
+
+Dates below are early documented examples. Establishing the absolute first occurrence is often impossible, particularly for oral agreements.
+
+| Practice | Historical precedent | Strategy-game precedent |
+|---|---|---|
+| Resident envoys | Ancient courts exchanged messengers, but permanent European embassies emerged in Renaissance Italy, around [1443–1454](https://www.esteri.it/wp-content/uploads/2025/09/ICEDD-ROME-2024-DEF_01-web.pdf#page=87). | [Civ V](https://civilopedia.app/civilization/5/brave-new-world/en-US/concepts/concept-diplomacy-embassy/) requires Writing. [Civ VI](https://www.civilopedia.net/en-US/rise-and-fall/concepts/diplo_8/) distinguishes early delegations from resident embassies unlocked by Diplomatic Service. |
+| Peace and non-aggression | Lagash and Umma settled their border dispute around [2450 BC](https://api-www.louvre.fr/sites/default/files/2026-05/Livret%20-%20Classe-L%27oeuvre-LT.pdf#page=34). Kadesh, approximately 1259 BC, explicitly established mutual peace. | Civ IV and EU4 permit peace negotiations during war without a dedicated technology. |
+| Right of passage | Xenophon records negotiated safe passage for Greek troops through Persian territory in [401 BC](https://sourcebooks.web.fordham.edu/ancient/xenophon-anabasis.asp). | [Civ IV](https://civfanatics.com/civ4/faq/) requires Writing from either party. [Civ VI](https://www.civilopedia.net/en-US/rise-and-fall/civics/civic_early_empire/) uses Early Empire. |
+| Goods and deferred payments | Old Assyrian merchants documented silver loans and commercial credit around [2000–1800 BC](https://www.metmuseum.org/art/collection/search/325858). | Civ IV uses trade connections for resources and Currency for gold trading. EU4 permits recurring subsidies. |
+| Commercial treaties | The [Ebla–Abarsal treaty](https://exhibits.museogalileo.it/vinum/object/TreatyBetweenEblaAbarsal.html), approximately 2400 BC, regulated international commerce. | Civ VI economic alliances require friendship and Civil Service from both. EU4 negotiates trade-power transfers. |
+| Map exchange | Spain and Portugal agreed to produce corresponding official charts under the [Treaty of Zaragoza, 1529](https://en.wikisource.org/wiki/The_Philippine_Islands,_1493-1898/Volume_1/Treaty_of_Zaragoza). | [Original Civ III](https://civfanatics.com/civ3/infocenter/) uses Map Making. Civ IV uses Paper from either party. |
+| Research agreements | International observations of the [1761 Venus transit](https://science.gsfc.nasa.gov/attic/sunearthday.nasa.gov/2012/articles/ttt_73.php) demonstrate organised cooperation. The [1875 Metre Convention](https://www.bipm.org/en/metre-convention) formalised permanent scientific collaboration. | [Civ V](https://civilopedia.app/civilization/5/brave-new-world/en-US/concepts/concept-diplomacy-research-agreement/) requires Education, embassies and friendship. Civ VI has research alliances. |
+| Defensive alliances | The [Egyptian–Hittite treaty](https://faculty.uml.edu/ethan_spanier/Teaching/documents/CP3.4KadeshTreatyHittite.pdf), approximately 1259 BC, promised military assistance. | Civ IV requires Military Tradition. [Civ VI](https://www.civilopedia.net/en-US/gathering-storm/concepts/alliances_1/) requires bilateral Civil Service and friendship for alliances. |
+| Calling allies into war | Kadesh explicitly provided for requesting military intervention. | [Civ VI](https://www.civilopedia.net/en-US/gathering-storm/concepts/diplo_14/) requires both parties to possess Foreign Trade for joint war. EU4 uses alliances and willingness. |
+| Mediation | Zimri-Lim of Mari intervened between Yamhad and Qatna around [1800 BC](https://mediationhistory.org/wp-content/uploads/2020/10/A-History-of-Alternative-Dispute-Resolution-The-Story-of-a-Political-Social-and-Cultural-Movement-by-Jerome-T.-Barrett-Joseph-Barrett-z-lib.org_.pdf#page=55). | Civ IV permits negotiated third-party peace. EU4's Enforce Peace normally requires +100 relations with the defender. |
+| Foreign aid | Merneptah sent grain to the Hittites around [1200 BC](https://www.ajaonline.org/sites/default/files/1201_Knapp.pdf#page=23). | EU4 offers subsidies. [Civ VI](https://www.civilopedia.net/en-US/gathering-storm/concepts/world_congress/) has international aid emergencies. |
+| Territorial claims | Lagash justified warfare over the disputed Gu-edina territory around 2450 BC. | [EU4](https://eu4guide.home.blog/2018/12/21/conquestcb/) uses fabricated claims for conquest. [Civ VI](https://www.civilopedia.net/en-US/gathering-storm/civics/civic_mobilization/) unlocks Territorial Expansion through Mobilization. |
+
+Additional references for the shared game mechanics are the [Civ IV diplomacy FAQ](https://civfanatics.com/civ4/faq/) and [EU4 diplomatic actions guide](https://www.gamepressure.com/europauniversalisiv/diplomatic-actions/z75486).
+
+## 2. Review of your proposed implementation
+
+**I would adopt the broad progression, with several changes.** Banking is a particularly good gameplay choice for commercial pacts, provided ordinary commerce remains available earlier.
+
+### Recommended unlocks
+
+| Practice | Technology | Requirement |
+|---|---|---|
+| Peace, gifts, rivalry, withdrawal, make way, mediation | None | Immediate |
+| Non-aggression | Writing | Either |
+| Envoy at court | Writing | Sender |
+| Open borders and temporary passage | Code of Laws | Either |
+| Territorial claims | Code of Laws | Claimant |
+| Resource trade, recurring payments, resource sharing | Currency | Either |
+| Send aid | None | Immediate |
+| Map exchange | Mathematics | Either |
+| Join a war | Bronze Working | Either |
+| Defensive pact | Feudalism | Both |
+| Research agreement | Education | Both |
+| Commercial pact | Banking | Both |
+| Gate access | Existing rules | Unchanged |
+
+Ancient kingdoms traded, exchanged assistance and called military allies long before feudalism or banking. Delaying permanent institutional agreements nevertheless makes sense for progression. Send Aid is particularly difficult to justify gating because it immediately transfers gold, just like a gift (`DiplomacyRequests.cs:133`).
+
+If the owner means **literally different technologies for every agreement**, the current proposal still duplicates several unlocks. Philosophy could unlock resident envoys, Engineering formal passage agreements, and Bronze Working military intervention.
+
+Importantly, `TechnologyCatalog.cs:19–29` defines a branching tree. Banking requires Currency and Laws, so players can reach it without Education or Feudalism. Its position in the catalogue overstates its effective lateness.
+
+### Code review and bypasses
+
+| File and lines | Finding |
+|---|---|
+| `DiplomacyDeals.cs:9–28,92–107` | `PactTech` currently gates Research behind Writing and Defensive behind Laws, requiring both sides. `Propose` and `AcceptOffer` both validate. Replace these existing requirements. |
+| `DiplomacyDeals.cs:17–24,102–104` | Gate `Recurring(o)` independently of treaty kind. Peace can include recurring payments. Trade also carries gifts and passage, so gating every Trade would accidentally prohibit both. |
+| `DiplomacyAgreements.cs:157–180,221–231` | `CounterFor` validates and `SignPassage` follows acceptance. `PassageAI` spends its cooldown before `Propose` validates. Check eligibility first. |
+| `DiplomacyRequests.cs:120–135,216–229` | Normal requests validate. `AcceptRequest` creates resource contracts directly after validation. |
+| `DiplomacyPeace.cs:39–43,59–64` | `ApplyPeaceTerms` directly creates withdrawal requests. Harmless under your proposed exemption. AI peace offers validate. |
+| `ValleyProposals.cs:37–71` | **Independent bypass.** `JudgeProposal` and `MakeProposal` negotiate timber purchases and recurring deliveries separately. |
+| `ValleyTalks.cs:173–189` | **Independent bypass.** `AgreeSupplyCounter` creates recurring timber accords. |
+| `GateExpedition.cs:98–108,122–130` | **Independent bypass.** `BeginApproach` directly grants Borders through `SetPact` during gateway negotiation. |
+| `DiplomacyScreen.cs:303,420–451` | Normal proposals validate. Pending offers override the displayed problem at line 441. |
+| `DiplomacyDealUI.cs:46–56,64–83` | Custom deals and counteroffers use existing validation. |
+| `Diplomacy.cs:236–238,254–261` | Envoy and claim execution already use their respective reason functions. |
+
+Existing pending offers will also be revalidated on acceptance. Decide explicitly whether to grandfather those alongside standing agreements.
+
+### Map exchange
+
+Use **`LearnTile(int owner, Tile t)` in `World.cs:360`**. It updates `Nation.known`, player `seen` and remembered terrain, resources, improvements, ownership and cities.
+
+- Learn only previously unknown tiles. Otherwise old maps become instant intelligence updates.
+- Preserve fog of war and current visibility. `FirstContacts` depends on actual visibility (`World.cs:383–388`).
+- Refresh the displayed map and minimap, and check gateway discoveries (`EmpireBalance.cs:195–197`).
+- Consider excluding undiscovered parallel realms (`Realms.cs:54`).
+- Append a new `TreatyKind`, update `ValidKind` (`DiplomacyMemory.cs:29`), offer descriptions, AI valuation, UI and saved pair cooldown.
+
+One caveat is that `LearnTile` records **current** tile information, even if the supplying nation learned it centuries earlier. The existing AI knowledge array cannot represent historical snapshots.
+
+## 3. Equatorial starting positions
+
+There are two different causes.
+
+**Flat maps:** `World.cs:262–268` explicitly chooses the first start nearest `(width/5, height/2)`. Three-civilisation games instead use fixed coordinates `(9,12)` on a 48×30 map, scaled proportionally (`World.cs:106,299–317`).
+
+**Spherical maps:** `WorldClimate.cs:461–512` restricts candidates to the central 60% of latitude, penalises extreme temperatures by 40 points and always awards the player the highest-scoring site. This biases the player towards productive climates without explicitly forcing the equator.
+
+The smallest safe change is a **seeded swap of the player's start with another suitable selected start**, before units and starting resources are placed. Retain `SiteScore`, spacing and habitability checks, and reject unsuitable relaxed-fallback sites. This preserves deterministic generation.
+
+---
+
+This was a read-only source review. No files were changed, built, committed or pushed. I could not verify actual latitude distributions across generated seeds, Unity rendering refreshes, save compatibility or gameplay pacing through playtesting.

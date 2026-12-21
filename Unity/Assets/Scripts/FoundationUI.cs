@@ -24,7 +24,9 @@ namespace ParadigmRealm
             return ok;}
         string UnitDescription(Unit u){return new[]{"Founds new cities","Builds roads and improvements","Basic close-combat infantry","Explores distant territory","Ranged infantry","Armoured mounted troops","Gunpowder infantry","Counters mounted troops","Fast mounted troops","Siege artillery","Helps nearby units heal","Establishes trade routes and supplies wonders","Explores coasts and ferries one land unit","Carries land units across the sea","Fights at sea and bombards coasts","Preaches its faith in cities (2 sermons), keeps a city content and heals nearby units"}[u.type];}
         void HandleGlobalInput(){var e=Event.current;if(e.type!=EventType.KeyDown||turnRunning)return;
-            if(e.keyCode==KeyCode.S&&e.control){Save();e.Use();return;}
+            if(e.keyCode==KeyCode.W&&e.control&&world!=null&&!cityScreen&&!researchScreen&&detailsScreen==""&&!pauseMenu&&world.result==""){ToggleEditor();e.Use();return;}
+            if(e.keyCode==KeyCode.S&&e.control){if(editorOn)status="Close the world editor (Ctrl+W) before saving.";else Save();e.Use();return;}
+            if(e.keyCode==KeyCode.Escape&&editorOn){CloseEditor();e.Use();return;}
             if(e.keyCode!=KeyCode.Escape)return;
             if(miniResOpen){miniResOpen=false;e.Use();return;}// the mini-map's resource list closes first (MiniMapResources.cs)
             if(foundStage>0)foundStage=0;

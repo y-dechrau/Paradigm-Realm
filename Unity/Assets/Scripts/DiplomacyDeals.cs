@@ -15,6 +15,7 @@ public partial class World {
   if(warNow&&o.kind!=TreatyKind.Peace)return "Negotiate peace first.";
   if(!warNow&&o.kind==TreatyKind.Peace)return "Already at peace.";
   if(Recurring(o)&&o.kind!=TreatyKind.Trade&&o.kind!=TreatyKind.Peace)return "Payments by the turn and resources belong in a trade deal.";
+  if(Recurring(o)&&o.kind!=TreatyKind.Peace&&RecurringTechProblem(o.from,o.to)!="")return RecurringTechProblem(o.from,o.to);
   if(Rivals(o.from,o.to)&&o.kind!=TreatyKind.Peace)return "No dealings between rivals.";
   if(Treasury(o.from)<o.giveGold||Treasury(o.to)<o.askGold)return "Insufficient treasury for upfront terms.";
   if(o.giveResource>0&&!HasDomesticResource(o.from,o.giveResource)||o.askResource>0&&!HasDomesticResource(o.to,o.askResource))return "Resources must be domestically improved and connected to the capital; imports cannot be exported.";
@@ -23,7 +24,7 @@ public partial class World {
   if(o.kind==TreatyKind.Trade&&!Recurring(o)&&o.giveGold+o.askGold==0&&!HasPassageTerms(o))return "Add a payment, resource or passage to the deal.";
   {string passage=PassageProblem(o);if(passage!="")return passage;}
   int k=Pacts.Of(o.kind);
-  if(k>=0){if(Pact(o.from,o.to,k))return Pacts.Names[k]+" already in force.";string tech=PactTech(k);if(tech!=null&&(!HasTech(o.from,tech)||!HasTech(o.to,tech)))return "Both sides need "+TechnologyCatalog.Called(tech)+".";
+  if(k>=0){if(Pact(o.from,o.to,k))return Pacts.Names[k]+" already in force.";string techWhy=PactTechProblem(o.from,o.to,k);if(techWhy!="")return techWhy;
    if(k==Pacts.GateAccess&&!OwnsGate(o.from)&&!OwnsGate(o.to))return "Neither of you holds a gateway.";}
   {string terms=PeaceTermsProblem(o);if(terms!="")return terms;}
   return "";

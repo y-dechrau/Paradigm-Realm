@@ -2,6 +2,15 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## World editor; diplomacy by technology; varied starts (21 December 2026)
+
+**Implemented**:
+- World editor on Ctrl+W (`Unity/Design/World-Editor-2026-12-21/README.md`): the game stands still, the whole map is uncovered, five tabs read or change land, units, towns and peoples. A development tool.
+- Each new dealing waits for a technology; the commercial pact for Banking on both sides. A new exchange of maps from Mathematics. The player's starting row is drawn from the seed (`Unity/Design/Diplomacy-By-Technology-2026-12-21/README.md`).
+- Checked by `DiplomacyTechChecks` and by `-hudShot -editorOnly` and `-dipTechOnly` in a csc-built copy (rule checks and screenshots, not Unity playtesting).
+
+**Not implemented**: editor: rivers, changing a town's owner, war and peace, a menu button, hiding it for release. Diplomacy: a technology for timber deliveries from land talks and for the open borders a gateway negotiation grants. Rivals' behaviour under the new rules is unmeasured; not hand-played; whole games not run.
+
 ## Learned from others (21 December 2026)
 
 **Implemented** (rules; record in `Unity/Design/Military-Units-2026-12-21/learned-from-others/README.md`): a people learns another race's formation soldier by five fights, by taking a town with a Barracks or a capital, or by ten turns of defensive pact, and raises a copy with 1 attack less. Shown on Military > Forces. Checked by `ForeignArmsChecks` and `-hudShot -forcesOnly` in a csc-built copy (rule checks and screenshots, not Unity playtesting).

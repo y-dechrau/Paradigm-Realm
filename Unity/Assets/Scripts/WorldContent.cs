@@ -113,6 +113,7 @@ namespace ParadigmRealm
             if(id==BridgeTechIndex)benefits.Add("Roads bridge rivers");
             if(!TechnologyCatalog.IsKeystone(id)&&id<TechnologyCatalog.Count&&!string.IsNullOrEmpty(TechnologyCatalog.Effects[id])){benefits.Add(TechnologyCatalog.EffectText(TechnologyCatalog.Effects[id]));return benefits.ToArray();}
             for(int i=0;i<UnitNames.Length;i++)if(UnitTech[i]==id&&(UnitRace[i]==0?SwapFor(ViewerRace,i)==i:UnitRace[i]==ViewerRace||ViewerLearned!=null&&ViewerLearned.Contains(i))&&!PromotedOnly(i))benefits.Add("Train "+UnitNames[i]);
+            {string dg=DiplomacyGain(TechnologyCatalog.Ids[id]);if(dg!="")benefits.Add(dg);}
             for(int i=0;i<BuildingIds.Length;i++)if(BuildingTech[i]==id&&(BuildingIds[i]!=KennelBuilding||ViewerRace==SpeciesPeoples.Orcs||ViewerLearned!=null&&ViewerLearned.Contains(WolfRiderUnit)))benefits.Add("Build "+BuildingNames[i]);
             for(int g=1;g<Governments.Length;g++)if(TechnologyCatalog.Index(GovernmentTech[g])==id)benefits.Add("Government: "+Governments[g]);
             foreach(string key in TechnologyCatalog.Folded[id])switch(key){

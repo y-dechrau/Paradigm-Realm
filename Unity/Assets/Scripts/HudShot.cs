@@ -17,6 +17,8 @@ namespace ParadigmRealm { public partial class RealmGame {
   if(System.Environment.GetCommandLineArgs().Contains("-landmarkOnly")){yield return LandmarkShots(folder);yield break;}
  if(System.Environment.GetCommandLineArgs().Contains("-stageOneOnly")){yield return StageOneShots(folder);yield break;}
  if(System.Environment.GetCommandLineArgs().Contains("-uiScaleOnly")){yield return UiScaleShots(folder);yield break;}
+  if(System.Environment.GetCommandLineArgs().Contains("-dipTechOnly")){yield return DipTechShots(folder);yield break;}
+  if(System.Environment.GetCommandLineArgs().Contains("-editorOnly")){yield return EditorShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-forcesOnly")){yield return ForcesShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-courtOnly")){yield return CourtShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-roadOnly")){yield return RoadShots(folder);yield break;}

@@ -55,6 +55,7 @@ public partial class World {
   if(r==null||r.from==r.to||!HasContact(r.from,r.to))return "First contact required.";if(result!="")return "The game has ended.";
   if(r.kind<0||r.kind>=RequestKinds.Count||r.duration<5||r.duration>30||r.gold<0||r.gold>2000||r.aid<0||r.aid>2000||r.consequence<0||r.consequence>2)return "Invalid request.";
   if(AtWar(r.from,r.to))return "Negotiate peace first.";
+  if(RequestTechProblem(r.from,r.to,r.kind)!="")return RequestTechProblem(r.from,r.to,r.kind);
   if(Treasury(r.from)<r.gold)return "You cannot cover the incentive ("+r.gold+" gold).";
   if(r.endRivalry&&!Rival(r.from,r.to))return "You have not named them a rival, so there is no rivalry to end.";
   bool third=r.kind==RequestKinds.StopWar||r.kind==RequestKinds.JoinWar;

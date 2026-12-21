@@ -480,6 +480,10 @@ namespace ParadigmRealm
             return score;
         }
 
+        // Varied starts (owner, 21 Dec 2026): set by the menu round its World.New only, so seeded check worlds keep their starts.
+        public static bool variedStarts;public const int VariedStartShare=70;
+        public static int StartRowFor(int seed,int height){unchecked{uint h=(uint)seed*2654435761u+977u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return (int)(height*(.24+.52*((h&0xFFFFFF)/16777216.0)));}}
+        bool StartClimateOk(int i){return climateTemperature==null||i>=climateTemperature.Length||climateTemperature[i]>=3&&climateTemperature[i]<=6;}
         // Picks one well-spaced start site per civilisation on the largest landmass. Returns false if the world is unsuitable.
         bool ChooseSphereStarts(int[] sx,int[] sy,bool relaxed)
         {
@@ -491,6 +495,20 @@ namespace ParadigmRealm
             for(int k=0;k<sx.Length;k++)
             {
                 int bestTile=-1,bestScore=int.MinValue;
+                // Owner, 21 Dec 2026: the player's start is no longer simply the best site on the map, which was the same warm
+                // belt every game. A latitude is drawn from the seed and the player takes the good site nearest to it.
+                if(k==0&&variedStarts)
+                {
+                    int top=int.MinValue;var good=new List<int>();
+                    foreach(int i in main){int y=i/Width;if(y<Height*2/10||y>=Height*8/10||!StartClimateOk(i))continue;int sc=SiteScore(i);if(sc>top)top=sc;}
+                    if(top>=20)
+                    {
+                        int need=Math.Max(20,top*VariedStartShare/100),want=StartRowFor(seed,Height),far=int.MaxValue;
+                        foreach(int i in main){int y=i/Width;if(y<Height*2/10||y>=Height*8/10||!StartClimateOk(i))continue;int sc=SiteScore(i);if(sc<need)continue;int d=Math.Abs(y-want);if(d<far||d==far&&sc>bestScore){far=d;bestScore=sc;bestTile=i;}}
+                    }
+                    if(bestTile>=0){picked.Add(bestTile);continue;}
+                    bestTile=-1;bestScore=int.MinValue;
+                }
                 foreach(int i in main)
                 {
                     int y=i/Width;if(y<Height*2/10||y>=Height*8/10)continue;

@@ -72,7 +72,7 @@ public static class Attitudes {
  public static readonly string[] Power={"Pathetic","Inferior","Equivalent","Superior","Overwhelming"};
 }
 [Serializable] public class Claim { public int owner,city,turn; }
-[Serializable] public class DiplomaticPair {
+[Serializable] public partial class DiplomaticPair {
  public bool atWar; public int a,b,warStarted,peaceUntil,lastA=-10,lastB=-10; public bool contact;
  // trustA is a's trust in b (0..100); alarmA is the threat a feels from b (0..100).
  public int trustA,trustB,alarmA,alarmB;
@@ -233,7 +233,7 @@ public partial class World {
  // ---------- envoys ----------
  public int EnvoyLimit(int owner){return Math.Min(3,1+(Era(owner)+1)/2);}
  public int EnvoysOut(int owner){int n=0;foreach(var p in diplomacy)if(p.a==owner&&p.envoyA==1||p.b==owner&&p.envoyB==1)n++;return n;}
- public string EnvoyReason(int a,int b){if(!HasContact(a,b))return "First contact required.";if(result!="")return "The game has ended.";if(Envoy(a,b))return "";if(AtWar(a,b))return "Not while at war.";if(Rivals(a,b))return "Not to a rival's court.";if(EnvoysOut(a)>=EnvoyLimit(a))return "All "+EnvoyLimit(a)+" of your envoys are away. Recall one first.";return "";}
+ public string EnvoyReason(int a,int b){if(!HasContact(a,b))return "First contact required.";if(result!="")return "The game has ended.";if(Envoy(a,b))return "";if(EnvoyTechProblem(a)!="")return EnvoyTechProblem(a);if(AtWar(a,b))return "Not while at war.";if(Rivals(a,b))return "Not to a rival's court.";if(EnvoysOut(a)>=EnvoyLimit(a))return "All "+EnvoyLimit(a)+" of your envoys are away. Recall one first.";return "";}
  // An envoy at a court: +1 opinion a turn up to +30, their fear of you fades faster, and trust can reach 20 without any pact.
  public bool SetEnvoy(int a,int b,bool on){if(!HasContact(a,b)||result!="")return false;if(on&&(Envoy(a,b)||EnvoyReason(a,b)!=""))return false;if(!on&&!Envoy(a,b))return false;var p=Relation(a,b);if(a==p.a)p.envoyA=on?1:0;else p.envoyB=on?1:0;DiplomacyEvent(a,b,on?NationName(a)+" sent an envoy to "+NationName(b)+".":NationName(a)+" recalled its envoy from "+NationName(b)+".");return true;}
 
@@ -253,7 +253,7 @@ public partial class World {
  bool KnowsCity(int a,City c){return a==0?At(c.x,c.y).seen:nations[a].known!=null&&nations[a].known[c.y*Width+c.x];}
  public string ClaimReason(int a,City c){
   if(c==null||c.owner==a)return "Not a foreign city.";int b=c.owner;if(!HasContact(a,b))return "First contact required.";if(result!="")return "The game has ended.";
-  if(HasClaim(a,c.id))return "Already claimed.";if(!KnowsCity(a,c))return "You have not found this city.";if(Friends(a,b))return "Not while a pact keeps the peace between you.";
+  if(HasClaim(a,c.id))return "Already claimed.";if(ClaimTechProblem(a)!="")return ClaimTechProblem(a);if(!KnowsCity(a,c))return "You have not found this city.";if(Friends(a,b))return "Not while a pact keeps the peace between you.";
   if(ClaimsOn(a,b).Count>=Pacts.MaxClaims)return "At most "+Pacts.MaxClaims+" claims against one civilisation.";
   if(nations[a].influence<ClaimCost(c))return "Needs "+ClaimCost(c)+" influence ("+nations[a].influence+").";return "";}
  // A claim costs influence, is announced to its owner, and after three turns is a just cause for war. Taking a claimed city

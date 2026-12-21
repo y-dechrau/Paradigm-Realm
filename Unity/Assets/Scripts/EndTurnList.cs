@@ -35,7 +35,7 @@ public partial class RealmGame {
   return list;}
  // The one way a turn is ended by the player: the End Turn button and the Enter key both come here.
  void RequestEndTurn(){
-  if(turnRunning||world==null||world.result!="")return;float now=Time.realtimeSinceStartup;
+  if(turnRunning||world==null||world.result!="")return;if(editorOn){status="Close the world editor (Ctrl+W) to end the turn.";return;}float now=Time.realtimeSinceStartup;
   // A held or doubled press does not end the next turn as well, nor confirm a list that has only just opened.
   if(now-turnBusyAt<.4f)return;
   if(!endTurnList){if(OutstandingActions(true).Count>0){endTurnList=true;endTurnListAt=now;return;}}

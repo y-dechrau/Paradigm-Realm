@@ -260,12 +260,13 @@ namespace ParadigmRealm
             diplomacy=NewDiplomacy(n);networks=null;
         }
         // Well-spread start positions for flat maps (farthest-point sampling over a coarse grid, deterministic).
+        static int flatStartSeed;
         static void FlatStarts(int n,int mw,int mh,int[] sx,int[] sy)
         {
             var cand=new List<int[]>();
             for(int y=4;y<=mh-5;y+=3)for(int x=4;x<=mw-5;x+=3)cand.Add(new[]{x,y});
             int first=0,bestD=int.MaxValue;
-            for(int i=0;i<cand.Count;i++){int d=Math.Abs(cand[i][0]-mw/5)+Math.Abs(cand[i][1]-mh/2);if(d<bestD){bestD=d;first=i;}}
+            for(int i=0;i<cand.Count;i++){int d=Math.Abs(cand[i][0]-mw/5)+Math.Abs(cand[i][1]-(variedStarts?StartRowFor(flatStartSeed,mh):mh/2));if(d<bestD){bestD=d;first=i;}}
             var chosen=new List<int[]>{cand[first]};
             while(chosen.Count<n)
             {
@@ -313,7 +314,7 @@ namespace ParadigmRealm
             }
             w.GenerateBiomes();
             // Start positions keep the same proportions on every map size; Small is unchanged.
-            if(civs!=3)FlatStarts(civs,mw,mh,sx,sy);
+            flatStartSeed=seed;if(civs!=3||variedStarts)FlatStarts(civs,mw,mh,sx,sy);
             else if(mw!=DefaultWidth||mh!=DefaultHeight)for(int i=0;i<3;i++){sx[i]=(int)Math.Round(sx[i]*mw/(double)DefaultWidth);sy[i]=(int)Math.Round(sy[i]*mh/(double)DefaultHeight);}
             // Land connections ensure conquest is possible before naval implementation.
             for(int i=0;i<civs-1;i++){int x=sx[i],y=sy[i];while(x!=sx[i+1]||y!=sy[i+1]){w.At(x,y).terrain=0;if(hex){var next=w.StepToward(x,y,sx[i+1],sy[i+1]);x=next.x;y=next.y;continue;}x+=Math.Sign(sx[i+1]-x);y+=Math.Sign(sy[i+1]-y);}}
@@ -339,7 +340,7 @@ namespace ParadigmRealm
         {
             int n=tiles.Length;
             if(visibleMask==null||visibleMask.Length!=n)visibleMask=new bool[n];else Array.Clear(visibleMask,0,n);
-            if(HasTech(0,"satellites")){for(int i=0;i<n;i++)visibleMask[i]=true;}
+            if(seeAll||HasTech(0,"satellites")){for(int i=0;i<n;i++)visibleMask[i]=true;}
             else{
                 foreach(var u in units)if(u.owner==0)SeeAround(u,t=>visibleMask[t.y*Width+t.x]=true);
                 foreach(var c in cities)if(c.owner==0)MarkVisible(c.x,c.y,3);
@@ -350,6 +351,7 @@ namespace ParadigmRealm
         public void EndVisibilityCache(){visibleMaskOn=false;}
         void MarkVisible(int cx,int cy,int radius){for(int dy=-radius;dy<=radius;dy++)for(int dx=-radius;dx<=radius;dx++){var t=StepIn(cx,cy,dx,dy,radius);if(t!=null)visibleMask[t.y*Width+t.x]=true;}}
         public bool VisibleTo(int owner,int x,int y){
+            if(seeAll&&owner==0)return true;
             if(visibleMaskOn&&owner==0){var cell=At(x,y);if(cell!=null)return visibleMask[cell.y*Width+cell.x];}
             return HasTech(owner,"satellites")||units.Any(u=>u.owner==owner&&Distance(x,y,u.x,u.y)<=SightRange(u)&&CanSee(u,At(x,y)))||cities.Any(c=>c.owner==owner&&Distance(x,y,c.x,c.y)<=3)||Developed(owner,At(x,y));
         }
@@ -827,7 +829,7 @@ namespace ParadigmRealm
         }
         void ProcessNation(int owner){foreach(int part in ProcessNationSteps(owner)){}}
         // In pieces (owner report, 15 Nov 2026: the end of a turn stuttered): port links, a few cities at a time, then units and the rest.
-        System.Collections.Generic.IEnumerable<int> ProcessNationSteps(int owner){UpdatePortLinks();yield return 1;RaceSoldiersTurn(owner);SoldierTiesTurn(owner);ForeignArmsTurn(owner);if(owner==0)AutoManageCities();var n=nations[owner];var budget=Budget(owner);int catchup=Catchup(owner);int balance=n.gold+(budget[2]-DiplomaticNet(owner))*catchup;n.gold=Math.Max(0,balance);n.arrears=balance<0?n.arrears+1:0;DebtConsequences(owner);if(owner==0&&balance<0)Note("Treasury empty: unpaid upkeep reduces combat strength. Reduce expenses or raise taxes.");int sciencePool=0;var feeding=cities.Where(a=>a.owner==owner).ToList();var fed=new int[feeding.Count][];for(int k=0;k<feeding.Count;k++){NormaliseSpecialists(feeding[k]);AutoEntertainers(feeding[k]);fed[k]=Yield(feeding[k]);if(k%3==2)yield return 2;}FeedUnits(owner,feeding,fed);MaterialsBegin(owner,feeding,fed,catchup);for(int k=0;k<feeding.Count;k++){var c=feeding[k];var v=fed[k];c.age+=catchup;ProcessCityFood(c,(v[0]-c.ration)*catchup);if(c.occupation>0)c.occupation--;Produce(c,v[1]*catchup);sciencePool+=v[2]*catchup;if(k%3==2)yield return 3;}ForcesTurn(owner);if(n.research>=0&&sciencePool>0&&ResearchOpen(owner,n.research))n.progress[n.research]+=Math.Min(sciencePool,ResearchCap(n.research,owner));KeepPace(owner);
+        System.Collections.Generic.IEnumerable<int> ProcessNationSteps(int owner){UpdatePortLinks();yield return 1;RaceSoldiersTurn(owner);SoldierTiesTurn(owner);ForeignArmsTurn(owner);MapExchangeAI(owner);if(owner==0)AutoManageCities();var n=nations[owner];var budget=Budget(owner);int catchup=Catchup(owner);int balance=n.gold+(budget[2]-DiplomaticNet(owner))*catchup;n.gold=Math.Max(0,balance);n.arrears=balance<0?n.arrears+1:0;DebtConsequences(owner);if(owner==0&&balance<0)Note("Treasury empty: unpaid upkeep reduces combat strength. Reduce expenses or raise taxes.");int sciencePool=0;var feeding=cities.Where(a=>a.owner==owner).ToList();var fed=new int[feeding.Count][];for(int k=0;k<feeding.Count;k++){NormaliseSpecialists(feeding[k]);AutoEntertainers(feeding[k]);fed[k]=Yield(feeding[k]);if(k%3==2)yield return 2;}FeedUnits(owner,feeding,fed);MaterialsBegin(owner,feeding,fed,catchup);for(int k=0;k<feeding.Count;k++){var c=feeding[k];var v=fed[k];c.age+=catchup;ProcessCityFood(c,(v[0]-c.ration)*catchup);if(c.occupation>0)c.occupation--;Produce(c,v[1]*catchup);sciencePool+=v[2]*catchup;if(k%3==2)yield return 3;}ForcesTurn(owner);if(n.research>=0&&sciencePool>0&&ResearchOpen(owner,n.research))n.progress[n.research]+=Math.Min(sciencePool,ResearchCap(n.research,owner));KeepPace(owner);
             if(n.research>=0&&AvailableTech(owner).Contains(n.research)&&n.progress[n.research]>=ResearchCost(n.research,owner)){int eraBefore=Era(owner),found=n.research;if(owner==0)BeginDiscovery();int spare=n.progress[n.research]-ResearchCost(n.research,owner);n.progress[n.research]=0;n.tech[n.research]=true;WayDiscovery(owner);MakeArtifact(owner,n.research);if(owner==0)Note(TechNames[n.research]+" discovered.");AnnounceEra(owner,eraBefore);TechEraScore(owner,n.research,eraBefore);n.research=owner==0?NextPlayerResearch():PreferredResearch(owner);if(n.research>=0)n.progress[n.research]+=spare;if(owner==0)EndDiscovery(found,spare);}
             foreach(var u in units.Where(a=>a.owner==owner).ToList()){var on=At(u.x,u.y);if(on.terrain==14||on.terrain==15)u.hp=Math.Max(1,u.hp-1);else if(on.terrain==17&&!IsNaval(u.type))VolcanoBurn(u,false);else if(!u.unfed&&(u.moves==MaxMoves(u)||u.fortified))u.hp=Math.Min(10,u.hp+HealAmount(u));u.moves=u.unfed?0:MaxMoves(u);}
             yield return 4;P("living world",()=>LivingTurn(owner));StatecraftTurn(owner);yield return 5;P("worker jobs",()=>{StartPendingCamps(owner);BeginSentJobs(owner);ProcessJobs(owner);});yield return 6;P("end: empire orders",()=>ProcessEmpireOrders(owner));P("end: priests",()=>PriestHealing(owner));P("end: ages",()=>AgeTurn(owner));P("end: worlds",()=>RealmTurn(owner));P("end: dimensions",()=>DimensionsTurn(owner));P("end: trespassers",()=>ExpelTrespassers(owner));if(owner==0)WarnMaterialWaits();if(n.revolution>0)n.revolution--;
