@@ -14,7 +14,7 @@ namespace ParadigmRealm {
 // New games only (modernRules); older checks and games keep their numbers.
 public static class UnitLimitRules{
  public static int Limit(int type,int cities){cities=Math.Max(1,cities);switch(type){
-  case 0:return Math.Min(6,2+cities/2);case 1:return 2*cities;case 3:return Math.Min(3,1+cities/4);case 10:return 1+cities/4;
+  case 0:return Math.Min(6,2+cities/2);case 1:return 2*cities;case 3:return Math.Min(3,1+cities/4);case 10:case World.MistSingerUnit:case World.WarDrummerUnit:case World.RunesmithUnit:return 1+cities/4;
   case 11:return 2+cities/2;case 12:return 1+cities/4;case 13:return 1+cities/2;case 15:return 1+cities/3;default:return -1;}}
 }
 public partial class World {

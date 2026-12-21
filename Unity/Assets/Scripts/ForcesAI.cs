@@ -8,7 +8,7 @@ namespace ParadigmRealm {
 //    field, every fourth one ranged, mounted only with free horse support, deployed at the city nearest danger;
 //  - refits one formation when nothing new is wanted.
 public partial class World {
- static readonly int[] LandFormations={2,7,6,4,8,5,9,SwordsmanUnit,PikemanUnit,CrossbowmanUnit,TrebuchetUnit,MusketeerUnit,BombardUnit,CavalryUnit};
+ static readonly int[] LandFormations={2,7,6,4,8,5,9,SwordsmanUnit,PikemanUnit,CrossbowmanUnit,TrebuchetUnit,MusketeerUnit,BombardUnit,CavalryUnit,GreenwoodBowUnit,StagRiderUnit,WarbandUnit,WolfRiderUnit,ArenaChampionUnit,HearthguardUnit,WarWagonUnit,ForgeBombardUnit};
  void ForcesAI(int owner){
   if(!nationalForces||owner==0)return;var n=nations[owner];var list=Orders(owner);bool war=AtWarWithAnyone(owner);
   // Orders it can no longer deploy or afford in personnel are given up (they would sit in the programme for ever).
@@ -19,7 +19,7 @@ public partial class World {
   if(list.Count>=3)return;
   // It raises where a town can give the soldiers (Muster.cs); when none can, it turns to refits instead of waiting.
   if(want>0&&list.Count(o=>o.kind==0)<2){int type=FormationChoice(owner);if(type>=0){var at=ThreatenedCity(owner,type);if(Raise(owner,type,at)=="")return;}}
-  WarshipAI(owner,war);if(list.Count==0){var u=units.FirstOrDefault(x=>x.owner==owner&&!x.refitting&&Formation(x)&&UpgradeOf(x.type)>=0&&RefitReason(owner,x)=="");if(u!=null)Refit(owner,u);}
+  WarshipAI(owner,war);if(list.Count==0){var u=units.FirstOrDefault(x=>x.owner==owner&&!x.refitting&&Formation(x)&&UpgradeTarget(x)>=0&&RefitReason(owner,x)=="");if(u!=null)Refit(owner,u);}
  }
  internal int FormationChoice(int owner){
   // The role it is shortest of against 40 line / 20 against mounted / 20 ranged / 10 mounted / 10 siege (the share of a role it
@@ -38,10 +38,10 @@ public partial class World {
  City ThreatenedCity(int owner,int type){
   City best=null;int least=int.MaxValue;
   int need=ForcesRules.Service[type];bool levy=EmergencyLevy(owner,type);
-  foreach(var c in cities){if(c.owner!=owner||!CanDeployAt(c,type)||!levy&&MusterReason(c,need)!="")continue;foreach(var u in units){if(Power[u.type]==0||u.owner==owner||!AtWar(owner,u.owner))continue;int d=Distance(u.x,u.y,c.x,c.y);if(d<least){least=d;best=c;}}}
+  foreach(var c in cities){if(c.owner!=owner||!CanDeployAt(c,type)||HomeReason(c,type)!=""||!levy&&MusterReason(c,need)!="")continue;foreach(var u in units){if(Power[u.type]==0||u.owner==owner||!AtWar(owner,u.owner))continue;int d=Distance(u.x,u.y,c.x,c.y);if(d<least){least=d;best=c;}}}
   if(least<=8)return best;
   // No danger near: the town that can give them at the least cost to its mood, then the most service to spare.
-  return cities.Where(c=>c.owner==owner&&CanDeployAt(c,type)&&MusterReason(c,need)=="").OrderBy(c=>ConscriptionAfter(c,need)).ThenByDescending(c=>MusterFree(c)).ThenBy(c=>c.id).FirstOrDefault()??DeployCity(owner,type);
+  return cities.Where(c=>c.owner==owner&&CanDeployAt(c,type)&&HomeReason(c,type)==""&&MusterReason(c,need)=="").OrderBy(c=>ConscriptionAfter(c,need)).ThenByDescending(c=>MusterFree(c)).ThenBy(c=>c.id).FirstOrDefault()??DeployCity(owner,type);
  }
 }
 }

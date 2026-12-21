@@ -45,6 +45,18 @@ public partial class RealmGame {
   world.MineBesideCapitalForChecks(0,World.IronResource);for(int t=16;t<23;t++)world.Add(0,t,home.x,home.y);
   for(int k=0;k<3;k++){forcesRaiseScroll=new Vector2(0,k*400);yield return Frames(5);yield return Shot(folder,"soldiers-iron-"+k+".bmp",10);}
   {var b=world.units.First(u=>u.owner==0&&u.type==World.PikemanUnit);forcesPick=b.id;forcesUnitScroll=new Vector2(0,400);yield return Frames(5);yield return Shot(folder,"soldiers-picked.bmp",10);forcesPick=-1;}
+  // Soldiers stage two (21 Dec 2026): the Forces page as an elf, an orc and a dwarf people see it.
+  Probe("race soldiers: the Kennel has its icon",BuildingArt(World.KennelBuilding)!=null);
+  foreach(int sp in new[]{SpeciesPeoples.Elves,SpeciesPeoples.Orcs,SpeciesPeoples.Dwarves}){
+   world.units.RemoveAll(u=>u.owner==0&&ForcesRules.Formation(u.type));world.Orders0ForShots();
+   world.nations[0].civ=CivilisationCatalog.FantasyPeoples(sp).First(c=>{int b=CivLore.Of(c).UnitBase;return b!=2&&b!=4&&b!=5&&b!=8;});world.nations[0].homeBorn=true;World.ViewerRace=sp;
+   foreach(int b in new[]{30,33,36,38,42,World.KennelBuilding})if(!home.buildings.Contains(b))home.buildings.Add(b);
+   world.MineBesideCapitalForChecks(0,World.DeerResource);foreach(var d in world.tiles)if(d.owner==0&&d.resource==World.DeerResource)d.farm=true;
+   string word=World.RaceWord(sp);var mine=Enumerable.Range(24,14).Where(t=>World.UnitRace[t]==sp).ToList();
+   Probe("race soldiers: the "+word+" are offered only their own",mine.Where(ForcesRules.Formation).Where(t=>!World.PromotedOnly(t)).All(t=>world.FormationKnown(0,t))&&Enumerable.Range(24,14).Where(t=>World.UnitRace[t]!=sp).All(t=>!world.FormationKnown(0,t)));
+   foreach(int t in mine)if(ForcesRules.Formation(t))world.Add(0,t,home.x,home.y);
+   for(int k=0;k<3;k++){forcesRaiseScroll=new Vector2(0,k*400);yield return Frames(5);yield return Shot(folder,"race-"+word+"-"+k+".bmp",10);}
+   {var b=world.units.First(u=>u.owner==0&&u.type==mine[1]);b.promotion=2;forcesPick=b.id;forcesUnitScroll=Vector2.zero;yield return Frames(5);yield return Shot(folder,"race-"+word+"-picked.bmp",10);forcesPick=-1;}}
   {var mtx=MilMatrix();var p=mtx.MultiplyPoint3x4(new Vector3(517,161,0));yield return ClickAt(p.x,p.y);yield return Frames(5);Probe("forces: the Units tab opens the list",militaryTab==1);yield return Shot(folder,"forces-units.bmp",10);}
   militaryTab=0;yield return Frames(3);{var p=MilMatrix().MultiplyPoint3x4(new Vector3(1485,106,0));yield return ClickAt(p.x,p.y);yield return Frames(5);Probe("forces: Back closes the screen",detailsScreen=="");}
   Application.Quit();

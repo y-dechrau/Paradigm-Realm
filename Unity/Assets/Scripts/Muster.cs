@@ -56,7 +56,7 @@ public partial class World {
  public string ServiceLimitText(int owner){int mood=ServiceMoodLoss(owner),money=ServiceMoneyLoss(owner);
   return ServiceText(owner)+(mood>0?"\nUnrest: -"+mood+" (every "+MusterRules.UnhappyPerPlace+" unhappy citizens in your towns take one place)":"")+(money>0?"\nTreasury: -"+money+" (you lose more gold a turn than a tenth of your savings covers)":"")+(mood+money>0?"\nLimit for new soldiers: "+ServiceLimit(owner):"");}
  // A realm with a town and no soldier, none being raised, may always raise one Warrior, whatever its limit or its towns' mood.
- public bool EmergencyLevy(int owner,int type){return type==MusterRules.LevyType&&cities.Any(c=>c.owner==owner)&&!units.Any(u=>u.owner==owner&&ForcesRules.Formation(u.type)&&!IsNaval(u.type))&&!Orders(owner).Any(o=>o.kind==0);}
+ public bool EmergencyLevy(int owner,int type){return type==Fielded(owner,MusterRules.LevyType)&&cities.Any(c=>c.owner==owner)&&!units.Any(u=>u.owner==owner&&ForcesRules.Formation(u.type)&&!IsNaval(u.type))&&!Orders(owner).Any(o=>o.kind==0);}
  // ---- conscription ----
  public int ConscriptionBorne(City c){return Math.Max(1,c.pop/(nations[c.owner].mobilised?MusterRules.BorneMobilised:MusterRules.BornePeace));}
  // Content places a town loses to the soldiers taken from it (a negative number, or 0).
@@ -66,8 +66,8 @@ public partial class World {
  // ---- which town ----
  // The player's towns for a formation, best first: those that can raise it now, then by service to spare, size, age.
  public List<City> MusterTowns(int owner,int type){int need=ForcesRules.Service[type];
-  return cities.Where(c=>c.owner==owner).OrderBy(c=>DeployReason(c,type)==""&&MusterReason(c,need)==""?0:1).ThenByDescending(c=>MusterFree(c)).ThenByDescending(c=>c.pop).ThenByDescending(c=>c.age).ThenBy(c=>c.id).ToList();}
- public string TownRaiseReason(City c,int type,ForceOrder except=null){var why=DeployReason(c,type);return why!=""?why:MusterReason(c,ForcesRules.Service[type],except);}
+  return cities.Where(c=>c.owner==owner).OrderBy(c=>HomeReason(c,type)==""&&MusterReason(c,need)==""?0:1).ThenByDescending(c=>MusterFree(c)).ThenByDescending(c=>c.pop).ThenByDescending(c=>c.age).ThenBy(c=>c.id).ToList();}
+ public string TownRaiseReason(City c,int type,ForceOrder except=null){var why=HomeReason(c,type);return why!=""?why:MusterReason(c,ForcesRules.Service[type],except);}
  // ---- homes ----
  // Formations with no living home town of their own people (from before this rule, or the town was lost) take the nearest town
  // with room for them, else the nearest town.

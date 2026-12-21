@@ -67,7 +67,7 @@ public static partial class PixelArt {
 }
 public partial class RealmGame {
  // Called once a pass: the ground painters know no world, so the world on show tells them which they are painting.
- void SyncLandSkin(){
+ void SyncLandSkin(){World.ViewerRace=world!=null?world.RaceOf(0):0;
   int want=world!=null&&world.FantasyLand?1:0;TechnologyCatalog.UseSkin(want);if(want==PixelArt.Skin)return;
   PixelArt.Skin=want;ClearTerrainComposites();ClearSands();
   for(int k=0;k<atlasColourReady.Length;k++)atlasColourReady[k]=false;atlasWorld=null;

@@ -19,7 +19,7 @@ namespace ParadigmRealm {
 }
 public static class ForcesRules {
  // Service points each unit type commits (0: not a formation).
- public static readonly int[] Service={0,0,1,0,1,2,2,1,2,2,0,0,0,0,3,0, 1,1,1,2,2,2,2,3};
+ public static readonly int[] Service={0,0,1,0,1,2,2,1,2,2,0,0,0,0,3,0, 1,1,1,2,2,2,2,3, 2,3,3,0, 1,2,1,2,0, 1,1,2,2,0};
  public const int BaseService=2,PeacePercent=50,MobilisedPercent=100;
  public const int BaseArms=3,CityArms=1,WorkshopArms=3,FactoryArms=5,BarracksArms=1,IronPercent=25;
  public const int HorsesPerSource=2,HorseResource=4;
@@ -30,7 +30,8 @@ public static class ForcesRules {
  public const int MaxOrders=8;
  public static readonly string[] KindNames={"Raise","Refit","Replace losses"};
  public static bool Formation(int type){return type>=0&&type<World.UnitNames.Length&&Service[type]>0;}
- public static bool Mounted(int type){return World.Mounted(type);}
+ // Since 21 Dec 2026 (race soldiers) this means "rides horses": horse support and the Stable. Stags and wolves have their own rule (World.BeastReason); who counts as a rider in battle is World.Mounted.
+ public static bool Mounted(int type){return type==5||type==8||type==World.CavalryUnit;}
 }
 public partial class World {
  public bool nationalForces;
@@ -76,7 +77,7 @@ public partial class World {
   return turns;
  }
  // ---- what can be ordered, and exactly why not ----
- public bool FormationKnown(int owner,int type){return ForcesRules.Formation(type)&&(UnitTech[type]<0||nations[owner].tech[UnitTech[type]]);}
+ public bool FormationKnown(int owner,int type){return ForcesRules.Formation(type)&&!Barred(owner,type)&&!PromotedOnly(type)&&(UnitTech[type]<0||nations[owner].tech[UnitTech[type]]);}
  public City DeployCity(int owner,int type){
   var n=nations[owner];int id=IsNaval(type)?n.seaDeploy:n.landDeploy;var c=cities.Find(x=>x.id==id&&x.owner==owner);
   int need=ForcesRules.Service[type];if(c!=null&&HomeReason(c,type)==""&&MusterReason(c,need)=="")return c;
@@ -86,13 +87,15 @@ public partial class World {
  public string DeployReason(City c,int type){if(c==null)return "No city to deploy to.";if(IsNaval(type)&&!PlaceAllows(c,UnitBuild(type)))return c.name+" has no port for warships.";return "";}
  public string RaiseReason(int owner,int type,City at){
   if(!nationalForces)return "Soldiers are trained in cities in this game.";if(!ForcesRules.Formation(type))return World.UnitNames[type]+" is trained in cities.";
+  {string race=RaceReason(owner,type);if(race!="")return race;}if(PromotedOnly(type))return "Never raised new: the "+UnitNames[type]+" is the refit of an Elite "+UnitNames[type==WildHuntUnit?StagRiderUnit:WarbandUnit]+".";
   if(!FormationKnown(owner,type))return "Requires "+TechNames[UnitTech[type]]+".";
   if(Orders(owner).Count>=ForcesRules.MaxOrders)return "The programme is full ("+ForcesRules.MaxOrders+" orders).";
   int r=UnitResource[type];if(r>0&&r!=ForcesRules.HorseResource&&!HasResource(owner,r))return "Requires connected "+ResourceNames[r]+" (an improved source joined to your capital by road).";
   int need=ForcesRules.Service[type],free=ServiceRoom(owner);bool levy=EmergencyLevy(owner,type);
   if(need>free&&!levy){int mood=ServiceMoodLoss(owner),money=ServiceMoneyLoss(owner);return "Requires "+need+" service; "+Math.Max(0,free)+" free ("+ServiceServing(owner)+" serving + "+ServiceReserved(owner)+" reserved of "+ServiceLimit(owner)+(mood>0?"; unrest takes "+mood:"")+(money>0?"; the treasury's losses take "+money:"")+(ServiceShortfall(owner)>0?"; "+ServiceShortfall(owner)+" over capacity":"")+").";}
   if(ForcesRules.Mounted(type)){int support=HorseSupport(owner),used=HorsesCommitted(owner);if(support==0)return "Requires horse support: a pasture on Horses joined to your capital by road.";if(used>=support)return "Requires 1 free horse support; all "+support+" are committed.";}
-  if(at==null)at=DeployCity(owner,type);if(at==null&&NeedsStable(type)&&cities.Any(x=>x.owner==owner))return "Requires a Stable in the town that raises them.";var why=HomeReason(at,type);if(why!="")return why;
+  {string beast=BeastReason(owner,type);if(beast!="")return beast;}
+  if(at==null)at=DeployCity(owner,type);if(at==null&&cities.Any(x=>x.owner==owner))return TownNeed(cities.Where(x=>x.owner==owner).OrderBy(x=>x.id).First(),type);if(at==null&&NeedsStable(type)&&cities.Any(x=>x.owner==owner))return "Requires a Stable in the town that raises them.";var why=HomeReason(at,type);if(why!="")return why;
   if(!levy){why=MusterReason(at,need);if(why!="")return why;}
   return "";
  }
@@ -107,7 +110,7 @@ public partial class World {
  public int RefitCost(Unit u,int target){var c=CityUnder(u)??cities.Find(x=>x.owner==u.owner);if(c==null)return 0;int full=ArmsPrice(c,u.owner,target),old=CostFor(c,UnitBuild(u.type));return Math.Max(full/4,full-old);}
  public string RefitReason(int owner,Unit u){
   if(!nationalForces)return "Upgrades are bought with gold in this game.";if(u==null||u.owner!=owner||!Formation(u))return "Not one of your formations.";
-  int t=RefitTargetFor(owner,u.type);if(t<0)return World.UnitNames[u.type]+" has no refit yet.";
+  int t=UpgradeTarget(u);if(t<0)return World.UnitNames[u.type]+" has no refit yet.";{string el=EliteReason(owner,u,t);if(el!="")return el;}
   if(InOrder(u))return "Already in the programme.";if(UnitTech[t]>=0&&!nations[owner].tech[UnitTech[t]])return "Refit to "+UnitNames[t]+" requires "+TechNames[UnitTech[t]]+".";
   int r=UnitResource[t];if(r>0&&r!=ForcesRules.HorseResource&&!HasResource(owner,r))return "Refit to "+UnitNames[t]+" requires connected "+ResourceNames[r]+".";
   if(CityUnder(u)==null)return "Must stand in one of your cities to refit.";
@@ -118,7 +121,7 @@ public partial class World {
   return "";
  }
  public string Refit(int owner,Unit u){
-  var why=RefitReason(owner,u);if(why!="")return why;int t=RefitTargetFor(owner,u.type);
+  var why=RefitReason(owner,u);if(why!="")return why;int t=UpgradeTarget(u);
   Orders(owner).Add(new ForceOrder{id=nextId++,kind=1,type=t,unit=u.id,cost=Math.Max(1,RefitCost(u,t)),service=Math.Max(0,ForcesRules.Service[t]-ForcesRules.Service[u.type]),horses=ForcesRules.Mounted(t)&&!ForcesRules.Mounted(u.type)?1:0});
   u.refitting=true;CancelOrder(u);u.fortified=false;u.moves=0;return "";
  }
@@ -165,7 +168,7 @@ public partial class World {
   if((c==null||!CanDeployAt(c,o.type))&&owner!=0){c=cities.Where(x=>x.owner==owner&&CanDeployAt(x,o.type)).OrderBy(x=>x.id==nations[owner].capital?0:1).FirstOrDefault();if(c!=null)o.city=c.id;}
   if(c==null||!CanDeployAt(c,o.type)){if(!o.held&&owner==0)Note("A new "+UnitNames[o.type]+" is ready but "+(c==null?"its city is no longer yours":c.name+" has no room")+"; choose another city on the Forces screen.");o.held=true;return;}
   var launch=IsNaval(o.type)?LaunchTile(c,o.type):At(c.x,c.y);var made=Add(owner,o.type,launch.x,launch.y);made.moves=0;made.homeCity=c.id;musterEpoch++;made.gear=GearFor(c,o.type);
-  if(HasBuilding(c,32)||OwnWonder(owner,63)||HasEdict(owner,3,2)||HasTrait(owner,TraitMilitaristic)||StatecraftOf(owner)==StatecraftRules.Centralised){made.victories=2;made.promotion=1;}
+  if(HasBuilding(c,32)||OwnWonder(owner,63)||UnitRace[o.type]==SpeciesPeoples.Elves||HasEdict(owner,3,2)||HasTrait(owner,TraitMilitaristic)||StatecraftOf(owner)==StatecraftRules.Centralised){made.victories=2;made.promotion=1;}
   Orders(owner).Remove(o);if(owner==0){Note(UnitNames[o.type]+" raised at "+c.name+".");AddBuildNotice(c,UnitBuild(o.type),false,"raised");}
  }
  bool CanDeployAt(City c,int type){if(DeployReason(c,type)!="")return false;var probe=new Unit{owner=c.owner,type=type,id=-1};var launch=IsNaval(type)?LaunchTile(c,type):At(c.x,c.y);return launch!=null&&Capacity(probe,launch.x,launch.y);}

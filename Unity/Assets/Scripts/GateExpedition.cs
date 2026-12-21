@@ -34,7 +34,7 @@ public static class GateApproach {
 public partial class World {
  public List<GateStudy> gateStudies=new List<GateStudy>();
  // Units that can read a seal: the Scout from the first turn, so the first gateway is within early reach; the Medic and the Priest later.
- public static bool Investigator(int type){return type==3||type==10||type==PriestUnit;}
+ public static bool Investigator(int type){return type==3||IsHealer(type)||type==PriestUnit;}
  public GateStudy StudyOf(int owner,Tile gate){if(gate==null||gate.gateLink<=0||gateStudies==null)return null;int pair=GatePair(gate);foreach(var s in gateStudies)if(s.pair==pair&&s.owner==owner)return s;return null;}
  GateStudy StudyFor(int owner,Tile gate){var s=StudyOf(owner,gate);if(s==null){s=new GateStudy{pair=GatePair(gate),owner=owner};gateStudies.Add(s);}return s;}
  Tile HomeSide(Tile gate){if(gate==null)return null;if(gate.realm==0)return gate;var twin=GateTwin(gate);return twin!=null&&twin.realm==0?twin:gate;}

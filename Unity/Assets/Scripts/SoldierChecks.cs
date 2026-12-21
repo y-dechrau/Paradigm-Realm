@@ -9,10 +9,10 @@ public static class SoldierChecks {
  static void Know(World w,int owner,params string[] ids){foreach(var id in ids)w.nations[owner].tech[TechnologyCatalog.Index(id)]=true;}
  public static void Run(){
   int n=World.UnitNames.Length;
-  Check(n==24&&World.UnitNames[16]=="Swordsman"&&World.UnitNames[17]=="Pikeman"&&World.UnitNames[18]=="Crossbowman"&&World.UnitNames[19]=="Trebuchet"&&World.UnitNames[20]=="Musketeer"&&World.UnitNames[21]=="Bombard"&&World.UnitNames[22]=="Cavalry"&&World.UnitNames[23]=="Frigate"&&World.UnitNames[15]=="Priest","the eight soldiers follow the Priest and no older number moved");
+  Check(n>=24&&World.UnitNames[16]=="Swordsman"&&World.UnitNames[17]=="Pikeman"&&World.UnitNames[18]=="Crossbowman"&&World.UnitNames[19]=="Trebuchet"&&World.UnitNames[20]=="Musketeer"&&World.UnitNames[21]=="Bombard"&&World.UnitNames[22]=="Cavalry"&&World.UnitNames[23]=="Frigate"&&World.UnitNames[15]=="Priest","the eight soldiers follow the Priest and no older number moved");
   Check(World.Attack.Length==n&&World.Defence.Length==n&&World.Moves.Length==n&&World.UnitCosts.Length==n&&World.UnitTech.Length==n&&World.UnitResource.Length==n&&World.UnitResource2.Length==n&&World.Upkeep.Length==n&&ForcesRules.Service.Length==n,"every unit table has "+n+" entries");
-  Check(World.UnitTech.Skip(16).All(t=>t>=0)&&World.UnitResource[20]==World.SaltpetreResource&&World.ResourceNames[World.SaltpetreResource]=="Saltpetre","the new soldiers have a technology each and the Musketeer asks for saltpetre ("+World.ResourceNames[World.SaltpetreResource]+")");
-  for(int t=16;t<n;t++)Check(ForcesRules.Formation(t)&&World.Power[t]>0&&World.BuildUnit(World.UnitBuild(t))==t,World.UnitNames[t]+" is a formation raised by the nation");
+  Check(World.UnitTech.Skip(16).Take(8).All(t=>t>=0)&&World.UnitResource[20]==World.SaltpetreResource&&World.ResourceNames[World.SaltpetreResource]=="Saltpetre","the new soldiers have a technology each and the Musketeer asks for saltpetre ("+World.ResourceNames[World.SaltpetreResource]+")");
+  for(int t=16;t<24;t++)Check(ForcesRules.Formation(t)&&World.Power[t]>0&&World.BuildUnit(World.UnitBuild(t))==t,World.UnitNames[t]+" is a formation raised by the nation");
   Check(World.IsNaval(23)&&World.IsWarship(23)&&!Enumerable.Range(15,8).Any(World.IsNaval),"the Frigate is a ship and nothing between the War Galley and it is");
   Check(World.IsRanged(18)&&World.IsRanged(19)&&World.IsRanged(21)&&World.IsSiege(19)&&World.IsSiege(21)&&!World.IsSiege(18)&&World.Mounted(22)&&ForcesRules.Mounted(22)&&!World.IsRanged(20),"ranged, siege and mounted are told by one rule each");
   // Refit lines.

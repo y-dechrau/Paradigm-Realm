@@ -1,0 +1,159 @@
+**The plan is workable.** The biggest risks are the emergency levy, race-blind obsolescence, rival recruitment, and the service calculation. I would resolve those before implementing the individual combat bonuses.
+
+## 1. Recruitment, refits and AI
+
+### Places that need changing
+
+| Issue | File and line | Recommendation |
+|---|---|---|
+| Race identification | `Civilisations.cs:72–73`, `Realms.cs:179` | Your approach works. `IsNativeNation` already excludes `homeBorn`, so `!IsNativeNation(o)` suffices. |
+| Formation classification | `Forces.cs:32–33` | Formation means service greater than zero. Give 27, 32 and 37 zero service. |
+| Recruitment crash | `Forces.cs:79,89` | `RaiseReason` assumes failed `FormationKnown` means missing technology. A race rejection with technology −1 will index `TechNames[-1]`. Return a separate race reason first. |
+| City recruitment | `World.cs:499,502–503` | Apply race, elite-only and town requirements in `BuildReason` as well as `TechAllows`. `Choices` uses `BuildReason` independently. |
+| Obsolescence | `World.cs:758–761` | Currently ignores race and buildings. A dwarf could lose the Warrior because Swordsman is technologically available but forbidden. Never let elite-only refits obsolete their parent. |
+| Starting soldier | `World.cs:323` | Every nation receives type 2 directly. Give orcs their appropriate starting soldier. |
+| Emergency levy | `Muster.cs:26,59` | Hard-coded Warrior. Make the levy owner-dependent, including Warband. Otherwise soldierless orcs can lose their guaranteed recovery route. |
+| Home town selection | `Muster.cs:68–70`, `Forces.cs:82–95,135` | Muster town sorting and validation use `DeployReason`, bypassing `HomeReason`. Distinguish new recruitment from already-held orders. |
+| Rival home towns | `ForcesAI.cs:40–44` | `ThreatenedCity` can select an unsuitable town even after finding a legal formation. Filter by `HomeReason` too. |
+
+### Medic assumptions
+
+The direct gameplay checks I found are:
+
+- `World.cs:752` — adjacent type 10 grants +2 healing. Include Mist-Singer, with a non-stacking additional home-territory bonus.
+- `GateExpedition.cs:37` — type 10 can investigate gateways. Decide whether all three replacements inherit this ability.
+- `UnitLimits.cs:17–24` — type 10 has a limit of `1 + cities/4`. New types otherwise default to unlimited. The limit applies only under modern rules.
+- `EmpireChecks.cs:85,92` — existing Medic healing tests.
+
+Gateway wording also needs attention if replacements investigate: `DimensionUI.cs:55`, `GateExpedition.cs:102`, `GateOrders.cs:25`, `GateUI.cs:42`, `RealmGatesUI.cs:54`, `Tutorial.cs:79`.
+
+I would separate `IsHealer(type)` from `Investigator(type)` and from the support-unit limit.
+
+### Horses and service
+
+**Every gameplay use of `ForcesRules.Mounted` for horse commitments I found** is in `Forces.cs:52,94,101,117,122,176`. Horse wording appears in `MilitaryScreenUI.cs:103,120,126`.
+
+Also change `SoldierRoster.cs:25` — `NeedsStable` directly calls `Mounted`. Keep combat classification in `World.cs:149,727` and AI role classification in `SoldierRoster.cs:36`.
+
+Deer already exists as resource **43**, developed by farming (`ResourceRegistry.cs:75`). `Forces.cs:50–52` provides the connected-source and commitment model. Count pending orders, including elite refits, without charging the same animal twice.
+
+For the elf surcharge, introduce an owner-aware `ServiceFor(owner,type)`. The existing direct reads are:
+
+- `Forces.cs:44,82,92,101,115,122,176`
+- `Muster.cs:32,68,70,77,89`
+- `ForcesAI.cs:32,40`
+- `MilitaryScreenUI.cs:103,120,126,159`
+
+Apply it only to positive-service formations. Preserve the service already reserved on old orders.
+
+### Refits
+
+Use `RefitTargetFor(Unit u)` for actual refits. Keep a separate type-based progression for ordinary obsolescence.
+
+| Caller | Location |
+|---|---|
+| Current target search | `SoldierRoster.cs:30` |
+| Refit validation and ordering | `Forces.cs:110,121` |
+| Forces screen | `MilitaryScreenUI.cs:96` |
+| General upgrade wrapper | `World.cs:759` |
+| Rival refit prefilter | `ForcesAI.cs:22` |
+| Legacy upgrades | `World.cs:762`, `RivalWar.cs:37–38` |
+| Existing checks | `SoldierChecks.cs:44–45` |
+
+`ForcesAI.cs:22` specifically checks `UpgradeOf(x.type)>=0` before considering a refit. Remove that prefilter or elites will be missed.
+
+`World.cs:762` and `RivalWar.cs:38` index technology without checking for −1. `RaiderShot.cs:43` has the same hazard for every appended unit.
+
+The existing target search returns the first target when nothing qualifies. Ensure that fallback cannot return a forbidden race or unearned elite.
+
+### Rival AI and auto-management
+
+**Yes, an orc rival can be stranded under the proposed changes.**
+
+- `ForcesAI.cs:11,27–32` has an explicit `LandFormations` array. Add all directly raisable race formations or derive it from the unit tables. Warband must be included.
+- The role redistribution already handles dwarves without riders correctly. `SoldierRoster.cs:36` classifies War Wagon as ranged before anti-mounted.
+- `CityStrategy.cs:137–138` prioritises a Stable whenever horses exist. Suppress this for peoples without horse formations and add Kennel priority for orcs.
+- `CityCare.cs:87–94` and `LivingWorld.cs:129–132` use available choices and defence values. They should accommodate new combat types automatically once filtering is correct.
+- `World.cs:846`, `RivalWar.cs:18–29` show the separate non-national military recruitment path. It uses available choices and military value.
+- None of those ordinary recruitment paths deliberately chooses zero-power support units. Rivals need a small explicit support recruitment rule if they are expected to use Drummers, Mist-Singers and Runesmiths.
+
+### All ten affected unique peoples
+
+| People | Unique unit | Base | File and lines |
+|---|---|---:|---|
+| Glowgrove Lyceum | Lyceum Sentinel | 4 | `SpeciesPeoplesElves.cs:22–29` |
+| Thornhunt Clans | Stag Lancer | 8 | `SpeciesPeoplesElves.cs:34–41` |
+| Amber Road Company | Caravan Guard | 8 | `SpeciesPeoplesElves.cs:70–77` |
+| Hollow Oak Anchorites | Path Warden | 4 | `SpeciesPeoplesElves.cs:82–89` |
+| Emberhoof Riders | Ember Lancer | 8 | `SpeciesPeoplesOrcs.cs:10–17` |
+| Karrag Ring Champions | Ring Champion | 2 | `SpeciesPeoplesOrcs.cs:58–65` |
+| Salt Road Caravaners | Dune Outrider | 8 | `SpeciesPeoplesOrcs.cs:82–89` |
+| Black Shingle Wreckers | Shore Reaver | 2 | `SpeciesPeoplesOrcs.cs:94–101` |
+| Still Tusk Order | Staff Adept | 2 | `SpeciesPeoplesOrcs.cs:118–125` |
+| High Fold Ramherds | Ram Rider | 8 | `SpeciesPeoplesDwarves.cs:81–88` |
+
+Two design conflicts deserve an explicit decision:
+
+- High Fold Ramherds would remain mounted under your exception and require horses and a Stable.
+- Karrag already has a **Ring Champion**. Type 31 would create two differently functioning soldiers with identical names.
+
+Use the underlying `CivEntry.UnitBase` for the exception. `CivLore.cs:307` also checks era when determining whether the unique bonus is active.
+
+## 2. Pictures and animation
+
+I would put the exclusion directly in **`SpeciesPeoples.ArtFile`, `SpeciesPeoples.cs:45`**, returning null for 24–37. This covers both callers.
+
+| Path | Finding |
+|---|---|
+| Species still | `VisualOverhaul.cs:192` — direct `ArtFile` lookup. |
+| Species clips | `SpeciesMotion.cs:25–27` — independent `ArtFile` lookup, already handles null. |
+| Walking | `MotionUI.cs:18–26,98` — arrays sized from `people.Length`, uses ordinary frames when the species sprite is absent. |
+| Attack and guard clips | `CombatMotion.cs:81,85` — same species/ordinary selection. |
+| Generated guards | `VisualOverhaul.cs:202–206` — sized dynamically, generated from ordinary unit art. |
+| Underlying sprite array | `RealmGame.cs:406` — sized from `UnitNames.Length`. |
+| Picture probes | `RaiderShot.cs:42–43` — automatically includes new types, subject to the technology issue above. |
+
+I found no obvious fixed-size crash in those rendering paths. Expect stage-one-style still movement and generated guards. Inspect the generated poses visually, particularly riders and War Wagon.
+
+## 3. Mechanics and implementation hooks
+
+| Rule | Existing hook and caution |
+|---|---|
+| Woodland, wounded enemy, shared tile, Drummer, Berserker and Hearthguard bonuses | `World.cs:727`, `Strength`. Check `defending`, null enemy and exclude the acting unit when finding companions. |
+| Movement | `World.cs:535–538`, `StepCost`. Horseman already has the woodland exception. Preserve road and special-terrain handling. |
+| Woodland definition | `WorldContent.cs:17–18`, `Workers.cs:78`. `Wooded(int)` and `Wooded(Tile)` differ. Choose deliberately. Hills are terrain 2. |
+| Home-town woodland and mines | `CityStrategy.cs:36–42`, `Workable(c)` assigns tiles to their controlling town. It excludes the city centre. |
+| Veterinary and building requirements | `SoldierRoster.cs:25–27`, `World.cs:173–174,499`. Workshop 30, Gardens 33, Temple 36, Colosseum 42. |
+| Fortification | `World.cs:8,727,752` — real saved flag affecting defence and healing. Player controls at `HudTheme.cs:378,410`, `FoundationUI.cs:112`. |
+| AI fortification | `World.cs:854`, `RivalWar.cs:75,82,84`, `DimensionAI.cs:131–177`, `GateOrders.cs:55`, `DiplomacyRequests.cs:204`. Centralise eligibility and clear inherited fortification on Berserker refit. |
+| Veteran arrivals | `Forces.cs:168`, `World.cs:808`. Existing Veteran is `victories=2`, `promotion=1`. |
+| Elite qualification | `World.cs:756–757`, `Forces.cs:158`. Refits already preserve experience. |
+| Per-owner turn | `World.cs:826–828`, `ProcessNationSteps(owner)`. Suitable for Sapper and Runesmith processing once per owner turn. |
+| Siege walls | `World.cs:749`. Existing siege fire permanently sets `city.walls=false`. |
+| Gear | `LivingWorld.cs:98–102`. Wear of 4 reduces effective gear, 6 degrades it. Gear 2 gives +1 strength. **Gear has no combat effect when `livingWorld` is false.** |
+| Saved counters | `World.cs:8`, serializable `Unit`. A Sapper needs both `sap` and a target city ID to enforce three consecutive turns against the same town. |
+
+One important qualification: the existing siege rule requires a ranged attack against a defender. Ensure Forge Bombard is both `IsSiege` and `IsRanged`, following stage one.
+
+## 4. What I would simplify
+
+I would keep **11 of the 14** for the initial build.
+
+| Defer | Reason |
+|---|---|
+| Sapper | Persistent target tracking, interruption rules, multiple Sappers and AI positioning. Ordinary siege already destroys walls in one shot. |
+| Ring Champion | Existing unique name collision and another recruitment cap. |
+| Runesmith | Its entire benefit depends on an optional game system. Give it a meaningful fallback before release. |
+
+The most obvious balance concerns are:
+
+- **Wild Hunt:** every elf Stag Rider arrives Veteran, immediately qualifying for promotion. Require an additional earned victory or promotion 2 if the intention is battlefield distinction.
+- **Greenwood Bow:** 3 attack becomes 5 in woodland immediately with Veteran. Safe ranged attacks make this particularly strong.
+- **Warband:** already-cheap troops can reach 4 attack with a companion and Drummer. Ensure multiple Drummers cannot stack.
+- **Berserker:** Veteran recruitment currently grants two victories. A barracks-trained Warband needs only one actual victory to qualify.
+- **Forge Bombard:** Engineering, Iron and 5/1 are very close to the existing Trebuchet. Give it a clearer distinction or replace Trebuchet as well.
+- **Elf service:** test the one-town opening carefully. Doubling a basic formation from one service to two may hurt early elves considerably more than intended.
+
+Finally, the approved proposal differs from this implementation plan in several places, particularly Mist-Singer concealment, Wild Hunt sight and first strike, Drummer behaviour and Forge Bombard resources (`Unity/Design/Military-Units-2026-12-21/README.md:117–177`). Record these as deliberate simplifications, following the stage-one README's precedent.
+
+**Verification:** read-only source review. No files changed, builds run or Unity playtesting performed. I could not verify actual sprite appearance, save round-trips or balance over complete games.

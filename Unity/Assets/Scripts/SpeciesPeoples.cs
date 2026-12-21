@@ -42,7 +42,7 @@ public static partial class SpeciesPeoples {
  // The art key of a civilisation's units, or null for the ordinary human pictures.
  public static string ArtOf(int civ){var p=Of(civ);if(p!=null)return p.Art;string key;return earlier.TryGetValue(civ,out key)?key:null;}
  // The picture file for one unit type of an art key.
- public static string ArtFile(string art,int unitType){if(art==null)return null;string role=unitType==4||unitType==World.CrossbowmanUnit?"archer":World.Mounted(unitType)?"cavalry":World.IsSiege(unitType)?"siege":null;if(role!=null)return art+"-"+role;if(art.StartsWith("insect-")||art.StartsWith("demon-"))return art;return art+"-"+(unitType==0?"settler":unitType==1?"worker":unitType==3?"scout":"warrior");}
+ public static string ArtFile(string art,int unitType){if(art==null||unitType>=World.GreenwoodBowUnit)return null;/* the races' own soldiers (21 Dec 2026) have one painted picture each: Visuals/unit-NN */string role=unitType==4||unitType==World.CrossbowmanUnit?"archer":World.Mounted(unitType)?"cavalry":World.IsSiege(unitType)?"siege":null;if(role!=null)return art+"-"+role;if(art.StartsWith("insect-")||art.StartsWith("demon-"))return art;return art+"-"+(unitType==0?"settler":unitType==1?"worker":unitType==3?"scout":"warrior");}
  // The peoples a new game may place in a world, in the order it tries them. The species civilisations come first; the demon
  // world's earlier peoples and the Hive Expanse's first five follow or join them, and a seed turns the list so that a world with
  // more than ten candidates does not always show the same ten.

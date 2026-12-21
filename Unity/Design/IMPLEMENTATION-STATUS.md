@@ -2,6 +2,21 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Soldiers, stage two (21 December 2026)
+
+**Implemented (rule checks and screenshots only; not hand-played, balance unmeasured):** fourteen soldiers of the elf, orc
+and dwarf peoples of the home map (numbers 24-37), each raised in the place of a common soldier or as an addition; what
+each race lacks (elves the Bombard, orcs the Crossbowman, dwarves every rider); stags from a Deer pasture and wolves from
+a Kennel (new building 49) in place of horses; Wild Hunt and Berserker only as the refit of an Elite formation; the
+Sapper's undermining, the War Drummer's and Runesmith's effects on their tile; the orcs' Warband as first soldier and
+emergency levy; fifteen pictures. Details, decisions taken for the owner and what ChatGPT advised:
+`Unity/Design/Military-Units-2026-12-21/stage-two/README.md`.
+
+**Written but without a check:** Mist-Singer's extra healing, elf soldiers arriving as Veterans, the movement rules.
+
+**Planned, not built:** Mist-Singer concealment, Wild Hunt sight and first strike, healers of their own for rival races,
+walk and attack clips, stages three on of the proposal.
+
 ## Soldiers, stage one (21 December 2026)
 
 **Implemented in source and in the csc-built game** (rule checks and on-screen probes pass; not a Unity test run, not hand-played): eight soldiers (Swordsman, Pikeman, Crossbowman, Trebuchet, Musketeer, Bombard, Cavalry, Frigate), the soft second resource, the Stable, the refit lines, card words on the Forces page, rivals raising by role and raising warships. Details and the decisions taken for the owner: `Military-Units-2026-12-21/stage-one/README.md`.
