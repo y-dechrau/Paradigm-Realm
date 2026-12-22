@@ -31,3 +31,12 @@ public partial class RealmGame {
  }
 }
 }
+namespace ParadigmRealm{
+ public partial class RealmGame{
+  // "-traceFlat <folder>": the engine check's flat test game, with one line a turn on each home rival (development trace).
+  IEnumerator TraceFlat(string folder){yield return Frames(3);var log=new StringBuilder();
+   for(int menu=0;menu<2;menu++){var w=World.New(120,"Hexes",0,1,1,0,1,0,4,hex:true);if(menu==1){w.barbarians=true;w.nationalForces=true;w.dormantWorlds=true;w.lifeways=true;w.EnableStatecraft();w.EnableDiplomacyTech();w.EnableGarrisons();w.EnableMaterials();w.EnableDimensions();}
+   for(int turn=0;turn<60;turn++){w.EndTurn();for(int o=1;o<w.civCount;o++)if(!w.IsNativeNation(o))log.AppendLine((menu==1?"menu ":"old ")+"t"+w.turn+" o"+o+" "+w.TraceRival(o));}}
+   File.WriteAllText(Path.Combine(folder,"trace.txt"),log.ToString());Application.Quit();}
+ }
+}

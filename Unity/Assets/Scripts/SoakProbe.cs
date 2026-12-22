@@ -209,3 +209,10 @@ static class Soak {
  }
 }
 }
+namespace ParadigmRealm{
+ // One line on why a rival is or is not expanding (development trace, 22 Dec 2026).
+ public partial class World{
+  public string TraceRival(int o){var cs=cities.Where(c=>c.owner==o).ToList();var c=cs.FirstOrDefault();if(c==null)return "no town";var y=Yield(c);var b=Budget(o);
+   return "towns "+cs.Count+" size "+c.pop+" food "+y[0]+" shields "+y[1]+" build "+c.build+"/"+c.production+" bldg "+c.buildingProject+"/"+c.buildingProduction+" gold "+nations[o].gold+" net "+b[2]+" settlers "+units.Count(u=>u.owner==o&&u.type==0)+" units "+string.Join(",",units.Where(u=>u.owner==o).GroupBy(u=>u.type).Select(g=>g.Key+"x"+g.Count()).ToArray())+" target "+RivalTargetCities(o)+" settlerReason '"+BuildReason(c,0)+"' stop "+StatecraftStopsSettling(o)+" want "+ShouldTrainSettler(c)+" waitGold "+c.waitingGold;}
+ }
+}

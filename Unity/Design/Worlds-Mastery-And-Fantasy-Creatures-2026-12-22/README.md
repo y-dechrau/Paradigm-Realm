@@ -173,3 +173,20 @@ unit rightly stopped beside it).
 
 End state: `-ruleChecks` 18 sets pass; `-fullChecks` passes diplomacy, empire, strategy and settlement, and foundation and
 content but for the one line above; 33 of 33 screen tests pass.
+
+## The rival that stayed at one town (owner: "Trace it", 22 Dec, night)
+
+The one engine check still failing was traced with a new development switch, `-traceFlat <folder>` (one line a turn on each
+home rival of that check's game, under the old rules and under the menu's).
+
+Cause: the rival's capital had 1 spare food, so it stayed at size 1 for sixteen turns and could not train a Settler. Under the
+old rules, where a town trains its own soldiers, it trained four Warriors meanwhile. Their upkeep took it to 5 gold a turn of
+loss and an empty treasury by turn 17. A one-town people waits for 5 gold before its first Settler, and a people losing gold
+with under 15 in hand builds nothing, so it built nothing for good.
+
+Fix (`ShouldTrainSettler`): a people with one town, an empty treasury and a loss each turn no longer waits for the 5 gold. The
+rule "a poor treasury delays expansion" otherwise stands (a first attempt that dropped the wait whenever income was negative
+broke that check and was narrowed). In the traced game the rival now founds its second town before turn 40.
+
+Under the menu's rules the same rival was never trapped: soldiers are raised by the nation within its service limit, so it had
+two Warriors and 21 gold at turn 16. The fix applies there too, as a safeguard.
