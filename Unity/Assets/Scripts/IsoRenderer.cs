@@ -485,7 +485,7 @@ namespace ParadigmRealm
                 bool meadow=t.terrain==0;bool townHere=LookTownKnown(source,visible);bool built=t.farm||t.road||(LookOnMap?townHere:viewCities.ContainsKey(t.y*width+t.x));bool hillFarm=t.farm&&t.terrain==2;bool bare=t.farm&&!hillFarm||t.cleared&&(meadow||t.terrain==16);
                 // Dry steppe shows its own ground and no picture (its supplied picture left straight lines; owner request, 9 Nov 2026).
                 // With the new look it has scenery of its own (LookSteppe); the savanna picture only stands in so the tile is not skipped.
-                bool lookSteppe=(t.terrain==20||t.terrain==3)&&LookOnMap&&LookArt("steppe-0")!=null||LookVolcanoHere(source,t);/* desert too: it has no picture of its own */
+                bool lookSteppe=(t.terrain==20||t.terrain==3)&&LookOnMap&&LookArt("steppe-0")!=null||LookVolcanoHere(source,t)||LookGlacierHere(t);/* desert too: it has no picture of its own */
                 var sprite=water||bare||meadow&&built||t.terrain==20&&!lookSteppe||source.gateLink>0&&!GateWoodland(t.terrain)||CampShown(source,visible)||DenShown(source,visible)?null:IsoPicture(1,lookSteppe?16:t.terrain,meadow?GroveVariant(t.x,t.y):IsoVariant(t.x,t.y));
                 // A gateway in woodland keeps the tile's trees round a small clearing (GateArt.cs, GateWoods).
                 if(sprite!=null&&source.gateLink>0&&!LookOnMap)sprite=GateWoods(sprite);
@@ -533,7 +533,7 @@ namespace ParadigmRealm
                 else if(source.gateLink>0&&DrawGateSite(source,world.GateOpen(source),visible,sx,gy,s)){}
                 else if(source.gateLink>0){var twin=world.GateTwin(source);int kind=world.gatesLocked?PixelArt.SealedGate:source.realm>0?0:twin!=null&&world.RealmDiscovered(0,twin.realm)?twin.realm:0;Texture2D gateTex;if(!gateTextures.TryGetValue(kind,out gateTex)){gateTex=PixelTexture(PixelArt.GatewaySprite(kind));gateTextures[kind]=gateTex;}GUI.DrawTexture(new Rect(sx-PixelArt.AX*s,gy-PixelArt.AY*s,64*s,64*s),gateTex);}
                 NoteAmbientGate(source,visible,sx+dry.x,gy+dry.y,t.terrain==7?Mathf.Clamp(dryScale,.55f,.85f):1f);
-                if(t.village&&visible){{var camp=Art("village-camp")??Art("village");if(camp!=null)DrawSharp(improvement,camp);}DrawCampSmoke(t,improvement,s);if(t.villageOwner>=0){var pole=new Rect(sx+10*s,gy-26*s,Mathf.Max(1,1.5f*s),12*s);Fill(pole,new Color(.3f,.22f,.14f));Fill(new Rect(pole.xMax,pole.y,7*s,5*s),nations[t.villageOwner]);}}
+                if(t.village&&visible){{var camp=VillagePicture();if(camp!=null)DrawSharp(improvement,camp);}DrawCampSmoke(t,improvement,s);if(t.villageOwner>=0){var pole=new Rect(sx+10*s,gy-26*s,Mathf.Max(1,1.5f*s),12*s);Fill(pole,new Color(.3f,.22f,.14f));Fill(new Rect(pole.xMax,pole.y,7*s,5*s),nations[t.villageOwner]);}}
                 if(!visible&&!string.IsNullOrEmpty(t.rememberedCity)){GUI.DrawTexture(SettlementRect(sx,gy,s),SettlementTexture(CityVisualEra(0),3,0,t.x+t.y),ScaleMode.ScaleToFit,true);isoCityNames.Add(t.rememberedCity);isoCityPos.Add(new Vector2(sx,gy));isoCityInk.Add(new Color(.6f,.62f,.66f));isoCityRefs.Add(null);}
                 GUI.color=old;
                 int cell=t.y*width+t.x;City c;viewCities.TryGetValue(cell,out c);if(c!=null&&!(c.owner==0||visible))c=null;

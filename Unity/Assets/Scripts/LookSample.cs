@@ -170,11 +170,11 @@ public partial class RealmGame {
  bool LookScenery(Tile source,Tile t,int i,int j,float sx,float gy,float s,bool visible)
  {
   if(LookArt("wood-0")==null)return false;
-  bool wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4,dry=t.terrain==16,sand=t.terrain==3,steppe=t.terrain==20,waste=t.terrain==10&&LookArt("waste-0")!=null,volcano=LookVolcanoHere(source,t);
+  bool wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4,dry=t.terrain==16,sand=t.terrain==3,steppe=t.terrain==20,waste=t.terrain==10&&LookArt("waste-0")!=null,volcano=LookVolcanoHere(source,t),glacier=LookGlacierHere(t);
   // A gateway in woodland keeps the wood behind it, in the new trees (owner's play report, 13 Dec 2026, night: the old cut-out
   // trees round a gateway were in the old style); on other land it stands on its own ground as before.
   bool gate=source.gateLink>0;if(gate&&!wood)return false;
-  if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove&&!dry&&!sand&&!steppe&&!waste&&!volcano)return false;
+  if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove&&!dry&&!sand&&!steppe&&!waste&&!volcano&&!glacier)return false;
   // Nothing grows on a town's tile (owner, the same report: "trees should not be able to occupy a city tile").
   // A hill keeps standing under a town (owner, 14 Dec 2026: "the hill should remain and the city should adapt to the hill"): a
   // town in sight, or the player's own, is drawn as a hill town, hill and all (LookTownArt); under a town only remembered
@@ -183,7 +183,7 @@ public partial class RealmGame {
   if(lookPhase==1)
   {
    LookBegin(source,t,sx,gy,s);
-   try{if(volcano)LookVolcano(t,sx,gy,s);else if(wood)LookForest(t,sx,gy,s,gate);else if(bog)LookMarsh(t,sx,gy,s);else if(hill)LookHill(source,t,sx,gy,s);else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else if(dry)LookSavanna(t,sx,gy,s);else if(sand)LookDesert(t,sx,gy,s);else if(steppe)LookSteppe(t,sx,gy,s);else if(waste)LookWaste(t,sx,gy,s);else LookGrove(t,sx,gy,s);}
+   try{if(volcano)LookVolcano(t,sx,gy,s);else if(glacier)LookGlacier(t,sx,gy,s);else if(wood)LookForest(t,sx,gy,s,gate);else if(bog)LookMarsh(t,sx,gy,s);else if(hill)LookHill(source,t,sx,gy,s);else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else if(dry)LookSavanna(t,sx,gy,s);else if(sand)LookDesert(t,sx,gy,s);else if(steppe)LookSteppe(t,sx,gy,s);else if(waste)LookWaste(t,sx,gy,s);else LookGrove(t,sx,gy,s);}
    finally{lookAtS=0;lookTowns=0;lookWet=0;}
    return true;
   }
@@ -469,5 +469,9 @@ namespace ParadigmRealm{
   void LookVolcanoPlan(Tile t,float s,out Texture2D tex,out float w,out float dx,out float dy){int h=LookHash(t.x,t.y,17);tex=LookArt("volcano-"+(h&1))??LookArt("volcano-0");w=64*s*VolcanoWide*(.95f+((h>>6)%11)/100f)*(s<=.5f?1.1f:1f);dx=((h>>10)%5-2)*s;dy=(17+(h>>14)%3)*s;}
   Rect LookVolcanoRect(Tile t,float sx,float gy,float s){Texture2D tex;float w,dx,dy;LookVolcanoPlan(t,s,out tex,out w,out dx,out dy);float h=tex==null?w:w*tex.height/tex.width;return new Rect(sx+dx-w/2,gy+dy-h+h*.02f,w,h);}
   void LookVolcano(Tile t,float sx,float gy,float s){Texture2D tex;float w,dx,dy;LookVolcanoPlan(t,s,out tex,out w,out dx,out dy);LookShade(sx+dx+w*.1f,gy+dy-w*.06f,w*1.02f,w*.36f,.5f);LookPut(tex,sx+dx,gy+dy,w,.02f);}
+  // The glacier as a painted picture (owner, 22 Dec 2026: "glacier art style need changing as well"): an ice tongue between snowy
+  // rock shoulders in the lesser mountains' style (Look/glacier-0..1), low and broad, on the ice sheet's painted snow (LandGround).
+  bool LookGlacierHere(Tile t){return t.terrain==15&&LookOnMap&&PixelArt.Skin==0&&LookArt("glacier-0")!=null;}
+  void LookGlacier(Tile t,float sx,float gy,float s){int h=LookHash(t.x,t.y,15);var tex=LookArt("glacier-"+(h&1))??LookArt("glacier-0");float w=64*s*1.16f*(.95f+((h>>6)%11)/100f),dx=((h>>10)%5-2)*s,dy=(15+(h>>14)%3)*s;LookShade(sx+dx+w*.08f,gy+dy-w*.04f,w,w*.3f,.35f);LookPut(tex,sx+dx,gy+dy,w,.02f);}
  }
 }

@@ -1,0 +1,9 @@
+1. **World-wrap seams.** `SandGround.cs:21–24` rounds the number of noise cells without adjusting their width. Consequently, noise fails to repeat exactly when the circumference is not divisible by the cell width. `LandGround.cs:36,40,84–85,91–92` use affected frequencies. Grain at line 42 never wraps. Derive cell width from circumference divided by the rounded cell count.
+
+2. **Cache pressure.** `SandGroundMap.cs:25–30,37` limits concurrent jobs, but 2,500 entries is a sweep threshold, not a memory ceiling. Recently viewed textures survive, completed jobs retain pixel arrays until revisited or evicted, and zooming triggers widespread repainting. Consider a texture-byte budget and per-frame upload limit.
+
+3. **Minor threading issue.** `LandGround.cs:54` captures the skin condition, but `FantasyLand.cs:74–75,86` reads mutable global `Skin` for every pixel. A realm switch could mix palettes during painting. `FantasyLand.cs:94` clears the cache, mitigating visible consequences. Pass the captured skin explicitly. I found no other definite worker-thread fault in the inspected paths.
+
+4. **Potential visual clipping.** `LandGround.cs:60–61,84–86` confines pools to individual cells, although their radii can exceed the available margin, producing straight-cut pool edges. Check neighbouring cells too.
+
+**Screenshot unavailable.** `g64.png` was missing, so I cannot independently assess the rendered glaciers, villages or overall appearance. Static review only. No files changed.

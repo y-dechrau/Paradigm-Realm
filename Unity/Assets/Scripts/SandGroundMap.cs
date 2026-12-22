@@ -6,7 +6,9 @@ using UnityEngine;
 namespace ParadigmRealm {
 public static partial class PixelArt {
  // What lies under the painted sand, and what sand fades to on a neighbour's tile: the same sand with nothing on it.
- static uint LookBase(int t,int gx,int gy,int frame){return t==3?Shade(SandGround.Mean,.97+.06*VNoise(gx/40.0,gy/28.0,949)):Ground(t,gx,gy,frame);}
+ static uint LookBase(int t,int gx,int gy,int frame){if(t==3)return Shade(SandGround.Mean,.97+.06*VNoise(gx/40.0,gy/28.0,949));int k=t>=0&&t!=7?LandGround.Kind(t):0;return k!=0?Shade(LandGround.Mean(k),.97+.06*VNoise(gx/40.0,gy/28.0,949)):Ground(t,gx,gy,frame);}
+ // The painted ground of a kind of land: -1 none, 0 desert sand, else LandGround's kind (22 Dec 2026).
+ public static int PaintedKind(int t){return t==3?0:t<0?-1:LandGround.Kind(t)==0?-1:LandGround.Kind(t);}
 }
 public partial class RealmGame {
  // The map's side of the desert sand (SandGround.cs), kept as the fields are (FarmFieldsMap.cs): one picture for each desert tile looked
@@ -16,23 +18,23 @@ public partial class RealmGame {
  void ClearSands(){foreach(var e in sands.Values)if(e.tex!=null)Destroy(e.tex);sands.Clear();sandJobs=new int[1];}
  void DrawSand(Tile source,Rect ground)
  {
-  if(Event.current.type!=EventType.Repaint||IsoKnownTerrain(source)!=3)return;if(sandsWorld!=world){ClearSands();sandsWorld=world;}
+  if(Event.current.type!=EventType.Repaint)return;int mine=PixelArt.PaintedKind(IsoKnownTerrain(source));if(mine<0)return;int own=IsoKnownTerrain(source)==7?RiverMaskOf(source):0;if(sandsWorld!=world){ClearSands();sandsWorld=world;}
   int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;SandShown e;if(!sands.TryGetValue(cell,out e)){e=new SandShown();sands[cell]=e;}e.used=now;
   // Sand ends where other land or water begins; land not yet known says nothing, so it ends nothing.
-  if(now>=e.due){e.due=now+.6f+(cell%13)*.03f;int bits=0;for(int k=0;k<9;k++){if(k==4)continue;var n=world.Step(source.x,source.y,k%3-1,k/3-1);if(n==null)continue;int land=IsoKnownTerrain(n);if(land>=0&&land!=3)bits|=1<<k;}for(int k=0;k<6;k++){var n=world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);if(n==null)continue;int land=IsoKnownTerrain(n);if(land>=0&&land!=3)bits|=1<<(9+k);}e.shut=bits;}
+  if(now>=e.due){e.due=now+.6f+(cell%13)*.03f;int bits=0;for(int k=0;k<9;k++){if(k==4)continue;var n=world.Step(source.x,source.y,k%3-1,k/3-1);if(n==null)continue;int land=IsoKnownTerrain(n);if(land>=0&&PixelArt.PaintedKind(land)!=mine)bits|=1<<k;}for(int k=0;k<6;k++){var n=world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);if(n==null)continue;int land=IsoKnownTerrain(n);if(land>=0&&PixelArt.PaintedKind(land)!=mine)bits|=1<<(9+k);}e.shut=bits;}
   if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{if(e.tex!=null)Destroy(e.tex);var cv=new PixelCanvas(SandGround.Wide(e.next),SandGround.Tallness(e.next));Array.Copy(e.job.Result,cv.p,cv.p.Length);e.tex=PixelTexture(cv);e.scale=e.next.scale;e.sig=e.nextSig;sandsPainted++;}e.job=null;}
-  Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;long sig=(e.shut+1L)*1000003+(long)(scale*1000);
+  Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;long sig=((e.shut+1L)*1000003+(long)(scale*1000))*31+mine+own*37L;
   if(sig!=e.sig&&e.job==null&&Volatile.Read(ref sandJobs[0])<16)
   {
-   var s=new SandGround.Site{skin=PixelArt.Skin,col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale};int shut=e.shut;var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
-   e.job=Task.Run(()=>{try{var no=new bool[9];for(int k=0;k<9;k++)no[k]=(shut>>k&1)!=0;s.room=PixelArt.FieldRoom(no,s.col,s.row,0);if(shut>>9!=0){s.ends=new bool[6];for(int k=0;k<6;k++)s.ends[k]=(shut>>(9+k)&1)!=0;}return SandGround.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
+   var s=new SandGround.Site{skin=PixelArt.Skin,kind=mine,river=own,col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale};int shut=e.shut;var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
+   e.job=Task.Run(()=>{try{var no=new bool[9];for(int k=0;k<9;k++)no[k]=(shut>>k&1)!=0;s.room=PixelArt.FieldRoom(no,s.col,s.row,s.river);if(shut>>9!=0){s.ends=new bool[6];for(int k=0;k<6;k++)s.ends[k]=(shut>>(9+k)&1)!=0;}return s.kind==0?SandGround.Paint(s):LandGround.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex!=null)
   {
    Vector2 mid=(a+b)/2;float w=e.tex.width,h=e.tex.height;if(Math.Abs(e.scale-scale)>.0005){w=(float)(w*scale/e.scale);h=(float)(h*scale/e.scale);}
    float x=Mathf.Round(mid.x-(float)(FarmFields.Side*scale)),y=Mathf.Round(mid.y-(float)(FarmFields.High*scale));Vector2 p=FromPixels(new Vector2(x,y)),q=FromPixels(new Vector2(x+w,y+h));GUI.DrawTexture(Rect.MinMaxRect(p.x,p.y,q.x,q.y),e.tex);sandsDrawn++;
   }
-  if(now-sandSwept>5&&sands.Count>2500){sandSwept=now;var old=new List<int>();foreach(var f in sands)if(now-f.Value.used>8&&(f.Value.job==null||f.Value.job.IsCompleted))old.Add(f.Key);foreach(int c in old){if(sands[c].tex!=null)Destroy(sands[c].tex);sands.Remove(c);}}
+  if(now-sandSwept>5&&sands.Count>900){sandSwept=now;var old=new List<int>();foreach(var f in sands)if(now-f.Value.used>8&&(f.Value.job==null||f.Value.job.IsCompleted))old.Add(f.Key);foreach(int c in old){if(sands[c].tex!=null)Destroy(sands[c].tex);sands.Remove(c);}}
  }
 }
 }

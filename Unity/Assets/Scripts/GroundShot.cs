@@ -1,0 +1,29 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+namespace ParadigmRealm {
+// Development aid (22 Dec 2026): "-hudShot <folder> -groundOnly" lays out stripes of every open land with its painted ground
+// (LandGround.cs), a river, glaciers and tribal villages, and photographs them at three zooms.
+public partial class RealmGame {
+ IEnumerator GroundShots(string folder){
+  System.IO.Directory.CreateDirectory(folder);
+  seedText="421";setupSize=1;mainMenu=false;nameSetup=false;guide=false;tutorialOn=false;tutorialStep=-1;StartGame();hasSession=true;guide=false;tutorialOn=false;tutorialStep=-1;yield return Frames(20);
+  world.Found(world.units.First(u=>u.owner==0&&u.type==0));world.RebuildTerritory();world.Reveal();
+  while(world.NextNewGate()!=null){}gateScene=null;gateScenePicture=null;world.newContacts.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();cityScreen=false;detailsScreen="";selected=-1;
+  var town=world.cities.First(c=>c.owner==0);var mid=world.At(town.x+9,town.y);var area=new List<Tile>();int[] lands={0,16,9,8,20,10,14};
+  for(int dy=-6;dy<=6;dy++)for(int dx=-7;dx<=7;dx++){var a=world.StepIn(mid.x,mid.y,dx,dy,7);if(a==null||a.realm!=0||area.Contains(a))continue;area.Add(a);a.terrain=lands[(dx+7)/2%lands.Length];a.woods=0;a.resource=0;a.seen=true;a.village=a.ruin=false;a.gateLink=0;a.farm=a.road=false;}
+  // A village on each land, a glacier or two on the ice and the tundra.
+  for(int k=0;k<7;k++){var v=world.StepIn(mid.x,mid.y,-7+k*2,(k&1)==0?-1:1,7);if(v!=null&&area.Contains(v)){v.village=true;}}
+  foreach(int dy in new[]{-3,2}){var g=world.StepIn(mid.x,mid.y,5,dy,7);if(g!=null)g.terrain=15;g=world.StepIn(mid.x,mid.y,-1,dy+1,7);if(g!=null)g.terrain=15;}
+  world.units.RemoveAll(u=>area.Contains(world.At(u.x,u.y)));if(world.animals!=null)world.animals.Clear();foreach(int dx in new[]{-6,-3,0,3,6})foreach(int dy in new[]{-3,3}){var at=world.StepIn(mid.x,mid.y,dx,dy,7);if(at!=null&&at.terrain!=15)world.Add(0,3,at.x,at.y);}
+  world.Reveal();foreach(var a in area){a.seen=true;a.rememberedTerrain=a.terrain;}LookRangesForget();ClearIso();
+  Probe("ground: the glacier pictures load",LookArt("glacier-0")!=null&&LookArt("glacier-1")!=null);
+  Probe("ground: every open land has a painted ground and woodland, hills and mountains have none",lands.All(l=>PixelArt.PaintedKind(l)>0)&&PixelArt.PaintedKind(3)==0&&PixelArt.PaintedKind(1)<0&&PixelArt.PaintedKind(2)<0&&PixelArt.PaintedKind(5)<0&&PixelArt.PaintedKind(4)<0);
+  Probe("ground: the village picture is set into its land",VillagePicture()!=null&&VillagePicture().name=="village-camp-set");
+  foreach(int z in new[]{128,64,32}){isoWidth=z;FocusTile(mid.x,mid.y);yield return Frames(90);yield return Shot(folder,"ground-"+z+".bmp",20);}
+  Probe("ground: tiles were painted ("+sandsPainted+")",sandsPainted>40);
+  Application.Quit();
+ }
+}
+}

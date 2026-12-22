@@ -11,19 +11,19 @@ public static class SandGround
 {
  public sealed class Site
  {
-  public int skin;// 1: the fantasy world's Opal sands (FantasyLand.cs); carried here because sand is painted off the main thread
+  public int skin,kind,river;/* kind: 0 desert sand, else a LandGround kind; river: the tile's own river, for its room */// 1: the fantasy world's Opal sands (FantasyLand.cs); carried here because sand is painted off the main thread
   public int col,row,width;// width: tiles round the world, 0 if it does not wrap
   public float[] room;     // FarmFields.RW x RH, how far inside the sand each point is; null where all is sand
   public bool[] ends;      // 0-5 the neighbours E, SE, SW, W, NW, NE that are not sand; null where all are
   public double scale;     // screen pixels to a design pixel
  }
- static double Hash(int x,int y,int s){unchecked{uint h=(uint)(x*374761393+y*668265263+s*1442695041);h=(h^(h>>13))*1274126177u;h^=h>>16;return h/4294967295.0;}}
- static double Noise(double gx,double gy,double sx,double sy,int s,double round)
+internal static double Hash(int x,int y,int s){unchecked{uint h=(uint)(x*374761393+y*668265263+s*1442695041);h=(h^(h>>13))*1274126177u;h^=h>>16;return h/4294967295.0;}}
+internal static double Noise(double gx,double gy,double sx,double sy,int s,double round)
  {
   double x=gx/sx,y=gy/sy;int ix=(int)Math.Floor(x),iy=(int)Math.Floor(y),i1=ix+1;double fx=x-ix,fy=y-iy;if(round>0){int n=(int)Math.Round(round/sx);ix=((ix%n)+n)%n;i1=((i1%n)+n)%n;}
   fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);double a=Hash(ix,iy,s),b=Hash(i1,iy,s),c=Hash(ix,iy+1,s),d=Hash(i1,iy+1,s);return (a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy;
  }
- static uint C(int r,int g,int b){return 0xff000000u|(uint)(r<<16|g<<8|b);}
+internal static uint C(int r,int g,int b){return 0xff000000u|(uint)(r<<16|g<<8|b);}
  // From the shade under a crest to sun on its back.
  static readonly uint[] Tones={C(180,126,78),C(200,148,92),C(214,168,106),C(228,188,124),C(236,201,139),C(243,213,156),C(249,226,176)};
  public static readonly uint Mean=C(228,188,124);
@@ -31,7 +31,7 @@ public static class SandGround
  public static int Wide(Site s){return Math.Max(1,(int)Math.Ceiling(2*FarmFields.Side*s.scale));}
  public static int Tallness(Site s){return Math.Max(1,(int)Math.Ceiling(2*FarmFields.High*s.scale));}
  // A count of waves that goes round the world a whole number of times.
- static double Per(double waves,double round,int by=1){return round>0?Math.Max(1,Math.Round(round*waves/by))*by/round:waves;}
+internal static double Per(double waves,double round,int by=1){return round>0?Math.Max(1,Math.Round(round*waves/by))*by/round:waves;}
  public static uint[] Paint(Site s)
  {
   int w=Wide(s),h=Tallness(s);var o=new uint[w*h];double step=1/s.scale,ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30,round=s.width*64;
@@ -61,7 +61,7 @@ public static class SandGround
  }
  // How far inside the tile a point is from the sides that face other land: the painted swells must be gone there, because the plain
  // sand that wanders over the line is the neighbour's to draw.
- static double ToEnd(bool[] ends,double x,double y)
+internal static double ToEnd(bool[] ends,double x,double y)
  {
   if(ends==null)return 99;double d=99,side=28*(1-Math.Abs(x)/32),slope=28*(1-(10*Math.Abs(x)+32*Math.Abs(y))/640);
   if(ends[x>=0?0:3])d=side;if(ends[y>=0?(x>=0?1:2):(x>=0?5:4)])d=Math.Min(d,slope);
@@ -75,6 +75,6 @@ public static class SandGround
   double r=.7+.7*Hash(h,cy,953),dx=gx-(cx+.2+.6*Hash(h,cy,955))*CX,dy=(gy-(cy+.25+.5*Hash(h,cy,957))*CY)*1.35;
   if(dx*dx+dy*dy<r*r)return dx+dy<-.1*r?StoneA:StoneB;dx-=r*.8;dy-=r*.5;return dx*dx*.6+dy*dy*1.6<r*r*.8?StoneC:c;
  }
- static double Smooth(double v){v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
+internal static double Smooth(double v){v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
 }
 }

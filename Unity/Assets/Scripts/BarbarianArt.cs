@@ -15,6 +15,10 @@ public partial class RealmGame {
  // The camp set into its land (owner report, 28 Nov 2026), as a gateway is: the tile's own trees are left out (CampShown, read where
  // scenery is drawn), a clearing in the land's colours lies under it, its platform of earth fades into the ground (SceneryArt.CampFoot),
  // and the land's own growth (ferns, bushes, sand, snow, rock) laps over its foot.
+  // A tribal village loses its painted mound of turf, as towns lost their lawn (owner, 22 Dec 2026: villages "too stark with the
+  // surrounding tile"): the tents stand on the land's own painted ground.
+  Texture2D villagePicture;bool villageTried;
+  Texture2D VillagePicture(){if(villagePicture!=null||villageTried)return villagePicture;villageTried=true;var raw=Art("village-camp")??Art("village");if(raw==null)return null;try{var cv=new PixelCanvas(raw.width,raw.height);var px=ReadArtPixels(raw);for(int k=0;k<px.Length;k++){uint p=px[k];int r=(int)(p>>16&255),g=(int)(p>>8&255),b=(int)(p&255);if(g>=r-6&&g>b+12)px[k]=0;/* turf, and the dark line round it */else if(r+g+b<150&&(k/raw.width)>raw.height*.62f)px[k]=0;}System.Array.Copy(SceneryArt.CampFoot(px,raw.width,raw.height),cv.p,cv.p.Length);villagePicture=SoftTexture(cv);villagePicture.name="village-camp-set";}catch(System.Exception){villagePicture=raw;}return villagePicture;}
  Texture2D campPicture;bool campTried;
  Texture2D CampPicture(){if(campPicture!=null||campTried)return campPicture;campTried=true;var raw=Art("barbarian-camp");if(raw==null)return null;
   try{var cv=new PixelCanvas(raw.width,raw.height);System.Array.Copy(SceneryArt.CampFoot(ReadArtPixels(raw),raw.width,raw.height),cv.p,cv.p.Length);campPicture=SoftTexture(cv);}catch(System.Exception){campPicture=raw;}return campPicture;}
