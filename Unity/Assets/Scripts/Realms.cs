@@ -20,7 +20,8 @@ public partial class World {
  // Older saves keep the worlds they were made with.
  public const int AllWorlds=-1;
  public static int WorldBit(int r){return 1<<r;}
- public static int WorldsInPlay=Environment.GetCommandLineArgs().Contains("-allWorlds")?AllWorlds:0;
+ // Owner, 22 Dec 2026 ("Add the Depths"): the Infernal Depths (realm 3) are in new games; the other six stay locked.
+ public static int WorldsInPlay=Environment.GetCommandLineArgs().Contains("-allWorlds")?AllWorlds:1<<3;
  public static bool AnyWorldInPlay{get{for(int r=1;r<=RealmCount;r++)if((WorldsInPlay&WorldBit(r))!=0)return true;return false;}}
  // A world this game was made with. One left out of a game that has others keeps its rows as empty void (realm -1).
  public bool WorldMade(int r){if(r==0)return true;if(!HasRealms||r<0||r>RealmsHere)return false;return tiles[RealmTop(r)*Width].realm==r;}

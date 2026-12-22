@@ -4,10 +4,11 @@ Owner's order: "start constructing a hellish world, fleshing out unique biome ti
 wild animals", then "confer with chat gpt, act as a world class game making company".
 
 **What this is.** The third sealed world (realm 3, already called the Infernal Depths, already the home of the ten demon
-peoples) now has land, knowledge and wild creatures of its own. **It is built and checked, but it is not in the games the
-menu starts**: the other worlds are still locked out (owner's decision of 19 Dec; `World.WorldsInPlay` is 0). To see it, start
-the game with `-allWorlds`, or the owner can ask for the Depths to be put into new games (one bit: `World.WorldBit(3)`).
-Nothing in the home world changes.
+peoples) now has land, knowledge and wild creatures of its own. **Since the owner said "Add the Depths" (22 Dec) it is in every new game from the menu**
+(`World.WorldsInPlay` is `WorldBit(3)`; the other six worlds stay locked), with four demon peoples by default. It is
+reached through its gateway by the existing gateway rules. Older saves keep the worlds they were made with. Nothing in
+the home world changes. Found while switching it on: the save rules (`DimensionDataValid`) refused a world in which
+anyone knew Infernal lore; fixed and now checked.
 
 ## Seven biomes
 
@@ -115,7 +116,7 @@ are not built.
 
 ## Not built, not measured
 
-- Not in menu games (world lock). Not hand-played. No whole game has been run with the new land: how the demon peoples'
+- Not hand-played. No whole game has been run with the new land: how the demon peoples'
   towns grow on it, and whether rivals cope with the creatures, is unmeasured. Every number is a first guess.
 - Rivals and natives do not choose what lore to study by plan (they take the cheapest open discovery).
 - No resources of the Depths' own, no buildings or units from lore, no creature dens, no creature clips, no ambient life.

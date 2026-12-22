@@ -8,7 +8,7 @@ Owner's order: a hellish world with its own biome tiles, technology tree and dem
 
 **Implemented (in source and in the csc-built DLL of both `BUILDS\0.29`; realm 3 only):** seven biomes on existing terrain numbers (names, ground colours, 36 scenery pictures, land mix); Infernal lore, twelve discoveries in four tiers learned only in the Depths by any people with a town or full colony there; seven wild creatures (animal kinds 13-19) that live only there. Rule checks `InfernalChecks`; on-screen probes `-hudShot -infernalOnly`.
 
-**Not in play:** menu games still have the home world alone (`World.WorldsInPlay` 0). The Depths appear only with `-allWorlds` until the owner asks for them.
+**In play** (owner, same day, "Add the Depths"): new menu games have the home world and the Infernal Depths with four demon peoples; the other six worlds stay locked. Older saves are unchanged. Fixed with it: the save rules refused a world in which anyone knew Infernal lore.
 
 **Planned / not built:** resources, buildings and units of the Depths; creature walking and attack clips; rivals choosing lore by plan; ambient life; the `hglass` hill pictures are not drawn. **Unmeasured:** whole games on the new land. Not hand-played; not a Unity test run.
 

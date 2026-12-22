@@ -127,7 +127,7 @@ public partial class World {
   if(gateStates==null||colonies==null||adaptations==null||!AccordsValid())return false;
   foreach(var s in gateStates)if(s==null||s.pair<0||s.pair>=tiles.Length||s.condition<0||s.condition>GateCondition.Constructed||s.period<1||s.openFor<0||s.capacity<0||s.repair<0)return false;
   foreach(var c in colonies)if(c==null||c.owner<0||c.owner>=civCount||At(c.x,c.y)==null||c.buildings==null||c.stock<0)return false;
-  foreach(var a in adaptations)if(a==null||a.owner<0||a.owner>=civCount||a.family<0||a.family>AdaptationCatalog.Synthesis||a.known==null||a.points<0)return false;
+  foreach(var a in adaptations)if(a==null||a.owner<0||a.owner>=civCount||a.family<0||a.family>=AdaptationCatalog.ByFamily.Length/* the Infernal lore is a fourth family */||a.known==null||a.points<0)return false;
   return true;
  }
 }

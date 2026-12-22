@@ -50,10 +50,10 @@ public static class DiplomacyTechChecks {
   {var rows=new System.Collections.Generic.List<double>();var plain=new System.Collections.Generic.List<double>();
    for(int seed=1;seed<=10;seed++){
     World.variedStarts=true;World v;try{v=World.New(seed*37,mapShape:2,hex:true,natives:false,worlds:World.WorldsInPlay);}finally{World.variedStarts=false;}
-    var s=v.units.First(u=>u.owner==0);rows.Add(s.y/(double)v.Height);
+    var s=v.units.First(u=>u.owner==0);rows.Add(s.y/(double)v.RealmBottom(0));
     Check(v.climateTemperature==null||v.climateTemperature[s.y*v.Width+s.x]>=3&&v.climateTemperature[s.y*v.Width+s.x]<=6,"seed "+seed+": the varied start is in a habitable climate");
     Check(!World.WetForChecks(v.At(s.x,s.y).terrain)&&v.units.Count(u=>u.owner==1)>0,"seed "+seed+": it is on land and the rivals have theirs");
-    var o=World.New(seed*37,mapShape:2,hex:true,natives:false,worlds:World.WorldsInPlay);plain.Add(o.units.First(u=>u.owner==0).y/(double)o.Height);}
+    var o=World.New(seed*37,mapShape:2,hex:true,natives:false,worlds:World.WorldsInPlay);plain.Add(o.units.First(u=>u.owner==0).y/(double)o.RealmBottom(0));}
    double spread=rows.Max()-rows.Min();string list=string.Join(" ",rows.Select(r=>r.ToString("0.00")).ToArray()),was=string.Join(" ",plain.Select(r=>r.ToString("0.00")).ToArray());
    UnityEngine.Debug.Log("STARTS varied "+list+" | before "+was);
    Check(spread>=.25&&rows.Select(r=>(int)(r*10)).Distinct().Count()>=3,"over ten seeds on a globe the player's start is spread over the latitudes (rows "+list+"; before: "+was+")");

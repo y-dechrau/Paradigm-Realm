@@ -48,9 +48,9 @@ public partial class RealmGame {
    foreach(var set in new[]{LookBell,LookParasol,LookLace})foreach(string n in set)if(LookArtOf(n)==null)missing++;
    Probe("every scenery picture has its fantasy picture ("+missing+" missing, "+same+" still Earth's)",missing==0&&same==0);
    Probe("a town keeps its own picture",LookArt("dawn-0")==LookArtOf("dawn-0"));}
-  {int n=0,wrong=0;var kinds=new HashSet<int>();foreach(var t in world.tiles){if(!World.IsFantasyResource(t.resource))continue;n++;kinds.Add(t.resource);var f=World.FantasyResources.First(a=>a[0]==t.resource);if(t.realm!=0||Array.IndexOf(f,t.terrain,1)<0)wrong++;}
+  {int n=0,wrong=0;var kinds=new HashSet<int>();foreach(var t in world.tiles){if(t.realm!=0||!World.IsFantasyResource(t.resource))continue;/* the Depths have their own, by the older placement */n++;kinds.Add(t.resource);var f=World.FantasyResources.First(a=>a[0]==t.resource);if(t.realm!=0||Array.IndexOf(f,t.terrain,1)<0)wrong++;}
    Probe("the fantasy world holds its designed resources, each on its own land ("+n+" of "+kinds.Count+" kinds, "+wrong+" misplaced)",n>0&&kinds.Count>=5&&wrong==0);
-   var plain=World.New(4242,"Verdant Union",0,1,1,0,1,1,3,0,worlds:World.WorldsInPlay);Probe("a game of the kingdoms has none of them and keeps Earth's look",!plain.FantasyLand&&!plain.tiles.Any(t=>World.IsFantasyResource(t.resource)));}
+   var plain=World.New(4242,"Verdant Union",0,1,1,0,1,1,3,0,worlds:World.WorldsInPlay);Probe("a game of the kingdoms has none of them and keeps Earth's look",!plain.FantasyLand&&!plain.tiles.Any(t=>t.realm==0&&World.IsFantasyResource(t.resource)));}
   // The land laid out kind by kind, as -lifeShot does, to see each and to count what moves on it.
   Action quiet=()=>{world.newContacts.Clear();world.researchPrompts.Clear();world.buildPrompts.Clear();world.buildNotices.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();if(world.wayChoices!=null)world.wayChoices.Clear();detailsScreen="";cityScreen=false;cityId=-1;selected=-1;};
   quiet();foreach(var t in world.tiles)if(t.realm==0)t.seen=true;world.Reveal();int keepWidth=isoWidth;var home=world.CapitalCity(0);

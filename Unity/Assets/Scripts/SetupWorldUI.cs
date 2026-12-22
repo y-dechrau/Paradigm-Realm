@@ -113,10 +113,10 @@ public partial class RealmGame {
   // The picture has no place for the religious victory (owner request 12 Dec 2026): the lines above Barbarians, whose word is
   // painted, sit closer and the animals' note joins their heading, which leaves a row for it.
   var heading=new GUIStyle(setBody){fontSize=19,wordWrap=false};
-  SetupWrite(new Rect(1122,153,500,46),"Civilisations: "+setupCivs+" (you and "+(setupCivs-1)+" rival"+(setupCivs==2?"":"s")+"; up to "+maxCivs+" on this size)"+(World.AnyWorldInPlay?", plus "+(setupPeoples*Enumerable.Range(1,World.RealmCount).Count(r=>(World.WorldsInPlay&World.WorldBit(r))!=0))+" peoples in the sealed worlds":""),setBody);
+  SetupWrite(new Rect(1122,153,500,46),"Civilisations: "+setupCivs+" (you and "+(setupCivs-1)+" rival"+(setupCivs==2?"":"s")+"; up to "+maxCivs+" on this size)"+(World.AnyWorldInPlay?", plus "+(setupPeoples*Enumerable.Range(1,World.RealmCount).Count(r=>(World.WorldsInPlay&World.WorldBit(r))!=0))+(World.WorldsInPlay==World.WorldBit(3)?" demon peoples in the Infernal Depths":" peoples in the sealed worlds"):""),setBody);
   setupCivs=SetupSlider(1125,SetupCivsY,492,setupCivs,2,maxCivs);
   // The other worlds are locked out (owner decision, 19 Dec 2026), so their peoples' slider gives its place to the choice of rivals.
-  if(World.AnyWorldInPlay){
+  if(World.WorldsInPlay==World.AllWorlds){/* with the Depths alone in play (22 Dec 2026) the rivals choice keeps its place; four peoples live there */
    SetupWrite(new Rect(1122,233,500,24),"Peoples in each sealed world: "+setupPeoples+(setupPeoples>4?" (slower turns on large maps)":""),new GUIStyle(setBody){wordWrap=false});
    setupPeoples=SetupSlider(1125,SetupPeoplesY,492,setupPeoples,1,10);
   }else{
