@@ -84,7 +84,7 @@ namespace ParadigmRealm
         }
         bool AnimalNearPlayer(Animal a){foreach(var u in world.units)if(u.owner==0&&world.Distance(u.x,u.y,a.x,a.y)<=2)return true;return false;}
         void ClearIso()
-        {ClearReliefs();groundTones.Clear();
+        {LookRangesForget();ClearReliefs();groundTones.Clear();
             // Supplied art (spriteSlots) is a loaded asset shared by the cache, so only the drawn pictures are destroyed.
             foreach(var t in isoTiles.Values)Destroy(t);foreach(var t in isoPictures.Values)if(t!=null&&!spriteSlots.ContainsValue(t))Destroy(t);
             isoTiles.Clear();isoTileOrder.Clear();isoPictures.Clear();isoShown.Clear();

@@ -1,0 +1,36 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+namespace ParadigmRealm {
+// Development aid (22 Dec 2026): "-hudShot <folder> -peakOnly" lays a small range in green country with one desert tile beside
+// it, then turns the country round it to desert, and checks and photographs that the whole range has one rock each time.
+public partial class RealmGame {
+ IEnumerator PeakShots(string folder){
+  System.IO.Directory.CreateDirectory(folder);
+  seedText="421";setupSize=1;mainMenu=false;nameSetup=false;guide=false;tutorialOn=false;tutorialStep=-1;StartGame();hasSession=true;guide=false;tutorialOn=false;tutorialStep=-1;yield return Frames(20);
+  world.Found(world.units.First(u=>u.owner==0&&u.type==0));world.RebuildTerritory();world.Reveal();
+  while(world.NextNewGate()!=null){}gateScene=null;gateScenePicture=null;world.newContacts.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();cityScreen=false;detailsScreen="";selected=-1;
+  var town=world.cities.First(c=>c.owner==0);var area=new List<Tile>();for(int dy=-5;dy<=5;dy++)for(int dx=-5;dx<=5;dx++){var a=world.StepIn(town.x+8,town.y,dx,dy,5);if(a!=null&&a.realm==0&&!area.Contains(a))area.Add(a);}
+  foreach(var a in area){a.terrain=0;a.woods=0;a.resource=0;a.seen=true;a.village=a.ruin=false;a.gateLink=0;}
+  var mid=world.At(town.x+8,town.y);var range=new List<Tile>{mid};foreach(int k in new[]{0,3,1}){var a=world.Step(mid.x,mid.y,World.HexDi[k],World.HexDj[k]);if(a!=null)range.Add(a);}foreach(var m in range)m.terrain=5;
+  var ring=new List<Tile>();foreach(var m in range)for(int k=0;k<6;k++){var a=world.Step(m.x,m.y,World.HexDi[k],World.HexDj[k]);if(a!=null&&!range.Contains(a)&&!ring.Contains(a))ring.Add(a);}
+  ring[0].terrain=3;world.Reveal();foreach(var a in area)a.seen=true;foreach(var a in area)a.rememberedTerrain=a.terrain;LookRangesForget();ClearIso();
+  var styles=range.Select(m=>LookPeakStyle(m)).ToList();
+  Probe("mountains: one desert tile beside a range in green country does not turn any peak red ("+string.Join(",",styles.Select(x=>""+x).ToArray())+")",styles.All(x=>x!=1));
+  isoWidth=128;FocusTile(mid.x,mid.y);yield return Frames(30);yield return Shot(folder,"peaks-green.bmp",20);
+  foreach(var a in ring)a.terrain=3;ring[1].terrain=0;foreach(var a in area)if(!range.Contains(a)&&!ring.Contains(a))a.terrain=3;foreach(var a in area)a.rememberedTerrain=a.terrain;LookRangesForget();ClearIso();
+  styles=range.Select(m=>LookPeakStyle(m)).ToList();
+  Probe("mountains: in desert country the whole range is red rock, one grass tile beside it or not ("+string.Join(",",styles.Select(x=>""+x).ToArray())+")",styles.All(x=>x==1));
+  yield return Frames(30);yield return Shot(folder,"peaks-desert.bmp",20);
+  // Half and half: still one rock for the range.
+  for(int n=0;n<ring.Count;n++)ring[n].terrain=n%2==0?3:0;foreach(var a in area)a.rememberedTerrain=a.terrain;LookRangesForget();ClearIso();styles=range.Select(m=>LookPeakStyle(m)).ToList();
+  Probe("mountains: with the land half dry and half green the range still has one rock ("+string.Join(",",styles.Select(x=>""+x).ToArray())+")",styles.Select(x=>x==1).Distinct().Count()==1);
+  foreach(var a in ring)a.terrain=8;foreach(var a in area)a.rememberedTerrain=a.terrain;LookRangesForget();ClearIso();Probe("mountains: in cold country the range is snow-grey",range.All(m=>LookPeakStyle(m)==0));
+  // A hill beside one desert tile stays a green hill.
+  var hill=ring[2];foreach(var a in area)if(!range.Contains(a))a.terrain=0;hill.terrain=2;var beside=world.Step(hill.x,hill.y,World.HexDi[0],World.HexDj[0]);if(beside!=null&&!range.Contains(beside))beside.terrain=3;foreach(var a in area)a.rememberedTerrain=a.terrain;ClearIso();
+  Probe("hills: one desert tile beside a hill in green country does not make it sandstone ("+LookHillKind(hill)+")",LookHillKind(hill)!="hilldry-");
+  Application.Quit();
+ }
+}
+}

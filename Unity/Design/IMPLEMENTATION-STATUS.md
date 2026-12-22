@@ -2,6 +2,12 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## One rock for a mountain range (22 December 2026)
+
+**Implemented**: a joined range has one rock chosen from the land round it; red only in dry country; hills likewise (`Unity/Design/Mountain-Rock-By-Range-2026-12-22/README.md`). Checked by `-hudShot -peakOnly` in a csc-built copy (screenshots, not Unity playtesting).
+
+**Not implemented**: ranges longer than 30 peaks can still change rock along their length; not hand-played; frame cost not profiled.
+
 ## World editor; diplomacy by technology; varied starts (21 December 2026)
 
 **Implemented**:

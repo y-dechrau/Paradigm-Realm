@@ -195,11 +195,12 @@ public partial class RealmGame {
  int LookRealm(Tile t){var at=world.At(t.x,t.y);return at==null?0:at.realm;}
  int LookClimate(Tile t)
  {
-  if(LookRealm(t)==2||LookRealm(t)==3)return 1;int dry=0,cold=0;
-  for(int k=0;k<6;k++){int v=LookClimateVote(IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k])));if(v==1)dry++;else if(v==2)cold++;}
-  if(dry==0&&cold==0)for(int k=0;k<6;k++){var a=world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);if(a==null)continue;
-   for(int e=0;e<2;e++){int d=(k+e)%6,v=LookClimateVote(IsoKnownTerrain(world.Step(a.x,a.y,World.HexDi[d],World.HexDj[d])));if(v==1)dry++;else if(v==2)cold++;}}
-  return cold>0&&cold>=dry?2:dry>0?1:0;
+  if(LookRealm(t)==2||LookRealm(t)==3)return 1;int dry=0,cold=0,land=0;
+  // Owner report, 22 Dec 2026: one dry tile beside a hill no longer makes it desert sandstone; half the land beside it must be dry.
+  for(int k=0;k<6;k++){int nt=IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]));if(nt>=0&&nt!=5&&nt!=2&&!World.WetForChecks(nt))land++;int v=LookClimateVote(nt);if(v==1)dry++;else if(v==2)cold++;}
+  if(land==0&&dry==0&&cold==0)for(int k=0;k<6;k++){var a=world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);if(a==null)continue;
+   for(int e=0;e<2;e++){int d=(k+e)%6,nt=IsoKnownTerrain(world.Step(a.x,a.y,World.HexDi[d],World.HexDj[d])),v=LookClimateVote(nt);if(nt>=0&&nt!=5&&nt!=2&&!World.WetForChecks(nt))land++;if(v==1)dry++;else if(v==2)cold++;}}
+  return cold>0&&cold>=dry?2:dry>0&&dry*2>=land?1:0;
  }
  // A slow value of the place, the same for tiles near each other: which of a climate's styles a region has.
  static float LookMood(Tile t,float ox,float oy){return Mathf.PerlinNoise(t.x*.09f+ox,t.y*.09f+oy);}
@@ -207,7 +208,35 @@ public partial class RealmGame {
  // grey rock under grass in others (always the rock in the Stonehold Deeps).
  string LookHillKind(Tile t){int c=LookClimate(t);return c==2?"hillsnow-":c==1?"hilldry-":LookRealm(t)!=7&&LookMood(t,21.3f,5.9f)>.52f?"down-":"hill-";}
  // Mountains: 0 grey rock and snow, 1 bare red desert rock with no snow, 2 grey with pines on the lower slopes.
- int LookPeakStyle(Tile t){int c=LookClimate(t);return c==1?1:c==2||LookRealm(t)==7?0:LookMood(t,63.9f,27.5f)>.56f?2:0;}
+ // Owner report, 22 Dec 2026: a red mountain stood beside a grey one in green country, because one dry tile beside a peak
+ // was enough to make it desert rock. A whole range (up to LookRangeMost peaks joined together) now has one rock, chosen by
+ // the land the player knows round all of it: red only where most of that land is dry, snow-grey where cold land is at least
+ // a third of it and no less than the dry. A longer range is judged peak by peak over the land within two tiles.
+ const int LookRangeMost=30;readonly Dictionary<int,int> lookRangeRock=new Dictionary<int,int>();int lookRangeTurn=-1,lookRangeFrame=-1000;
+ internal void LookRangesForget(){lookRangeRock.Clear();}
+ // 0 temperate, 1 dry, 2 cold, for the range this mountain belongs to.
+ internal int LookRangeClimate(Tile t)
+ {
+  if(LookRealm(t)==2||LookRealm(t)==3)return 1;
+  if(world.turn!=lookRangeTurn||Time.frameCount-lookRangeFrame>90||Time.frameCount<lookRangeFrame){lookRangeRock.Clear();lookRangeTurn=world.turn;lookRangeFrame=Time.frameCount;}
+  int key=t.y*world.Width+t.x,got;if(lookRangeRock.TryGetValue(key,out got))return got;
+  var range=new List<Tile>{t};var inRange=new HashSet<int>{key};bool whole=true;
+  for(int n=0;n<range.Count&&whole;n++)for(int k=0;k<6;k++){var a=world.Step(range[n].x,range[n].y,World.HexDi[k],World.HexDj[k]);if(a==null||IsoKnownTerrain(a)!=5)continue;int c=a.y*world.Width+a.x;if(!inRange.Add(c))continue;if(range.Count>=LookRangeMost){whole=false;break;}range.Add(a);}
+  int dry=0,cold=0,land=0;var asked=new HashSet<int>();
+  if(whole){foreach(var m in range)for(int k=0;k<6;k++)LookRangeVote(world.Step(m.x,m.y,World.HexDi[k],World.HexDj[k]),inRange,asked,ref dry,ref cold,ref land);
+   // A range ringed by water or by land not yet known: ask one ring further out.
+   if(land==0)foreach(int c in new List<int>(asked)){var b=world.tiles[c];for(int k=0;k<6;k++)LookRangeVote(world.Step(b.x,b.y,World.HexDi[k],World.HexDj[k]),inRange,asked,ref dry,ref cold,ref land);}}
+  else for(int dy=-2;dy<=2;dy++)for(int dx=-2;dx<=2;dx++)LookRangeVote(world.StepIn(t.x,t.y,dx,dy,2),null,asked,ref dry,ref cold,ref land);
+  int rock=land==0?0:cold>=dry&&cold*3>=land?2:dry*2>land?1:0;
+  if(whole)foreach(int c in inRange)lookRangeRock[c]=rock;else lookRangeRock[key]=rock;
+  return rock;
+ }
+ void LookRangeVote(Tile a,HashSet<int> inRange,HashSet<int> asked,ref int dry,ref int cold,ref int land)
+ {
+  if(a==null)return;int c=a.y*world.Width+a.x;if(inRange!=null&&inRange.Contains(c)||!asked.Add(c))return;int nt=IsoKnownTerrain(a);
+  if(nt<0||nt==5||World.WetForChecks(nt))return;land++;int v=LookClimateVote(nt);if(v==1)dry++;else if(v==2)cold++;
+ }
+ int LookPeakStyle(Tile t){int c=LookRangeClimate(t);return c==1?1:c==2||LookRealm(t)==7?0:LookMood(t,63.9f,27.5f)>.56f?2:0;}
  // Desert: a sand sea of dunes in some regions, mesas, buttes and arches in others, and between them open desert with thin
  // scrub, stones and the odd low dune. No cacti (the owner ruled them out) and no oasis (the rules give no water there). Nothing
  // grows in the Ashen Waste, so its scrub is left out.

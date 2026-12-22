@@ -1,0 +1,11 @@
+1. **Realm override bypasses the rule.** `LookSample.cs:198,220` forces realms 2 and 3 dry regardless of surrounding land. A range crossing a realm boundary can still have adjacent red and grey peaks.
+
+2. **Hills can still turn red incorrectly.** `LookSample.cs:200–203` excludes neighbouring hills from the land count and allows distant dry tiles to outweigh immediate green neighbours. Neither matches the stated half-neighbour rule.
+
+3. **Cache can retain stale knowledge.** `LookSample.cs:215–222` lacks world identity and visibility-change invalidation. Newly discovered terrain or loading another world on the same turn can produce stale colours. `LookRangesForget()` has no caller.
+
+4. **Long ranges can still split colours.** `LookSample.cs:224–232` deliberately votes independently beyond 30 peaks. Cache hits are cheap, but refreshes repeat the flood fill and allocate collections per peak on long ranges, potentially causing periodic frame spikes.
+
+5. **Fog and callers otherwise look sound.** Terrain votes use `IsoKnownTerrain` (`IsoRenderer.cs:192`). `LookHillKind` is the only remaining `LookClimate` caller (`LookSample.cs:209`). No other caller regression found.
+
+Static review only. No files changed, Unity testing or frame profiling performed.
