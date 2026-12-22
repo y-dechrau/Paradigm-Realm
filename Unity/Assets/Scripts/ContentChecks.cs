@@ -228,7 +228,7 @@ var side=w.Step(open.x,open.y,World.HexDi[0],World.HexDj[0]);var far=w.Step(side
     {clear();var at=world0(w,city);var guard=w.Add(0,2,city.x,city.y);var beast=new Animal{id=9005,kind=1,x=at.x,y=at.y};w.animals.Add(beast);for(int k=0;k<5;k++)w.TickAnimalsForChecks(false);Check(guard.hp==10&&!(beast.x==city.x&&beast.y==city.y),"a unit inside a city is safe");}
     // Attacking: soldiers can, civilians cannot, and a kill counts as a victory.
     {clear();var beast=new Animal{id=9006,kind=3,x=side.x,y=side.y,hp=2};w.animals.Add(beast);var worker=w.Add(0,1,open.x,open.y);worker.moves=4;Check(!w.Move(worker,side.x,side.y)&&worker.x==open.x,"a Worker cannot attack an animal");w.units.Remove(worker);
-     var fighter=w.Add(0,6,open.x,open.y);fighter.moves=4;Check(w.Move(fighter,side.x,side.y)&&w.animals.Count==0&&fighter.moves==0&&fighter.victories==1&&fighter.x==open.x,"a soldier kills an animal by moving onto it, and stays put");}
+     var fighter=w.Add(0,6,open.x,open.y);fighter.moves=4;Check(w.Move(fighter,side.x,side.y)&&w.animals.Count==0&&fighter.moves==0&&fighter.victories==0&&fighter.x==open.x,"a soldier kills an animal by moving onto it, stays put and earns no victory (owner, 22 Dec 2026)");}
     // Paths go round animals, and orders can target them.
     {clear();var beast=new Animal{id=9007,kind=2,x=side.x,y=side.y};w.animals.Add(beast);var walker=w.Add(0,2,open.x,open.y);var path=w.Route(walker,far.x,far.y);Check(path.Count>0&&path.All(t=>t!=side),"routes go round animals");var strike=w.Route(walker,side.x,side.y);Check(strike.Count==1&&strike[0]==side,"a route may end on an animal");}
     // Random spawning: only when on, only on free land away from everyone, up to the limit.

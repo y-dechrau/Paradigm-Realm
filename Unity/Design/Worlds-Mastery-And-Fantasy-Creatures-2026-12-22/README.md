@@ -91,9 +91,9 @@ Looked at and found sound (ChatGPT's list): the animal tables at their new lengt
 fantasy resources never in the Depths, skin caches cleared on changing world, yields of unowned Depths land, start resources,
 trade network, barbarians, conquest counting, the world strip, the tutorial, the exchange of maps.
 
-Not changed, for the owner to decide: **a soldier who kills a wild creature still earns a victory towards promotion**, in
-every world. That has been so for the home world's animals since November and the "no hunting rewards" ruling was about pay;
-ChatGPT asks whether promotion counts as a reward.
+Put to the owner and decided the same day ("Remove it"): **a soldier who kills a wild creature no longer earns a victory
+towards promotion**, in any world (`AnimalAttacks`, `FightAnimal` in `Wildlife.cs`). It had been so since November; ChatGPT
+asked whether promotion counts as a hunting reward. Victories over raiders and camps are unchanged.
 
 ## What ChatGPT advised and what was done with it
 

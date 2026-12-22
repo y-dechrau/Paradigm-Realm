@@ -96,7 +96,7 @@ public partial class World {
   // 13 Dec 2026: "if they are attacked this does not undo that order ... until the player/AI orders otherwise").
   bool holds=prey.fortified,carryOn=prey.hasOrder||prey.exploring;if(!holds){if(prey.exploring)prey.recover=true;if(!carryOn)CancelOrder(prey);else prey.sentry=false;}
   if(prey.owner==0)NoteAt(prey,prey.hp<=0?"A "+name+" killed your "+UnitName(prey)+".":"A "+name+" attacked your "+UnitName(prey)+(holds?"; it holds its position.":prey.exploring?"; it is getting away and will explore on.":prey.hasOrder?"; it carries on along its route.":"."));
-  if(prey.hp<=0){units.Remove(prey);DrownStranded();}else if(a.hp<=0){Victory(prey);if(prey.owner==0)NoteAt(prey,"Your "+UnitName(prey)+" killed the "+name+".");}
+  if(prey.hp<=0){units.Remove(prey);DrownStranded();}else if(a.hp<=0){/* no victory towards promotion: owner, 22 Dec 2026, "Remove it" (no hunting rewards of any kind) */if(prey.owner==0)NoteAt(prey,"Your "+UnitName(prey)+" killed the "+name+".");}
  }
  Unit NearestPrey(Animal a,int range){Unit best=null;int least=int.MaxValue;foreach(var u in PreyNear(a.x,a.y)){int d=Distance(a.x,a.y,u.x,u.y);if(d>range||d>=least||AnimalPrey(u.x,u.y)==null)continue;best=u;least=d;}return best==null?null:AnimalPrey(best.x,best.y);}
  void AnimalsTurn(){
@@ -167,7 +167,7 @@ public partial class World {
  bool FightAnimal(Unit u,Animal a){
   if(Power[u.type]==0)return false;int dealt,taken;AnimalExchange(u,a,out dealt,out taken);LogStrike(u,a.x,a.y);a.hp-=dealt;u.hp-=taken;u.moves=0;string name=AnimalCatalog.Names[a.kind];
   if(u.owner==0)NoteAt(u,UnitName(u)+" fights a "+name+".");
-  if(a.hp<=0){animals.Remove(a);if(u.hp>0)Victory(u);if(u.owner==0)Note("The "+name+" is dead.");}
+  if(a.hp<=0){animals.Remove(a);/* killing a wild creature earns nothing, not even a victory towards promotion (owner, 22 Dec 2026) */if(u.owner==0)Note("The "+name+" is dead.");}
   if(u.hp<=0){if(u.owner==0)NoteAt(u,"The "+name+" killed your "+UnitName(u)+".");units.Remove(u);DrownStranded();}
   CheckVictory();return true;
  }
