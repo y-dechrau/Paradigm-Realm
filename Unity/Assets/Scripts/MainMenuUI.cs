@@ -4,7 +4,7 @@ namespace ParadigmRealm {
 // the choose your civilisation and New game - the world screens"). Same frame and header (Resources/UI/Setup/setup2-menu is the
 // Choose-your-civilisation picture with its words and dividers cleared), the same Cambria/Garamond lettering and gold capitals, and
 // the same two large buttons along the foot (setup2-big-on, setup2-big, cut whole from that picture): New Game and Continue. The
-// world painting (Visuals/title-world) sits in a gold-framed panel on the left; the other choices are the pages' option bars in a
+// world painting (Visuals/title-earth) sits in a gold-framed panel on the left; the other choices are the pages' option bars in a
 // panel on the right. Laid out in the picture's own 1672 x 941 pixels (SetupMatrix), like both pages.
 public partial class RealmGame {
  // A panel as on the world page: a gold rule, a dark line inside it, and a fainter gold rule inside that.
@@ -24,7 +24,7 @@ public partial class RealmGame {
    t.normal.textColor=t.hover.textColor=new Color(0,0,0,.6f);GUI.Label(new Rect(r.x+1.2f,r.y+1.6f,r.width,r.height),c,t);t.normal.textColor=t.hover.textColor=new Color(.97f,.94f,.84f);GUI.Label(r,c,t);}
   // ---------- the painting ----------
   var painting=new Rect(32,100,1040,692);MenuPanel(painting);
-  var backdrop=Art("title-world");if(backdrop!=null&&Event.current.type==EventType.Repaint)GUI.DrawTexture(new Rect(painting.x+8,painting.y+8,painting.width-16,painting.height-16),backdrop,ScaleMode.ScaleAndCrop);
+  var backdrop=Art("title-earth");if(backdrop!=null&&Event.current.type==EventType.Repaint)GUI.DrawTexture(new Rect(painting.x+8,painting.y+8,painting.width-16,painting.height-16),backdrop,ScaleMode.ScaleAndCrop);
   // ---------- the other choices ----------
   var side=new Rect(1088,100,552,692);MenuPanel(side);
   SetupHeading(1112,116,"Earth: The First Age");

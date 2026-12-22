@@ -12,6 +12,8 @@ Owner's order: no leading a people of another world until the player has become 
 
 **Second sweep the same evening** (owner: "even more methodical"): 45 automated games (`-soak`), two independent code reviews, the whole engine checks inside the built game (`-fullChecks`) and all 33 screen tests. **Implemented:** no town is founded on burning ground; a creature that borders grew round walks out or leaves; six smaller fixes and four out-of-date checks corrected (table in the README). **Not fixed / not verified:** one engine check that failed before today still fails (a rival with one town at turn 40 in an old-rules test game); not a Unity test run; not hand-played.
 
+**Opening screen picture** (owner, 22 Dec, night): replaced with a home-world-only painting in the current style. Implemented; checked by `-hudShot -setupOnly`.
+
 **Volcano as a painted picture** (owner report, 22 Dec, night): implemented, drawing only; see `Volcano-2026-12-22/README.md`. Checked by screen tests on a csc-built DLL, not hand-played.
 
 **Dev entry on the game menu** (owner, 22 Dec, night): the world editor is opened from the game menu under Dev, behind a password asked once a session; Ctrl+W asks for it too. Implemented; checked by `-hudShot -devMenuOnly` on a csc-built DLL, not hand-played.

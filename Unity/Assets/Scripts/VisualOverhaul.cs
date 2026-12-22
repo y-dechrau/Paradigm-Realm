@@ -50,7 +50,7 @@ namespace ParadigmRealm {
   }
   // Civilisations waiting for portrait art join the game as soon as their picture is in Resources/Leaders.
   void EnableCivilisationsWithArt(){for(int i=0;i<CivilisationCatalog.Count;i++)if(CivilisationCatalog.AwaitingArt[i]&&Portrait(CivilisationCatalog.Portraits[i])!=null){CivilisationCatalog.Enabled[i]=true;CivilisationCatalog.AwaitingArt[i]=false;}}
-  Texture2D Art(string name){Texture2D t;if(!visualArt.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("Visuals/"+name);if(t==null&&name.StartsWith("unit-")&&name.Length==7)t=LooseUnit(name);visualArt[name]=t;}return t;}
+  Texture2D Art(string name){Texture2D t;if(!visualArt.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("Visuals/"+name);if(t==null&&name.StartsWith("unit-")&&name.Length==7)t=LooseUnit(name);if(t==null&&name=="title-earth")t=LooseLook(name);/* the opening picture of 22 Dec 2026, loose beside the Look pictures until an editor build */visualArt[name]=t;}return t;}
   // Pictures added while the editor could not build (21 Dec 2026) are read from ParadigmRealm_Data\Units beside the game.
   static Texture2D LooseUnit(string name){try{string file=System.IO.Path.Combine(Application.dataPath,"Units",name+".png");if(!System.IO.File.Exists(file))return null;var t=new Texture2D(2,2,TextureFormat.RGBA32,false);if(!t.LoadImage(System.IO.File.ReadAllBytes(file),false)){UnityEngine.Object.Destroy(t);return null;}t.name=name;return t;}catch(Exception){return null;}}
   void LoadVisualArt(){

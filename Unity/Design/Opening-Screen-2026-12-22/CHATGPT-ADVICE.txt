@@ -1,0 +1,5 @@
+1. **B is slightly closer** to the screenshot’s style. Its darker outlines, stronger contrast, richer greens and more distinctly defined trees resemble the game’s sprites. A is softer and more painterly, but its mountains, farmland, vegetation and coastline still feel convincingly Paradigm Realm. I would keep A.
+
+2. **A reads unmistakably as Earth.** No portals, supernatural terrain or otherworldly features. Roads, rivers, sailing and harbours are supported (`Unity/Design/IMPLEMENTATION-STATUS.md`, lines 195–199). The enlarged, detailed walled city is the biggest artistic liberty compared with the actual map. It could suggest more detailed settlement graphics than players encounter. I couldn't verify every architectural feature.
+
+3. **No release-blocking flaws.** The ship’s rigging and some tightly packed city rooftops look slightly muddled. The isolated brown rock formation above the farmland looks unusually angular. Neither should be distracting at the intended display size. No visible text, watermark or obvious generation artefacts. The important subjects are comfortably clear of the side crops. I haven't inspected the framed version directly.

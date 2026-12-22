@@ -114,7 +114,7 @@ public partial class RealmGame {
  // The top banner (emblem, title and subtitle, close cross) and the strip of figures along the bottom.
  bool CourtChrome(string titleText,string subtitle){
   var full=FullCanvas;Fill(full,new Color(.03f,.05f,.1f));
-  {var painting=Art("title-world");if(painting!=null){GUI.DrawTexture(full,painting,ScaleMode.ScaleAndCrop);Fill(full,new Color(.03f,.05f,.11f,.86f));}}
+  {var painting=Art("title-earth");if(painting!=null){GUI.DrawTexture(full,painting,ScaleMode.ScaleAndCrop);Fill(full,new Color(.03f,.05f,.11f,.86f));}}
   // A sprinkling of faint stars over the navy, fixed so it does not shimmer.
   for(int k=0;k<70;k++){int h=(k*7919+13)%100003;float sx=h%1280,sy=(h/1280*37)%800;Fill(new Rect(sx,sy,1,1),new Color(1,1,1,.12f+(k%3)*.06f));}
   // Every border inside the screen (owner report, 21 Nov 2026: the top and bottom frames were cut off).

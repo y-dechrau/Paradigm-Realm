@@ -47,7 +47,7 @@ public partial class RealmGame {
  string faithHint="";
  // ---------- the screen ----------
  void DrawFaithScreen(){
-  var full=new Rect(0,38,1280,762);var painting=Art("title-world");Fill(full,new Color(.03f,.05f,.1f,1f));if(painting!=null)GUI.DrawTexture(full,painting,ScaleMode.ScaleAndCrop);Fill(full,new Color(.02f,.03f,.07f,.45f));
+  var full=new Rect(0,38,1280,762);var painting=Art("title-earth");Fill(full,new Color(.03f,.05f,.1f,1f));if(painting!=null)GUI.DrawTexture(full,painting,ScaleMode.ScaleAndCrop);Fill(full,new Color(.02f,.03f,.07f,.45f));
   DrawRail();faithHint="";var me=world.nations[0];int state=world.StateReligion(0);var rec=world.Record(state);
   // Header.
   var head=new Rect(80,46,900,88);FaithFrame(head);GUI.DrawTexture(new Rect(head.x+12,head.y+6,76,76),SunEmblem());Fill(new Rect(head.x+98,head.y+12,1,64),new Color(FaithGold.r,FaithGold.g,FaithGold.b,.6f));
