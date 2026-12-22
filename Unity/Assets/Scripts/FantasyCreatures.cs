@@ -28,8 +28,12 @@ public partial class World {
   if(animals==null)return;
   foreach(var a in animals.ToList()){
    if(a.kind<0||a.kind>=AnimalCatalog.Names.Length){animals.Remove(a);continue;}
+   // Nor does one stay where no creature can stand: on water, on a peak or in a town (land changed in the world editor; ChatGPT's
+   // second review, 22 Dec 2026).
+   {var on=At(a.x,a.y);if(on==null||PixelArt.IsWater(on.terrain)||World.IsImpassable(on.terrain)||cities.Any(c=>c.x==a.x&&c.y==a.y)){animals.Remove(a);continue;}}
    int here=FaunaAt(At(a.x,a.y));if(here==Fauna.Of(a.kind))continue;
    int to=here==Fauna.Fantasy&&a.kind<Fauna.Instead.Length?Fauna.Instead[a.kind]:-1;if(to<0)animals.Remove(a);else a.kind=to;}
+  if(dens!=null)dens.RemoveAll(d=>{var on=At(d.x,d.y);return on==null||PixelArt.IsWater(on.terrain)||World.IsImpassable(on.terrain)||cities.Any(c=>c.x==d.x&&c.y==d.y);});
   if(dens!=null)foreach(var d in dens){bool fey=FaunaAt(At(d.x,d.y))==Fauna.Fantasy;if(fey&&d.kind!=Fauna.PackKind)d.kind=Fauna.PackKind;else if(!fey&&d.kind==Fauna.PackKind)d.kind=3;}
  }
 }

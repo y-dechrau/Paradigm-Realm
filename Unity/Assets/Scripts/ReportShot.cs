@@ -68,8 +68,8 @@ namespace ParadigmRealm { public partial class RealmGame {
    legendsOpen=false;}
   // The Court: a second proposal in one turn is put to them, and a waiting one is named beforehand.
   {world.met[1]=true;var p=world.Relation(0,1);p.lastA=world.turn;p.lastB=world.turn;world.offers.RemoveAll(o=>o.from==0&&o.to==1||o.from==1&&o.to==0);
-   var draft=new DiplomaticOffer{from=0,to=1,kind=TreatyKind.Access};Probe("you may propose again in the same turn",world.ProposalWait(draft)=="");
-   var sent=world.Propose(draft);Probe("the proposal was laid before them",world.proposalPut);
+   bool byTech=world.diplomacyByTech;world.diplomacyByTech=false;/* this is about the turn limit, not about what technology a pact waits for (21 Dec 2026) */var draft=new DiplomaticOffer{from=0,to=1,kind=TreatyKind.Access};Probe("you may propose again in the same turn",world.ProposalWait(draft)=="");
+   var sent=world.Propose(draft);Probe("the proposal was laid before them",world.proposalPut);world.diplomacyByTech=byTech;
    detailsScreen="Diplomacy";diplomacyPartner=1;diplomacyChooser=false;ResetDiplomacyUI();ShowProposalAnswer(1,sent);yield return Frames(12);yield return Shot(folder,"report-5-court.bmp",10);
    world.offers.Add(new DiplomaticOffer{id=world.nextDiplomaticId++,from=1,to=0,kind=TreatyKind.NonAggression,status=0,created=world.turn,expires=world.turn+3});
    Probe("with their proposal waiting, the reason is given beforehand",world.ProposalWait(new DiplomaticOffer{from=0,to=1,kind=TreatyKind.Commercial}).Contains("waiting"));

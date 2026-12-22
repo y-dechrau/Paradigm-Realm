@@ -13,7 +13,7 @@ public partial class RealmGame {
  IEnumerator LandmarkShots(string folder){
   Directory.CreateDirectory(folder);tutorialOn=false;tutorialStep=-1;guide=false;
   string scenario=Path.Combine(Application.temporaryCachePath,"landmark-shot.json");File.WriteAllText(scenario,JsonUtility.ToJson(World.ValleyTalkScenario("plenty")));LoadFile(scenario);activeSavePath=null;mainMenu=false;nameSetup=false;viewRealm=0;
-  selected=-1;cityId=-1;var home=world.cities.First(c=>c.owner==0);var gate=world.HomeGates().First();
+  selected=-1;cityId=-1;var home=world.cities.First(c=>c.owner==0);var gate=world.HomeGates().OrderBy(g=>{var s=world.SiteOf(world.GateTwin(g));return s!=null&&s.design==6&&s.sea>0?1:0;}).First();/* not a pair whose far end is an Iris in water: that end names the pair (20 Dec 2026) */
   Func<Tile,int,Tile> nb=(t,k)=>world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);
   Func<Tile,bool> free=t=>t.realm==0&&t.gateLink==0&&!t.village&&!t.ruin&&!world.cities.Any(c=>world.Distance(c.x,c.y,t.x,t.y)<5)&&!world.units.Any(u=>world.Distance(u.x,u.y,t.x,t.y)<5)&&Enumerable.Range(0,6).All(k=>{var n=nb(t,k);return n!=null&&n.realm==0&&n.gateLink==0;});
   // Every other home gate out of the picture, so the Book of Legends lists only the one being shown.
@@ -30,7 +30,7 @@ public partial class RealmGame {
    // 1. The discovery screen, opened as in play by the gate coming into view.
    yield return Frames(10);Probe(name+": first sight opens the discovery screen",gateScene==site);if(gateScene!=site){if(!world.gatesFound.Contains(site.y*world.Width+site.x))world.gatesFound.Add(site.y*world.Width+site.x);StartGateScene(site);}
    yield return new WaitForSecondsRealtime(5.5f);yield return Shot(folder,tag+"-1-discovery.bmp",0);
-   Probe(name+": the screen is titled with the landmark",world.LandmarkTitle(0,site)=="The "+name);
+   Probe(name+": the screen is titled with the landmark ("+world.LandmarkTitle(0,site)+"; fits "+world.DesignFits(d,site,facing)+")",world.LandmarkTitle(0,site)=="The "+name);
    gateScene=null;gateScenePicture=null;
    Probe(name+": the world beyond stays unknown",!world.WorldKnownAtHome(world.GateTwin(site).realm));
    if(d!=1&&d!=4)continue;

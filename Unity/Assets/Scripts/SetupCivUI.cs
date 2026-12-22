@@ -32,7 +32,7 @@ public partial class RealmGame {
  void DrawPageLocked(int g){
   int need=Mastery.PageNeeds(g);string who=SpeciesPeoples.SpeciesNames[Mastery.PageSpecies[g-1]];
   SetupCapsFit(48,540,who+" — locked",26,1250);
-  var parts=new System.Collections.Generic.List<string>{CivLabel("Achievement",15)+" — "+Mastery.Titles[need]+". "+Mastery.Opens[need]+" cannot be led until it is earned; once earned they stay open in every new game.",CivLabel("Until then",15)+" — "+(need==Mastery.Fantasy?"choose one of the Kingdoms; on the next page, Rivals: Elves, orcs and dwarves sets the game in their world.":"choose one of the Kingdoms. The Infernal Depths lie beyond a gateway in every new game.")};var how=new System.Collections.Generic.List<string>{CivLabel("How",15)+" — "+Mastery.HowTo[need]};
+  var parts=new System.Collections.Generic.List<string>{CivLabel("Achievement",15)+" — "+Mastery.Titles[need]+". "+Mastery.Opens[need]+" cannot be led until it is earned; once earned they stay open in every new game.",CivLabel("Until then",15)+" — "+(need==Mastery.Fantasy?"choose one of the Kingdoms; on the next page, Rivals: Elves, orcs and dwarves sets the game in their world.":"choose one of the Kingdoms. The Infernal Depths can be reached in every new game.")};var how=new System.Collections.Generic.List<string>{CivLabel("How",15)+" — "+Mastery.HowTo[need]};
   SetupFlow(new Rect(60,594,790,196),parts,10);SetupFlow(new Rect(916,594,712,196),how,10);}/* two columns, either side of the painted divider */
  void DrawCivSetup(){
   CivSetupStyles();Wide();Fill(FullCanvas,new Color(.035f,.06f,.12f));

@@ -116,3 +116,60 @@ map is not left empty; it advised walk and attack clips, which were not painted.
   photographs the eight creatures (`fantasy-creatures.bmp`).
 - Not done: no whole game was played to either achievement; nobody has played a demon people; the creatures' numbers are first
   guesses; csc-built DLL, not a Unity test run; not hand-played.
+
+## Second sweep (22 December 2026, evening)
+
+Owner: "do another check for any glitches or errors please be even more methodical". Four separate methods, so that each could
+catch what the others miss.
+
+**1. Automated games** (`SoakProbe.cs`, `-soak <folder> [-soakTurns N] [-soakGame g] [-soakShift s]`). Games set up as New Game
+sets them up, played in the built game with nothing drawn by the hundred-game probe's bot: a kingdom, an orc people and two
+demon peoples as the player, against kingdoms and against elves, orcs and dwarves, on three map sizes; every gateway is opened
+at turn 30 and a party of the player's set down in the Depths. After every turn it tests the save rules and about fifty other
+conditions (each creature in its own world, none in a town, on water, on a unit or staying inside borders; dens; no people
+dealt twice; no barred soldier; land numbers and land names of each world; notes with words that must never appear; the
+achievements' reckoning), and every tenth turn saves, loads and compares. 45 games of 130 to 250 turns were played (the first ten before the fixes below, the rest after). It is not
+a player and not the hundred-game run.
+
+**2. ChatGPT's second audit** of the two commits (third part of `CHATGPT-ADVICE.txt`) and **3. an independent review by a second
+Claude** with no knowledge of the first review. **4. The whole of the engine checks** (`-fullChecks <folder>`, the six sets
+Unity's menu runs), which had not been run since Unity signed out on 19 December, and all 33 screen tests (`-hudShot <folder> -<name>Only`).
+
+Faults found and fixed:
+
+| Fault | Found by | Fix |
+|---|---|---|
+| Demon peoples founded towns on Magma fields (5 of the first 10 games); their own guards burned every turn and never healed. The same was possible on a volcano at home. | games | No town is founded on burning ground (`SiteReason`, so the adviser and rivals never choose it); in a town already standing there nobody burns. |
+| A creature that borders grew round stood inside them for good, since no step on owned land is open to it (every game, both worlds). | games | It walks out to the nearest open ground within 4 tiles, or leaves (`World.LeaveBorders`). |
+| Development runs were kept off the owner's achievement record by a field of another file of the same class; C# does not promise which is set first, so an editor build could have let a test run write the record. | both reviews | Read from the command line itself (`MasteryAtStart`). |
+| An achievement earned while a full page was open was written down only when the map was next drawn. | Claude review | `MasteryWatch` runs before every page. |
+| Loading did not remove a creature or den left on water, a peak or in a town (land changed in the world editor). | ChatGPT | `SettleFauna`. |
+| Satellites' research line still said "Reveal the whole map". | ChatGPT | "Reveal the whole of the home world". |
+| The Depths achievement's wording said "Pass the gateway" and "lie beyond a gateway", before the player has learned what the landmarks are. | ChatGPT | "Find the way into the Infernal Depths", "can be reached in every new game". |
+| Four engine checks were out of date and failing: an animal kill expected a victory; the animal limit counted the Depths' creatures; the save check mistook local knowledge's list for an old map list; two counts of offered civilisations predated the Jade Dynasty and Serpent League portraits. | full checks | Checks corrected. |
+
+Looked at and left, for the owner:
+
+- **One engine check still fails, and did before today's work**: in its one old-rules test game on a flat map a home rival has
+  a single town at turn 40 (size 3, no gold, building nothing). Ten games set up as the menu sets them up had no rival with
+  one town at turn 80, so it was not chased further.
+- A rival that has lost every town but keeps a unit is still counted alive (3 of 45 games). Long-standing; Conquest does not
+  wait for it.
+- ChatGPT: an achievement earned in a game played with `-allPeoples` is kept if that save is later loaded normally; and the
+  Conquest route can still give the fantasy achievement after another victory has ended the game and the player plays on.
+  Both left: in each the player has in fact done what the achievement asks.
+- Creatures of the Depths may wander up to the gateway after appearing 6 or more tiles from it; the rule is about where they
+  appear.
+
+Not done: Unity's own test run (signed out); nobody played by hand; the bot never earned an achievement, so that path is
+covered by `MasteryChecks` only.
+
+Screen tests: seven of the 33 failed at first. None was a fault in the game: each was a test that an earlier change had left
+behind, and each was corrected and now passes (`landmark`: a pair whose far end is an Iris in water is named by that end, since
+20 Dec; `makeWay` and `realmMenu`: a game has one gateway and one other world since 19 and 22 Dec; `report` and `valley`: a pact
+laid by hand ignored the technology it waits for since 21 Dec; `wood`: the left click on outlying woodland was taken out on
+27 Nov, and a click was sent in the wrong units; `stageOne`: the route's goal turned out to be held by another people, so the
+unit rightly stopped beside it).
+
+End state: `-ruleChecks` 18 sets pass; `-fullChecks` passes diplomacy, empire, strategy and settlement, and foundation and
+content but for the one line above; 33 of 33 screen tests pass.

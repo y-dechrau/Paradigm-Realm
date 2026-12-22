@@ -10,6 +10,8 @@ Owner's order: no leading a people of another world until the player has become 
 
 **Not implemented / not verified:** no whole game was played to either achievement, and nobody has played a demon people; the thresholds and the creatures' numbers are first guesses; no walking or attack clips for the new creatures; the pictures are loose files beside the build until an editor build; csc-built DLL, not a Unity test run; not hand-played.
 
+**Second sweep the same evening** (owner: "even more methodical"): 45 automated games (`-soak`), two independent code reviews, the whole engine checks inside the built game (`-fullChecks`) and all 33 screen tests. **Implemented:** no town is founded on burning ground; a creature that borders grew round walks out or leaves; six smaller fixes and four out-of-date checks corrected (table in the README). **Not fixed / not verified:** one engine check that failed before today still fails (a rival with one town at turn 40 in an old-rules test game); not a Unity test run; not hand-played.
+
 ## The Infernal Depths, stage one (22 December 2026)
 
 Owner's order: a hellish world with its own biome tiles, technology tree and demonic wild animals. Details, tables and what ChatGPT advised: `Unity/Design/Infernal-Depths-2026-12-22/README.md`.

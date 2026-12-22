@@ -64,6 +64,7 @@ public partial class RealmGame {
      Probe("compose: the promise covers the painted tiles and not others",world.AccordCovers(a,inside.x,inside.y)&&!world.AccordCovers(a,outside.x,outside.y)&&a.area.Count==composeArea.Count);}}
    composeKind=3;composeAmount=3;composeTurns=8;composeGold=12;yield return Frames(5);yield return Shot(folder,"valley-compose-timber.bmp",10);composeWith=-1;
    foreach(var o in world.offers.Where(o=>o.to==0&&o.status==0))o.status=2;
+   world.diplomacyByTech=false;/* this pact is laid by hand to try the box; in play it waits for Writing (21 Dec 2026) */
    var pact=new DiplomaticOffer{id=world.nextDiplomaticId++,from=1,to=0,kind=Pacts.Kind[Pacts.NonAggression],created=world.turn,expires=world.turn+5,status=0};world.offers.Add(pact);
    world.rivalCalls.Add(new RivalCall{from=1,offer=pact.id,text="offers a non-aggression pact."});yield return Frames(10);Probe("call: a plain pact is answered in the box",World.PlainPact(pact));yield return Shot(folder,"valley-call-pact.bmp",10);
    var call=CallRect;{var at=wideMatrix.MultiplyPoint3x4(new Vector3(call.x+64+40,call.y+66+12,0));yield return ClickAt(at.x,at.y);}yield return Frames(5);Probe("call: Accept agrees the pact ("+pact.status+")",pact.status==1&&world.Pact(0,1,Pacts.NonAggression));

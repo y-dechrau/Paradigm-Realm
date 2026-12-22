@@ -20,7 +20,7 @@ public static class Mastery {
  public static readonly string[] Opens={"The elf, orc and dwarf civilisations","The demon civilisations"};
  public static readonly string[] HowTo={
   "Lead one of the Kingdoms against elf, orc and dwarf rivals (New Game, Rivals) and become dominant in their world: hold at least "+FantasyTowns+" towns, more than half of all the people of the world's towns, and half the rivals' capitals. Winning that game by Conquest also counts.",
-  "Pass the gateway into the Infernal Depths and become dominant there: hold at least "+DepthsTowns+" towns in the Depths, more than half of all the people of its towns, and half its demon peoples' capitals."};
+  "Find the way into the Infernal Depths and become dominant there: hold at least "+DepthsTowns+" towns in the Depths, more than half of all the people of its towns, and half its demon peoples' capitals."};
  // The achievement a civilisation waits for; -1 for one that is always free to lead.
  public static int Needed(int civ){if(civ<0||civ>=CivilisationCatalog.Count)return -1;if(CivilisationCatalog.InFantasyWorld(civ))return Fantasy;var p=SpeciesPeoples.Of(civ);return p!=null&&p.World==SpeciesPeoples.Demons?Depths:-1;}
  // The pages of cards on New Game after the Kingdoms: the species, and the achievement that opens each.
@@ -70,7 +70,10 @@ public partial class World {
 public partial class RealmGame {
  const string MasteryPref="RealmWorldMastery";
  // Development runs never read or write the owner's record: they see every people open unless a probe says otherwise.
- static int masteryOverride=Environment.GetCommandLineArgs().Contains("-allPeoples")||devRun?(1<<Mastery.Count)-1:-1;
+ static int masteryOverride=MasteryAtStart();
+ // Read from the command line itself, not from devRun: that field belongs to another file of this class, and C# does not promise
+ // which file's fields are set first (ChatGPT's second review, 22 Dec 2026). Keep the test in step with devRun (IdlePrompt.cs).
+ static int MasteryAtStart(){return Environment.GetCommandLineArgs().Any(a=>a=="-allPeoples"||a=="-soak"||a=="-ruleChecks"||a=="-fullChecks"||a.EndsWith("Shot")||a.EndsWith("Probe")||a=="-spriteCompare"||a=="-resourceGallery")?(1<<Mastery.Count)-1:-1;}
  int masteryShow=-1;
  static int MasteryUnlocked(){if(masteryOverride>=0)return masteryOverride;try{return PlayerPrefs.GetInt(MasteryPref,0);}catch{return 0;}}
  static bool MasteryOpen(int which){return which<0||(MasteryUnlocked()&(1<<which))!=0;}
@@ -162,6 +165,11 @@ public static class FantasyCreatureChecks {
   // Killing a wild creature earns nothing, not even a victory towards promotion (owner, 22 Dec 2026: "Remove it").
   {var h=World.New(5300,"Verdant Union",0,1,1,0,1,1,4,0,hex:true,natives:false,wild:false,worlds:0);var s=h.units.First(x=>x.owner==0);var guard=h.Add(0,2,s.x,s.y);if(h.animals==null)h.animals=new System.Collections.Generic.List<Animal>();
    var beast=new Animal{id=h.nextId++,kind=3,x=s.x,y=s.y,hp=1};h.animals.Add(beast);h.AnimalAttacks(beast,guard);Check(beast.hp<=0&&guard.hp>0&&guard.victories==0&&guard.promotion==0,"a soldier who kills a wild creature earns no victory");}
+  // Second sweep, 22 Dec 2026: no town on burning ground, and a creature that borders grew round walks out or leaves.
+  {var h=World.New(5301,"Verdant Union",0,1,1,0,1,1,4,0,hex:true,natives:false,wild:false,worlds:0);var s=h.units.First(x=>x.owner==0&&x.type==0);var at=h.At(s.x,s.y);int was=at.terrain;at.terrain=17;Check(h.FoundReason(s)!="","no town is founded on burning ground");at.terrain=was;Check(h.FoundReason(s)=="","and the same place is free again without it");
+   var town=h.Found(s);Check(town!=null,"the town is founded");h.wildlife=true;if(h.animals==null)h.animals=new System.Collections.Generic.List<Animal>();h.animals.Clear();
+   var within=h.tiles.First(t=>t.owner==0&&!(t.x==town.x&&t.y==town.y)&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&!h.units.Any(u=>u.x==t.x&&u.y==t.y));var deer=new Animal{id=h.nextId++,kind=12,x=within.x,y=within.y,hp=10};h.animals.Add(deer);h.TickAnimalsForChecks(false);
+   Check(!h.animals.Contains(deer)||h.At(deer.x,deer.y).owner<0,"a creature inside borders walks out or leaves");Check(!h.animals.Contains(deer)||h.Distance(deer.x,deer.y,within.x,within.y)<=4,"and goes no further than four tiles in a turn");}
   // A fantasy world fills with its own creatures and none of the home world's; a world of the kingdoms the other way round.
   for(int seed=1;seed<=3;seed++){
    var f=World.New(5200+seed,"Verdant Union",0,1,1,0,1,1,4,0,hex:true,natives:false,wild:true,worlds:0,fantasyRivals:true);f.wildlife=true;

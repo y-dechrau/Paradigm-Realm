@@ -69,6 +69,7 @@ namespace ParadigmRealm
             MapKeyboardInput();
             BuildHudRects();
             NoteTutorialScreens();
+            MasteryWatch();/* written down at once, whatever page is open (an achievement can be earned from a full page); its panel waits for the map */
             if(researchScreen){tutorialResearchSeen=true;Wide();DrawResearchScreen();DrawSaveToast();return;}
             if(detailsScreen!=""){DrawTopBar();Centred();if(legendsOpen)DrawLegends();else DrawDetailsScreen();DrawSaveToast();return;}
             if(cityScreen){DrawTopBar();Centred();DrawCityScreen();DrawSaveToast();return;}

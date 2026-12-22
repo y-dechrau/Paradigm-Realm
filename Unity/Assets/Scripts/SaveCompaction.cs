@@ -42,7 +42,7 @@ public static class SaveCompactionChecks {
   var odd=new bool[13];odd[0]=odd[7]=odd[8]=odd[12]=true;Check(Same(SaveCompaction.Unpack(SaveCompaction.Pack(odd)),odd),"bits survive packing at a length that is not a whole byte");
   var w=World.New(4601,"Compact",hex:true);w.EndTurn();w.EndTurn();
   int seen=0;foreach(var n in w.nations)foreach(var k in n.known)if(k)seen++;Check(seen>0,"the test world has explored tiles");
-  string json=JsonUtility.ToJson(w);Check(!json.Contains("\"known\":["),"a new save holds no plain true/false lists");
+  string json=JsonUtility.ToJson(w);Check(!json.Contains("\"known\":[true")&&!json.Contains("\"known\":[false"),"a new save holds no plain true/false lists");/* local knowledge keeps a list of numbers under the same name, which is not what this looks for (22 Dec 2026) */
   var back=SaveCompaction.FromSave(json);back.UpgradeSave();Check(back.Valid(),"a packed save loads and is valid");
   for(int i=0;i<w.nations.Length;i++)Check(Same(back.nations[i].known,w.nations[i].known),"civilisation "+i+" keeps exactly the tiles it knew");
   // An older save: the plain list where the packed field now is.

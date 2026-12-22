@@ -6,9 +6,13 @@ namespace ParadigmRealm {
 public partial class RealmGame {
  System.Collections.IEnumerator MakeWayShots(string folder){
   System.IO.Directory.CreateDirectory(folder);
-  seedText="421";setupSize=1;mainMenu=false;nameSetup=false;guide=false;tutorialOn=false;tutorialStep=-1;StartGame();hasSession=true;guide=false;tutorialOn=false;tutorialStep=-1;yield return Frames(20);
+  // A game has one gateway since 22 Dec 2026, and it may be the Iris out at sea, with no land beside it: take the first seed whose
+  // gateway has ground next to it.
+  for(int seed=421;seed<440;seed++){seedText=seed.ToString();setupSize=1;mainMenu=false;nameSetup=false;guide=false;tutorialOn=false;tutorialStep=-1;StartGame();
+   if(world.AllGates().Any(g=>g.realm==0&&!world.GateOpen(g)&&world.SeaOf(g)==0&&!PixelArt.IsWater(g.terrain)&&world.tiles.Any(t=>t.realm==0&&world.Distance(t.x,t.y,g.x,g.y)==1&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&t.gateLink==0)))break;}
+  hasSession=true;guide=false;tutorialOn=false;tutorialStep=-1;yield return Frames(20);
   world.LearnHomeWorldForShots();world.Found(world.units.First(u=>u.owner==0&&u.type==0));world.RebuildTerritory();world.met[1]=true;
-  var gate=world.AllGates().First(g=>g.realm==0&&!world.GateOpen(g)&&!PixelArt.IsWater(g.terrain));gate.owner=0;world.units.RemoveAll(u=>u.x==gate.x&&u.y==gate.y);var theirs=world.Add(1,2,gate.x,gate.y);
+  var gate=world.AllGates().Where(g=>g.realm==0&&!world.GateOpen(g)).OrderBy(g=>PixelArt.IsWater(g.terrain)||world.SeaOf(g)>0?1:0).First();/* a game has one gateway since 22 Dec 2026; it may be the Iris */gate.owner=0;world.units.RemoveAll(u=>u.x==gate.x&&u.y==gate.y);var theirs=world.Add(1,2,gate.x,gate.y);
   var beside=world.tiles.First(t=>t.realm==0&&world.Distance(t.x,t.y,gate.x,gate.y)==1&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&t.gateLink==0);world.units.RemoveAll(u=>u.x==beside.x&&u.y==beside.y);world.Add(0,2,beside.x,beside.y);world.Reveal();
   while(world.NextNewGate()!=null){}gateScene=null;gateScenePicture=null;world.newContacts.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();cityScreen=false;detailsScreen="";selected=-1;
   isoWidth=128;FocusTile(gate.x,gate.y);yield return Frames(30);yield return Shot(folder,"makeway-0-before.bmp",20);

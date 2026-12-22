@@ -210,7 +210,7 @@ Both offensive and defensive animal kills call `Victory`. That increments victor
 
 A player can therefore train soldiers against Infernal creatures despite the documented no-reward rule. The check intended to verify that rule stores the gold balance and immediately compares it with itself, without performing a kill.
 
-**Smallest fix:** If Matt's no-reward ruling includes military progression, guard both `Victory` calls with `!InfernalCreature(a.kind)`. Replace the ineffective test with actual attacking and defending kills and compare gold, victories, promotion and era score.
+**Smallest fix:** If the owner's no-reward ruling includes military progression, guard both `Victory` calls with `!InfernalCreature(a.kind)`. Replace the ineffective test with actual attacking and defending kills and compare gold, victories, promotion and era score.
 
 **Owner clarification worth preserving:** Ordinary animal combat may intentionally provide experience. The code definitely awards it. Whether that exception should extend to Infernal creatures is the remaining design question.
 
@@ -343,3 +343,258 @@ I could not establish the following through source inspection alone:
 I would prioritise fixes **1–4, 6 and 8** before the next build. They address exploration, starting fairness, incorrect terrain behaviour and misleading progression information.
 
 **Files modified: none.** No GitHub backup was necessary for this advisory review.
+===== 3. SECOND AUDIT (after commits e31db8a and c8d2b11) =====
+# Second audit — Paradigm Realm 0.28
+
+I reviewed commits `e31db8a` and `c8d2b11` against the design notes, previous audit and current C# implementation. I excluded the thirteen previously addressed findings.
+
+**I found six remaining issues**, including an achievement persistence loophole, an achievement awarded after a game has been decided, and two wildlife consistency problems.
+
+All file references below are relative to `Unity/Assets/Scripts/`.
+
+## A. World mastery
+
+### 1. CERTAIN — Development achievements can reach the permanent record through saves
+
+**Files and methods**
+
+- `WorldMastery.cs:37–68` — `MasteryCheck`
+- `WorldMastery.cs:73–84` — `MasteryWatch`
+- `FoundationUI.cs:81–87` — `AtomicSave`
+- `RealmGame.cs:30` — `LoadFile`
+
+**Condition:** `masteryOverride` prevents direct writes to PlayerPrefs during an override run, but `MasteryCheck()` still sets the serialised `World.masteries` bits.
+
+**Scenario**
+
+1. Launch with `-allPeoples`.
+2. Earn the Depths achievement in that game.
+3. Save normally.
+4. Restart without `-allPeoples`.
+5. Load that save.
+
+`MasteryWatch()` sees an achievement missing from the permanent record and writes it to PlayerPrefs.
+
+This contradicts the documented intention that `-allPeoples` opens civilisations without earning anything.
+
+**Smallest fix:** Give override games a persistent achievement-ineligible flag. Suppress new mastery awards and permanent imports for those games, while preserving achievements legitimately earned before an existing save was opened under an override.
+
+### 2. CERTAIN — The Conquest shortcut can award mastery after losing
+
+**Files and methods**
+
+- `WorldMastery.cs:57` — `MasteryOf`
+- `World.cs:880` — `CheckVictory`
+- `Victory.cs:21–23` — `ConquestAchieved`
+- `GameEnd.cs:16–22` — `PlayOn`
+
+**Condition:** The shortcut tests `ConquestAchieved(0)` independently of whether a Conquest victory can actually be awarded.
+
+`CheckVictory()` calls `MasteryCheck()` before checking `result` or `PlayedOn`.
+
+**Scenario:** A kingdom loses by Transcendence, chooses Keep Playing, and subsequently acquires every surviving rival capital while holding fewer than three towns.
+
+The game cannot award a Conquest victory anymore. Nevertheless, the fantasy achievement can be earned through its Conquest shortcut.
+
+The same distinction matters when another victory condition has already set `result` during turn processing.
+
+**Smallest fix:** Restrict the Conquest shortcut to an actual player Conquest victory or a currently undecided game in which Conquest can still be awarded.
+
+Keep the ordinary territorial dominance calculation separate if the owner wants players to continue earning achievements after Keep Playing.
+
+### 3. LIKELY — Partial-class static initialisation can defeat development-run protection
+
+**Files and methods**
+
+- `IdlePrompt.cs:12` — `devRun`
+- `WorldMastery.cs:73` — `masteryOverride`
+- `WorldMastery.cs:75–84` — `MasteryUnlocked`, `MasteryWatch`
+
+**Condition:** The static field initialiser for `masteryOverride` reads another static field declared in a different part of the partial `RealmGame` class.
+
+C# does not guarantee the relative initialisation order of fields declared across separate partial-class declarations.
+
+**Scenario:** A compilation orders the mastery declaration before the idle-prompt declaration. A `-hudShot` launch evaluates `devRun` while it still has its default value of `false`. Consequently, `masteryOverride` becomes `-1`, enabling normal PlayerPrefs access.
+
+I cannot establish that the current shipped assembly uses this ordering.
+
+**Smallest fix:** Extract command-line detection into a static method and call that method directly from both initialisers. Avoid depending on the initialised value of another partial-class field.
+
+## B. Civilisation selection
+
+I found no demonstrated route through the normal setup screens that allows a locked people to be started.
+
+The important protections are in:
+
+- `SetupCivUI.cs:48–55` — changing groups and validating the selection.
+- `SetupCivUI.cs:62–74` — preventing interaction with locked cards.
+- `SetupCivUI.cs:91` — disabling Next.
+- `RealmGame.cs`, `StartGame` — the final catalogue eligibility check.
+
+The separate Rivals selection in `SetupWorldUI.cs:124` can deliberately change the opponent group after the civilisation page. That is consistent with the documented independent Rivals choice.
+
+I found no evidence that a stale `proposedName` grants catalogue traits, portraits or civilisation identity.
+
+## C. Fantasy creatures, wildlife and dens
+
+### 4. CERTAIN — The world editor can strand creatures on water and impassable terrain
+
+**Files and methods**
+
+- `WorldEditor.cs:43–49` — `EditorClick`
+- `WorldEditor.cs:26–33` — `CloseEditor`
+- `FantasyCreatures.cs:27–34` — `SettleFauna`
+- `Wildlife.cs:40,52` — `AnimalGround`, `OpenToAnimal`
+
+**Condition:** Changing terrain underneath an existing animal does not relocate or remove it. Closing the editor rebuilds several world systems without checking animal placement.
+
+`SettleFauna()` subsequently checks the creature's world classification, but a creature already belonging to that world passes immediately.
+
+**Scenario:** Paint a lake underneath a barrow wolf on the fantasy map. Close the editor, save and reload. The wolf remains a recognised fantasy creature on an invalid tile.
+
+The same problem applies to a den underneath edited terrain.
+
+**Smallest fix:** When terrain editing changes a tile, revalidate any animal and den occupying it against the resulting terrain. Remove or relocate invalid occupants. Apply the same terrain check during save settlement.
+
+### 5. CERTAIN — Save conversion does not validate the resulting creature's habitat
+
+**Files and methods**
+
+- `FantasyCreatures.cs:20,27–34` — `Instead`, `SettleFauna`
+- `Wildlife.cs:40,52` — `AnimalGround`, `OpenToAnimal`
+- `Wildlife.cs:139` — `AnimalSteps`
+- `WorldMastery.cs:179–180` — older-save conversion check
+
+**Condition:** Conversion changes `a.kind` without validating the tile's terrain, ownership, gateway status or waterside requirement. Dens are likewise reclassified without validating their locations.
+
+**Scenario:** An older fantasy save contains a crocodile on a tile whose neighbouring water has been removed by editing. Loading converts it to a mire lurker on dry inland ground.
+
+A creature overrun by expanding borders can similarly remain inside those borders following conversion. The movement rules may subsequently move it away, but conversion itself offers no guarantee.
+
+The existing conversion check establishes the resulting catalogue group and count. It does not establish valid placement.
+
+**Smallest fix:** Add a shared existing-occupant habitat predicate and apply it after conversion. It should exclude the creature itself from occupancy checks. Relocate or remove creatures that cannot legally remain.
+
+For borders, preserve the existing behaviour for temporarily displaced wildlife if that is intentional.
+
+## D. A home-born demon player
+
+**No demonstrated fault in the civilisation allocation or mastery eligibility.**
+
+The duplicate-civilisation question has a particularly clear answer.
+
+`Realms.cs:159`, `AddNatives`, explicitly excludes catalogue civilisations already assigned to home nations:
+
+```csharp
+nations.Take(home).Any(n=>n.civ==c)
+```
+
+Consequently, the player's demon civilisation cannot be dealt again as a native.
+
+Other relevant paths:
+
+| Behaviour | Code | Finding |
+|---|---|---|
+| Home-born classification | `Civilisations.cs:141` | Existing home nations receive `homeBorn=true`. |
+| Native classification | `Realms.cs:180` | Home-born peoples are excluded. |
+| Home realm | `Realms.cs:29` | A home-born demon receives realm 0. |
+| Fantasy terrain and research skin | `FantasyLand.cs:16` | Governed by fantasy rivals or fantasy-species membership. |
+| Race-specific soldiers | `RaceSoldiers.cs:20` | Uses fantasy-species classification. |
+| Species artwork | `SpeciesPeoples.cs:43` | Catalogue artwork lookup remains available. |
+| Infernal knowledge | `InfernalDepths.cs:37–50` | Requires actual qualifying settlements in the Depths. |
+| Depths mastery | `WorldMastery.cs:48–57` | A home-born demon remains eligible. |
+
+A demon player can therefore satisfy the Depths achievement rules. The ordinary permanent record will already contain that achievement if the civilisation was unlocked legitimately.
+
+I did not verify the rendered artwork or every generated city name in Unity.
+
+## E. Infernal Depths
+
+I found no additional demonstrated off-by-one fault in the revised spawn protection.
+
+`InfernalDepths.cs:102–103` uses `GateNear(t,6)` with a strict `< reach` comparison. That excludes distances zero through five and permits distance six, as intended.
+
+The second cinder hound uses the same placement predicate and checks the population limit at `InfernalDepths.cs:97`.
+
+The revised den budget at `Dens.cs:49` subtracts Infernal animals before comparing home-map population.
+
+`Realms.cs:27–30` also rejects unavailable realm indices before indexing the corresponding realm rows in `WorldMade`.
+
+## F. Hunting rewards
+
+I found **no remaining demonstrated player reward** for killing an animal or clearing a den in the inspected combat paths.
+
+- `Wildlife.cs:92–99` — an animal attacking a soldier.
+- `Wildlife.cs:166–172` — a soldier attacking an animal.
+- `Dens.cs:63–65` — a soldier clearing a den.
+
+There are two remaining non-player benefits worth distinguishing from player rewards.
+
+| Method | Effect |
+|---|---|
+| `Barbarians.cs:128–130`, `RaiderHunts` | A surviving raider heals three health after killing a grazer. |
+| `Wildlife.cs:161–163`, `HuntGrazer` | A surviving wild predator heals four health after killing a grazer. |
+
+These are feeding mechanics. I would retain them under the stated decision to remove rewards for soldiers hunting wildlife.
+
+`Tutorial.cs:68–69,93` uses `WildInSight()` to introduce the wildlife lesson. Its trigger does not require earning a military victory from an animal.
+
+I found no corresponding animal-kill reward hook in `Gods.cs`.
+
+## G. Player-visible text
+
+### 6. CERTAIN — The Satellites research benefit still promises the entire map
+
+**Files and methods**
+
+- `WorldContent.cs:112,139` — `ActiveTechBenefits`
+- `World.cs:346,362,369` — visibility mask, `SkySees`, `RevealOne`
+- `GuidePromptsUI.cs:63` — presentation of technology benefits
+
+**Condition:** The research benefit still reads:
+
+> Reveal the whole map
+
+The implementation now provides satellite coverage only on the home world.
+
+**Scenario:** A player completes Satellites expecting to uncover the Infernal Depths. Those tiles remain unexplored despite the research description.
+
+This is a remaining text consequence of the earlier satellite correction.
+
+**Smallest fix:** Change the benefit to:
+
+> Reveal the entire home world.
+
+### Gateway terminology
+
+`WorldMastery.cs:23` explicitly says “Pass the gateway into the Infernal Depths”. This text is displayed by `SetupCivUI.cs:35` and `WorldMastery.cs:107` without consulting `GateExplained`.
+
+The Victory page can therefore reveal gateway terminology before the player has established what a landmark is.
+
+The smallest wording change would be:
+
+> Establish a foothold in the Infernal Depths and become dominant there.
+
+I would classify the premature disclosure as **CERTAIN**, subject to whether the owner intends achievement descriptions to be exempt from the discovery terminology rule.
+
+## Areas examined and found sound
+
+- Empty mastery rival lists do not automatically award an achievement.
+- Population dominance requires strictly more than half.
+- Capital requirements round upwards correctly for odd rival counts.
+- Fantasy peoples cannot earn fantasy mastery through the ordinary eligibility calculation.
+- Games without the Depths reject Depths mastery.
+- Locked civilisation cards and the final game-start eligibility check.
+- Home-born demon allocation and exclusion from native duplication.
+- Animal movement and spawning use the appropriate world classification in the inspected gameplay paths.
+- The expanded 28-kind animation storage and catalogue indexing inspected.
+- Infernal gateway spawn distances and paired creature population limits.
+- Soldier hunting rewards, den clearing and the wildlife tutorial trigger.
+
+## Verification limits
+
+This was a read-only static review. I did not compile, launch Unity, exercise PlayerPrefs, perform a real save/load round trip or measure rendered text clipping. I also cannot certify every naming and display path or every possible generated map from the inspected code alone.
+
+**Priority for Claude:** Fix findings 1–3 first, then consolidate habitat validation for findings 4–5, followed by the two text corrections.
+
+**Files modified: none.** No commit or GitHub backup was required.

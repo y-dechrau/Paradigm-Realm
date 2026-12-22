@@ -103,6 +103,9 @@ public partial class World {
   if(!wildlife)return;if(animals==null)animals=new List<Animal>();var r=new Random(seed*31+turn*7);IndexPrey();SpawnAnimals(r);SpawnInfernalAnimals(r);IceAgeFades(r);DensTurn(r);
   foreach(var a in animals.ToList()){
    if(!animals.Contains(a)||a.hp<=0)continue;a.hp=Math.Min(10,a.hp+1);steppingKind=a.kind;
+   // Borders that grew round a creature left it standing inside them for good, since no step onto owned land is open to it (soak
+   // test, 22 Dec 2026). It now walks out to the nearest open ground, or leaves the country altogether.
+   {var on=At(a.x,a.y);if(on!=null&&on.owner>=0){LeaveBorders(a);continue;}}
    if(AnimalCatalog.Carnivore[a.kind]){
     for(int step=0;step<AnimalSteps(a)&&a.hp>0;step++){
      // Hunters of different kinds actively keep apart (owner request, 7 Dec 2026): one that finds another kind two tiles off
@@ -135,6 +138,9 @@ public partial class World {
   steppingKind=-1;animals.RemoveAll(a=>a.hp<=0);preyGrid=null;preyCells=null;
   CheckVictory();
  }
+ void LeaveBorders(Animal a){Tile best=null;int least=int.MaxValue;const int reach=4;
+  for(int dy=-reach;dy<=reach;dy++)for(int dx=-reach;dx<=reach;dx++){var n=StepIn(a.x,a.y,dx,dy,reach);if(n==null)continue;int d=Distance(a.x,a.y,n.x,n.y);if(d==0||d>reach||d>=least||!OpenToAnimal(n)||units.Any(u=>u.x==n.x&&u.y==n.y))continue;least=d;best=n;}
+  if(best==null){a.hp=0;return;}a.x=best.x;a.y=best.y;}
  // Inside any civilisation's borders an animal moves at half speed (owner request, 6 Nov 2026); odd steps round up on alternate turns.
  public int AnimalSteps(Animal a){int steps=AnimalCatalog.Steps[a.kind];var t=At(a.x,a.y);if(t==null||t.owner<0)return steps;return (steps+((turn+a.id)&1))/2;}
  // A herbivore keeps a clear tile between itself and every unit, so it never wanders into a fight.

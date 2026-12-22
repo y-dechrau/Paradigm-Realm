@@ -24,6 +24,9 @@ namespace ParadigmRealm {
    var t=known?SettlementTile(owner,x,y):At(x,y);if(t==null)return "Explore this tile first.";
    if(IsImpassable(t.terrain))return "Cities require passable land.";
    if(t.terrain==14||t.terrain==15)return "Nothing grows on the polar ice; a city cannot survive here.";
+   // Burning ground (the home world's volcanoes, the Depths' magma): everyone standing there burns every turn, a garrison included, so no town
+   // is founded on it (soak test, 22 Dec 2026: demon peoples settled on magma and their guards never healed).
+   if(t.terrain==17)return "The ground burns here ("+LandName(t.terrain,x,y)+"); a city cannot stand on it.";
    if((t.terrain==8||t.terrain==13)&&!HasTech(owner,"fire"))return "Research Fire before settling cold terrain.";
    if(t.owner>=0&&t.owner!=owner)return "Cannot found a city in another civilisation's territory.";
    if((!known||VisibleTo(owner,x,y))&&units.Any(u=>u.owner!=owner&&u.x==x&&u.y==y))return "The site is occupied by another civilisation.";

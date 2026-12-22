@@ -13,7 +13,7 @@ namespace ParadigmRealm
         public const int VolcanoDamage=2,VolcanoDetour=6;
         // What burning ground is called where it lies: the home world's volcano, the fantasy world's ember vent, the Depths' magma.
         public string BurnPlace(Tile t){return t!=null&&HasRealms&&t.realm==Infernal.Realm?"magma":FantasyLand&&(t==null||t.realm==0)?"ember vent":"volcano";}
-        internal void VolcanoBurn(Unit u,bool entering){var t=At(u.x,u.y);if(t==null||t.terrain!=17||IsNaval(u.type)||u.hp<=1)return;int burn=MagmaBurn(u,t,entering);if(burn<=0)return;u.hp=Math.Max(1,u.hp-burn);if(u.owner==0)NoteAt(u,(entering?"The "+BurnPlace(t)+" scorches your ":"Still on the "+BurnPlace(t)+", your ")+UnitName(u)+(entering?": ":" burns: ")+"-"+burn+" health.");}
+        internal void VolcanoBurn(Unit u,bool entering){var t=At(u.x,u.y);if(t==null||t.terrain!=17||IsNaval(u.type)||u.hp<=1)return;if(cities.Any(c=>c.x==t.x&&c.y==t.y))return;/* a town already standing on burning ground (older saves) shelters those inside */int burn=MagmaBurn(u,t,entering);if(burn<=0)return;u.hp=Math.Max(1,u.hp-burn);if(u.owner==0)NoteAt(u,(entering?"The "+BurnPlace(t)+" scorches your ":"Still on the "+BurnPlace(t)+", your ")+UnitName(u)+(entering?": ":" burns: ")+"-"+burn+" health.");}
         // Not ordinary land: water, peaks or polar ice. World generation, villages and workers use this, not IsImpassable.
         public static bool Barren(int t){return IsImpassable(t)||t==14||t==15;}
         public static bool Wooded(int t){return t==1||t==11||t==13||t==19;}
@@ -136,7 +136,7 @@ namespace ParadigmRealm
                 case "printing":case "computers":benefits.Add("+10% city science");break;
                 case "quantum":benefits.Add("+20% city science");break;
                 case "nanotech":benefits.Add("+15% city production");break;
-                case "satellites":benefits.Add("Reveal the whole map");break;
+                case "satellites":benefits.Add("Reveal the whole of the home world");break;
                 case "longevity":benefits.Add("+2 content citizens in every city");break;
                 case "uploading":benefits.Add("Population no longer consumes food");break;
                 case "transcendence":benefits.Add("Transcendence project stages activate in 5 turns instead of 10");break;

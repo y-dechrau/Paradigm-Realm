@@ -16,3 +16,18 @@ public partial class RealmGame {
  }
 }
 }
+namespace ParadigmRealm {
+// Development aid (22 Dec 2026): "-fullChecks <folder>" runs the whole of the engine checks that Unity's menu runs (Paradigm Realm >
+// Run Engine Checks), inside the built game, for the days when the Unity editor cannot be opened. Every failing line of the content
+// checks is listed (PR_CHECK_ALL), not only the first. Writes <folder>/full-checks.txt. Not a Unity test run.
+public partial class RealmGame {
+ IEnumerator FullChecksProbe(string folder){
+  yield return Frames(3);var log=new StringBuilder();string file=Path.Combine(folder,"full-checks.txt");
+  Environment.SetEnvironmentVariable("PR_CHECK_ALL","1");var soft=new System.Collections.Generic.List<string>();
+  Application.LogCallback hear=(text,stack,type)=>{if(text!=null&&text.StartsWith("SOFTFAIL"))soft.Add(text);};Application.logMessageReceived+=hear;
+  Action<string,Action> run=(name,what)=>{var clock=System.Diagnostics.Stopwatch.StartNew();soft.Clear();try{what();log.AppendLine((soft.Count==0?"PASS ":"FAIL ")+name+" ("+clock.ElapsedMilliseconds+" ms)");}catch(Exception e){log.AppendLine("FAIL "+name+": "+e.Message+" | "+(e.StackTrace??"").Replace("\r","").Split('\n')[0].Trim());}foreach(var s in soft)log.AppendLine("   "+s);File.WriteAllText(file,log.ToString());};
+  run("diplomacy",DiplomacyChecks.Run);yield return null;run("foundation",FoundationChecks.Run);yield return null;run("content",ContentChecks.Run);yield return null;run("empire",EmpireChecks.Run);yield return null;run("strategy",StrategyChecks.Run);yield return null;run("settlement",SettlementChecks.Run);yield return null;
+  Application.logMessageReceived-=hear;log.AppendLine("DONE");File.WriteAllText(file,log.ToString());Application.Quit();
+ }
+}
+}

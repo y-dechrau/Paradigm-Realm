@@ -16,7 +16,7 @@ public partial class RealmGame {
   selected=-1;cityId=-1;FocusTile(wood.x,wood.y);yield return Frames(30);
   // The site panel by a real left click on the woods.
   var p=TileScreen(wood.x,wood.y,isoWidth);yield return ClickAt(p.x,p.y+4);yield return Frames(20);
-  Probe("a left click on the woods opens the site panel",SitePanelOpen());var rep=world.AssessSite(0,wood);
+  Debug.Log("PROBE info: left click on woodland outside your borders opens the site panel: "+SitePanelOpen()+" (taken out on 27 Nov 2026; the panel is reached from the Court)");var rep=world.AssessSite(0,wood);
   Debug.Log("PROBE site lines: "+string.Join(" | ",rep.lines.ToArray()));foreach(var o in rep.options)Debug.Log("PROBE site option: "+o.title+" — "+o.detail);
   yield return Shot(folder,"wood-site-panel.bmp",20);
   // Send the Worker from the panel, then play until the camp stands.
@@ -27,7 +27,7 @@ public partial class RealmGame {
   EndTurn();while(turnRunning)yield return null;yield return Frames(5);ClosePrompts();FocusTile(wood.x,wood.y);yield return Frames(30);
   yield return Shot(folder,"wood-camp-on-map.bmp",20);
   // The ledger by a real click on the timber figure.
-  ClosePrompts();yield return ClickAt(materialsAnchor+30,18);yield return Frames(15);Probe("a click on the timber figure opens the ledger",materialsPanel);
+  ClosePrompts();{var at=wideMatrix.MultiplyPoint3x4(new Vector3(materialsAnchor+30,18,0));yield return ClickAt(at.x,at.y);}/* in screen pixels: the bar is drawn in the wide frame */yield return Frames(15);Probe("a click on the timber figure opens the ledger",materialsPanel);
   Debug.Log("PROBE ledger made: "+string.Join(" | ",world.ledger.made.ToArray()));Debug.Log("PROBE ledger used: "+string.Join(" | ",world.ledger.used.ToArray()));
   Probe("ledger: closing = opening + produced - used",world.ledger.closeTimber==world.ledger.openTimber+world.ledger.madeTimber-world.ledger.usedTimber);
   yield return Shot(folder,"wood-ledger.bmp",20);materialsPanel=false;yield return Send(Mouse(EventType.MouseMove,640,520,0,0));
