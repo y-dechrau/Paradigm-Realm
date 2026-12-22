@@ -85,7 +85,7 @@ public partial class RealmGame {
  // ---------- each kind of tile: what lies on the ground ----------
  void DrawGroundLife(Tile t,int i,int j,Rect g,float sx,float sy,float s,bool built){
   if(!ambientPass||ambientLevel<1)return;bool close=ambientLevel==2;var place=AmbientPlace(i,j);
-  if(PixelArt.Skin!=0){FantasyGroundLife(t,i,j,g,sx,sy,s,built,close,place);return;}// the fantasy world has its own (AmbientFantasy.cs)
+  if(PixelArt.Skin==2)return;/* the Depths: no butterflies */if(PixelArt.Skin!=0){FantasyGroundLife(t,i,j,g,sx,sy,s,built,close,place);return;}// the fantasy world has its own (AmbientFantasy.cs)
   switch(t.terrain){
    case 0:if(!t.farm){Grass(t,i,j,g,s,new Color(.6f,.8f,.32f),close?9:5);if(close&&!built)Butterfly(t,g,s);}break;
    case 3:if(!t.farm){Drifts(t,i,j,g,s,LifeSand,.42f,close?3:2);Devil(t,s,g,LifeSand);}break;
@@ -132,7 +132,7 @@ public partial class RealmGame {
  void DrawAirLife(Rect r,Tile t,int i,int j,float s){
   float cx=r.center.x,foot=r.y+r.height*.78f;var place=AmbientPlace(i,j);
   if(t.terrain==17){Volcano(r,t,s);return;}if(ambientLevel<1)return;var g=new Rect(cx-32*s,foot-26*s,64*s,40*s);
-  if(PixelArt.Skin!=0){FantasyAirLife(r,t,i,j,s,cx,foot,g);return;}
+  if(PixelArt.Skin==2)return;if(PixelArt.Skin!=0){FantasyAirLife(r,t,i,j,s,cx,foot,g);return;}
   switch(t.terrain){
    case 1:{float life;int turn;if(Cycle(t,91,6.5f,.55f,out life,out turn)){var art=Amb("leaf-"+(turn&1));if(art!=null){float x=r.x+r.width*(.2f+.6f*H01(turn,t.x,t.y))+Mathf.Sin(life*9)*3*s+life*6*s,y=r.y+r.height*(.25f+.3f*H01(turn,t.y,1))+life*20*s,w=2.9f*s,flip=Mathf.Abs(Mathf.Cos(life*10));PutHigh(art,x,y,Mathf.Max(1,w*flip),w,Color.white,Swell(life));CountLife(1);}}Flock(t,cx,foot,s,new Color(.14f,.12f,.12f),.1f);break;}
    case 11:{float life;int turn;if(Cycle(t,93,10,.6f,out life,out turn)){float w=(16+12*life)*s;PutRow("mist",cx+(H01(turn,t.x,t.y)-.5f)*18*s+life*6*s,r.y+r.height*(.52f-.22f*life),w,w*.4f,LifeWhite,Swell(life)*.5f);CountLife(11);}Flock(t,cx,foot,s,H01(t.x,t.y,2)>.5f?new Color(.9f,.24f,.16f):new Color(.2f,.62f,.9f),.12f);break;}

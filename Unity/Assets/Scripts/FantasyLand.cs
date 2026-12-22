@@ -20,7 +20,7 @@ public partial class World {
  public static int FantasyWoodAt(int x,int y){float m=Mathf.PerlinNoise(x*.11f+31.7f,y*.11f+12.3f);return m<.4f?0:m<.62f?1:2;}
  // What a kind of land is called in this game. (x,y) names the wood of that region; leave it out for the kind in general.
  public string LandName(int terrain,int x=-1,int y=-1){
-  if(terrain<0||terrain>=TerrainNames.Length)return "";if(!FantasyLand)return TerrainNames[terrain];
+  if(terrain<0||terrain>=TerrainNames.Length)return "";if(x>=0&&HasRealms&&RealmOf(x,y)==Infernal.Realm)return Infernal.LandName(terrain);if(!FantasyLand)return TerrainNames[terrain];
   if(terrain==1&&x>=0)return FantasyWoodNames[FantasyWoodAt(x,y)];return FantasyTerrainNames[terrain];}
 }
 public static partial class PixelArt {
@@ -49,14 +49,36 @@ public static partial class PixelArt {
   /*18 crag*/new[]{70,64,96, 112,106,140, 176,172,206, 30},
   /*19 stiltroot*/new[]{40,70,62, 72,112,82, 152,162,92, 60},
   /*20 heath*/new[]{94,68,120, 150,112,172, 208,178,216, 75}};
+ // 2: the Infernal Depths (InfernalDepths.cs). Charcoal ash, crimson wood floor, sulphur yellow, black glass, turquoise fen.
+ static readonly int[][] HellTones={
+  /*0*/new[]{20,16,18, 54,42,44, 118,82,72, 82},
+  /*1 bloodroot floor*/new[]{30,8,12, 76,22,28, 142,58,54, 78},
+  /*2 obsidian ridges*/new[]{12,12,20, 38,38,56, 112,106,146, 95},
+  /*3*/new[]{92,78,18, 172,150,42, 230,212,108, 80},
+  /*4*/null,
+  /*5 hellspire peaks*/new[]{24,18,22, 60,44,48, 132,96,90, 64},
+  /*6*/null,/*7*/null,/*8*/null,
+  /*9 soulfen*/new[]{6,44,50, 18,106,110, 108,214,200, 80},
+  /*10 brimstone flats*/new[]{92,78,18, 172,150,42, 230,212,108, 80},
+  /*11*/new[]{30,8,12, 76,22,28, 142,58,54, 78},
+  /*12*/null,
+  /*13*/new[]{30,8,12, 76,22,28, 142,58,54, 78},
+  /*14*/null,/*15*/null,
+  /*16*/new[]{20,16,18, 54,42,44, 118,82,72, 82},
+  /*17 magma keeps its own fire*/null,
+  /*18*/null,
+  /*19*/new[]{6,44,50, 18,106,110, 108,214,200, 80},
+  /*20 cinder plains*/new[]{20,16,18, 54,42,44, 118,82,72, 82}};
+ // Ember cracks across the Cinder plains: thin red seams where two slow values cross.
+ static uint Embers(uint c,int gx,int gy){double n=VNoise(gx/19.0,gy/13.0,611),m=VNoise(gx/5.0,gy/4.0,613);double seam=Math.Abs(n-.5);return seam<.012&&m>.42?MixC(c,Rgb(232,84,30),.7):seam<.03&&m>.5?MixC(c,Rgb(150,40,24),.35):c;}
  static uint SkinTo(uint c,int t){
-  var s=t>=0&&t<SkinTones.Length?SkinTones[t]:null;if(s==null)return c;
+  var table=Skin==2?HellTones:SkinTones;var s=t>=0&&t<table.Length?table[t]:null;if(s==null)return c;
   double l=(R(c)*.3+G(c)*.59+B(c)*.11)/255.0;uint to=l<.5?MixC(Rgb(s[0],s[1],s[2]),Rgb(s[3],s[4],s[5]),l*2):MixC(Rgb(s[3],s[4],s[5]),Rgb(s[6],s[7],s[8]),l*2-1);
   return MixC(c,to,s[9]/100.0);}
  // One ground pixel of the fantasy world. Meadows and downs carry drifts of violet flowers; hills and mountains in dry or cold
  // country keep that country's ground (lookDryPart, lookColdPart), as on the Earth.
  public static uint Skinned(uint c,int t,int gx,int gy){
-  if(Skin==0||t<0)return c;
+  if(Skin==0||t<0)return c;if(Skin==2){c=SkinTo(c,t);return t==20||t==0||t==16?Embers(c,gx,gy):c;}
   if(t==2||t==5){double dry=lookDryPart,cold=lookColdPart,toned=Math.Min(1,dry+cold);uint own=t==2?Drift(SkinTo(c,2),gx,gy):SkinTo(c,5);if(toned<.01)return own;
    uint other=MixC(SkinTo(c,20),SkinTo(c,8),cold/(dry+cold));return MixC(own,other,toned*(t==5?.5:1));}
   c=SkinTo(c,t);return t==0||t==7?Drift(c,gx,gy):c;}
@@ -68,7 +90,7 @@ public static partial class PixelArt {
 public partial class RealmGame {
  // Called once a pass: the ground painters know no world, so the world on show tells them which they are painting.
  void SyncLandSkin(){World.ViewerRace=world!=null?world.RaceOf(0):0;World.ViewerLearned=world!=null&&world.nations!=null&&world.nations.Length>0&&world.nations[0]!=null?world.nations[0].learnedUnits:null;
-  int want=world!=null&&world.FantasyLand?1:0;TechnologyCatalog.UseSkin(want);if(want==PixelArt.Skin)return;
+  int want=world!=null&&world.FantasyLand?1:0;TechnologyCatalog.UseSkin(want);if(world!=null&&viewRealm==Infernal.Realm&&world.WorldMade(Infernal.Realm))want=2;/* the Depths wear their own look whoever visits (InfernalDepths.cs) */if(want==PixelArt.Skin)return;
   PixelArt.Skin=want;ClearTerrainComposites();ClearSands();
   for(int k=0;k<atlasColourReady.Length;k++)atlasColourReady[k]=false;atlasWorld=null;
  }

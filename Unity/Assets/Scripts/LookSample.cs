@@ -42,7 +42,15 @@ public partial class RealmGame {
    case "mangrove":return "fstilt-"+k%6;case "savanna":return "ffan-"+k%6;case "steppe":return "fheath-"+k%6;case "dune":return "fdune-"+k%6;case "mesa":return "fmesa-"+k%6;
    case "waste":return "fshard-"+k%6;case "foot":return "ffoot-"+k%4;case "peak":case "peakdry":case "peakpine":case "massif":case "ridge":return "fpeak-"+k%4;
    case "mount":case "mountdry":case "mountpine":return "fmount-"+k%4;default:return n;}}
- Texture2D LookArt(string name){if(PixelArt.Skin!=0){string f=FantasyLook(name);if(f!=name){var own=LookArtOf(f);if(own!=null)return own;}
+ // The Infernal Depths (InfernalDepths.cs): its own picture for each kind of scenery, asked for at the same door. One not yet
+ // painted falls back to the Earth's.
+ static string HellLook(string n){
+  int d=n.LastIndexOf('-');int k;if(d<=0||!int.TryParse(n.Substring(d+1),out k))return n;
+  switch(n.Substring(0,d)){
+   case "tree":case "wood":case "jungle":case "snow":return "hroot-"+k%6;case "steppe":case "savanna":return "hcinder-"+k%6;case "waste":case "dune":case "mesa":return "hbrim-"+k%6;case "foot":return "hcinder-3";case "marsh":case "mangrove":return "hfen-"+k%6;
+   case "hill":case "hilldry":case "hillsnow":case "down":return "hglass-"+k%4;case "peak":case "peakdry":case "peakpine":case "massif":case "ridge":return "hpeak-"+k%4;
+   case "mount":case "mountdry":case "mountpine":return "hmount-"+k%4;default:return n;}}
+ Texture2D LookArt(string name){if(PixelArt.Skin==2){string h=HellLook(name);if(h!=name){var own=LookArtOf(h);if(own!=null)return own;}}else if(PixelArt.Skin!=0){string f=FantasyLook(name);if(f!=name){var own=LookArtOf(f);if(own!=null)return own;}
    else if(name[0]=='f'){var own=LookArtOf(name);if(own!=null)return own;int d=name.LastIndexOf('-'),k;if(d>0&&int.TryParse(name.Substring(d+1),out k))return LookArtOf((name.StartsWith("ftree")?"tree-":"wood-")+k%6);}}// a fantasy wood not yet painted: Earth's
   return LookArtOf(name);}
  Texture2D LookArtOf(string name){Texture2D t;if(!lookArt.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("Look/"+name);if(t==null)t=LooseLook(name);if(t!=null){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;t.mipMapBias=-.7f;/* drawn small, the pictures keep their edges */}lookArt[name]=t;}return t;}
@@ -195,7 +203,7 @@ public partial class RealmGame {
  int LookRealm(Tile t){var at=world.At(t.x,t.y);return at==null?0:at.realm;}
  int LookClimate(Tile t)
  {
-  if(LookRealm(t)==2||LookRealm(t)==3)return 1;int dry=0,cold=0,land=0;
+  if(LookRealm(t)==3&&PixelArt.Skin==2)return 0;/* the Depths in their own look: black glass and basalt, not desert sandstone */if(LookRealm(t)==2||LookRealm(t)==3)return 1;int dry=0,cold=0,land=0;
   // Owner report, 22 Dec 2026: one dry tile beside a hill no longer makes it desert sandstone; half the land beside it must be dry.
   for(int k=0;k<6;k++){int nt=IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]));if(nt>=0&&nt!=5&&nt!=2&&!World.WetForChecks(nt))land++;int v=LookClimateVote(nt);if(v==1)dry++;else if(v==2)cold++;}
   if(land==0&&dry==0&&cold==0)for(int k=0;k<6;k++){var a=world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);if(a==null)continue;
@@ -217,7 +225,7 @@ public partial class RealmGame {
  // 0 temperate, 1 dry, 2 cold, for the range this mountain belongs to.
  internal int LookRangeClimate(Tile t)
  {
-  if(LookRealm(t)==2||LookRealm(t)==3)return 1;
+  if(LookRealm(t)==3&&PixelArt.Skin==2)return 0;if(LookRealm(t)==2||LookRealm(t)==3)return 1;
   if(world.turn!=lookRangeTurn||Time.frameCount-lookRangeFrame>90||Time.frameCount<lookRangeFrame){lookRangeRock.Clear();lookRangeTurn=world.turn;lookRangeFrame=Time.frameCount;}
   int key=t.y*world.Width+t.x,got;if(lookRangeRock.TryGetValue(key,out got))return got;
   var range=new List<Tile>{t};var inRange=new HashSet<int>{key};bool whole=true;
@@ -289,7 +297,7 @@ public partial class RealmGame {
  static readonly string[] LookBog={"marsh-2","marsh-4","marsh-0","marsh-2","marsh-5","marsh-4","marsh-1","marsh-3","marsh-2","marsh-4"};
  // Arctic forest is snowy spruce, jungle its own trees; in woodland whole stretches are conifer, leafy or mixed.
  static readonly string[] LookBell={"fbell-0","fbell-1","fbell-2","ftree-0","fbell-3","fbell-4","fbell-5","ftree-5"},LookParasol={"fpara-0","fpara-1","ftree-1","fpara-2","fpara-3","fpara-4","ftree-6","fpara-5"},LookLace={"flace-0","flace-1","flace-2","ftree-2","flace-3","flace-4","flace-5","ftree-7"};
- static string[] LookWoodSet(int terrain,int x,int y){if(PixelArt.Skin!=0&&terrain==1){int kind=World.FantasyWoodAt(x,y);return kind==0?LookBell:kind==1?LookParasol:LookLace;}if(terrain==13)return LookSnowy;if(terrain==11)return LookJungle;if(terrain==19)return LookMangrove;float mood=Mathf.PerlinNoise(x*.11f+3.7f,y*.11f+9.1f);return mood<.38f?LookConifer:mood>.6f?LookLeafy:LookMixed;}
+ static string[] LookWoodSet(int terrain,int x,int y){if(PixelArt.Skin==1&&terrain==1){int kind=World.FantasyWoodAt(x,y);return kind==0?LookBell:kind==1?LookParasol:LookLace;}if(terrain==13)return LookSnowy;if(terrain==11)return LookJungle;if(terrain==19)return LookMangrove;float mood=Mathf.PerlinNoise(x*.11f+3.7f,y*.11f+9.1f);return mood<.38f?LookConifer:mood>.6f?LookLeafy:LookMixed;}
  static bool LookSmallClump(string name){return name[0]=='t'||name.StartsWith("ftree")||name=="snow-5"||name=="jungle-5"||name=="mangrove-5";}
  readonly bool[] lookOpen=new bool[6];readonly int[] lookNear=new int[6];
  // Woodland as a canopy: three to six clumps a tile (fewer when zoomed out), leaning over the tile's edge where the neighbour is

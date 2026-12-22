@@ -1,0 +1,161 @@
+# Infernal Depths — first-stage design review
+
+**Recommendation:** Make the Infernal Depths a world where civilisation thrives on the very ground that makes invasion difficult. Its strategic identity should be heat, mineral wealth, dangerous wildlife and the gradual mastery of an inhospitable landscape.
+
+The player should eventually want to settle there, despite the risks.
+
+## 1. What already exists
+
+The foundations are considerably further advanced than a new world implementation would require.
+
+| System | Existing implementation |
+|---|---|
+| World | `Realms.cs:15–36,94–118` — seven parallel worlds. Infernal Depths is realm 3, currently generated almost entirely from mountains, wasteland and volcanic terrain. |
+| Inhabitants | `SpeciesPeoplesDemons.cs:2–7` — ten demon civilisations with an established volcanic setting. |
+| Survival | `Realms.cs:209–236` — native food adjustments, native immunity to realm attrition, outsiders losing two health outside shelter. |
+| Technology | `TechnologyCatalog.cs:10–81`, `MinorTechnologies.cs:15`, `ContentChecks.cs:12` — 180 indexed slots, 101 active technologies. |
+| Fantasy technology | `FantasyTech.cs:16–57`, `FantasyTechData.cs` — alternative names and descriptions using the existing research structure. |
+| Local research | `Adaptation.cs:13–55,59–114` — an actual secondary discovery system with prerequisites, funding, research points and rival automation. |
+| Wildlife | `Wildlife.cs:9–28,38–72,108–136` — thirteen indexed animal kinds, habitat preferences, predators, grazers and fleeing animals. Currently restricted to the home world. |
+
+The owner prohibitions are explicit in `CLAUDE.md:71,149`. All proposals below use permanent environmental properties and provide **no hunting rewards**.
+
+## 2. Seven distinctive biomes
+
+Aim for a painted world of charcoal, sulphur yellow, glowing turquoise, bone ivory and deep crimson. A uniformly red landscape would make the map exhausting to read.
+
+Yields are proposed base **food / production / trade**, before resources, improvements and existing native adjustments. Movement uses the game's internal movement points.
+
+| Biome | Painted isometric appearance | Yield | Move | Standing property | Terrain |
+|---|---|---:|---:|---|---|
+| **Cinder Plains** | Black ash grass, scattered red shoots and ember cracks | 2/1/0 | 2 | Reliable settlement ground | Reskin 20 |
+| **Bloodroot Forest** | Twisted red trunks with broad crimson crowns | 2/2/0 | 3 | Existing woodland cover and road restrictions | Reskin 1 |
+| **Brimstone Flats** | Yellow mineral shelves around smoking fissures | 0/1/0 | 2 | Poor outsider farmland, productive for natives | Reskin 10 |
+| **Obsidian Ridges** | Blade-shaped black glass catching orange light | 1/3/0 | 3 | Existing hill defence and mining | Reskin 2 |
+| **Soulfen** | Turquoise pools, pale reeds and submerged bones | 2/1/0 | 3 | Difficult ground with dependable food | Reskin 9 |
+| **Magma Fields** | Broken basalt islands between brilliant lava seams | 0/3/0 | 3 | Existing volcanic damage and healing restriction | Reskin 17 |
+| **Hellspire Peaks** | Towering jagged basalt crowned with glowing vents | — | Blocked | Permanent natural barriers | Reskin 5 |
+
+**Use existing terrain numbers for all seven.** Their underlying rules already give meaningful differences. Introduce a realm-specific display and scenery lookup, following the precedent in `FantasyLand.cs:17–24,72`.
+
+Change `Realms.cs:109–118` generation to approximately 25% plains, 17% forest, 15% flats, 15% ridges, 10% fen, 10% magma and 8% peaks, excluding boundary rows. Use the existing noise fields to create connected regions.
+
+Guarantee a traversable route from each land gateway to usable settlement ground. Preserve gateway placement rules.
+
+### Why avoid new terrain numbers initially?
+
+`World.cs:127,443–445,541–544,943` contains indexed names, yields, movement and validation. `WorldContent.cs:9–18` defines impassability, woodland, volcanic damage and rough ground. New numbers would also require auditing painting, resource placement, workers, movement, minimaps and terrain-dependent checks.
+
+Reskins preserve old map data. Existing saves acquire the new presentation wherever matching terrain exists. Only newly generated maps receive the richer distribution.
+
+**Important balance issue:** `WorldContent.cs:10–14` already inflicts two damage on volcanic entry and two on ending there. Realm attrition is additional. Keep magma relatively scarce and preserve the existing route avoidance in `World.cs:623`. Native realm immunity does not currently remove volcanic damage.
+
+## 3. The Infernal technology tree
+
+### Architecture
+
+Build a **separate Infernal research branch** using the existing adaptation model.
+
+The distinction matters because `Dimensions.cs:39–51` assigns both the Ashen Waste and Infernal Depths to the Ember family. `Adaptation.cs:28–36` already provides nine shared Ember discoveries. Keep these intact.
+
+Give the Infernal branch its own discovery catalogue and research record, accessible to:
+
+- Native peoples owning a city in realm 3.
+- Visiting peoples owning at least one level-one colony there. A scout foothold is insufficient (`Colonies.cs:55–75`).
+
+Research pauses when the final qualifying settlement is lost. Knowledge remains.
+
+Start at two points per turn per qualifying civilisation, with one additional point for a research colony or qualifying native study building, capped at four. Use independent local points so this branch cannot distort main-tree era progression.
+
+### Proposed twelve discoveries
+
+Numbers are permanent local discovery IDs. All effects apply within the Infernal Depths unless specified.
+
+| ID | Discovery | Requires | Permanent effect |
+|---:|---|---|---|
+| **I** | **Survival — 8 points** | | |
+| 0 | Cinder Husbandry | Settlement | +1 food on worked Cinder Plains |
+| 1 | Basalt Masonry | Settlement | +1 settlement defence |
+| 2 | Sulphur Gathering | Settlement | +1 trade on worked Brimstone Flats |
+| **II** | **Exploitation — 14 points** | | |
+| 3 | Bloodroot Cultivation | 0 | +1 food on worked Bloodroot Forest |
+| 4 | Glass Quarrying | 1 | +1 production on mined Obsidian Ridges |
+| 5 | Fume Filters | 2 | Colonies consume one fewer supply, minimum one before self-sufficiency |
+| **III** | **Mastery — 22 points** | | |
+| 6 | Soulfen Agriculture | 3 | +1 food on worked Soulfen |
+| 7 | Obsidian Armour | 4 | Military units gain +1 defence on ridges |
+| 8 | Furnace Roads | 4, 5 | Connected roads on Magma Fields prevent entry damage |
+| **IV** | **Dominion — 32 points** | | |
+| 9 | Deep Granaries | 6, 5 | +2 food per native city or +2 colony self-sufficiency growth |
+| 10 | Living Glass | 7, 8 | +1 production per worked Magma Field |
+| 11 | Mantle Engineering | 8, 6 | Halves volcanic standing damage from two to one |
+
+The three paths create genuine choices between population growth, military security and access to dangerous resources.
+
+**Implementation hooks:** `World.cs:445,453–468` for yields, `Colonies.cs:109–139,171–216` for colony effects, `WorldContent.cs:14` for volcanic protection, and `Adaptation.cs:71–114,137–152` for research and combat precedents. Give colonies equivalent export or self-sufficiency benefits where they do not work ordinary city tiles.
+
+### Save compatibility
+
+The main technology arrays must exactly match `TechnologyCatalog.Count` (`World.cs:69–70,941–942`). The queue saves integer indexes (`ResearchQueue.cs:10–24`).
+
+Treat existing IDs as append-only. Avoid inserting Infernal discoveries into that catalogue.
+
+Mirror the serializable `Adaptation` record in `Dimensions.cs:79–81`, with a separate collection, stable IDs and an empty-list migration from save version 49 (`Dimensions.cs:84`). Do not inherit the automatic native knowledge shortcut in `Adaptation.cs:65–66`. Demons should have research choices too.
+
+## 4. Demonic wildlife
+
+These should feel like animals that evolved in Hell. Avoid humanoid demons that could be mistaken for military units.
+
+Statistics are attack/defence/steps. Existing wildlife generally tops out at two attack or defence, and soldiers receive a hunting combat advantage (`Wildlife.cs:12–25`).
+
+| Creature | Appearance and habitat | A/D/S | Behaviour |
+|---|---|---:|---|
+| **Ember Hare** | Horned charcoal rabbit with glowing ears. Plains | 0/0/3 | Flees like red deer |
+| **Ashhorn** | Six-legged black antelope with ivory horns. Plains, flats | 1/1/2 | Grazes and retaliates at close range |
+| **Bloodroot Boar** | Crimson bristles and curling tusks. Forest | 1/2/2 | Defensive grazer |
+| **Cinder Hound** | Lean wolf with furnace-lit ribs. Plains, forest | 1/0/3 | Fast pursuit like dire wolves |
+| **Glassback** | Heavy reptile plated in obsidian. Ridges, magma | 1/2/1 | Slow, territorial grazer |
+| **Fen Maw** | Pale amphibious crocodilian with luminous eyes. Soulfen | 2/2/1 | Predator restricted to fen habitat |
+| **Furnace Cat** | Black feline with molten stripes and long fangs. Ridges, flats | 2/1/3 | Hunts like a smilodon |
+
+Append kinds 13–19. Keep the existing three-grazers-per-hunter ratio, wildlife setting and soldier advantage.
+
+`Wildlife.cs:38–72` needs realm-aware ground checks, separate spawn pools and population budgets. Preserve the existing prey search and behaviours at lines 108–136. Fen Maw requires a small habitat restriction analogous to `Waterside`.
+
+Start with a maximum of **12 Infernal animals**, independent of the home-world limit. Keep them away from gateway exits and settlements. Audit `AnimalRosterChecks.cs:10`, `ContentChecks.cs:210–240` and `WildBalanceChecks.cs:14` for fixed roster assumptions.
+
+No loot, gold, food, research or special hunting incentives.
+
+## 5. Lessons from comparable games
+
+| Reference | Mechanic worth borrowing |
+|---|---|
+| [Age of Wonders: Shadow Magic](https://gamefaqs.gamespot.com/pc/914785-age-of-wonders-shadow-magic/faqs/25311) | An alternate plane creates an expedition problem. Preparation and adapted forces make deeper penetration practical. Borrow this through survival research and protected roads. |
+| [Master of Magic](https://ftp.matrixgames.com/pub/amazon/Amazon/Master%20of%20Magic%20Manual%20Patch%20Aug23%20EBOOK%20%281%29.pdf#page=87) | Portal towers and valuable power nodes give another plane strategic geography. Place desirable mineral districts beyond defensible gateway approaches. |
+
+The strongest shared lesson is that the destination must offer something worth controlling after discovery. Here that should be exceptional industrial land coupled with difficult logistics.
+
+## 6. Production risks
+
+- **Balance:** Native food floors already prevent starvation (`Realms.cs:209–213`). Measure population growth before adding bonuses. Keep the existing native research pacing untouched.
+- **Rivals:** Extend the cheapest-eligible discovery selection in `Adaptation.cs:106–107`. Prioritise survival under supply pressure and defence during war. Test actual rival colonies through `DimensionAI.cs:213`.
+- **Performance:** Cache eligible spawn tiles at generation, use bounded spawn attempts and avoid another full-map scan every turn.
+- **Artwork:** Allocate approximately 100 credits for biome experiments, 120 for wildlife, 40 for technology illustrations and retain 240 for corrections and later work. These are spending ceilings, subject to actual generation costs. Preserve existing artwork and metadata.
+- **Interface:** Use short names, one-line mechanical effects and expandable descriptions. Reuse the discovery presentation in `DimensionUI.cs:106`. Avoid fitting another twelve cards into the main technology screen.
+
+## 7. Recommended build order
+
+| Stage | Deliverable |
+|---|---|
+| **1 — One working session** | Seven biome names and generation using existing terrain rules and placeholder painted assets. Three tier-I discoveries with working effects and rival selection. Ember Hare and Cinder Hound using existing behaviour and temporary visuals. Save migration and automated checks. |
+| **2 — Complete ecology** | Remaining five animals, dedicated painted scenery, habitat restrictions, minimap readability and spawn balancing. |
+| **3 — Complete research** | Remaining nine discoveries, colony equivalents, improved rival priorities and dedicated technology illustrations. |
+| **4 — Validation** | Multi-seed simulations, expedition balance, real Unity UI checks, save/reload and extended rival playtesting. |
+
+**Stage-one acceptance test:** Generate ten seeds, verify reachable settlement land, unchanged home terrain, native survival, correct wildlife separation, accessible research for both native and visiting peoples, persistent discoveries, unchanged main technology counts and successful legacy-save migration.
+
+Update the Unity harness and keep planned work separate in `IMPLEMENTATION-STATUS.md`, following `CLAUDE.md:289–295`.
+
+The first session succeeds when entering the Infernal Depths presents three immediately understandable decisions — where to settle, which danger to avoid, and what local knowledge to pursue first.
+
+*Advisory review only. No files changed, builds run or commits made. The proposed balance, artwork costs and Unity behaviour remain unverified.*

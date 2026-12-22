@@ -2,6 +2,16 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## The Infernal Depths, stage one (22 December 2026)
+
+Owner's order: a hellish world with its own biome tiles, technology tree and demonic wild animals. Details, tables and what ChatGPT advised: `Unity/Design/Infernal-Depths-2026-12-22/README.md`.
+
+**Implemented (in source and in the csc-built DLL of both `BUILDS\0.29`; realm 3 only):** seven biomes on existing terrain numbers (names, ground colours, 36 scenery pictures, land mix); Infernal lore, twelve discoveries in four tiers learned only in the Depths by any people with a town or full colony there; seven wild creatures (animal kinds 13-19) that live only there. Rule checks `InfernalChecks`; on-screen probes `-hudShot -infernalOnly`.
+
+**Not in play:** menu games still have the home world alone (`World.WorldsInPlay` 0). The Depths appear only with `-allWorlds` until the owner asks for them.
+
+**Planned / not built:** resources, buildings and units of the Depths; creature walking and attack clips; rivals choosing lore by plan; ambient life; the `hglass` hill pictures are not drawn. **Unmeasured:** whole games on the new land. Not hand-played; not a Unity test run.
+
 ## One rock for a mountain range (22 December 2026)
 
 **Implemented**: a joined range has one rock chosen from the land round it; red only in dry country; hills likewise (`Unity/Design/Mountain-Rock-By-Range-2026-12-22/README.md`). Checked by `-hudShot -peakOnly` in a csc-built copy (screenshots, not Unity playtesting).

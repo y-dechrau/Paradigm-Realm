@@ -111,7 +111,7 @@ public partial class World {
   switch(r){
    case 1:if(edge)return 1;return n<.3?6:n<.42?1:n<.6?0:n<.72?1:m>.6?2:0;
    case 2:if(edge)return 18;return n<.25?18:n<.55?10:n<.7?3:n<.82?20:m>.55?5:10;
-   case 3:if(edge)return 5;return n<.22?5:n<.62?17:m>.5?10:17;
+   case 3:if(edge)return 5;return n<.367?(m>.56?17:5):n<.413?17:n<.453?(m>.5?2:10):n<.527?(m<.42?10:m>.58?2:20):n<.567?(m>.52?1:20):n<.622?(m>.5?9:1):m>.58?2:m<.45?9:1;// Infernal Depths (InfernalDepths.cs): peaks and magma at the low end, plains in the middle, forest and fen at the high end
    case 4:if(edge)return 19;return n<.3?6:n<.6?9:n<.75?10:m>.5?19:9;
    case 7:if(edge)return 5;return n<.18?5:n<.5?2:n<.68?0:n<.8?1:m>.6?5:2;// Stonehold Deeps: mountains and hills, with grass and forest in the valleys
    case 6:if(edge)return 20;return n<.2?11:n<.45?16:n<.62?0:n<.74?20:m>.62?2:16;// Hive Expanse: tall grass, savanna, jungle groves, mounds (hills)

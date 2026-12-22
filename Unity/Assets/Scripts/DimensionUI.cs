@@ -91,6 +91,7 @@ public partial class RealmGame {
  void DrawLocalKnowledge()
  {
   Small("What your scholars know is true everywhere. What follows is how to live and work where the physics differ: learned by being there, faster with colony facilities and with gold from home, and shared by every world of the same family.");
+  DrawInfernalLore();
   for(int family=1;family<=AdaptationCatalog.Synthesis;family++)
   {
    GUILayout.Space(10);var a=world.AdaptationOf(0,family);bool synthesis=family==AdaptationCatalog.Synthesis;
@@ -114,6 +115,26 @@ public partial class RealmGame {
     if(current&&Small("Stop",90))world.StudyDiscovery(0,family,-1);
     GUILayout.EndHorizontal();
    }
+  }
+ }
+ // Infernal lore (InfernalDepths.cs): the Depths' own tree, four tiers of three, shown tier by tier.
+ void DrawInfernalLore()
+ {
+  if(!world.WorldMade(Infernal.Realm))return;int family=Infernal.Family;var a=world.AdaptationOf(0,family);int rate=world.InfernalLoreRate(0);
+  GUILayout.Space(10);GUILayout.Label(AdaptationCatalog.FamilyTitles[family],heading);
+  Small("The knowledge of the Infernal Depths alone. It is learned only there: by a people with a town or a full colony in the Depths, 2 points a turn, 4 at most. What is learned is kept.");
+  GUILayout.Label(rate>0?"Learning "+rate+" point"+(rate==1?"":"s")+" a turn.   In hand: "+(a==null?0:a.points)+".":"You hold no town or full colony in the Depths: nothing is being learned."+(a!=null&&a.points>0?"   In hand: "+a.points+".":""),body);
+  var list=AdaptationCatalog.ByFamily[family];
+  for(int i=0;i<list.Length;i++)
+  {
+   if(i%3==0)GUILayout.Label(Infernal.TierNames[Infernal.Tier(i)],body);
+   var d=list[i];bool known=world.Knows(0,family,i);string why=known?"":world.DiscoveryReason(0,family,i);int cost=world.DiscoveryCost(0,family,i);bool current=a!=null&&a.current==i;
+   GUILayout.BeginHorizontal();
+   GUILayout.Label(d.name,body,GUILayout.Width(210));GUILayout.Label(d.effect,small,GUILayout.Width(520));
+   GUILayout.Label(known?"Known":current?"Studying: "+(a==null?0:a.points)+" of "+cost:why!=""?why:cost+" points"+(cost<d.cost?" (was "+d.cost+")":""),small,GUILayout.Width(250));
+   if(!known&&!current&&why==""&&Small("Study",90)){world.StudyDiscovery(0,family,i);status="Studying "+d.name+".";}
+   if(current&&Small("Stop",90))world.StudyDiscovery(0,family,-1);
+   GUILayout.EndHorizontal();
   }
  }
  void DrawAccords()

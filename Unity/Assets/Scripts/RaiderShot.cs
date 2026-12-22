@@ -182,15 +182,15 @@ public partial class RealmGame {
   string scenario=System.IO.Path.Combine(Application.temporaryCachePath,"animal-shot.json");System.IO.File.WriteAllText(scenario,JsonUtility.ToJson(World.ValleyTalkScenario("plenty")));LoadFile(scenario);activeSavePath=null;mainMenu=false;nameSetup=false;viewRealm=0;
   selected=-1;cityId=-1;world.wildlife=true;if(world.animals==null)world.animals=new System.Collections.Generic.List<Animal>();world.animals.Clear();var home=world.cities.First(c=>c.owner==0);
   var free=world.tiles.Where(t=>t.realm==0&&world.Distance(t.x,t.y,home.x,home.y)>=1&&world.Distance(t.x,t.y,home.x,home.y)<=3&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&t.gateLink==0&&!world.cities.Any(c=>c.x==t.x&&c.y==t.y)&&!world.units.Any(u=>u.x==t.x&&u.y==t.y)).OrderBy(t=>world.Distance(t.x,t.y,home.x,home.y)).ThenBy(t=>t.x).ToList();
-  for(int k=0;k<AnimalKinds&&k<free.Count;k++)world.animals.Add(new Animal{id=99300+k,kind=k,x=free[k].x,y=free[k].y,hp=10});
+  for(int k=0;k<HomeAnimalKinds&&k<free.Count;k++)world.animals.Add(new Animal{id=99300+k,kind=k,x=free[k].x,y=free[k].y,hp=10});
   if(free.Count>AnimalKinds+1){world.Add(0,2,free[AnimalKinds].x,free[AnimalKinds].y);world.Add(0,8,free[AnimalKinds+1].x,free[AnimalKinds+1].y);}
   if(free.Count>AnimalKinds+2){if(world.dens==null)world.dens=new System.Collections.Generic.List<AnimalDen>();world.dens.Add(new AnimalDen{id=99400,kind=3,x=free[AnimalKinds+2].x,y=free[AnimalKinds+2].y,seen=true});Probe("animals: a den is placed",world.DenAt(free[AnimalKinds+2].x,free[AnimalKinds+2].y)!=null);}
-  world.Reveal();Probe("animals: every kind placed in sight",world.animals.Count==AnimalKinds);
+  world.Reveal();Probe("animals: every kind placed in sight",world.animals.Count==HomeAnimalKinds);
   FocusTile(home.x,home.y);isoWidth=128;yield return Frames(60);yield return Shot(folder,"animals-normal.bmp",20);
   isoWidth=192;yield return Frames(30);yield return Shot(folder,"animals-close.bmp",20);
   // Every kind's art loads and is matched (2 Dec 2026), then all seven walk one tile at once and are photographed mid-stride,
   // then all strike at once and are photographed mid-blow.
-  for(int k=0;k<AnimalKinds;k++){string why;Probe("animals: "+AnimalCatalog.Names[k]+" has its picture, walk and attack",AnimalArtComplete(k,out why));if(why!="")Debug.Log("PROBE detail: "+why);}
+  for(int k=0;k<HomeAnimalKinds;k++){string why;Probe("animals: "+AnimalCatalog.Names[k]+" has its picture, walk and attack",AnimalArtComplete(k,out why));if(why!="")Debug.Log("PROBE detail: "+why);}
   isoWidth=128;yield return Frames(10);
   foreach(var a in world.animals){for(int d=0;d<6;d++){var n=world.Step(a.x,a.y,World.HexDi[d],World.HexDj[d]);if(n!=null&&!PixelArt.IsWater(n.terrain)&&!World.IsImpassable(n.terrain)&&!world.cities.Any(c=>c.x==n.x&&c.y==n.y)&&!world.animals.Any(b=>b!=a&&b.x==n.x&&b.y==n.y)){a.x=n.x;a.y=n.y;break;}}}
   yield return null;yield return null;Probe("animals: walking after a move",world.animals.Any(a=>AnimalGliding(a.id)));yield return Shot(folder,"animals-walking.bmp",0);

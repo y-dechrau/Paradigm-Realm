@@ -144,7 +144,7 @@ namespace ParadigmRealm {
   readonly Dictionary<string,Texture2D> spriteSlots=new Dictionary<string,Texture2D>();
   // Scenery and settlements lose their painted ground diamond (owner request, 8 Nov 2026: no square base, seamless map);
   // see SceneryArt. The processed copy is cached in place of the loaded picture, which stays unchanged on disk.
-  Texture2D SpriteSlot(string name){Texture2D t;if(!spriteSlots.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("Sprites/"+name);if(t!=null)t.filterMode=FilterMode.Bilinear;
+  Texture2D SpriteSlot(string name){Texture2D t;if(!spriteSlots.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("Sprites/"+name);if(t==null&&name.StartsWith("animal-"))t=LooseUnit(name);/* a creature painted while the editor could not import: a loose file in the Units folder */if(t!=null)t.filterMode=FilterMode.Bilinear;
    if(t!=null&&SceneryArt.IsScenery(name)){try{var cv=new PixelCanvas(t.width,t.height);Array.Copy(SceneryArt.Prepare(name,ReadArtPixels(t),t.width,t.height),cv.p,cv.p.Length);t=SoftTexture(cv);}catch(Exception){}}
    spriteSlots[name]=t;}return t;}
   void DrawCityArt(City c,Rect r){if(DrawLookTown(c,r))return;/* the new look's sample (LookSample.cs) */GUI.DrawTexture(r,SettlementTexture(CityVisualEra(c.owner),c.pop,SettlementFlags(c),c.id),ScaleMode.ScaleToFit,true);}

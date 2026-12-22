@@ -50,9 +50,24 @@ public static class AdaptationCatalog {
    new Discovery("Flameless Foundry",60,AdaptationCatalog.ThermalForging,new[]{"engineering"},"Every home city with a Workshop gains 1 production.","Ember heat-stone rung to an even warmth by a Resonant crystal: a forge that needs no fuel and never cools.",AdaptationCatalog.CrystalLathe),
    new Discovery("Gate Harmonics",90,AdaptationCatalog.PressureHaulage,new[]{"maths"},"Every gateway carries 3 more loads a turn for you, and cycling gateways stay open 2 turns longer.","The arches answer both pressure and tone. Understood together, they can be held open and widened.",AdaptationCatalog.ResonanceRelay),
   },
+  // Infernal lore (InfernalDepths.cs): three in each of four tiers; learned only with a town or full colony in the Depths.
+  new[]{
+   new Discovery("Cinder Husbandry",8,-1,new[]{"agriculture"},"+1 food on your Cinder plains in the Depths.","Red shoots come up through the ash wherever a herd has passed. Folding the herds by plan makes a field of it."),
+   new Discovery("Ashwalking",8,-1,new[]{"toolmaking"},"Your units lose 1 less health a turn in the Depths.","Veils, slow marches by the cool of the fen, and never a camp downwind of a vent."),
+   new Discovery("Sulphur Gathering",8,-1,new[]{"currency"},"+1 trade on your Brimstone flats in the Depths.","The yellow crust is worth nothing where it lies and a great deal where it does not."),
+   new Discovery("Bloodroot Cultivation",14,0,new[]{"agriculture","engineering"},"+1 food on your Bloodroot forest in the Depths.","The red trees bleed a sap that keeps. Tapped, not felled, a grove feeds a town."),
+   new Discovery("Glass Quarrying",14,2,new[]{"bronze","engineering"},"+1 production on your Obsidian ridges in the Depths.","Black glass splits along one line only. Find the line and it comes away in sheets."),
+   new Discovery("Basalt Masonry",14,1,new[]{"bronze","feudalism"},"Your units defend with +1 strength in a town or colony in the Depths.","Six-sided columns, cut where they stand and stacked without mortar. Heat does not move them."),
+   new Discovery("Soulfen Tending",22,3,new[]{"maths"},"+1 food on your Soulfen in the Depths.","The pale reeds seed themselves round old bones. Tenders learned to set the bones."),
+   new Discovery("Obsidian Edges",22,4,new[]{"bronze","military_science"},"Your units attack with +1 strength in the Depths.","An edge one grain thick. It does not last a battle, and it does not need to."),
+   new Discovery("Cooled Paths",22,4,new[]{"engineering"},"Entering Magma fields in the Depths no longer burns your units. Standing on them still does.","Slag poured and quenched makes a causeway that holds for an age. The trick is knowing where the seams will not open.",5),
+   new Discovery("Beast Wardens",32,6,new[]{"philosophy"},"The wild creatures of the Depths do not attack your units.","Every creature here fears something. The wardens carry it.",1),
+   new Discovery("Living Glass",32,7,new[]{"industrialisation"},"+1 production on your Magma fields in the Depths.","Glass drawn straight from the seam and shaped before it has ever been cold.",8),
+   new Discovery("Mantle Engineering",32,8,new[]{"engineering","industrialisation"},"Magma fields in the Depths burn your units for 1 health instead of 2.","Channels cut to lead the heat away under the ground, as a ditch leads water.",6),
+  },
  };
  public static Discovery Of(int family,int index){if(family<0||family>=ByFamily.Length||index<0||index>=ByFamily[family].Length)return null;return ByFamily[family][index];}
- public static readonly string[] FamilyTitles={"","Ember adaptation","Resonant adaptation","Cross-dimensional synthesis"};
+ public static readonly string[] FamilyTitles={"","Ember adaptation","Resonant adaptation","Cross-dimensional synthesis","Infernal lore"};
  public const int FundingStep=2,MaxFunding=3;   // gold a turn per funding level, each level one more point a turn
 }
 public partial class World {
@@ -128,7 +143,7 @@ public partial class World {
  // What a native people will teach: points toward its family's discoveries, for gold, when it thinks well of the buyer.
  public const int LocalLessonGold=30,LocalLessonPoints=8,LocalLessonOpinion=10;
  // ---------- effects ----------
- public int AttritionRelief(int owner,int realm){return DimensionFamily.OfRealm(realm)==DimensionFamily.Ember&&Knows(owner,DimensionFamily.Ember,AdaptationCatalog.BankedEmbers)?1:0;}
+ public int AttritionRelief(int owner,int realm){return (DimensionFamily.OfRealm(realm)==DimensionFamily.Ember&&Knows(owner,DimensionFamily.Ember,AdaptationCatalog.BankedEmbers)?1:0)+(realm==Infernal.Realm&&Lore(owner,Infernal.Ashwalking)?1:0);}
  public bool TagRestored(int owner,int family,string tag){return family==DimensionFamily.Ember&&tag==DimensionFamily.Combustion&&Knows(owner,DimensionFamily.Ember,AdaptationCatalog.PressureArms);}
  public int CapacityFromAdaptation(int owner,int family){return family==DimensionFamily.Ember&&Knows(owner,family,AdaptationCatalog.PressureHaulage)||family==DimensionFamily.Resonant&&Knows(owner,family,AdaptationCatalog.ResonanceRelay)?2:0;}
  // What local physics does to a unit's strength where it stands: a failed weapon falls back to hand arms, and local craft can add.
@@ -141,7 +156,7 @@ public partial class World {
    if(!defending&&(need.function==CapabilityNeed.Attack||need.function==CapabilityNeed.Everything))change-=Math.Max(0,Attack[u.type]-CapabilityCatalog.FallbackAttack);
    if(defending&&(need.function==CapabilityNeed.Defence||need.function==CapabilityNeed.Everything))change-=Math.Max(0,Defence[u.type]-1);
   }
-  if(!defending&&family==DimensionFamily.Resonant&&Attack[u.type]>0&&Knows(u.owner,family,AdaptationCatalog.SingingBlades))change++;
+  if(!defending&&family==DimensionFamily.Resonant&&Attack[u.type]>0&&Knows(u.owner,family,AdaptationCatalog.SingingBlades))change++;change+=InfernalStrength(u,t,defending);
   return change;
  }
  // Why a unit is weaker (or stronger) here, for the tile card and the battle preview.
@@ -149,7 +164,7 @@ public partial class World {
  {
   if(u==null)return "";var t=At(u.x,u.y);int family=FamilyAt(t);if(family==DimensionFamily.Home)return "";
   foreach(var need in CapabilityCatalog.OfUnit(u.type))if(DimensionFamily.Blocks(family,need.tag)&&!TagRestored(u.owner,family,need.tag))return UnitNames[u.type]+": "+need.what+" fail in "+DimensionFamily.Names[family]+" worlds (attack "+Attack[u.type]+" to "+CapabilityCatalog.FallbackAttack+").";
-  if(family==DimensionFamily.Resonant&&Attack[u.type]>0&&Knows(u.owner,family,AdaptationCatalog.SingingBlades))return "Singing Blades: +1 attack here.";
+  if(family==DimensionFamily.Resonant&&Attack[u.type]>0&&Knows(u.owner,family,AdaptationCatalog.SingingBlades))return "Singing Blades: +1 attack here.";if(InfernalStrength(u,t,false)>0)return "Obsidian Edges: +1 attack here.";
   return "";
  }
 }

@@ -442,7 +442,7 @@ namespace ParadigmRealm
         // Third yield is Trade: water 2, rivers 1, rocky coast and mangrove 1; roads add 1 on open flat land (grassland, desert, savanna, steppe); gold deposits add 2.
         public static readonly int[] TerrainTrade={0,0,0,0,2,0,2,1,0,0,0,0,2,0,0,0,0,0,1,1,0};
         public static bool RoadTrade(int terrain){return terrain==0||terrain==3||terrain==16||terrain==20;}
-        public int[] TileYield(Tile t){int[] f={3,2,1,1,1,0,2,3,1,2,0,3,2,1,0,0,2,0,1,2,2},p={1,2,3,1,0,2,0,1,1,1,1,2,0,2,0,1,1,3,1,2,1};int res=t.resource>=0&&t.resource<ResourceFood.Length?t.resource:0;var ground=new[]{f[t.terrain],p[t.terrain],TerrainTrade[t.terrain]};NativeGround(t,ground);return new[]{ground[0]+(t.farm?2:0)+ResourceFood[res],ground[1]+(t.mine?2:0)+ResourceShields[res]+(HillWoods(t)?HillWoodsShields:0),ground[2]+(t.road&&RoadTrade(t.terrain)?1:0)+ResourceTrade[res]};}
+        public int[] TileYield(Tile t){int[] f={3,2,1,1,1,0,2,3,1,2,0,3,2,1,0,0,2,0,1,2,2},p={1,2,3,1,0,2,0,1,1,1,1,2,0,2,0,1,1,3,1,2,1};int res=t.resource>=0&&t.resource<ResourceFood.Length?t.resource:0;var ground=new[]{f[t.terrain],p[t.terrain],TerrainTrade[t.terrain]};NativeGround(t,ground);InfernalGround(t,ground);return new[]{ground[0]+(t.farm?2:0)+ResourceFood[res],ground[1]+(t.mine?2:0)+ResourceShields[res]+(HillWoods(t)?HillWoodsShields:0),ground[2]+(t.road&&RoadTrade(t.terrain)?1:0)+ResourceTrade[res]};}
         // 60% science at most, or 80% once a civilisation adopts the Academies edict (design). MaxScienceRate is the absolute ceiling.
         public const int MaxScienceRate=80;
         public int ScienceCap(int owner){return HasEdict(owner,1,2)?80:60;}
