@@ -22,6 +22,7 @@ namespace ParadigmRealm
                 GUI.Label(r,Mathf.RoundToInt(progress[i]*100)+"%",small);
                 GUILayout.Label(lines[i],body);
             }
+            DrawMasteryStatus();
         }
     }
 }

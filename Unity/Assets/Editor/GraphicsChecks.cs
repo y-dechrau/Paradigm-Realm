@@ -12,6 +12,8 @@ public static class GraphicsChecks {
   for(int f=0;f<6;f++)Check("Visuals/Movement/raider-move-"+f.ToString("00"),true,ref count);// the barbarian raider's walk (27 Nov 2026)
   // Wild animals walk and strike (2 Dec 2026): every kind's standing picture, six walking and eight attack frames.
   for(int k=0;k<13;k++){if(Resources.Load<Texture2D>("Sprites/animal-"+k)==null)throw new Exception("Missing graphics asset: Sprites/animal-"+k);count++;/* imported smooth since 8 Nov; read through ReadArtPixels */for(int f=0;f<6;f++)Check("Visuals/Animals/animal-"+k+"-walk-"+f.ToString("00"),true,ref count);for(int f=0;f<8;f++)Check("Visuals/Animals/animal-"+k+"-attack-"+f.ToString("00"),true,ref count);}
+  // The creatures of the Depths (13-19) and of the fantasy world (20-27) have standing pictures only (22 Dec 2026).
+  for(int k=13;k<28;k++){if(Resources.Load<Texture2D>("Sprites/animal-"+k)==null)throw new Exception("Missing graphics asset: Sprites/animal-"+k);count++;}
   for(int era=0;era<4;era++)for(int style=0;style<5;style++)Check("Visuals/city-"+era+"-"+style,true,ref count);
   for(int i=1;i<=5;i++)Check("Visuals/resource-"+i.ToString("00"),true,ref count);
   // Map resource miniatures (owner's resource pack, 16 Nov 2026): every resource with usable art has its square sprite, and every

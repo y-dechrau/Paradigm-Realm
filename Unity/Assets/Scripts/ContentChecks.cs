@@ -207,7 +207,7 @@ static void CivilisationAndAgeChecks(){
 }
 // Owner request 6 Nov: wild animals and larger maps.
 static void AnimalChecks(){
-    Check(AnimalCatalog.Names.Length==20&&AnimalCatalog.Attack.Length==20&&AnimalCatalog.Defence.Length==20&&AnimalCatalog.Steps.Length==20&&AnimalCatalog.Carnivore.Length==20&&AnimalCatalog.Homes.Length==20&&AnimalCatalog.Waterside.Length==20&&AnimalCatalog.Timid.Length==20&&RealmGame.AnimalKinds==20,"thirteen animals, every table complete");
+    Check(AnimalCatalog.Names.Length==28&&AnimalCatalog.Attack.Length==28&&AnimalCatalog.Defence.Length==28&&AnimalCatalog.Steps.Length==28&&AnimalCatalog.Carnivore.Length==28&&AnimalCatalog.Homes.Length==28&&AnimalCatalog.Waterside.Length==28&&AnimalCatalog.Timid.Length==28&&RealmGame.AnimalKinds==28,"twenty-eight animals in three worlds, every table complete");
     Check(new[]{"Cave lion","Smilodon","Cave bear","Dire wolf"}.All(n=>AnimalCatalog.Carnivore[Array.IndexOf(AnimalCatalog.Names,n)])&&new[]{"Megatherium","Woolly mammoth","Woolly rhinoceros"}.All(n=>!AnimalCatalog.Carnivore[Array.IndexOf(AnimalCatalog.Names,n)]),"four hunters and three grazers");
     for(int k=0;k<7;k++){var art=PixelArt.AnimalSprite(k);Check(art.w==64&&art.p.Count(c=>(c>>24)!=0)>150,AnimalCatalog.Names[k]+" has a picture");}
     // Larger maps: a fifth more tiles than the square tables, on every size and both shapes.

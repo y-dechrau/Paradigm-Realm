@@ -25,7 +25,7 @@ public partial class World {
   if(u.unfed)plan.note="No food: it cannot move until there is more.";
   foreach(var t in path){
    bool hidden=!known[t.y*Width+t.x];int cost=hidden?2:StepCost(u,cx,cy,t);
-   if(cost>max){plan.legs.Clear();plan.problem="A "+UnitNames[u.type]+" has too little movement to cross "+TerrainNames[t.terrain]+".";return plan;}
+   if(cost>max){plan.legs.Clear();plan.problem="A "+UnitNames[u.type]+" has too little movement to cross "+LandName(t.terrain,t.x,t.y)+".";return plan;}
    if(left<cost){turn++;left=max;}
    left-=cost;var from=At(cx,cy);
    int kind=hidden?LegUnknown:IsNaval(u.type)?LegSea:t.terrain==14||t.terrain==15?LegIce:cost==1?LegRoad:from.road&&t.road&&FordsRiver(u.owner,from,t)?LegFord:from.road&&t.road?LegTrail:cost>2?LegRough:LegOpen;

@@ -166,7 +166,7 @@ public partial class World {
  bool FreeGateGround(Tile q){return !q.village&&!q.ruin&&q.resource==0&&!cities.Any(c=>c.x==q.x&&c.y==q.y)&&!units.Any(u=>u.x==q.x&&u.y==q.y)&&!(raiders!=null&&raiders.Any(r=>r.x==q.x&&r.y==q.y))&&!(camps!=null&&camps.Any(c=>c.x==q.x&&c.y==q.y))&&!(animals!=null&&animals.Any(a=>a.x==q.x&&a.y==q.y));}
  // A required far end with no eligible ground: the world's own recovery, a jungle clearing like its emergency island (a grass tile
  // ringed by jungle), so the far end always has a fitting design.
- void ClearingForGate(Tile t){t.terrain=0;for(int k=0;k<6;k++){var q=Nb(t,k);if(q!=null&&q.realm==t.realm&&!PixelArt.IsWater(q.terrain)&&!IsImpassable(q.terrain)&&q.gateLink==0)q.terrain=11;}}
+ void ClearingForGate(Tile t){bool depths=t.realm==Infernal.Realm;t.terrain=depths?Infernal.Plains:0;for(int k=0;k<6;k++){var q=Nb(t,k);if(q!=null&&q.realm==t.realm&&!PixelArt.IsWater(q.terrain)&&!IsImpassable(q.terrain)&&q.gateLink==0)q.terrain=depths?Infernal.Forest:11;}}
  // Checks and screenshots: put an end on a chosen tile with a chosen site, through the same rule.
  internal bool PlaceGateForChecks(Tile from,Tile to,int design,int facing){if(!DesignFits(design,to,facing))return false;if(from!=to&&!MoveGateEnd(from,to))return false;SetSite(to,design,facing);return true;}
  internal void ForgetSiteForChecks(Tile t){SiteGuard();GateSite s;if(siteIndex.TryGetValue(t.y*Width+t.x,out s)){gateSites.Remove(s);siteIndex.Remove(t.y*Width+t.x);}}

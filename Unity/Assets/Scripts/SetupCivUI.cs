@@ -24,8 +24,16 @@ public partial class RealmGame {
   if(chosen){Line(new Rect(r.x-6,r.y-6,r.width+12,r.height+12),new Color(.25f,.75f,.7f,.18f));Line(new Rect(r.x-4,r.y-4,r.width+8,r.height+8),new Color(.36f,.85f,.78f,.55f));Line(new Rect(r.x-2,r.y-2,r.width+4,r.height+4),new Color(.55f,.95f,.88f));}
   RealmFrame(r,1f,hover&&!chosen);// the game's one border (RealmFrame.cs, owner request 4 Dec 2026)
  }
- // The four pages of cards, in a row above them on the right.
- Rect CivGroupRect(int g){return new Rect(1016+g*154,62,148,28);}
+ // The five pages of cards, in a row above them on the right: the Kingdoms, then the peoples of the other worlds, each locked
+ // until its world's achievement is earned (WorldMastery.cs; owner order, 22 Dec 2026).
+ Rect CivGroupRect(int g){return new Rect(1016+g*123,62,118,28);}
+ bool setupPageLocked;
+ void CivPadlock(Rect r){var c=new Color(.86f,.7f,.36f);Line(new Rect(r.x+8,r.y+13,9,7),c);Line(new Rect(r.x+10,r.y+8,1.5f,5),c);Line(new Rect(r.x+13.5f,r.y+8,1.5f,5),c);Line(new Rect(r.x+10,r.y+7,5,1.5f),c);}
+ void DrawPageLocked(int g){
+  int need=Mastery.PageNeeds(g);string who=SpeciesPeoples.SpeciesNames[Mastery.PageSpecies[g-1]];
+  SetupCapsFit(48,540,who+" — locked",26,1250);
+  var parts=new System.Collections.Generic.List<string>{CivLabel("Achievement",15)+" — "+Mastery.Titles[need]+". "+Mastery.Opens[need]+" cannot be led until it is earned; once earned they stay open in every new game.",CivLabel("Until then",15)+" — "+(need==Mastery.Fantasy?"choose one of the Kingdoms; on the next page, Rivals: Elves, orcs and dwarves sets the game in their world.":"choose one of the Kingdoms. The Infernal Depths lie beyond a gateway in every new game.")};var how=new System.Collections.Generic.List<string>{CivLabel("How",15)+" — "+Mastery.HowTo[need]};
+  SetupFlow(new Rect(60,594,790,196),parts,10);SetupFlow(new Rect(916,594,712,196),how,10);}/* two columns, either side of the painted divider */
  void DrawCivSetup(){
   CivSetupStyles();Wide();Fill(FullCanvas,new Color(.035f,.06f,.12f));
   GUI.matrix=SetupMatrix();var frame=SetupTex("setup2-civ");if(frame!=null)GUI.DrawTexture(new Rect(0,0,SetupW,SetupH),frame,ScaleMode.StretchToFill,false);
@@ -36,12 +44,14 @@ public partial class RealmGame {
   // The fantasy world (owner, 19 Dec 2026): three more pages of cards, the elf, orc and dwarf civilisations. Choosing one of them
   // also sets the rivals to elves, orcs and dwarves; the world page can change that.
   if(!CivilisationCatalog.RealWorldOffered){
-   if(setupGroup<0||setupGroup>CivilisationCatalog.FantasySpecies.Length)setupGroup=0;
-   for(int g=0;g<=CivilisationCatalog.FantasySpecies.Length;g++){var r=CivGroupRect(g);string word=g==0?"Kingdoms":SpeciesPeoples.SpeciesNames[CivilisationCatalog.FantasySpecies[g-1]];
-    if(SetupOption(r,word,setupGroup==g)&&setupGroup!=g){setupGroup=g;setupFantasyRivals=g>0;setupCiv=-1;civLoreOpen=false;}}
+   if(setupGroup<0||setupGroup>Mastery.PageSpecies.Length)setupGroup=0;
+   for(int g=0;g<=Mastery.PageSpecies.Length;g++){var r=CivGroupRect(g);string word=g==0?"Kingdoms":SpeciesPeoples.SpeciesNames[Mastery.PageSpecies[g-1]];bool shut=!MasteryOpen(Mastery.PageNeeds(g));
+    if(SetupOption(r,word,setupGroup==g)&&setupGroup!=g){setupGroup=g;if(!shut){setupFantasyRivals=g>0&&g<=CivilisationCatalog.FantasySpecies.Length;setupCiv=-1;}civLoreOpen=false;}if(shut)CivPadlock(r);}
   }else setupGroup=0;
-  var cards=setupGroup>0?CivilisationCatalog.FantasyPeoples(CivilisationCatalog.FantasySpecies[setupGroup-1]):CivilisationCatalog.Offered(civGroupReal).Concat(new[]{CivilisationCatalog.Count}).ToList();
-  if(setupGroup>0){if(!cards.Contains(setupCiv)){setupCiv=cards[0];proposedName=CivilisationCatalog.Names[setupCiv];}}
+  setupPageLocked=setupGroup>0&&!MasteryOpen(Mastery.PageNeeds(setupGroup));
+  var cards=setupGroup>0?CivilisationCatalog.FantasyPeoples(Mastery.PageSpecies[setupGroup-1]):CivilisationCatalog.Offered(civGroupReal).Concat(new[]{CivilisationCatalog.Count}).ToList();
+  if(setupPageLocked){if(setupCiv<0||setupCiv<CivilisationCatalog.Count&&!PeopleOpen(setupCiv)){setupCiv=CivilisationCatalog.Offered(civGroupReal).First();proposedName=CivilisationCatalog.Names[setupCiv];}civLoreOpen=false;}
+  else if(setupGroup>0){if(!cards.Contains(setupCiv)){setupCiv=cards[0];proposedName=CivilisationCatalog.Names[setupCiv];}}
   else if(setupCiv<0||setupCiv<CivilisationCatalog.Count&&(!CivilisationCatalog.Enabled[setupCiv]||CivilisationCatalog.IsReal(setupCiv)!=civGroupReal)){setupCiv=cards[0];proposedName=CivilisationCatalog.Names[setupCiv];}
   if(CivilisationCatalog.RealPortrait(customPortrait)!=civGroupReal)customPortrait=NextPortrait(civGroupReal?CivilisationCatalog.FirstReal-1:CivilisationCatalog.PortraitCount-1,1);
   // ---------- the cards: the first row takes the larger half, both centred ----------
@@ -50,18 +60,19 @@ public partial class RealmGame {
   for(int n=0;n<cards.Count;n++){
    int row=n<perRow?0:1,inRow=row==0?perRow:cards.Count-perRow,col=row==0?n:n-perRow;float rowGap=row==0?gap:gap+6;
    float x=836-(inRow*(w+rowGap)-rowGap)/2+col*(w+rowGap),y=top+row*(h+18);var r=new Rect(x,y,w,h);int i=cards[n];
-   bool hover=r.Contains(e.mousePosition);CivCardFrame(r,setupCiv==i,hover);
+   bool hover=!setupPageLocked&&r.Contains(e.mousePosition);CivCardFrame(r,!setupPageLocked&&setupCiv==i,hover);
    float face=h*.735f;var tex=Portrait(i<CivilisationCatalog.Count?CivilisationCatalog.Portraits[i]:customPortrait);
    if(tex!=null)DrawPortrait(new Rect(x+3,y+3,w-6,face-3),tex);
    Line(new Rect(x+3,y+face,w-6,1.5f),new Color(.72f,.56f,.3f));Line(new Rect(x+3,y+face+1.5f,w-6,h-face-4.5f),new Color(.04f,.07f,.13f));
    // Two lines as in the picture: the first word, then the rest ("Azure / Crown", "Create / your own").
    string name=i<CivilisationCatalog.Count?CivilisationCatalog.Names[i]:"Create your own";{int sp=name.IndexOf(' ');if(sp>0)name=name.Substring(0,sp)+"\n"+name.Substring(sp+1);}
    SetupWrite(new Rect(x+6,y+face+2,w-12,h-face-6),name,civCard,12);
-   if(GUI.Button(r,"",GUIStyle.none)){setupCiv=i;if(i<CivilisationCatalog.Count)proposedName=CivilisationCatalog.Names[i];civLoreOpen=false;}
+   if(setupPageLocked)Line(r,new Color(.02f,.04f,.08f,.62f));else if(GUI.Button(r,"",GUIStyle.none)){setupCiv=i;if(i<CivilisationCatalog.Count)proposedName=CivilisationCatalog.Names[i];civLoreOpen=false;}
   }
   // ---------- the chosen civilisation ----------
   bool lore=false;
-  if(setupCiv<CivilisationCatalog.Count){
+  if(setupPageLocked)DrawPageLocked(setupGroup);
+  else if(setupCiv<CivilisationCatalog.Count){
    int civ=setupCiv;var entry=CivLore.Of(civ);var traits=CivilisationCatalog.Traits[civ];
    SetupCapsFit(48,540,CivilisationCatalog.Names[civ]+" — led by "+CivilisationCatalog.Leaders[civ]+(entry!=null?"  ·  "+entry.Epithet:""),26,1250);
    if(entry!=null&&SetupOption(new Rect(1331,543,300,34),"History and lore",true))lore=true;
@@ -77,7 +88,7 @@ public partial class RealmGame {
    SetupFlow(new Rect(916,594,712,196),right,12);
   }else DrawCustomCivSetup();
   // ---------- next, or back ----------
-  bool ok=CustomValid();bool was=GUI.enabled;GUI.enabled=was&&ok;
+  bool ok=CustomValid()&&!setupPageLocked;bool was=GUI.enabled;GUI.enabled=was&&ok;
   bool next=SetupBig(new Rect(127,830,694,56),"Next: choose the world");GUI.enabled=was;
   if(!ok)Line(new Rect(131,834,686,48),new Color(.02f,.04f,.08f,.45f));
   bool back=SetupBig(new Rect(854,830,692,56),"Back");

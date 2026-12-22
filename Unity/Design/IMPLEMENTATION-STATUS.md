@@ -2,6 +2,14 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## World achievements; the fantasy world's creatures; both new worlds combed (22 December 2026)
+
+Owner's order: no leading a people of another world until the player has become dominant there, as an achievement that opens them on New Game; new wild animals for the fantasy realm and none of the home world's in any other world; a fine-tooth comb through both new worlds. Details, tables, what ChatGPT advised and what was done with it: `Unity/Design/Worlds-Mastery-And-Fantasy-Creatures-2026-12-22/README.md`.
+
+**Implemented (in source and in the csc-built DLL of both `BUILDS\0.29`):** two achievements (Sovereign of the Fantasy Realm, Sovereign of the Infernal Depths), kept on the computer, with a panel when earned and their standing on the Victory page; New Game has five pages and locks Elves, Orcs, Dwarves and Demons until earned; demon peoples can then be led, settled on the home world; eight creatures of the fantasy world (animal kinds 20-27) and one rule for whose creatures live where; thirteen faults found in the comb fixed (list in the README). Rule checks `MasteryChecks` and `FantasyCreatureChecks`; `-ruleChecks` passes 18 sets; `-hudShot -setupOnly` presses the pages and photographs the creatures.
+
+**Not implemented / not verified:** no whole game was played to either achievement, and nobody has played a demon people; the thresholds and the creatures' numbers are first guesses; no walking or attack clips for the new creatures; the pictures are loose files beside the build until an editor build; csc-built DLL, not a Unity test run; not hand-played. For the owner to decide: whether killing a wild creature should still count towards a soldier's promotion.
+
 ## The Infernal Depths, stage one (22 December 2026)
 
 Owner's order: a hellish world with its own biome tiles, technology tree and demonic wild animals. Details, tables and what ChatGPT advised: `Unity/Design/Infernal-Depths-2026-12-22/README.md`.

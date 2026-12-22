@@ -64,6 +64,12 @@ public partial class RealmGame {
   var most=new Dictionary<string,int>();float until=Time.realtimeSinceStartup+30;while(Time.realtimeSinceStartup<until){yield return null;foreach(var kv in ambientCounts){int had;most.TryGetValue(kv.Key,out had);most[kv.Key]=Mathf.Max(had,kv.Value);}}
   foreach(int k in kinds2){if(k==2)continue;int had;most.TryGetValue("life"+k,out had);Probe(World.FantasyTerrainNames[k]+" moves ("+had+")",had>0);}
   foreach(int n in new[]{1,3,5,8,10,12,15,17}){isoWidth=128;FocusTile(centres[n].x,centres[n].y);yield return Frames(50);quiet();yield return Frames(3);yield return Shot(folder,"fantasy-land-"+kinds2[n].ToString("00")+".bmp");}
+  // The fantasy world's own creatures (22 Dec 2026, FantasyCreatures.cs), set down round the capital to be looked at.
+  {world.wildlife=true;if(world.animals==null)world.animals=new List<Animal>();world.animals.Clear();int kind=Fauna.FirstFantasy,last=Fauna.FirstFantasy+Fauna.FantasyKinds;
+   for(int ring=2;ring<=5&&kind<last;ring++)for(int dy=-ring;dy<=ring&&kind<last;dy+=2)for(int dx=-ring;dx<=ring&&kind<last;dx+=2){var n=world.At(home.x+dx,home.y+dy);if(n==null||n.realm!=0||PixelArt.IsWater(n.terrain)||World.IsImpassable(n.terrain)||n.terrain==5||world.AnimalAt(n.x,n.y)!=null||world.cities.Any(c=>c.x==n.x&&c.y==n.y)||world.units.Any(u=>u.x==n.x&&u.y==n.y)||Mathf.Max(Mathf.Abs(dx),Mathf.Abs(dy))<ring)continue;world.animals.Add(new Animal{id=world.nextId++,kind=kind,x=n.x,y=n.y,hp=10});kind++;}
+   Probe("fantasy: all eight creatures are set down ("+world.animals.Count+")",world.animals.Count==Fauna.FantasyKinds);for(int k=Fauna.FirstFantasy;k<last;k++)Probe("fantasy: "+AnimalCatalog.Names[k]+" has its picture",SpriteSlot("animal-"+k)!=null);
+   foreach(var t in world.tiles)if(t.realm==0)t.seen=true;world.Reveal();quiet();while(world.NextNewGate()!=null){}gateScene=null;gateScenePicture=null;isoWidth=128;FocusTile(home.x,home.y);yield return Frames(40);quiet();while(world.NextNewGate()!=null){}gateScene=null;gateScenePicture=null;yield return Frames(3);yield return Shot(folder,"fantasy-creatures.bmp");isoWidth=96;FocusTile(home.x,home.y);yield return Frames(30);yield return Shot(folder,"fantasy-creatures-far.bmp");
+   var beast=world.animals[0];Probe("the tile card names it ("+world.AnimalLabel(beast)+")",world.AnimalLabel(beast).StartsWith("Glimmer hart"));}
   isoWidth=keepWidth;}
 }
 }

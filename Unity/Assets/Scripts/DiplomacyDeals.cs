@@ -168,7 +168,7 @@ public partial class World {
   {var unitsOf=new List<Unit>[civCount];var citiesOf=new List<City>[civCount];for(int o=0;o<civCount;o++){unitsOf[o]=new List<Unit>();citiesOf[o]=new List<City>();}foreach(var u in units)if(u.owner>=0&&u.owner<civCount)unitsOf[u.owner].Add(u);foreach(var c in cities)citiesOf[c.owner].Add(c);
    // Whoever looks, only their own units and cities are asked (17 Dec 2026): VisibleTo reads every unit in the game for each place, and with
    // every gateway open and 74 peoples looking for each other that was a quarter of a late End Turn. Same answer, pair by pair.
-   var sky=new bool[civCount];for(int o=0;o<civCount;o++)sky[o]=HasTech(o,"satellites");Func<int,int,int,bool> sees=(o,x,y)=>o==0?VisibleTo(0,x,y):sky[o]||SeesWith(o,x,y,unitsOf[o],citiesOf[o]);
+   var sky=new bool[civCount];for(int o=0;o<civCount;o++)sky[o]=HasTech(o,"satellites");Func<int,int,int,bool> sees=(o,x,y)=>o==0?VisibleTo(0,x,y):sky[o]&&(!HasRealms||tiles[y*Width+x].realm==0)||SeesWith(o,x,y,unitsOf[o],citiesOf[o]);
    int scanned=0;foreach(var pair in diplomacy){if(++scanned%120==0)yield return 1;if(pair.a==0||pair.contact||(pair.a+pair.b+turn)%3!=0||SealedApart(pair.a,pair.b))continue;bool seen=false;foreach(var u in unitsOf[pair.b])if(sees(pair.a,u.x,u.y)){seen=true;break;}if(!seen)foreach(var c in citiesOf[pair.b])if(sees(pair.a,c.x,c.y)){seen=true;break;}if(!seen)foreach(var u in unitsOf[pair.a])if(sees(pair.b,u.x,u.y)){seen=true;break;}if(seen)pair.contact=true;}}
   yield return 1;
   for(int a=1;a<civCount;a++){if(turn%5!=a%5||!cities.Any(c=>c.owner==a))continue;PassageAI(a);

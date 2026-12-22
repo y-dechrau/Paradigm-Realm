@@ -11,7 +11,9 @@ namespace ParadigmRealm
         // there, and does not heal on it. Like the polar ice it never takes the last point of health. Routes count a volcano as six
         // extra movement, so units ordered across the map go round one unless that is far longer.
         public const int VolcanoDamage=2,VolcanoDetour=6;
-        internal void VolcanoBurn(Unit u,bool entering){var t=At(u.x,u.y);if(t==null||t.terrain!=17||IsNaval(u.type)||u.hp<=1)return;int burn=MagmaBurn(u,t,entering);if(burn<=0)return;u.hp=Math.Max(1,u.hp-burn);if(u.owner==0)NoteAt(u,(entering?"The volcano scorches your ":"Still on the volcano, your ")+UnitName(u)+(entering?": ":" burns: ")+"-"+burn+" health.");}
+        // What burning ground is called where it lies: the home world's volcano, the fantasy world's ember vent, the Depths' magma.
+        public string BurnPlace(Tile t){return t!=null&&HasRealms&&t.realm==Infernal.Realm?"magma":FantasyLand&&(t==null||t.realm==0)?"ember vent":"volcano";}
+        internal void VolcanoBurn(Unit u,bool entering){var t=At(u.x,u.y);if(t==null||t.terrain!=17||IsNaval(u.type)||u.hp<=1)return;int burn=MagmaBurn(u,t,entering);if(burn<=0)return;u.hp=Math.Max(1,u.hp-burn);if(u.owner==0)NoteAt(u,(entering?"The "+BurnPlace(t)+" scorches your ":"Still on the "+BurnPlace(t)+", your ")+UnitName(u)+(entering?": ":" burns: ")+"-"+burn+" health.");}
         // Not ordinary land: water, peaks or polar ice. World generation, villages and workers use this, not IsImpassable.
         public static bool Barren(int t){return IsImpassable(t)||t==14||t==15;}
         public static bool Wooded(int t){return t==1||t==11||t==13||t==19;}
@@ -117,8 +119,9 @@ namespace ParadigmRealm
             for(int i=0;i<BuildingIds.Length;i++)if(BuildingTech[i]==id&&(BuildingIds[i]!=KennelBuilding||ViewerRace==SpeciesPeoples.Orcs||ViewerLearned!=null&&ViewerLearned.Contains(WolfRiderUnit)))benefits.Add("Build "+BuildingNames[i]);
             for(int g=1;g<Governments.Length;g++)if(TechnologyCatalog.Index(GovernmentTech[g])==id)benefits.Add("Government: "+Governments[g]);
             foreach(string key in TechnologyCatalog.Folded[id])switch(key){
-                case "writing":benefits.Add("Sign research agreements: +2 science at your capital for each; both sides require "+TechnologyCatalog.Called("writing"));break;
-                case "laws":benefits.Add("Sign defensive pacts; both sides require "+TechnologyCatalog.Called("laws")+"");benefits.Add("Choose a Statecraft");break;
+                // Research agreements and defensive pacts were listed here at Writing and Code of Laws; since 21 Dec they wait for Education and
+                // Feudalism (DiplomacyGain, above, says so on those cards), so the old lines promised what the Court refused (review, 22 Dec 2026).
+                case "laws":benefits.Add("Choose a Statecraft");break;
                 case "agriculture":benefits.Add("Workers can build farms / pastures");break;
                 case "wheel":benefits.Add("Workers can build roads");benefits.Add("Roads join towns to your capital: a joined town pays gold by its size, a town left cut off keeps only half its trade");break;
                 case "sailing":benefits.Add("Rivers through your land and the sea between your coastal towns join them to your capital, with no road to keep up");break;

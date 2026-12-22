@@ -15,6 +15,9 @@ namespace ParadigmRealm {
 public static class DenRules{
  public const int From=12,Apart=10,ClearOf=7,Every=8,Pack=3,PackReach=5,PlaceOneIn=4,LandPerDen=500,MostDens=8,FadeOneIn=6;
  public static readonly int[] Kinds={3,7};
+ // The fantasy world's dens are the barrow wolf's (FantasyCreatures.cs).
+ public static string Den(int kind){return kind==7?"hyena den":kind==Fauna.PackKind?"barrow-wolf den":"wolf den";}
+ public static string Beasts(int kind){return kind==7?"hyenas":kind==Fauna.PackKind?"barrow wolves":"dire wolves";}
  public static readonly int[] IceAge={0,1,4,5,6};
  // Percent of Ice Age spawns kept, by the most advanced home civilisation's age (Dawn, Classical); none after.
  public static readonly int[] IceAgeShare={100,50};
@@ -36,18 +39,18 @@ public partial class World {
  }
  public AnimalDen DenAt(int x,int y){if(dens==null)return null;for(int k=0;k<dens.Count;k++)if(dens[k].x==x&&dens[k].y==y)return dens[k];return null;}
  public int DenLimit(){if(!wildlife)return 0;AnimalLimit();return Math.Min(DenRules.MostDens,Math.Max(1,openLandCount/DenRules.LandPerDen));}
- public static string DenName(AnimalDen d){return d.kind==7?"hyena den":"wolf den";}
- public string DenLabel(AnimalDen d){return (d.kind==7?"Hyena den":"Wolf den")+" (sends out "+(d.kind==7?"hyenas":"dire wolves")+" until a soldier walks onto it)";}
+ public static string DenName(AnimalDen d){return DenRules.Den(d.kind);}
+ public string DenLabel(AnimalDen d){string n=DenName(d);return char.ToUpper(n[0])+n.Substring(1)+" (sends out "+DenRules.Beasts(d.kind)+" until a soldier walks onto it)";}
  void DensTurn(Random r){
   if(dens==null)dens=new List<AnimalDen>();
   foreach(var d in dens){
-   if(!d.seen&&VisibleTo(0,d.x,d.y)){d.seen=true;Note("Your scouts have found a "+DenName(d)+". It will keep sending out "+(d.kind==7?"hyenas":"dire wolves")+" until a soldier walks onto it and clears it.");}
+   if(!d.seen&&VisibleTo(0,d.x,d.y)){d.seen=true;Note("Your scouts have found a "+DenName(d)+". It will keep sending out "+DenRules.Beasts(d.kind)+" until a soldier walks onto it and clears it.");}
    // Dens may lift the world a pack each above its animal limit and no further (review, 12 Dec 2026).
-   if(animals.Count>=AnimalLimit()+DenRules.Pack*dens.Count)continue;
+   if(animals.Count-InfernalAnimalCount()>=AnimalLimit()+DenRules.Pack*dens.Count)continue;// the home map's animals only: the Depths' creatures have their own budget
    if((turn+d.id)%DenRules.Every!=0||animals.Count(a=>a.kind==d.kind&&Distance(a.x,a.y,d.x,d.y)<=DenRules.PackReach)>=DenRules.Pack)continue;
    steppingKind=d.kind;for(int k=0;k<6;k++){var n=Step(d.x,d.y,HexOr(k,true),HexOr(k,false));if(n!=null&&OpenToAnimal(n)){animals.Add(new Animal{id=nextId++,kind=d.kind,x=n.x,y=n.y});break;}}steppingKind=-1;}
   if(keepAnimalsFromSpawning||turn<DenRules.From||dens.Count>=DenLimit()||r.Next(DenRules.PlaceOneIn)!=0)return;
-  int kind=DenRules.Kinds[r.Next(DenRules.Kinds.Length)];var homes=AnimalCatalog.Homes[kind];
+  int kind=FantasyLand?Fauna.PackKind:DenRules.Kinds[r.Next(DenRules.Kinds.Length)];var homes=AnimalCatalog.Homes[kind];
   for(int attempt=0;attempt<60;attempt++){
    var t=tiles[r.Next(mapHeight*Width)];if(!AnimalGround(t)||t.owner>=0||t.resource!=0||t.village||t.ruin||t.road||t.farm||t.mine||t.fort||t.terrain==7)continue;
    if(attempt<45&&!homes.Contains(t.terrain))continue;if(AnimalAt(t.x,t.y)!=null||dens.Any(d=>Distance(d.x,d.y,t.x,t.y)<DenRules.Apart))continue;

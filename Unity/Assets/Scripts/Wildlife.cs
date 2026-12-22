@@ -8,26 +8,26 @@ namespace ParadigmRealm {
 // everyone. They are kept in their own list, not as a nation, so they take no part in diplomacy or victory.
 [Serializable] public class Animal {public int id,kind,x,y,hp=10;}
 public static class AnimalCatalog {
- public static readonly string[] Names={"Cave lion","Smilodon","Cave bear","Dire wolf","Megatherium","Woolly mammoth","Woolly rhinoceros","Spotted hyena","Tiger","Crocodile","Aurochs","Bison","Red deer","Ember hare","Ashhorn","Bloodroot boar","Cinder hound","Glassback","Fen maw","Furnace cat"};
+ public static readonly string[] Names={"Cave lion","Smilodon","Cave bear","Dire wolf","Megatherium","Woolly mammoth","Woolly rhinoceros","Spotted hyena","Tiger","Crocodile","Aurochs","Bison","Red deer","Ember hare","Ashhorn","Bloodroot boar","Cinder hound","Glassback","Fen maw","Furnace cat","Glimmer hart","Shellback ox","Barrow wolf","Bellcap strider","Mire lurker","Dusk lynx","Lantern moth","Scree drake"};
  // Half the strength they had (owner request, 7 Nov 2026; was attack 3,4,3,2,2,4,5 and defence 2,2,3,1,4,5,4). Rebalanced
  // 26 Nov 2026 (owner: animals far too strong beside a civilisation's soldiers; was attack 2,2,2,1,1,2,3, defence 1,1,2,1,2,3,2):
  // no beast is stronger than a Warrior, only the smilodon strikes harder, and soldiers have HuntBonus against all of them.
  // The Megatherium (4) is no longer placed (owner request, 26 Nov 2026); its number stays so older saves still read.
- public static readonly int[] Attack={1,2,1,1,1,1,2,1,2,2,1,1,0, 0,1,1,1,1,2,2},Defence={1,1,2,0,1,2,1,0,1,2,1,2,0, 0,1,2,0,2,2,1},Steps={3,3,2,3,1,2,2,3,3,1,2,2,3, 3,2,2,3,1,1,3};
+ public static readonly int[] Attack={1,2,1,1,1,1,2,1,2,2,1,1,0, 0,1,1,1,1,2,2, 0,1,1,1,2,2,0,2},Defence={1,1,2,0,1,2,1,0,1,2,1,2,0, 0,1,2,0,2,2,1, 0,2,0,1,2,1,0,2},Steps={3,3,2,3,1,2,2,3,3,1,2,2,3, 3,2,2,3,1,1,3, 3,1,3,2,1,3,3,2};
  // Seven creatures of the Infernal Depths (owner order, 22 Dec 2026; numbers 13-19 appended; InfernalDepths.cs): they live only
  // there. The fen maw keeps to the Soulfen as the crocodile keeps to warm water (Waterside); the ember hare never fights (Timid).
  // Six more (owner request, 11 Dec 2026; numbers 7-12 are appended, so saves still read): hyenas in pairs on the dry plains, the
  // tiger in jungle and forest, the crocodile at warm water's edge (Waterside: it never leaves it), aurochs, bison and the red
  // deer, which never fights and runs from anything that hunts (Timid).
- public static readonly bool[] Waterside={false,false,false,false,false,false,false,false,false,true,false,false,false, false,false,false,false,false,true,false};
- public static readonly bool[] Timid={false,false,false,false,false,false,false,false,false,false,false,false,true, true,false,false,false,false,false,false};
+ public static readonly bool[] Waterside={false,false,false,false,false,false,false,false,false,true,false,false,false, false,false,false,false,false,true,false, false,false,false,false,true,false,false,false};
+ public static readonly bool[] Timid={false,false,false,false,false,false,false,false,false,false,false,false,true, true,false,false,false,false,false,false, true,false,false,false,false,false,true,false};
  // A civilisation's soldiers know how to hunt: +1 strength in every fight with a wild animal, attacking or defending.
  public const int HuntBonus=1;
  public const int Megatherium=4;
- public static readonly bool[] Carnivore={true,true,true,true,false,false,false,true,true,true,false,false,false, false,false,false,true,false,true,true};
+ public static readonly bool[] Carnivore={true,true,true,true,false,false,false,true,true,true,false,false,false, false,false,false,true,false,true,true, false,false,true,false,true,true,false,true};
  public const int Sense=7;
  // Where each is most at home; any open land will do at a pinch.
- public static readonly int[][] Homes={new[]{0,16,20},new[]{1,11,16},new[]{1,2,13},new[]{8,13,20},new[]{1,11,0},new[]{8,20,13},new[]{8,20,2},new[]{16,20,3},new[]{11,1,19},new[]{19,9,7,11,16},new[]{0,1,20},new[]{0,20,16},new[]{1,13,0}, new[]{20,10},new[]{20,10},new[]{1},new[]{20,1},new[]{2,10},new[]{9},new[]{2,10,20}};
+ public static readonly int[][] Homes={new[]{0,16,20},new[]{1,11,16},new[]{1,2,13},new[]{8,13,20},new[]{1,11,0},new[]{8,20,13},new[]{8,20,2},new[]{16,20,3},new[]{11,1,19},new[]{19,9,7,11,16},new[]{0,1,20},new[]{0,20,16},new[]{1,13,0}, new[]{20,10},new[]{20,10},new[]{1},new[]{20,1},new[]{2,10},new[]{9},new[]{2,10,20}, new[]{0,20,16},new[]{2,0,16},new[]{8,13,20},new[]{1,11},new[]{9,19,7},new[]{1,11,13},new[]{11,1,0},new[]{2,3,10}};
 }
 public partial class World {
  public bool wildlife;public List<Animal> animals=new List<Animal>();
@@ -37,7 +37,7 @@ public partial class World {
  internal void TickAnimalsForChecks(bool spawn){if(!spawn)keepAnimalsFromSpawning=true;turn++;AnimalsTurn();keepAnimalsFromSpawning=false;}
  bool keepAnimalsFromSpawning;
  public Animal AnimalAt(int x,int y){if(animals==null)return null;foreach(var a in animals)if(a.x==x&&a.y==y)return a;return null;}
- bool AnimalGround(Tile t){return t!=null&&(t.realm==0||t.realm==Infernal.Realm&&steppingKind>=Infernal.FirstCreature)&&(t.realm==0||steppingKind<0||InfernalCreature(steppingKind))&&(t.realm!=0||steppingKind<0||!InfernalCreature(steppingKind))&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&t.gateLink==0&&!CityCentres().Contains(t.y*Width+t.x);}
+ bool AnimalGround(Tile t){return t!=null&&(steppingKind<0?t.realm==0:Fauna.Of(steppingKind)==FaunaAt(t))&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&t.gateLink==0&&!CityCentres().Contains(t.y*Width+t.x);}
  // Animals never step onto land inside any civilisation's borders (owner request, 7 Nov 2026).
  // While one animal is choosing its step, steppingKind is its kind: a waterside animal is offered only warm water's edge.
  [NonSerialized] int steppingKind=-1;
@@ -68,10 +68,11 @@ public partial class World {
  // Grazers outnumber hunters three to one (owner request, 7 Nov 2026), as large plant-eaters always outnumber the beasts that hunt them.
  public const int GrazersPerHunter=3;
  // Mammoths and woolly rhinoceroses are rarer than ground sloths (owner request, 9 Nov 2026): one in six grazers each.
+ // The fantasy world has its own creatures and the Depths theirs (Fauna, FantasyCreatures.cs): these are the home world's alone.
  static readonly int[] HunterKinds={0,1,2,3,7,8,9},GrazerKinds={5,6,10,10,11,11,12,12};
  void SpawnAnimal(Random r){
   int hunters=animals.Count(a=>!InfernalCreature(a.kind)&&AnimalCatalog.Carnivore[a.kind]),grazers=animals.Count-InfernalAnimalCount()-hunters;
-  var pool=grazers<hunters*GrazersPerHunter+GrazersPerHunter?GrazerKinds:HunterKinds;int kind=LivingKind(pool[r.Next(pool.Length)],pool,r);var homes=AnimalCatalog.Homes[kind];
+  bool fey=FantasyLand;var pool=grazers<hunters*GrazersPerHunter+GrazersPerHunter?(fey?Fauna.Grazers:GrazerKinds):(fey?Fauna.Hunters:HunterKinds);int kind=LivingKind(pool[r.Next(pool.Length)],pool,r);var homes=AnimalCatalog.Homes[kind];
   // A waterside animal has far fewer places to appear, so it is given more tries.
   steppingKind=kind;int tries=AnimalCatalog.Waterside[kind]?400:40;
   for(int attempt=0;attempt<tries;attempt++){
@@ -79,8 +80,8 @@ public partial class World {
    var grave=attempt<4&&r.Next(3)==0?GraveyardFor(r):null;var t=grave??tiles[r.Next(mapHeight*Width)];if(!OpenToAnimal(t)||t.owner>=0)continue;if(grave==null&&attempt<tries*5/8&&!homes.Contains(t.terrain))continue;
    if(units.Any(u=>Distance(u.x,u.y,t.x,t.y)<6)||cities.Any(c=>Distance(c.x,c.y,t.x,t.y)<6))continue;
    animals.Add(new Animal{id=nextId++,kind=kind,x=t.x,y=t.y});
-   // Dire wolves and hyenas come in pairs.
-   if(kind==3||kind==7)for(int k=0;k<6;k++){var n=Step(t.x,t.y,HexOr(k,true),HexOr(k,false));if(OpenToAnimal(n)){animals.Add(new Animal{id=nextId++,kind=kind,x=n.x,y=n.y});break;}}
+   // Dire wolves, hyenas and barrow wolves come in pairs.
+   if(kind==3||kind==7||kind==Fauna.PackKind)for(int k=0;k<6;k++){var n=Step(t.x,t.y,HexOr(k,true),HexOr(k,false));if(OpenToAnimal(n)){animals.Add(new Animal{id=nextId++,kind=kind,x=n.x,y=n.y});break;}}
    return;
   }
  }

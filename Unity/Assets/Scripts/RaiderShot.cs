@@ -183,8 +183,8 @@ public partial class RealmGame {
   selected=-1;cityId=-1;world.wildlife=true;if(world.animals==null)world.animals=new System.Collections.Generic.List<Animal>();world.animals.Clear();var home=world.cities.First(c=>c.owner==0);
   var free=world.tiles.Where(t=>t.realm==0&&world.Distance(t.x,t.y,home.x,home.y)>=1&&world.Distance(t.x,t.y,home.x,home.y)<=3&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&t.gateLink==0&&!world.cities.Any(c=>c.x==t.x&&c.y==t.y)&&!world.units.Any(u=>u.x==t.x&&u.y==t.y)).OrderBy(t=>world.Distance(t.x,t.y,home.x,home.y)).ThenBy(t=>t.x).ToList();
   for(int k=0;k<HomeAnimalKinds&&k<free.Count;k++)world.animals.Add(new Animal{id=99300+k,kind=k,x=free[k].x,y=free[k].y,hp=10});
-  if(free.Count>AnimalKinds+1){world.Add(0,2,free[AnimalKinds].x,free[AnimalKinds].y);world.Add(0,8,free[AnimalKinds+1].x,free[AnimalKinds+1].y);}
-  if(free.Count>AnimalKinds+2){if(world.dens==null)world.dens=new System.Collections.Generic.List<AnimalDen>();world.dens.Add(new AnimalDen{id=99400,kind=3,x=free[AnimalKinds+2].x,y=free[AnimalKinds+2].y,seen=true});Probe("animals: a den is placed",world.DenAt(free[AnimalKinds+2].x,free[AnimalKinds+2].y)!=null);}
+  if(free.Count>HomeAnimalKinds+1){world.Add(0,2,free[HomeAnimalKinds].x,free[HomeAnimalKinds].y);world.Add(0,8,free[HomeAnimalKinds+1].x,free[HomeAnimalKinds+1].y);}
+  if(free.Count>HomeAnimalKinds+2){if(world.dens==null)world.dens=new System.Collections.Generic.List<AnimalDen>();world.dens.Add(new AnimalDen{id=99400,kind=3,x=free[HomeAnimalKinds+2].x,y=free[HomeAnimalKinds+2].y,seen=true});Probe("animals: a den is placed",world.DenAt(free[HomeAnimalKinds+2].x,free[HomeAnimalKinds+2].y)!=null);}
   world.Reveal();Probe("animals: every kind placed in sight",world.animals.Count==HomeAnimalKinds);
   FocusTile(home.x,home.y);isoWidth=128;yield return Frames(60);yield return Shot(folder,"animals-normal.bmp",20);
   isoWidth=192;yield return Frames(30);yield return Shot(folder,"animals-close.bmp",20);

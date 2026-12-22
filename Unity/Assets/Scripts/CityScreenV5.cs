@@ -63,7 +63,7 @@ public partial class RealmGame {
  string CitizenToTile(City c,int from,Tile t){
   if(world.IsLocked(c,t))return "A citizen already works that tile.";
   if(from>0&&!world.AdjustSpecialist(c,CitizenType[from],-1))return "That citizen cannot change job.";
-  bool ok=world.ToggleLock(c,t);string land=World.TerrainNames[t.terrain];
+  bool ok=world.ToggleLock(c,t);string land=world.LandName(t.terrain,t.x,t.y);
   return ok?"A citizen now works the "+land+" tile.":from>0?"The "+CitizenSingular[from]+" went back to the land, but every working citizen is already placed by hand; click a tile to release one.":"Every working citizen is already placed by hand; click a tile to release one first.";
  }
  // The middle column: name, totals, growth, mood, citizens, buildings.

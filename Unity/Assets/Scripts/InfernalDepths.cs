@@ -91,14 +91,15 @@ public partial class World {
   var pool=grazers<hunters*GrazersPerHunter+GrazersPerHunter?InfernalGrazers:InfernalHunters;int kind=pool[r.Next(pool.Length)];var homes=AnimalCatalog.Homes[kind];
   steppingKind=kind;int top=RealmTop(Infernal.Realm),rows=RealmBottom(Infernal.Realm)-top,tries=AnimalCatalog.Waterside[kind]?400:60;
   for(int attempt=0;attempt<tries;attempt++){
-   var t=tiles[(top+r.Next(rows))*Width+r.Next(Width)];if(!OpenToAnimal(t)||t.owner>=0)continue;if(attempt<tries*5/8&&!homes.Contains(t.terrain))continue;
-   if(GateNear(t,5)||units.Any(u=>Distance(u.x,u.y,t.x,t.y)<6)||cities.Any(c=>Distance(c.x,c.y,t.x,t.y)<6))continue;
+   var t=tiles[(top+r.Next(rows))*Width+r.Next(Width)];if(!DepthsSpawnGround(t))continue;if(attempt<tries*5/8&&!homes.Contains(t.terrain))continue;
    animals.Add(new Animal{id=nextId++,kind=kind,x=t.x,y=t.y});
-   // Cinder hounds come in pairs.
-   if(kind==16)for(int k=0;k<6;k++){var n=Step(t.x,t.y,HexOr(k,true),HexOr(k,false));if(OpenToAnimal(n)){animals.Add(new Animal{id=nextId++,kind=kind,x=n.x,y=n.y});break;}}
+   // Cinder hounds come in pairs, the second on ground as fit as the first and only while the Depths have room for it.
+   if(kind==16&&InfernalAnimalCount()<InfernalAnimalLimit())for(int k=0;k<6;k++){var n=Step(t.x,t.y,HexOr(k,true),HexOr(k,false));if(DepthsSpawnGround(n)){animals.Add(new Animal{id=nextId++,kind=kind,x=n.x,y=n.y});break;}}
    return;
   }
  }
+ // Where a creature of the Depths may appear: open, unclaimed, more than 5 tiles from the gateway and from anybody.
+ bool DepthsSpawnGround(Tile t){return OpenToAnimal(t)&&t.owner<0&&!GateNear(t,6)&&!units.Any(u=>Distance(u.x,u.y,t.x,t.y)<6)&&!cities.Any(c=>Distance(c.x,c.y,t.x,t.y)<6);}
  bool GateNear(Tile t,int reach){foreach(var g in tiles)if(g.gateLink>0&&g.realm==t.realm&&Distance(g.x,g.y,t.x,t.y)<reach)return true;return false;}
  public void SpawnInfernalAnimalsForChecks(int times){if(animals==null)animals=new List<Animal>();var r=new Random(seed*31+7);IndexPrey();for(int k=0;k<times;k++)SpawnInfernalAnimals(r);preyGrid=null;preyCells=null;steppingKind=-1;}
  // Beast Wardens: the creatures of the Depths leave that people's units alone.

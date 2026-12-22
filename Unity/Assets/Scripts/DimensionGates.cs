@@ -86,7 +86,7 @@ public partial class World {
   if(!read){lines.Add("Unknown: what the far side does to people and equipment. Investigate before sending an army.");return lines;}
   lines.Add("Confirmed: "+DimensionFamily.Names[family]+(family==DimensionFamily.Home?" (your equipment works as at home).":" world. "+DimensionFamily.Rules[family]));
   if(realm==2||realm==4)lines.Add("Confirmed hazard: units lose 1 health a turn outside a city or colony"+(AttritionRelief(owner,realm)>0?" (your people have learned to live with it)":"")+".");
-  if(realm==3)lines.Add("Confirmed hazard: units lose 2 health a turn outside a city or colony"+(AttritionRelief(owner,realm)>0?" (1 less for your people)":"")+".");
+  if(realm==3)lines.Add("Confirmed hazard: units lose 2 health a turn outside a city or colony"+(AttritionRelief(owner,realm)>=2?" (your people have learned to live with it: they lose none)":AttritionRelief(owner,realm)>0?" (1 less for your people)":"")+".");
   if(realm==4)lines.Add("Confirmed hazard: units carry plague home for 5 turns.");
   for(int type=0;type<UnitNames.Length;type++)foreach(var need in CapabilityCatalog.OfUnit(type))
   {

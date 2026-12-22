@@ -1,0 +1,345 @@
+ChatGPT (Codex, read-only), 22 December 2026. Two briefs: design advice, then an audit of the two new worlds.
+
+===== 1. DESIGN ADVICE =====
+# Design review — Dominion of the Other Worlds
+
+**My recommendation is two permanent achievements, one for each world, with eight exclusive fantasy animals.** Make the achievements evidence that the player has established a powerful civilisation in that world. They should be attainable before the whole campaign ends.
+
+## 1. Dominance and civilisation unlocks
+
+### Achievement — Sovereign of the Fantasy Realm
+
+The player must be playing a human kingdom against fantasy rivals, with `World.FantasyLand` active.
+
+Require all three conditions simultaneously.
+
+- Own at least three towns in realm 0.
+- Control at least 50% of realm 0's total town population.
+- Hold at least half of the original rival capitals in realm 0, rounded upwards.
+
+Alternatively, an outright Conquest victory against fantasy rivals qualifies automatically. This accommodates small maps and opponents eliminated before the population threshold is reached.
+
+**Reward:** Unlock all playable Elves, Orcs and Dwarves permanently.
+
+### Achievement — Sovereign of the Infernal Depths
+
+Require all three conditions simultaneously.
+
+- Own at least two towns in realm 3.
+- Control strictly more than 50% of realm 3's town population.
+- Hold at least half of the original native demon capitals, rounded upwards, with a minimum of one.
+
+The gateway expedition and subsequent conquest make this sufficiently demanding. Require at least one original demon civilisation to exist. An empty realm must never qualify.
+
+**Reward:** Unlock all playable demon peoples permanently.
+
+### Implementation
+
+Use `City.pop`, filtering towns by `At(c.x,c.y).realm`. Include every owner's towns in the denominator. Compare integer totals directly to avoid rounding errors.
+
+Use the original capital IDs from `Capital(owner)`, checking their current owner. Do not count eliminated opponents as captured capitals for the percentage route.
+
+| Integration | Reference |
+|---|---|
+| Fantasy eligibility | `FantasyLand.cs:16` |
+| Capital ownership and conquest | `Victory.cs:18–23` |
+| Realm and native identification | `Realms.cs:27–29,180` |
+| End-of-turn evaluation | `World.cs:845` |
+| Immediate conquest detection | `World.cs:745,753,873` |
+| Existing preference persistence | `Tutorial.cs:109–110` |
+
+Add pure C# dominance predicates alongside `Victory.cs`. Evaluate after territory, population and AI processing, immediately before the final victory check. Also handle immediate conquest following a player capture, because the game can finish between turns.
+
+Keep preference writes in `RealmGame`, outside the simulation.
+
+- `RealmDominanceFantasy_v1`
+- `RealmDominanceInfernal_v1`
+
+Default both to zero. On first qualification, write `1`, call `PlayerPrefs.Save()`, and queue a permanent achievement announcement.
+
+> **Sovereign of the Fantasy Realm**  
+> Your kingdom has established dominion over the fantasy realm.  
+> Elves, Orcs and Dwarves are now available in New Game.
+
+Give each achievement its own illustrated emblem and retain it in a small achievements panel. Show progress there using actual town, population and capital totals.
+
+**Unlock by world.** Requiring separate campaigns against every species would encourage repetitive conquest and make some randomly generated games unsuitable.
+
+### New Game and existing saves
+
+`SetupCivUI.cs:28,39–45,80–81` currently supports four group buttons. Five at their present spacing would exceed the existing layout.
+
+Fit five approximately 118-pixel buttons into the current group strip. Use short labels and a small painted padlock beside locked names. Clicking a locked group opens a full-width explanatory panel in the card area, with wrapped text and disabled Next. Keep fantasy rivals available to human players at `SetupWorldUI.cs:124`.
+
+Validate the selected civilisation again in `RealmGame.cs:104–106` before starting. Prevent stale selection and alternative setup routes bypassing the lock.
+
+- Existing elf, orc and dwarf saves remain playable.
+- Loading an existing fantasy civilisation does not itself grant dominance.
+- Existing qualifying human campaigns can earn the achievement at their next evaluation.
+- Give development probes a scoped, memory-only unlock override, restored in `finally`. Suppress achievement writes during probes. See `AutoShot.cs:336–356,376–392`.
+
+## 2. Playable demons
+
+**Start demons as a home-born civilisation in realm 0.** The player leads an established demon kingdom on the home map. The Infernal Depths remain a separate destination.
+
+Starting directly in realm 3 would require substantially more work.
+
+| Function or system | Existing assumption |
+|---|---|
+| `World.New`, `World.cs:299–334` | Starting units, clearings and resources are created before additional realms. |
+| `StartGame`, `RealmGame.cs:104–110` | Selects the opening settler and begins the normal tutorial. |
+| `HomeRealm`, `Realms.cs:29` | Non-native nations belong to realm 0. |
+| `AddNatives`, `Realms.cs:156–167` | Additional peoples are placed after home nations. |
+| `ConquestAchieved`, `Victory.cs:22–23` | Home nations can ignore native opponents. |
+| Satellite visibility, `World.cs:365` | Reveals realm 0. |
+| `WorldFollowers` and `WorldShare`, `FaithWorld.cs:198,332` | Religious victory uses home population. |
+
+Create a separate playable-group list including `SpeciesPeoples.Demons` (`SpeciesPeoples.cs:21`). Reuse `FantasyPeoples(species)` at `Civilisations.cs:75`.
+
+**Do not append demons to `FantasySpecies`.** That array also determines fantasy geography and rival selection (`Civilisations.cs:72–74,133`).
+
+Extend `SetPlayerCivilisation` at `Civilisations.cs:150`, preserve `homeBorn` at line 141, and retain the duplicate exclusion in `Realms.cs:159`.
+
+One existing issue deserves attention. `World.cs:299` identifies real-world civilisations using `civChoice>=FirstReal`. This also catches higher-numbered native peoples. Use `CivilisationCatalog.IsReal(civChoice)` from `Civilisations.cs:59` instead.
+
+## 3. Exclusive fantasy wildlife
+
+Eight creatures with distinct silhouettes, muted natural colours and occasional luminous details. The supernatural elements are visual and require no additional gameplay effects.
+
+| ID | Creature and painted appearance | Preferred biome | A/D/Steps | Behaviour |
+|---|---|---|---|---|
+| 20 | **Bellcap Sprite** — tiny moss-green figure beneath a luminous blue mushroom hood | Bellcap wood, Glasscap hollow | 0/0/3 | Timid |
+| 21 | **Veil Antelope** — pale slender grazer with translucent sweeping horns | Glimmer meadow, Lavender heath | 0/1/3 | Timid |
+| 22 | **Briarback** — squat russet beast with thorn-covered shoulders and ivory tusks | Heather downs, Lavender lacewood | 1/2/2 | Defensive grazer |
+| 23 | **Shalehorn** — broad-backed quadruped with overlapping slate plates | Shardfields, Frost heath | 1/2/2 | Defensive grazer |
+| 24 | **Lantern Moth** — enormous cream-winged insect with amber abdominal light | Silver parasol grove, Glasscap hollow | 0/0/3 | Timid |
+| 25 | **Gallows Hound** — gaunt charcoal pack hunter with a bone-white muzzle | Heather downs, Frostlace wood | 1/1/3 | Carnivore |
+| 26 | **Mire Hag** — hunched amphibious predator with trailing reeds and yellow eyes | Mirror mire, Silverrun vale, Stiltroot shallows | 2/1/1 | Carnivore, waterside |
+| 27 | **Hollow Stalker** — long-armed, bark-skinned predator with a pale hollow face | Bellcap wood, Silver parasol grove | 2/2/2 | Carnivore |
+
+Use `FantasyLand.cs:17–24` for terrain mappings. All three woodland variants share terrain 1, so consult `FantasyWoodAt(x,y)` when distinguishing their preferred spawning locations.
+
+Reuse existing behaviours in `Wildlife.cs:22–23,44–52,104–123`. Gallows Hounds can spawn in pairs. No hunting rewards, special powers, weather mechanics or temporary effects.
+
+## 4. Wildlife separation and glitch prevention
+
+Introduce one authoritative `AnimalBelongsHere(kind, tile)` predicate.
+
+| Location | Permitted IDs |
+|---|---|
+| Ordinary realm 0 | 0–12, excluding retired kind 4 |
+| Fantasy realm 0 | 20–27 |
+| Infernal Depths | 13–19 |
+| Other realms | None |
+
+### Required changes
+
+- **Catalogue** — Append eight entries to every parallel animal table in `Wildlife.cs:11–31`. Preserve all existing IDs.
+- **Movement** — Replace the complicated realm expression at `Wildlife.cs:40` with the shared predicate. Preserve `OpenToAnimal` ownership, occupancy, gate and waterside restrictions at line 52. Handle the `steppingKind=-1` terrain-query sentinel separately.
+- **Spawning** — Select fantasy grazer and hunter pools at `Wildlife.cs:69–83`. Preserve `EarlyWilds`, the existing density multiplier, hunter grace period and grazer ratio (`Wildlife.cs:60–74`).
+- **Infernal animals** — Retain the bounded `InfernalCreature` test and independent spawning at `InfernalDepths.cs:77–100`. Never classify every ID above 12 as Infernal.
+- **Dens** — Initially restrict existing wolf and hyena dens to ordinary realm 0. Disable their placement and reproduction on fantasy maps. Keep Ice Age replacement and extinction exclusive to historical animals (`Dens.cs:25–52`).
+- **Existing counting bug** — `Dens.cs:46` uses the global animal count. Infernal creatures can consequently suppress home den reproduction. Count eligible realm-0 animals only.
+- **Old saves** — Extend the cleanup beside `RetireMegatheriums()` in `RealmGame.cs:30` and `Wildlife.cs:35`. Remove misplaced animals and incompatible dens, then allow normal spawning to replenish them. Preserve valid Infernal creatures. No save-number changes are necessary.
+- **Artwork** — Increase `AnimalKinds` to 28, retain `HomeAnimalKinds=13`, and supply eight stills plus walk and attack sequences (`AnimalMotion.cs:18–25,33–44`).
+- **Probes** — Update `ContentChecks.cs:210,235`. Fix `RaiderShot.cs:185–193`, particularly lines 186–187, which incorrectly use the total catalogue size for home showcase placement offsets. Add separate fantasy and Infernal showcases.
+
+### Acceptance criteria
+
+Run multiple seeds across ordinary, fantasy and Infernal-enabled games. Check hundreds of turns, border expansion, dens, gateway crossings, population caps, old-save migration, achievement persistence, locked-menu navigation and every creature's art.
+
+**Review status:** Read-only source inspection completed. No files changed, builds performed or Unity playtests conducted. The proposed balance thresholds, visual layout, achievement persistence and save migration still require implementation and live verification.
+===== 2. AUDIT =====
+# QA review — Fantasy world and Infernal Depths
+
+I found **13 actionable defects**, including several that affect gameplay, progression and what players are told about the rules. The most important are satellite visibility, Infernal starting positions, terrain conversion and wildlife spawning.
+
+I read the relevant 19, 21 and 22 December instructions in `CLAUDE.md` first. This is a **read-only source review**. No files changed, no builds run, no commits or pushes.
+
+All file references below are relative to `Unity/Assets/Scripts/`.
+
+## High severity
+
+### 1. Satellites break exploration of the Depths
+
+**Files:** `World.cs:343–356,365–369`, `DiplomacyDeals.cs:171–172`
+
+Once a civilisation researches Satellites, `VisibleTo` considers every coordinate visible, including the Depths. The visibility cache does the same. However, `RevealOne` learns only realm-0 tiles and immediately returns.
+
+A player entering the Depths after researching Satellites can therefore have visibility without recording newly explored terrain. Remote units can also become visible for contact calculations without a local observer.
+
+**Smallest fix:** Restrict automatic satellite visibility to realm 0 in both visibility implementations and diplomacy's shortcut. Continue ordinary unit and city exploration in other realms after revealing Earth.
+
+### 2. Demon starting positions can be surrounded by freshly created magma
+
+**Files:** `Realms.cs:168–174`, `World.cs:834`, `WorldContent.cs:14,16`
+
+The native-start preparation replaces impassable or barren neighbouring terrain with terrain `17` in realm 3. That is now Magma fields. The starting warrior and worker are placed immediately afterwards.
+
+A demon civilisation can begin with its worker or warrior standing on damaging ground. Existing magma is also eligible for the capital itself because `Barren(17)` is false.
+
+Native immunity in `Realms.cs:234` protects against ordinary realm attrition, but the separate volcano damage still applies.
+
+**Smallest fix:** Use `Infernal.Plains` for cleared starting ground in realm 3. Exclude magma from capital candidates and ensure both starting unit tiles are safe.
+
+### 3. Clearing Bloodroot forest creates the wrong kind of Cinder plains
+
+**Files:** `World.cs:770,781,807`, `InfernalDepths.cs:19,22,56`
+
+A worker clearing terrain `1` produces terrain `0`. In the Depths, both `0` and `20` are displayed as Cinder plains, but Cinder Husbandry only recognises `20`.
+
+Two identically named tiles consequently have different underlying yields and respond differently to Infernal research.
+
+**Smallest fix:** Introduce a tile-aware clearing result that returns `Infernal.Plains` for Bloodroot forest in realm 3. Use it in both the job eligibility check and job completion.
+
+### 4. Infernal wildlife can spawn inside the gateway protection zone
+
+**Files:** `InfernalDepths.cs:93–102`, `InfernalChecks.cs:73,79–80`
+
+`GateNear(t,5)` rejects distances **below** five. A creature can spawn exactly five tiles away. More importantly, the second Cinder hound only passes `OpenToAnimal`, so it can spawn even closer.
+
+The automated checks establish that creatures are off the gateway itself. They do not establish the promised five-tile exclusion zone.
+
+**Smallest fix:** Apply a shared spawn eligibility check to both members of the pair, including the gateway, unit and city exclusion distances. Use `<=5` for the stated five-tile protection.
+
+### 5. Infernal kills still award military progression
+
+**Files:** `Wildlife.cs:98,167–169`, `World.cs:762`, `InfernalChecks.cs:87`
+
+Both offensive and defensive animal kills call `Victory`. That increments victories, awards battle era score and can promote the soldier.
+
+A player can therefore train soldiers against Infernal creatures despite the documented no-reward rule. The check intended to verify that rule stores the gold balance and immediately compares it with itself, without performing a kill.
+
+**Smallest fix:** If Matt's no-reward ruling includes military progression, guard both `Victory` calls with `!InfernalCreature(a.kind)`. Replace the ineffective test with actual attacking and defending kills and compare gold, victories, promotion and era score.
+
+**Owner clarification worth preserving:** Ordinary animal combat may intentionally provide experience. The code definitely awards it. Whether that exception should extend to Infernal creatures is the remaining design question.
+
+## Medium severity
+
+### 6. Gateway recovery can introduce Earth terrain into the Depths
+
+**Files:** `Realms.cs:131–139`, `GateSites.cs:169`, `InfernalDepths.cs:19–22,55–61`
+
+The emergency gateway clearing uses terrain `0` and `11`. The fallback used when no suitable land exists does the same.
+
+In realm 3 these are displayed as Cinder plains and Bloodroot forest, while the corresponding lore bonuses recognise only `20` and `1`.
+
+**Smallest fix:** Give the gateway recovery functions realm-aware replacement terrain. For the Depths, use `Infernal.Plains` and `Infernal.Forest`, then verify that the selected gateway design still fits.
+
+### 7. Pathfinding penalises magma even after Cooled Paths
+
+**Files:** `World.cs:623`, `WorldContent.cs:13–14`, `InfernalDepths.cs:70–74`
+
+The pathfinder adds a fixed six-point penalty to terrain `17`. A civilisation that has learned Cooled Paths can cross magma without entry damage, yet automatic routing continues to avoid it as aggressively as before.
+
+This affects player route previews and AI routes using the same calculation.
+
+**Smallest fix:** Derive the entry penalty from `MagmaBurn(u,t,true)`. Retain a separate penalty where the route would leave a unit standing on magma at turn end.
+
+### 8. The research tree advertises obsolete diplomacy unlocks
+
+**Files:** `WorldContent.cs:115–121`, `DiplomacyTech.cs:26–31,44`, `TechnologyCatalog.cs:55–66`
+
+Research benefits now include `DiplomacyGain`, but the older folded-technology switch still adds:
+
+- Research agreements at Writing.
+- Defensive pacts at Code of Laws.
+
+The current menu rules require Education and Feudalism respectively.
+
+A fantasy player can research the advertised discovery and still be refused the agreement. Earth games have the same defect.
+
+**Smallest fix:** Remove the obsolete agreement messages from the folded switch, retaining the separate Statecraft benefit. Keep the current diplomacy unlock descriptions in one place.
+
+### 9. The knowledge screen offers unavailable research families
+
+**Files:** `Dimensions.cs:40–51`, `DimensionUI.cs:94–110`, `Adaptation.cs:89–95,105–111`
+
+The only additional world in a standard new game is realm 3, which belongs to the Ember family. The screen nevertheless displays Resonant adaptation, its funding controls and cross-dimensional synthesis.
+
+Synthesis requires Resonant discoveries. There is no Resonant world in the standard menu configuration from which to obtain them.
+
+**Smallest fix:** Determine which families exist using `WorldMade` and `DimensionFamily.OfRealm`. Hide unavailable families or explain that they are unavailable in this game. Preserve access to existing discoveries in older saves.
+
+### 10. Infernal animals consume the home world's den budget
+
+**Files:** `Dens.cs:38,46–48`, `Wildlife.cs:63–66,73`, `InfernalDepths.cs:81–86`
+
+Normal home animal spawning correctly subtracts `InfernalAnimalCount()`. Den reinforcement checks the total `animals.Count` instead.
+
+When the Depths fill up with wildlife, a home-world den can stop producing animals even though the home population remains below its permitted limit.
+
+**Smallest fix:** Use the same home-only animal count in the den reinforcement condition.
+
+### 11. Cinder hound pairs can exceed the Infernal population limit
+
+**Files:** `InfernalDepths.cs:81–86,96–98`
+
+The population limit is checked before calling the spawn function. The function can then add two hounds.
+
+With one place remaining and a successful pair spawn, the population exceeds its own budget.
+
+**Smallest fix:** Check remaining capacity before adding the second hound, or require two free places when selecting a paired spawn.
+
+### 12. The gateway hazard report understates fully researched protection
+
+**Files:** `DimensionGates.cs:88–89`, `Adaptation.cs:146`, `Realms.cs:232–237`
+
+Banked Embers and Ashwalking each reduce Depths attrition by one. Together they reduce the ordinary two-health loss to zero.
+
+The gateway intelligence report tests only whether relief is positive and always reports “1 less for your people.”
+
+**Smallest fix:** Calculate and display the actual remaining damage using the same calculation as `RealmTurn`. Distinguish ordinary attrition from magma damage.
+
+## Low severity
+
+### 13. Earth terrain names still appear in several player messages
+
+| File | Failing scenario |
+|---|---|
+| `CityScreenV5.cs:66–67` | Manually assigning a citizen reports the Earth terrain name. |
+| `TilePrompts.cs:23` | The settlement confirmation identifies the tile using its Earth name. |
+| `EmpireBalance.cs:57` | An impassable movement destination reports Earth terrain. |
+| `RoutePreview.cs:28` | An insufficient-movement route error uses the Earth name. |
+| `RealmGame.cs:231` | The older tile information path constructs its text with Earth terrain names. |
+| `EmpireSystems.cs:51` | The combat preview describes Magma fields as a volcano with fixed damage. |
+| `WorldContent.cs:14` | Magma injury notifications refer to a volcano. |
+
+The combat preview additionally ignores Cooled Paths and Mantle Engineering when describing damage.
+
+**Smallest fix:** Replace runtime tile-specific `TerrainNames[...]` lookups with `LandName(terrain,x,y)`. Use the actual magma damage calculation when reporting hazards.
+
+## Suspected problems that look fine
+
+These checks did not reveal a defect in the relevant source paths.
+
+| Area | Assessment |
+|---|---|
+| **Animal arrays growing to 20** | `Wildlife.cs:11–30` and `AnimalMotion.cs:18–25` contain the extended catalogue, scales and animation storage. The old procedural fallback uses modulo indexing at `Wildlife.cs:188–189`. |
+| **Infernal lore family 4** | `Adaptation.cs:53–70` includes the family and title. `Dimensions.cs:130` validates against `ByFamily.Length`. `World.cs:941` and `ValidWhy.cs:11` both use that validator. The previously reported save rejection appears fixed. |
+| **Fantasy resources appearing in the Depths** | `World.cs:334` places fantasy resources before adding other worlds. `FantasyWorldLife.cs:32` additionally rejects non-home tiles. |
+| **Home animals entering the Depths** | `Wildlife.cs:40,52` enforces the separation through `steppingKind`. The normal population calculation also separates the two worlds. |
+| **Skin cache clearing** | `FantasyLand.cs:92–95` switches the skin, clears the terrain composites, sand and atlas state. `TerrainRendering.cs:96` also clears the isometric cache. I found no missing invalidation in that chain. |
+| **Unowned Infernal yields** | `Realms.cs:210–214` explicitly documents native-style yields on free land as an older owner decision. `InfernalDepths.cs:55` correctly withholds learned bonuses until ownership exists. I would preserve this rule. |
+| **Demon peoples automatically knowing Infernal lore** | `Adaptation.cs:80–81` grants native knowledge according to the physical dimension family. `Dimensions.cs:50` maps realm 3 to Ember, not lore family 4. Demons must learn their Infernal discoveries. |
+| **Start metals and resource balancing** | `World.cs:334` completes home placement before adding natives. `ResourceBalance.cs:138` also excludes native nations from start selection. |
+| **Trade networks and barbarian dealings** | `TradeNetwork.cs:58`, `BarbarianDeals.cs:28,48,65` and `Barbarians.cs:27` explicitly distinguish native peoples. |
+| **Conquest victory** | `Victory.cs:18–23,98` excludes native opponents from the home player's conquest requirement. |
+| **Globe setup** | `World.cs:292` normalises new spherical maps to shape 2, so the legacy shape-1 exclusion in `Realms.cs:94` does not remove the Depths from new globe games. |
+| **World strip and tutorial** | `RealmsUI.cs:68–69,76–80` filters by discovery and counts made worlds. `Tutorial.cs:104` skips the gateway lesson only when no other world exists. |
+| **Map exchange** | `DiplomacyTech.cs:56` explicitly restricts shared tiles to the home world and excludes gateways. |
+| **Four demon peoples by default** | `RealmGame.cs:16`, `Realms.cs:158–164` and `SetupWorldUI.cs:116–121` agree on the default and enabled-world filtering. |
+
+## Verification still needed
+
+I could not establish the following through source inspection alone:
+
+- Actual text clipping at different resolutions, especially the 210-pixel discovery-name column in `DimensionUI.cs:133`.
+- Visual continuity when repeatedly switching between fantasy, Infernal and home maps, including the minimap and ambient effects.
+- A real Unity save/load round trip containing all seven Infernal creatures, completed lore, active research and captured demon cities.
+- Whole-game AI behaviour, including garrisons, Statecraft, settlement choices and late-game victory balance.
+- Whether every possible generated gateway reaches adequate settling ground without crossing magma. `InfernalChecks.cs:25` tests sampled maps, while the generator does not visibly enforce that connectivity guarantee.
+
+I would prioritise fixes **1–4, 6 and 8** before the next build. They address exploration, starting fairness, incorrect terrain behaviour and misleading progression information.
+
+**Files modified: none.** No GitHub backup was necessary for this advisory review.

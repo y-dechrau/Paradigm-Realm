@@ -94,6 +94,7 @@ public partial class RealmGame {
   DrawInfernalLore();
   for(int family=1;family<=AdaptationCatalog.Synthesis;family++)
   {
+   if(!FamilyShown(family))continue;
    GUILayout.Space(10);var a=world.AdaptationOf(0,family);bool synthesis=family==AdaptationCatalog.Synthesis;
    GUILayout.Label(AdaptationCatalog.FamilyTitles[family],heading);
    if(synthesis)Small("Discoveries that need local knowledge of both families. While one is being studied, half of your cities' science ("+world.SynthesisShare(0)+" a turn now) goes to it instead of the technology in hand."+(a!=null&&a.current>=0?"":"  None is being studied."));
@@ -118,6 +119,10 @@ public partial class RealmGame {
   }
  }
  // Infernal lore (InfernalDepths.cs): the Depths' own tree, four tiers of three, shown tier by tier.
+ // A family of worlds is on the page when this game has a world of it, or the player already knows something of it (an older
+ // save): a new game holds the Depths alone, so the Resonant family and the synthesis of both had nothing to offer (review, 22 Dec 2026).
+ bool FamilyHere(int family){for(int r=1;r<=world.RealmsHere;r++)if(world.WorldMade(r)&&DimensionFamily.OfRealm(r)==family)return true;return false;}
+ bool FamilyShown(int family){var a=world.AdaptationOf(0,family);if(a!=null&&(a.known.Count>0||a.points>0||a.current>=0))return true;return family==AdaptationCatalog.Synthesis?FamilyHere(DimensionFamily.Ember)&&FamilyHere(DimensionFamily.Resonant):FamilyHere(family);}
  void DrawInfernalLore()
  {
   if(!world.WorldMade(Infernal.Realm))return;int family=Infernal.Family;var a=world.AdaptationOf(0,family);int rate=world.InfernalLoreRate(0);

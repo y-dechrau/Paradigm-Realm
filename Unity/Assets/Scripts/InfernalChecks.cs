@@ -63,12 +63,13 @@ public static class InfernalChecks {
    var back=UnityEngine.JsonUtility.FromJson<World>(UnityEngine.JsonUtility.ToJson(w));Check(back!=null&&back.Lore(0,Infernal.MantleEngineering)&&back.Lore(0,Infernal.Ashwalking)&&!back.Lore(1,Infernal.MantleEngineering),"the lore is saved and read back");Check(w.Valid(),"a world whose people know the lore passes the save rules ("+w.WhyInvalid()+")");}
   {var none=World.New(77,natives:false,worlds:0);Check(!none.WorldMade(Infernal.Realm)&&none.InfernalLoreRate(0)==0&&none.InfernalAnimalLimit()==0,"a game without the Depths has none of it");none.SpawnInfernalAnimalsForChecks(5);Check(none.InfernalAnimalCount()==0,"and no creature of the Depths");}
   // 3. The creatures.
-  {Check(AnimalCatalog.Names.Length==20&&AnimalCatalog.Attack.Length==20&&AnimalCatalog.Defence.Length==20&&AnimalCatalog.Steps.Length==20&&AnimalCatalog.Carnivore.Length==20&&AnimalCatalog.Homes.Length==20&&AnimalCatalog.Waterside.Length==20&&AnimalCatalog.Timid.Length==20,"twenty kinds in every table");
+  {Check(AnimalCatalog.Names.Length==28&&AnimalCatalog.Attack.Length==28&&AnimalCatalog.Defence.Length==28&&AnimalCatalog.Steps.Length==28&&AnimalCatalog.Carnivore.Length==28&&AnimalCatalog.Homes.Length==28&&AnimalCatalog.Waterside.Length==28&&AnimalCatalog.Timid.Length==28,"twenty-eight kinds in every table");
    Check(AnimalCatalog.Names[12]=="Red deer"&&AnimalCatalog.Names[13]=="Ember hare"&&AnimalCatalog.Names[19]=="Furnace cat","the seven are appended, so saved animals keep their kinds");
    for(int k=13;k<20;k++){Check(World.InfernalCreature(k)&&AnimalCatalog.Attack[k]<=2&&AnimalCatalog.Defence[k]<=2,AnimalCatalog.Names[k]+" is no stronger than a Warrior");Check(AnimalCatalog.Homes[k].All(h=>Infernal.Biomes.Contains(h)&&h!=Infernal.Peaks&&h!=Infernal.Magma),AnimalCatalog.Names[k]+" is at home on land of the Depths that does not burn");}
    Check(!World.InfernalCreature(12)&&!World.InfernalCreature(20),"and only those seven");
    var w=Depths(88);w.wildlife=true;int homeBefore=w.animals==null?0:w.animals.Count;w.SpawnInfernalAnimalsForChecks(400);int limit=w.InfernalAnimalLimit(),n=w.InfernalAnimalCount();
-   Check(limit>=4&&n>=limit-1&&n<=limit+1,"they fill the Depths to their limit and no further ("+n+" of "+limit+")");
+   Check(limit>=4&&n>=limit-1&&n<=limit,"they fill the Depths to their limit and no further, pairs included ("+n+" of "+limit+")");
+   {var gate0=w.tiles.First(t=>t.realm==Infernal.Realm&&t.gateLink>0);int nearest=w.animals.Where(a=>World.InfernalCreature(a.kind)).Min(a=>w.Distance(a.x,a.y,gate0.x,gate0.y));Check(nearest>5,"none appears within five tiles of the gateway, the second of a pair included (nearest "+nearest+")");}
    var beasts=w.animals.Where(a=>World.InfernalCreature(a.kind)).ToList();Check(beasts.All(a=>w.At(a.x,a.y).realm==Infernal.Realm),"every one is in the Depths");
    Check(beasts.All(a=>w.At(a.x,a.y).terrain!=Infernal.Peaks&&w.At(a.x,a.y).owner<0&&w.At(a.x,a.y).gateLink==0),"on open land nobody owns, off the gateway");
    Check(beasts.Where(a=>a.kind==18).All(a=>w.At(a.x,a.y).terrain==Infernal.Fen),"the fen maw only in the Soulfen");

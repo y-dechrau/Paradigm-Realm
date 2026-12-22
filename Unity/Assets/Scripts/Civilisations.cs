@@ -147,7 +147,7 @@ public partial class World {
  public bool SetPlayerCivilisation(int civ,string customName,string customLeader,int portrait,int traitA,int traitB)
  {
   var n=nations[0];
-  if(civ>=0&&civ<CivilisationCatalog.Count&&(CivilisationCatalog.Enabled[civ]||CivilisationCatalog.InFantasyWorld(civ))){n.civ=civ;civilisationName=CivilisationCatalog.Names[civ];n.leader=CivilisationCatalog.Leaders[civ];n.portrait=CivilisationCatalog.Portraits[civ];n.traits=(int[])CivilisationCatalog.Traits[civ].Clone();}
+  if(civ>=0&&civ<CivilisationCatalog.Count&&(CivilisationCatalog.Enabled[civ]||Mastery.Needed(civ)>=0/* the elf, orc, dwarf and demon peoples (WorldMastery.cs) */)){n.civ=civ;civilisationName=CivilisationCatalog.Names[civ];n.leader=CivilisationCatalog.Leaders[civ];n.portrait=CivilisationCatalog.Portraits[civ];n.traits=(int[])CivilisationCatalog.Traits[civ].Clone();}
   else if(civ>=0)return false;
   else
   {

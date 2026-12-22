@@ -8,7 +8,7 @@ namespace ParadigmRealm {
 public partial class RealmGame {
  int foundStage,foundUnit=-1;string foundName="",foundProblem="";
  bool tilePicker;int pickerX,pickerY;Vector2 pickerAt;
- bool PromptOpen(){return GameEndOpen()||gateScene!=null||gatePanel!=null||CampPanelOpen()||SitePanelOpen()||ValleyTalkOpen()||ComposeOpen()||DebtAdviserOpen()||foundStage>0||tilePicker||GuidePromptOpen()||FaithPromptOpen()||WayPromptOpen()||lessonBook||(tutorialOn&&tutorialStep==0&&!tutorialMinimised&&world!=null&&world.result=="");}
+ bool PromptOpen(){return GameEndOpen()||MasteryPanelOpen()||gateScene!=null||gatePanel!=null||CampPanelOpen()||SitePanelOpen()||ValleyTalkOpen()||ComposeOpen()||DebtAdviserOpen()||foundStage>0||tilePicker||GuidePromptOpen()||FaithPromptOpen()||WayPromptOpen()||lessonBook||(tutorialOn&&tutorialStep==0&&!tutorialMinimised&&world!=null&&world.result=="");}
  void Found(){
   var u=Selected();string reason=world.FoundReason(u);
   if(u==null||reason!=""){status=reason==""?"Select a Settler first.":reason;return;}
@@ -20,7 +20,7 @@ public partial class RealmGame {
   GUILayout.BeginArea(new Rect(box.x+24,box.y+18,box.width-48,box.height-30));
   if(foundStage==1){
    GUILayout.Label("Are you sure you want to settle here?",heading);
-   var t=world.At(u.x,u.y);GUILayout.Label(World.TerrainNames[t.terrain]+". The Settler becomes the new city.",body);
+   var t=world.At(u.x,u.y);GUILayout.Label(world.LandName(t.terrain,t.x,t.y)+". The Settler becomes the new city.",body);
    // A promise to leave this land unsettled (ValleyTalks.cs): shown so you can knowingly keep or break it.
    {string promise=world.KeepPromiseWarning(0,u.x,u.y);if(promise!="")GUILayout.Label(promise,new GUIStyle(body){normal={textColor=new Color(1f,.55f,.4f)},wordWrap=true});}
    GUILayout.Space(10);

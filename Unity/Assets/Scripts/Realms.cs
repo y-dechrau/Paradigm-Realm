@@ -129,7 +129,7 @@ public partial class World {
      &&starts.All(u=>Distance(u.x,u.y,t.x,t.y)>=8)&&placed.All(p=>Distance(p.x,p.y,t.x,t.y)>=gap)&&GateSiteFits(t)).OrderBy(t=>Lattice(seed+r*31,t.x,t.y,7)).FirstOrDefault();
    Tile home=homeAt(10)??homeAt(7);
    var land=RealmTiles(r).Where(t=>!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)&&t.y>RealmTop(r)&&t.y<RealmBottom(r)-1).ToList();
-   if(land.Count==0){int cx=Width/2,cy=RealmTop(r)+RealmHeight/2;for(int dy=-1;dy<=1;dy++)for(int dx=-2;dx<=2;dx++){var t=At(cx+dx,cy+dy);if(t!=null){t.terrain=dy==0&&dx==0?0:11;land.Add(t);}}}
+   if(land.Count==0){int cx=Width/2,cy=RealmTop(r)+RealmHeight/2;for(int dy=-1;dy<=1;dy++)for(int dx=-2;dx<=2;dx++){var t=At(cx+dx,cy+dy);if(t!=null){t.terrain=r==Infernal.Realm?(dy==0&&dx==0?Infernal.Plains:Infernal.Forest):dy==0&&dx==0?0:11;land.Add(t);}}}
    // A gateway never stands on a river (owner request, 11 Nov 2026), on either side.
    // Twelve designs fitted to the land (owner request, 1 Dec 2026, GateSites.cs): both ends stand only where one of them fits. A home
    // end with none at the required spacing is a recorded shortfall (that world has no home gateway, as when land ran out before); a far
@@ -165,11 +165,11 @@ public partial class World {
    var gate=RealmTiles(r).FirstOrDefault(t=>t.gateLink>0);
    Func<Tile,int> room=t=>{int land=0;for(int dy=-2;dy<=2;dy++)for(int dx=-2;dx<=2;dx++){var q=StepIn(t.x,t.y,dx,dy,2);if(q!=null&&q.realm==r&&!IsWater(q.terrain)&&!IsImpassable(q.terrain))land++;}return land;};
    // Peoples keep well apart, closing up only as far as a crowded world needs.
-   Tile start=null;for(int apart=Math.Max(8,Width/3);apart>=4&&start==null;apart--)start=RealmTiles(r).Where(t=>!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)&&t.gateLink==0&&t.y>=RealmTop(r)+3&&t.y<RealmBottom(r)-3
+   Tile start=null;for(int apart=Math.Max(8,Width/3);apart>=4&&start==null;apart--)start=RealmTiles(r).Where(t=>!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)&&!(r==Infernal.Realm&&t.terrain==Infernal.Magma)/* no capital on magma (review, 22 Dec 2026) */&&t.gateLink==0&&t.y>=RealmTop(r)+3&&t.y<RealmBottom(r)-3
      &&(gate==null||Distance(t.x,t.y,gate.x,gate.y)>=Math.Min(6,apart))&&placed.All(p=>Distance(p.x,p.y,t.x,t.y)>=apart)).OrderByDescending(room).ThenBy(t=>Lattice(seed+civ,t.x,t.y,5)).FirstOrDefault();
    if(start==null)continue;placed.Add(start);start.ruin=false;start.village=false;
    // A little open ground round the capital, as the home starts get.
-   for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var q=Step(start.x,start.y,dx,dy);if(q!=null&&q.realm==r&&(IsWater(q.terrain)||IsImpassable(q.terrain)||Barren(q.terrain))&&q.gateLink==0)q.terrain=r==5?11:r==3?17:r==2?10:r==4?9:r==6?16:0;}
+   for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var q=Step(start.x,start.y,dx,dy);if(q!=null&&q.realm==r&&(IsWater(q.terrain)||IsImpassable(q.terrain)||Barren(q.terrain)||r==Infernal.Realm&&q.terrain==Infernal.Magma)&&q.gateLink==0)q.terrain=r==5?11:r==3?Infernal.Plains/* was 17, the volcano, which is Magma fields there since 22 Dec: the first Worker and Warrior stood burning */:r==2?10:r==4?9:r==6?16:0;}
    var settler=Add(o,0,start.x,start.y);var east=Step(start.x,start.y,1,0)??start;var south=Step(start.x,start.y,0,1)??start;Add(o,2,east.x,east.y);Add(o,1,south.x,south.y);
    Found(settler);
   }
