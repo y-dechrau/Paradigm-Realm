@@ -217,7 +217,7 @@ namespace ParadigmRealm
                 Texture2D previous;
                 if(isoShown.TryGetValue(index,out previous)&&previous!=null)return previous;
             }
-            {var composed=world.Hex?PixelArt.ComposeHex(isoN9,t.x,t.y,fr,mask,isoTones):PixelArt.ToDiamond(PixelArt.Compose(isoN9,t.x,t.y,fr,mask));tex=TileTexture(sharp?PixelArt.Scale2x(composed):composed);}
+            {LookVolcanoReady();var composed=world.Hex?PixelArt.ComposeHex(isoN9,t.x,t.y,fr,mask,isoTones):PixelArt.ToDiamond(PixelArt.Compose(isoN9,t.x,t.y,fr,mask));tex=TileTexture(sharp?PixelArt.Scale2x(composed):composed);}
             if(isoTiles.Count>=4000){long oldest=isoTileOrder.Dequeue();Texture2D gone;if(isoTiles.TryGetValue(oldest,out gone)){Destroy(gone);isoTiles.Remove(oldest);}}
             isoTiles[key]=tex;isoTileOrder.Enqueue(key);isoShown[index]=tex;return tex;
         }
@@ -485,7 +485,7 @@ namespace ParadigmRealm
                 bool meadow=t.terrain==0;bool townHere=LookTownKnown(source,visible);bool built=t.farm||t.road||(LookOnMap?townHere:viewCities.ContainsKey(t.y*width+t.x));bool hillFarm=t.farm&&t.terrain==2;bool bare=t.farm&&!hillFarm||t.cleared&&(meadow||t.terrain==16);
                 // Dry steppe shows its own ground and no picture (its supplied picture left straight lines; owner request, 9 Nov 2026).
                 // With the new look it has scenery of its own (LookSteppe); the savanna picture only stands in so the tile is not skipped.
-                bool lookSteppe=(t.terrain==20||t.terrain==3)&&LookOnMap&&LookArt("steppe-0")!=null;/* desert too: it has no picture of its own */
+                bool lookSteppe=(t.terrain==20||t.terrain==3)&&LookOnMap&&LookArt("steppe-0")!=null||LookVolcanoHere(source,t);/* desert too: it has no picture of its own */
                 var sprite=water||bare||meadow&&built||t.terrain==20&&!lookSteppe||source.gateLink>0&&!GateWoodland(t.terrain)||CampShown(source,visible)||DenShown(source,visible)?null:IsoPicture(1,lookSteppe?16:t.terrain,meadow?GroveVariant(t.x,t.y):IsoVariant(t.x,t.y));
                 // A gateway in woodland keeps the tile's trees round a small clearing (GateArt.cs, GateWoods).
                 if(sprite!=null&&source.gateLink>0&&!LookOnMap)sprite=GateWoods(sprite);

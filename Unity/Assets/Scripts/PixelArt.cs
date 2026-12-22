@@ -1232,6 +1232,7 @@ namespace ParadigmRealm
             return 1-Math.Exp(-sum*1.4);
         }
         static double HillHeight(int gx,int gy){return .78*VNoise(gx/16.0,gy/11.5,301)+.22*VNoise(gx/6.5,gy/4.8,303);}
+        public static bool VolcanoPainted;/* set by RealmGame once the volcano pictures are found (LookSample.cs) */
         static bool Relief(int t){return t==2||t==5||t==17;}
         // Mountains and volcanoes are relief in the ground like hills (owner request): no separate sprite sits on the tile.
         // Height comes from ridged noise (1 - |2n - 1|, the usual way to get sharp crests and valleys) over a massif centred on
@@ -1421,7 +1422,7 @@ namespace ParadigmRealm
                     c=MixC(c,Rgb(118,130,64),.22*m);if(hc>.8)c=MixC(c,Grass[4],.25);
                     if(shade<1)c=MixC(c,Rgb(84,96,52),Math.Min(.3,(1-shade)*.9));c=Shade(c,Math.Max(.72,Math.Min(1.3,shade)));}
                 else if(t==5)c=MountainPixel(n9,wx,wy,gx,gy,hillEdge);
-                else if(t==17)c=VolcanoPixel(n9,wx,wy,gx,gy,hillEdge);
+                else if(t==17&&!(look&&VolcanoPainted&&Skin!=2))c=VolcanoPixel(n9,wx,wy,gx,gy,hillEdge);/* with its painted picture the ground is plain rock (22 Dec 2026); the Depths keep their magma */
                 if(!water)
                 {
                     // Dithered blend into the neighbouring biome, strongest at the border.

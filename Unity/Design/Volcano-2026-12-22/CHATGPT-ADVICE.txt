@@ -1,0 +1,9 @@
+1. **Drawing order is already suitable.** `HillReliefMap.cs:87–91` queues hill ground at `gy-90*s`. `LookSample.cs:77–84` sorts each row by feet, so same-row hills draw before the volcano. Hills in the following row can still overlap it, correctly for foreground terrain. Leave the mountain classification at `HillReliefMap.cs:43` intact.
+
+2. **Switch off the cone during composition.** Replace `VolcanoPixel` at `PixelArt.cs:1424` with dark rock when the new volcano applies. `LookGreen` already preserves terrain 17 (`1517–1519`). Pass the realm-sensitive choice through `ComposeHex` and include it in the ground cache signature (`IsoRenderer.cs:209–220`). Keep `Relief(17)` for edge calculations.
+
+3. **Other views.** The city land view shares the row renderer (`InterfaceV4.cs:191`, `LookSample.cs:149–153`). The mini-map uses atlas colours (`MiniMapArt.cs:80–82`). Remembered tiles use copied terrain, but `World.cs:441` does **not copy realm**. Read `source.realm` and `t.terrain`. Unexplored tiles are skipped (`LookSample.cs:102–106`). Preserve square-map composition (`IsoRenderer.cs:220`).
+
+4. **Important omission.** `PixelArt.cs:1187` returns null for terrain 17, and `IsoRenderer.cs:507–509` requires a sprite before calling `LookScenery`. Provide a stand-in like steppe (`486–489`) or explicitly admit volcanoes. `LookPut` can reposition or reject pictures (`LookSample.cs:158–164`), so anchor smoke and glow to the accepted rectangle (`AmbientTerrain.cs:149–152`). Retain the old cone if replacement artwork is unavailable.
+
+Read-only code review. No files changed or Unity playtesting performed.

@@ -40,7 +40,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   for(int k=0;k<7;k++)
   {
    var n=k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);int nt=k==6?2:IsoKnownTerrain(n);
-   if(nt>=0&&PixelArt.IsWater(nt))s.wet|=1<<k;s.what[k]=nt==2?HillRelief.Hill:nt==5||nt==17?HillRelief.Mountain:HillRelief.None;
+   if(nt>=0&&PixelArt.IsWater(nt))s.wet|=1<<k;s.what[k]=nt==2?HillRelief.Hill:nt==5||nt==17&&!(PixelArt.VolcanoPainted&&PixelArt.Skin!=2)?HillRelief.Mountain:HillRelief.None;/* a painted volcano stands on level ground: hills slope down to it and do not end in a cut face at its tile (22 Dec 2026) */
    if(s.what[k]!=HillRelief.None){s.col[k]=n.x;s.row[k]=n.y;if(nt==2){s.kind[k]=ReliefKindOf(LookHillKind(n));s.cover[k]=ReliefCover(n,s.kind[k]);}}
    unchecked{sig=sig*31+s.what[k]*8+s.kind[k];sig=sig*1000003+s.cover[k];}
   }

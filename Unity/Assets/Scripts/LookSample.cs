@@ -170,11 +170,11 @@ public partial class RealmGame {
  bool LookScenery(Tile source,Tile t,int i,int j,float sx,float gy,float s,bool visible)
  {
   if(LookArt("wood-0")==null)return false;
-  bool wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4,dry=t.terrain==16,sand=t.terrain==3,steppe=t.terrain==20,waste=t.terrain==10&&LookArt("waste-0")!=null;
+  bool wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4,dry=t.terrain==16,sand=t.terrain==3,steppe=t.terrain==20,waste=t.terrain==10&&LookArt("waste-0")!=null,volcano=LookVolcanoHere(source,t);
   // A gateway in woodland keeps the wood behind it, in the new trees (owner's play report, 13 Dec 2026, night: the old cut-out
   // trees round a gateway were in the old style); on other land it stands on its own ground as before.
   bool gate=source.gateLink>0;if(gate&&!wood)return false;
-  if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove&&!dry&&!sand&&!steppe&&!waste)return false;
+  if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove&&!dry&&!sand&&!steppe&&!waste&&!volcano)return false;
   // Nothing grows on a town's tile (owner, the same report: "trees should not be able to occupy a city tile").
   // A hill keeps standing under a town (owner, 14 Dec 2026: "the hill should remain and the city should adapt to the hill"): a
   // town in sight, or the player's own, is drawn as a hill town, hill and all (LookTownArt); under a town only remembered
@@ -183,11 +183,11 @@ public partial class RealmGame {
   if(lookPhase==1)
   {
    LookBegin(source,t,sx,gy,s);
-   try{if(wood)LookForest(t,sx,gy,s,gate);else if(bog)LookMarsh(t,sx,gy,s);else if(hill)LookHill(source,t,sx,gy,s);else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else if(dry)LookSavanna(t,sx,gy,s);else if(sand)LookDesert(t,sx,gy,s);else if(steppe)LookSteppe(t,sx,gy,s);else if(waste)LookWaste(t,sx,gy,s);else LookGrove(t,sx,gy,s);}
+   try{if(volcano)LookVolcano(t,sx,gy,s);else if(wood)LookForest(t,sx,gy,s,gate);else if(bog)LookMarsh(t,sx,gy,s);else if(hill)LookHill(source,t,sx,gy,s);else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else if(dry)LookSavanna(t,sx,gy,s);else if(sand)LookDesert(t,sx,gy,s);else if(steppe)LookSteppe(t,sx,gy,s);else if(waste)LookWaste(t,sx,gy,s);else LookGrove(t,sx,gy,s);}
    finally{lookAtS=0;lookTowns=0;lookWet=0;}
    return true;
   }
-  if(visible&&t.seen&&ambientPass&&!grove&&!hill&&!crag&&!gate&&!dry&&!sand&&!steppe&&!waste){lookBarePeak=peak&&LookPeakStyle(t)==1;DrawAirLife(peak?LookPeakRect(t,sx,gy,s):new Rect(sx-32*s,gy-40*s,64*s,64*s),t,i,j,s);lookBarePeak=false;}
+  if(visible&&t.seen&&ambientPass&&!grove&&!hill&&!crag&&!gate&&!dry&&!sand&&!steppe&&!waste){lookBarePeak=peak&&LookPeakStyle(t)==1;DrawAirLife(peak?LookPeakRect(t,sx,gy,s):volcano?LookVolcanoRect(t,sx,gy,s):new Rect(sx-32*s,gy-40*s,64*s,64*s),t,i,j,s);lookBarePeak=false;}
   return true;
  }
  // ---------- styles (fourth batch) ----------
@@ -455,3 +455,19 @@ public partial class RealmGame {
   DrawSharp(r,art);lookSprites++;return true;
  }
 }}
+namespace ParadigmRealm{
+ // The volcano as a painted picture (owner, 22 Dec 2026: "it looks like two different art styles ... the hill is obscuring a
+ // volcano"). Mountains had pictures in the new look and the volcano did not: it was still the cone painted into the ground, so
+ // the raised hills beside it (HillRelief.cs counts it as high ground) were painted over it. It now stands on its tile as a lone
+ // mountain does, in the row order, so only land in front of it can cover it; the ground under it is plain rock
+ // (PixelArt.VolcanoPainted). The Depths' Magma fields share the terrain number and are left as they are.
+ public partial class RealmGame{
+  internal const float VolcanoWide=1.22f;/* tile widths: a little under a lone mountain (MountAlone 1.26) */
+  int lookVolcanoArt=-1;
+  bool LookVolcanoReady(){if(lookVolcanoArt<0){lookVolcanoArt=LookArt("volcano-0")!=null?1:0;PixelArt.VolcanoPainted=lookVolcanoArt==1;}return lookVolcanoArt==1;}
+  bool LookVolcanoHere(Tile source,Tile t){return t.terrain==17&&LookOnMap&&source.realm!=3&&LookVolcanoReady();}
+  void LookVolcanoPlan(Tile t,float s,out Texture2D tex,out float w,out float dx,out float dy){int h=LookHash(t.x,t.y,17);tex=LookArt("volcano-"+(h&1))??LookArt("volcano-0");w=64*s*VolcanoWide*(.95f+((h>>6)%11)/100f)*(s<=.5f?1.1f:1f);dx=((h>>10)%5-2)*s;dy=(17+(h>>14)%3)*s;}
+  Rect LookVolcanoRect(Tile t,float sx,float gy,float s){Texture2D tex;float w,dx,dy;LookVolcanoPlan(t,s,out tex,out w,out dx,out dy);float h=tex==null?w:w*tex.height/tex.width;return new Rect(sx+dx-w/2,gy+dy-h+h*.02f,w,h);}
+  void LookVolcano(Tile t,float sx,float gy,float s){Texture2D tex;float w,dx,dy;LookVolcanoPlan(t,s,out tex,out w,out dx,out dy);LookShade(sx+dx+w*.1f,gy+dy-w*.06f,w*1.02f,w*.36f,.5f);LookPut(tex,sx+dx,gy+dy,w,.02f);}
+ }
+}
