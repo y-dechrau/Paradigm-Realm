@@ -40,3 +40,12 @@ Changes are made as they are: no cost, technology, worker, climate or placement 
 ## Not built
 
 Rivers by hand, moving a unit by dragging, changing who owns a town, war and peace between peoples, scenarios saved as their own files, and a button for it in the menus (Ctrl+W only).
+
+## On the game menu, behind a password (owner, 22 Dec 2026)
+
+The owner asked where the editor's menu was: there was none, only Ctrl+W. The game menu (Esc, or the menu button at the top
+right) now has a **Dev** entry. It asks for the owner's password once in a session and then offers "Open the world editor".
+Ctrl+W asks for the password too until it has been given. Only a SHA-256 of the password is kept in `DevMenu.cs`, because the
+repository is public; the password is written nowhere in it. ChatGPT reviewed the code: no way round the password in a normal
+run; one fault taken (the editor opened from the menu now closes a city, research or details page left open beneath it).
+`-hudShot <folder> -devMenuOnly` photographs the menu, the password page, a refusal and the open page.

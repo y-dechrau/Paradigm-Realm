@@ -24,13 +24,14 @@ namespace ParadigmRealm
             return ok;}
         string UnitDescription(Unit u){return new[]{"Founds new cities","Builds roads and improvements","Basic close-combat infantry","Explores distant territory","Ranged infantry","Armoured mounted troops","Gunpowder infantry","Counters mounted troops","Fast mounted troops","Siege artillery","Helps nearby units heal","Establishes trade routes and supplies wonders","Explores coasts and ferries one land unit","Carries land units across the sea","Fights at sea and bombards coasts","Preaches its faith in cities (2 sermons), keeps a city content and heals nearby units"}[u.type];}
         void HandleGlobalInput(){var e=Event.current;if(e.type!=EventType.KeyDown||turnRunning)return;
-            if(e.keyCode==KeyCode.W&&e.control&&world!=null&&!cityScreen&&!researchScreen&&detailsScreen==""&&!pauseMenu&&world.result==""){ToggleEditor();e.Use();return;}
+            if(e.keyCode==KeyCode.W&&e.control&&world!=null&&!cityScreen&&!researchScreen&&detailsScreen==""&&!pauseMenu&&world.result==""){if(editorOn||devUnlocked||devRun)ToggleEditor();else OpenDevScreen();e.Use();return;}
             if(e.keyCode==KeyCode.S&&e.control){if(editorOn)status="Close the world editor (Ctrl+W) before saving.";else Save();e.Use();return;}
             if(e.keyCode==KeyCode.Escape&&editorOn){CloseEditor();e.Use();return;}
             if(e.keyCode!=KeyCode.Escape)return;
             if(miniResOpen){miniResOpen=false;e.Use();return;}// the mini-map's resource list closes first (MiniMapResources.cs)
             if(foundStage>0)foundStage=0;
             else if(tilePicker)tilePicker=false;
+            else if(devScreen)devScreen=false;
             else if(pauseQuit)pauseQuit=false;
             else if(overwriteSave)overwriteSave=false;
             else if(saveAsScreen||settingsScreen){PersistSettings();saveAsScreen=false;settingsScreen=false;}
@@ -50,14 +51,16 @@ namespace ParadigmRealm
         void PersistSettings(){SaveTutorialProgress();PlayerPrefs.SetFloat("RealmZoomSensitivity",zoomSensitivity);PlayerPrefs.SetInt("RealmTooltips",tooltips?1:0);PlayerPrefs.Save();}
         void DrawPauseMenu(){Fill(FullCanvas,UiDim);
             if(pauseQuit){GUI.Box(new Rect(420,280,440,220),"");GUILayout.BeginArea(new Rect(450,300,380,180));GUILayout.Label("Are you sure?",heading);GUILayout.Label("Quit Paradigm Realm? Unsaved progress will be lost.",body);if(Button("Yes"))QuitGame();if(Button("No"))pauseQuit=false;GUILayout.EndArea();return;}
+            if(devScreen){DrawDevScreen();return;}
             if(saveAsScreen){DrawSaveAs();return;}
             if(settingsScreen){GUI.Box(new Rect(410,96,460,600),"");GUILayout.BeginArea(new Rect(440,116,400,570));GUILayout.Label("Settings",heading);GUILayout.Label("Mouse-wheel zoom sensitivity",body);zoomSensitivity=GUILayout.HorizontalSlider(zoomSensitivity,.5f,5f);tooltips=GUILayout.Toggle(tooltips,"Show map and unit tooltips");DrawUiScaleSetting();IdlePrompt=GUILayout.Toggle(IdlePrompt,"Select idle units for me, one after another");EdgeScroll=GUILayout.Toggle(EdgeScroll,"Move the map when the pointer rests on the screen's edge");DrawRemindSettings();AmbientOn=GUILayout.Toggle(AmbientOn,"Living countryside (wind, smoke, carts on the road)");MenuMusicOn=GUILayout.Toggle(MenuMusicOn,"Music on the opening screens");tutorialOn=GUILayout.Toggle(tutorialOn,"Tutorial (lessons on the map)");if(world!=null&&Button("Restart the tutorial")){RestartTutorial();settingsScreen=false;pauseMenu=false;GUIUtility.ExitGUI();}if(world!=null&&Button("Tutorial lessons (read any again)")){lessonBook=true;settingsScreen=false;pauseMenu=false;GUIUtility.ExitGUI();}GUILayout.Label("Settings are saved on this computer.",small);if(Button("Back")){PersistSettings();settingsScreen=false;}GUILayout.EndArea();return;}
-            GUI.Box(new Rect(440,180,400,440),"");GUILayout.BeginArea(new Rect(470,200,340,400));GUILayout.Label("Game menu",heading);
+            GUI.Box(new Rect(440,170,400,440),"");GUILayout.BeginArea(new Rect(470,190,340,400));GUILayout.Label("Game menu",heading);
             if(Button("Continue")){pauseMenu=false;GUI.FocusControl(null);}
             if(Button("Quick Save [Ctrl+S]"))Save();
             if(Button("Save As")){saveName=world.civilisationName+" - Turn "+world.turn;saveError="";overwriteSave=false;saveAsScreen=true;}
             if(Button("Load Game"))OpenLoadScreen();
             if(Button("Settings"))settingsScreen=true;
+            if(Button("Dev"))OpenDevScreen();
             // Back to the title screen; the game stays open there under Resume Game (owner request).
             if(Button("Return to Main Menu")){pauseMenu=false;mainMenu=true;GUI.FocusControl(null);GUIUtility.ExitGUI();}
             if(Button("Quit"))pauseQuit=true;
