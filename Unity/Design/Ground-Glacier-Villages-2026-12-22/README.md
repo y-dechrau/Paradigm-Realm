@@ -46,3 +46,7 @@ into `SkinTone` (the cache is cleared when the world on screen changes, as for t
 `-infernalOnly` 20, `-peakOnly` 5, `-cityZoomOnly` 1, `-ruleChecks` 18 sets. Built with csc, Unity signed out: the two glacier
 pictures are loose files in `ParadigmRealm_Data\Look` of both `BUILDS\0.29`. Frame rate with the many more cached pictures was
 not measured. Not hand-played.
+
+## 23 Dec 2026: grass fans removed
+
+The owner: "i dont like those small triangular like features". The tufts described above are no longer painted (`Tufts` all 0), and the fans of grass a gust raised (`AmbientTerrain.Grass`) are no longer drawn. ChatGPT (read-only) confirmed nothing else paints such a shape and that no check needs them; it pointed out the gust-blown kind, which was taken.

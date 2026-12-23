@@ -22,7 +22,7 @@ public static class LandGround
  static readonly uint[][] Other={null,Ramp(84,112,40,156,172,72),Ramp(116,124,54,190,188,94),Ramp(64,58,40,120,112,70),Ramp(150,158,150,214,220,216),Ramp(116,128,68,178,186,108),Ramp(78,74,72,132,126,120),Ramp(168,194,220,226,240,250)};
  public static uint Mean(int kind){return Main[kind][3];}
  // How much of the land the second colour takes, how strong the broad light is, and how many small things stand on it.
- static readonly double[] Share={0,.34,.3,.38,.36,.3,.3,.28},Swing={0,.5,.46,.44,.4,.46,.42,.5},Tufts={0,.2,.34,.3,.1,.3,.04,0},Stones={0,.02,.05,.02,.16,.06,.2,.03};
+ static readonly double[] Share={0,.34,.3,.38,.36,.3,.3,.28},Swing={0,.5,.46,.44,.4,.46,.42,.5},Tufts={0,0,0,0,0,0,0,0}/* owner, 23 Dec 2026: "i dont like those small triangular like features": no tufts on any land */,Stones={0,.02,.05,.02,.16,.06,.2,.03};
  public static uint[] Paint(SandGround.Site s)
  {
   int kind=s.kind,w=SandGround.Wide(s),h=SandGround.Tallness(s);var o=new uint[w*h];double step=1/s.scale,ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30,round=s.width*64;bool fine=s.scale>=.9;
