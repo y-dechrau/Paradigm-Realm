@@ -547,7 +547,8 @@ namespace ParadigmRealm
                 if(t.resource>0&&!(townHere&&LookOnMap)){/* no marker under a town: the resource is still there and still counts */var resInk=GUI.color;if(!visible)GUI.color=Remembered;float rx=sx+dry.x,ry=gy+dry.y-(t.terrain==7?10*s:0);DrawResource(t,new Rect(rx-36*s,ry+15*s-61*s,61*s,61*s));GUI.color=resInk;}
                 // A city founded on a river tile is built round the river (owner request, 11 Nov 2026): the town on the drier bank, an
                 // outlying quarter on the other where there is room, and the water left open between them.
-                if(c!=null&&t.terrain==7){float size=54*s*Mathf.Clamp(dryScale*1.05f,.5f,.74f);DrawCityArt(c,new Rect(sx+dry.x-size/2,gy+dry.y-size*.74f,size,size));if(visible)DrawHearths(c,new Rect(sx+dry.x-size/2,gy+dry.y-size*.74f,size,size),s,i,j);
+                if(c!=null&&t.terrain==7&&DrawRiverTown(c,t,sx,gy,s,ground)){if(visible)DrawHearths(c,new Rect(sx-24*s,gy-26*s,48*s,44*s),s,i,j);isoCityNames.Add(c.name);isoCityPos.Add(new Vector2(sx,gy+8*s));isoCityInk.Add(nations[c.owner]);isoCityRefs.Add(c);}
+                else if(c!=null&&t.terrain==7){float size=54*s*Mathf.Clamp(dryScale*1.05f,.5f,.74f);DrawCityArt(c,new Rect(sx+dry.x-size/2,gy+dry.y-size*.74f,size,size));if(visible)DrawHearths(c,new Rect(sx+dry.x-size/2,gy+dry.y-size*.74f,size,size),s,i,j);
                     double bfx,bfy,broom;PixelArt.FarBank(world.Hex,RiverMaskOf(t),(t.x*7+t.y*3)%3,out bfx,out bfy,out broom);
                     if(broom>=4){float q=64*s*Mathf.Clamp((float)broom/22f,.24f,.4f),qx=sx+(float)(bfx-.5)*ground.width,qy=gy+(float)(bfy-.5)*ground.height;GUI.DrawTexture(new Rect(qx-q/2,qy-q*.7f,q,q),HamletTexture(c,t.x,t.y),ScaleMode.ScaleToFit,true);}
                     isoCityNames.Add(c.name);isoCityPos.Add(new Vector2(sx,gy));isoCityInk.Add(nations[c.owner]);isoCityRefs.Add(c);}

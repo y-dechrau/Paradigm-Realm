@@ -1677,6 +1677,15 @@ namespace ParadigmRealm
             for(int y=0;y<h;y++)for(int x=0;x<w;x++){double best=9;for(int dy=-8;dy<=8;dy++)for(int dx=-8;dx<=8;dx++){int qx=x+dx,qy=y+dy;if(qx<0||qy<0||qx>=w||qy>=h||(river.Get(qx,qy)>>24)==0)continue;double q=Math.Sqrt(dx*dx+dy*dy*1.6);if(q<best)best=q;}d[y*w+x]=best;}
             return d;
         }
+        // The banks of a river tile for anything that must keep to them (RiverTown.cs): for each pixel of the tile's picture how
+        // far it is from the water (0 on it, at most 9), and whether it lies on the tile.
+        static readonly Dictionary<long,double[]> riverBanks=new Dictionary<long,double[]>();
+        public static double[] RiverBanks(bool hex,int mask,int variant,out int w,out int h)
+        {
+            long key=(hex?1L:0)|(long)variant<<1|(long)mask<<4;var river=RiverShape(hex,mask,variant);w=river.w;h=river.h;double[] d;
+            if(!riverBanks.TryGetValue(key,out d)){if(riverBanks.Count>400)riverBanks.Clear();d=RiverDistance(river);for(int y=0;y<h;y++)for(int x=0;x<w;x++){if((river.Get(x,y)>>24)!=0)d[y*w+x]=0;else if(!OnTile(hex,x,y,4))d[y*w+x]=-1;}riverBanks[key]=d;}
+            return d;
+        }
         static readonly Dictionary<long,double[]> drySpots=new Dictionary<long,double[]>();
         // The driest place on a river tile: the point farthest from the water and from the tile's edge. fx, fy are its place across
         // and down the tile picture (0..1) and room is how many pixels of dry ground lie around it.

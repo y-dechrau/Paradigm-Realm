@@ -57,9 +57,10 @@ namespace ParadigmRealm { public partial class RealmGame {
    s.field=(x,y)=>{int ix=(int)((x+FarmFields.Side)*fk),iy=(int)((y+FarmFields.High)*fk);return ix<0||iy<0||ix>=fw||iy>=fh?0u:once.Value[iy*fw+ix];};
    unchecked{sig=sig*31+mask;}
   }
+  int mineSpot=1+LookHash(t.x,t.y,53)%3;/* the place HillSpot stands the mine at */if(t.mine&&e.town.Count>=4){s.mine=true;s.mineX=e.town[mineSpot].x;s.mineY=e.town[mineSpot].y;}
   if(t.owner>=0&&t.owner<nations.Length){Color ink=nations[t.owner];s.wash=0xff000000u|(uint)(ink.r*255)<<16|(uint)(ink.g*255)<<8|(uint)(ink.b*255);}
   Texture2D road=t.road?RoadPicture(t):null;
-  unchecked{sig=sig*31+s.street;sig=sig*31+(long)(s.townAt*10);sig=sig*31+s.wall;sig=sig*31+(long)s.wallAt;sig=sig*31+(s.farm?1:0);sig=sig*31+s.wash;sig=sig*31+(road==null?0:road.GetInstanceID());}
+  unchecked{sig=sig*31+s.street;sig=sig*31+(long)(s.townAt*10);sig=sig*31+s.wall;sig=sig*31+(long)s.wallAt;sig=sig*31+(s.farm?1:0);sig=sig*31+(s.mine?1:0);sig=sig*31+s.wash;sig=sig*31+(road==null?0:road.GetInstanceID());}
   if(sig==e.sig&&e.tex!=null){e.due=now+.6f+(cell%13)*.03f;return e;}
   if(System.Threading.Volatile.Read(ref reliefJobs[0])>=12)return e;
   if(road!=null){var px=ReadArtPixels(road);int rw=road.width,rh=road.height;s.road=(x,y)=>{int ix=(int)((x+32)/64*rw),iy=(int)((y+20)/40*rh);return ix<0||iy<0||ix>=rw||iy>=rh?0u:px[iy*rw+ix];};}

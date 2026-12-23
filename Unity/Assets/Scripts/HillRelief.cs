@@ -31,6 +31,7 @@ public static class HillRelief
   public int wet;                   // bit k: the neighbour on side k is water, and the land runs down to it
   public bool farm;public Func<double,double,uint> field;/* field: the colour of the farm's fields at a ground point (0 none) */public Func<double,double,uint> road;// road: the colour at a ground point of the tile (0 none)
   public int wall;public double wallAt; // 0 none, 1 palisade, 2 stone; how far from the town's middle it runs
+  public bool mine;public double mineX,mineY;// a mine on the hill and the ground point it stands at: the painter digs it in (colour only, never height)
   public uint street;public double townAt;// the trodden earth or paving between a town's buildings, and how far it reaches
   public uint wash;                 // the owner's colour, laid on as faintly as on level ground
  }
@@ -210,6 +211,16 @@ public static class HillRelief
   // and all, lit by the slope and left off the bare rock; the ledges below stay only for a caller that has none.
   if(s.farm&&s.field!=null){if(bare<=limit){uint q=s.field(x,y);if((q>>24)>0)c=Mix(c,Lit(q|0xff000000u,.78+.3*light),(q>>24)/255.0);}}
   else if(s.farm&&h>.1){double inX=x/27,inY=ly/30;if(inX*inX+inY*inY<.9+(grain-.5)*.2){double lv=h*5.2+.2*Noise(wx,wy*Flat,32,95),i=Math.Floor(lv),r=lv-i;int crop=(int)(Hash((int)i,(int)(Math.Floor((x+40+i*9)/30)),s.col[6]*13+s.row[6])*4);uint[] crops={C(190,170,78),C(120,150,60),C(146,134,72),C(164,168,76)};uint q=Lit(crops[crop],.6+.5*band);if(((int)Math.Floor(ly*.9+x*.15)&1)==0)q=Lit(q,.93);c=r<.16?Lit(q,.62):q;}}
+  // A mine is dug into its hill (owner, 23 Dec 2026: improvements "paste" onto the land "rather than conform to it"; a prototype):
+  // a ledge of trodden earth cut level where the works stand, the dark face of the cut above it, and a tip of pale spoil
+  // spilling down the slope below. Whole tones, pixel by pixel; the height of the land is not touched.
+  if(s.mine)
+  {
+   double mx=x-s.mineX,my=y-s.mineY,ax=Math.Abs(mx),rag=(Noise(wx,wy*Flat,3,131)-.5)*3;int gx=(int)Math.Floor(wx*Fine),gy2=(int)Math.Floor(wy*Fine);double luck=Hash(gx>>1,gy2>>1,133);/* stones two pixels across, not a speckle */
+   if(my>-7+rag*.6&&my<=-1.5&&ax<13-(-my-1.5)*.9+rag)c=Lit(luck<.25?C(70,62,58):luck>.8?C(124,112,100):C(96,86,78),.8+.3*light);
+   else if(my>-1.5&&my<3.2+rag*.4&&ax<15+rag)c=Lit(luck<.2?C(128,104,72):luck>.85?C(184,160,118):C(158,132,94),.86+.22*light);
+   else{double tx=mx-5-my*.25,spread=4+(my-3)*.75;if(my>=3&&my<11.5+rag&&Math.Abs(tx)<spread+rag*.7)c=Lit(luck<.14?C(116,106,94):luck>.8?C(182,170,150):C(150,138,120),.84+.26*light);}
+  }
   if(road&&s.road!=null){uint q=s.road(x,y);if((q>>24)>0)c=Mix(c,Lit(q|0xff000000u,.7+.36*light),(q>>24)/255.0);}
   if(s.wash!=0)c=Mix(c,s.wash|0xff000000u,.13);
   // At the foot the picture fades into the ground it rises from.

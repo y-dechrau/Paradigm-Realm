@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 23 Dec 2026, late: conforming prototypes (drawing only)
+
+Implemented as prototypes: river towns as buildings along both banks; hill mines dug into the slope. Planned, not built: walls and quays for river towns, a shared land description for every object, forts, camps, coasts. Checked by csc build and `-hudShot` pictures only. See `Conforming-Prototypes-2026-12-23/README.md`.
+
 ## 23 Dec 2026, late: a lone mountain and hill farms (drawing only)
 
 Implemented: lesser mountains without snow outside cold country, mountain feet that thin into the ground, hills sloping down to a lone mountain, level-style fields on farmed hills. Checked: csc build, `-hudShot` peak (6), hill (10), look (17), picture viewed. Planned, not built: making towns, improvements, rivers and coasts conform to the land (owner's question; see `Lone-Mountain-Hill-Farms-2026-12-23/CHATGPT-ON-CONFORMING.txt`). Not hand-played.
