@@ -24,9 +24,16 @@ internal static double Noise(double gx,double gy,double sx,double sy,int s,doubl
   fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);double a=Hash(ix,iy,s),b=Hash(i1,iy,s),c=Hash(ix,iy+1,s),d=Hash(i1,iy+1,s);return (a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy;
  }
 internal static uint C(int r,int g,int b){return 0xff000000u|(uint)(r<<16|g<<8|b);}
+ // The ground is pixel art, as the trees and soldiers are (owner, 23 Dec 2026, with a picture: the painted ground "ended up looking
+ // too oil painting like"): colour is decided once for each design pixel (Texel), in whole tones, and one tone gives way to the
+ // next through a pattern of pixels (Weave), never through a blend.
+ public const double Texel=.5;/* half a design pixel: at a whole one the owner found the ground "too patchy and pixelated" */
+ static readonly int[] Bayer={0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5};
+internal static double Snap(double g){return (Math.Floor(g/Texel)+.5)*Texel;}
+internal static double Weave(double gx,double gy){int ix=(int)Math.Floor(gx/Texel)&3,iy=(int)Math.Floor(gy/Texel)&3;return (Bayer[iy*4+ix]+.5)/16;}
  // From the shade under a crest to sun on its back.
- static readonly uint[] Tones={C(180,126,78),C(200,148,92),C(214,168,106),C(228,188,124),C(236,201,139),C(243,213,156),C(249,226,176)};
- public static readonly uint Mean=C(228,188,124);
+ static readonly uint[] Tones={C(164,103,55),C(193,134,76),C(218,162,98),C(237,185,119),C(248,204,139),C(255,222,159),C(255,237,183)};
+ public static readonly uint Mean=C(237,185,119);
  static readonly uint StoneA=C(206,156,110),StoneB=C(164,108,74),StoneC=C(150,104,66);
  public static int Wide(Site s){return Math.Max(1,(int)Math.Ceiling(2*FarmFields.Side*s.scale));}
  public static int Tallness(Site s){return Math.Max(1,(int)Math.Ceiling(2*FarmFields.High*s.scale));}
@@ -35,24 +42,21 @@ internal static double Per(double waves,double round,int by=1){return round>0?Ma
  public static uint[] Paint(Site s)
  {
   int w=Wide(s),h=Tallness(s);var o=new uint[w*h];double step=1/s.scale,ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30,round=s.width*64;
-  double swellX=Per(1/92.0,round,8),rippleX=Per(.35/9.5,round),gap=Math.Max(3.1,4.2/s.scale);bool fine=s.scale>=.9;
+  double swellX=Per(1/92.0,round,8),rippleX=Per(.35/9.5,round),bandX=Per(1/150.0,round),gap=Math.Max(3.1,4.2/s.scale);bool fine=s.scale>=.9;
   for(int py=0;py<h;py++)for(int px=0;px<w;px++)
   {
-   double x=(px+.5)*step-FarmFields.Side,y=(py+.5)*step-FarmFields.High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;double gx=ox+x,gy=oy+y,wx=gx+(Noise(gx,gy,64/5.0,10,945,round)-.5)*30,wy=gy+(Noise(gx,gy,64/4.0,11,947,round)-.5)*18;// wx, wy: the place, pushed about, so no tone ends in a straight line
+   double x=(px+.5)*step-FarmFields.Side,y=(py+.5)*step-FarmFields.High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;double gx=Snap(ox+x),gy=Snap(oy+y),weave=Weave(gx,gy);x=gx-ox;y=gy-oy;double wx=gx+(Noise(gx,gy,64/5.0,10,945,round)-.5)*30,wy=gy+(Noise(gx,gy,64/4.0,11,947,round)-.5)*18;// wx, wy: the place, pushed about, so no tone ends in a straight line
    double fade=1;if(s.room!=null){double r=Math.Min(FarmFields.RoomIn(s.room,x,y),ToEnd(s.ends,x,y));fade=(r-1.2)/5+(Noise(gx,gy,64/11.0,4.5,951,round)-.5)*.5;fade*=r<.5?0:r<2?(r-.5)/1.5:1;if(fade<=.04)continue;if(fade>1)fade=1;}
-   // Long swells: a slow rise from the north-west, then a short lee side in shade. They come and go along their length.
-   double bend=Noise(gx,gy,64/1.5,30,931,round)*1.15+Noise(gx,gy,64/4.0,12,933,round)*.34,p=gy/27.0+gx*swellX+bend,f=p-Math.Floor(p);int crest=(int)Math.Floor(p);
-   double size=Smooth((Noise(wx,wy,64/1.25,26,935+(crest&7),round)-.34)/.4),lift=f<.74?f/.74:1-(f-.74)/.26;
-   double light=.5+size*(f<.74?.06+.2*lift*lift:-.34*Math.Sin((f-.74)/.26*Math.PI*.85+.25));
-   light+=(Noise(wx,wy,64,44,937,round)-.5)*.24+(Noise(wx,wy,64/3.0,15,949,round)-.5)*.14;
-   // Ripples, fine and close, in the hollows; none on a crest or in its shade.
-   if(fine)
-   {
-    double where=Smooth((Noise(wx,wy,64/2.0,20,939,round)-.5)/.2)*(f<.66?1:0)*(1-.5*size);
-    if(where>.05){double q=gy/gap+gx*rippleX+Noise(gx,gy,64/5.0,9,941,round)*2.4;q-=Math.Floor(q);light+=where*(q<.3?.1:q>.72?-.13:0);}
-   }
-   double grain=Hash((int)Math.Floor(gx*s.scale*.5),(int)Math.Floor(gy*s.scale*.5),943);if(grain>.985)light+=.1;else if(grain<.012)light-=.1;
+   // Dunes after the owner's picture (23 Dec 2026; ChatGPT set out its colours and shapes): sweeping, broken bands across the
+   // sand, each a long gently lit back, a stepped golden rise, a narrow pale crest and a short dark lee; stretches of a crest fade out.
+   double p=gy/10.0+gx*bandX+.8*Noise(gx,gy,32,18,931,round)+.22*Noise(gx,gy,10,6,933,round),f=p-Math.Floor(p);
+   double shape=f<.55?.5+.1*(f/.55):f<.75?.68:f<.83?.86:.3,size=Smooth((Noise(wx,wy,40,22,935,round)-.3)/.3);
+   double light=.56+(shape-.56)*size+(Noise(wx,wy,64,44,937,round)-.5)*.1;
+   double grain=Hash((int)Math.Floor(gx/Texel),(int)Math.Floor(gy/Texel),943);if(grain>.985)light+=.12;else if(grain<.012)light-=.12;
+   light+=(weave-.5)*.1;
    int tone=(int)Math.Floor(light*Tones.Length);tone=tone<0?0:tone>=Tones.Length?Tones.Length-1:tone;uint c=Tones[tone];
+   // Pebbles: a few short brown runs lying along the sand.
+   {int by=(int)Math.Floor(gy/7),bx=(int)Math.Floor((gx+(by&1)*8)/16),nb=round>0?(int)Math.Round(round/16):0,hb=nb>0?((bx%nb)+nb)%nb:bx;if(Hash(hb,by,965)<.1){int lx=(int)Math.Floor(gx+(by&1)*8)-bx*16-(int)(Hash(hb,by,967)*9),ly=(int)Math.Floor(gy)-by*7-(int)(Hash(hb,by,969)*5),len=2+(int)(Hash(hb,by,971)*4);if(ly==0&&lx>=0&&lx<len)c=Tones[lx==0?1:0];}}
    if(fine)c=Stone(c,gx,gy,round);
    o[py*w+px]=(c&0xffffffu)|((uint)(fade*255)<<24);
   }

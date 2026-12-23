@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 23 Dec 2026, late: the ground as pixel art (drawing only)
+
+Implemented: grass, savanna, bog, tundra, dry steppe and desert sand drawn as fine pixel art after the owner's picture (`LandGround.Turf`, `SandGround.Paint`, `SandGround.Texel`). Checked: csc build, `-hudShot` look (17 probes) and ground (4) tests, pictures viewed. Not done: a pixel-art glacier picture (needs credits), wasteland and ice redesign, the soft blend between lands; `-ruleChecks` not re-run; not hand-played. See `Pixel-Ground-2026-12-23/README.md`.
+
 ## 23 Dec 2026, night: soft borders, deeper grass and steppe, natural sea, cloth flag (drawing only)
 
 Implemented: on hexagon maps a kingdom's border is one soft curve that does not follow the tiles, with no colour wash over owned tiles (`BorderGround.cs`, `BorderGroundMap.cs`); grassland and dry steppe have rolling relief, hollows, worn ground, gullies and shadowed clumps (`LandGround.cs`); the sea has an uneven shelf, lace foam, broken surf and grouped crests, and the repeated white crescents are gone (`SeaGround.cs`, `AmbientTerrain.cs`); a soldier's flag is rippling cloth on a fitted pole (`UnitFlag.cs`); the city screen's shade outside a city's reach no longer shows lines between tiles. Checked: csc build, `-ruleChecks` 19 sets, `-hudShot` border, ground, sea, look and city-zoom tests with their pictures viewed. Also rounded the same night: the selection ring (a soft oval) and the edge of unexplored land. Not done: frame rate unmeasured; no Unity test run; not hand-played. See `Borders-Ground-Sea-Flag-2026-12-23/README.md`.
