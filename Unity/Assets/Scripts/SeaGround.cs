@@ -18,7 +18,7 @@ public static class SeaGround
   public int skin,col,row,width,mouths;// mouths: sides (E, SE, SW, W, NW, NE) where a river meets the sea; its own art shows there
   public int[] land;                   // Count terrains as the player knows them, -1 unknown; [Centre] is the tile itself
   public double scale;                 // screen pixels to a design pixel
-  public int phase;                    // 0, or 1 for the second picture the map fades to and from: the surf a little further out, the swell moved on
+  public int phase;                    // 0, 1, 2: the three frames the map plays round, as the first sea had (each wave a third of the way further in)
  }
  const double YS=64*0.8660254/30;// a tile is seen from above at a slant: distances up the screen count this much more
  const double Reach=28,Far=88;// Far: no land further off than this changes the depth, so that every tile sees all the land that counts (ChatGPT.s review)
@@ -65,7 +65,7 @@ public static class SeaGround
   for(int py=0;py<h;py++)for(int px=0;px<w;px++)
   {
    double x=(px+.5)*step-FarmFields.Side,y=(py+.5)*step-FarmFields.High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;double gx=ox+x,gy=oy+y,edge;
-   int t=Whose(s,x,y,gx,gy,out edge);double alpha=1;
+   int t=Whose(s,x,y,gx,gy,out edge);double alpha=1,u=s.phase/3.0;
    uint c;
    if(!Water(t))
    {
@@ -73,7 +73,7 @@ public static class SeaGround
     // Ice, rock and cliffs keep their own foot, and a river.s mouth its own art (ChatGPT.s review).
     if(sea==null||t==14||t==15||t==18||t==5||t==17)continue;for(int k=0;k<6;k++)if((s.mouths>>k&1)!=0){double mx=x-MouthX[k],my2=(y-MouthY[k])*1.4;alpha=Math.Min(alpha,Smooth((Math.Sqrt(mx*mx+my2*my2)-10)/10));}if(alpha<=.02)continue;
     double up=At(shore,fw,fh,(x-x0)*fs,(y-y0)*fs);if(up>=2.2)continue;
-    double lip=.7-.4*s.phase;c=up<lip?Foam:Mix(Foam,Wet,(up-lip)/.8);alpha*=up<.9?1:1-(up-.9)/1.3;if(NearestWater(s,x,y,gx,gy)==6){c=Mix(Wet,Foam,.35);alpha*=.55;}/* a lake has no surf on its shore */
+    double lip=.55+.4*Math.Cos(Turn*(u+SandGround.Noise(gx,gy,64/2.0,20,2114,round)));c=up<lip?Foam:Mix(Foam,Wet,(up-lip)/.8);alpha*=up<.9?1:1-(up-.9)/1.3;if(NearestWater(s,x,y,gx,gy)==6){c=Mix(Wet,Foam,.35);alpha*=.55;}/* a lake has no surf on its shore */
    }
    else
    {
@@ -92,20 +92,21 @@ public static class SeaGround
     }
     if(t==12&&fine)c=Reef(c,gx,gy,round,edge,depth);
     // Long light streaks where the swell runs.
-    double streak=SandGround.Noise(gx+gy*.6+s.phase*7,gy,64/2.0,2.6,2105,round);if(!lake&&streak>.74&&depth>6)c=Mix(c,depth>30?C(70,130,190):C(190,238,234),(streak-.74)*1.4*(depth>30?.8:.6));
-    if(!lake&&fine&&depth>30)c=Cap(c,gx-s.phase*1.8,gy+s.phase*.5,round,Smooth((depth-30)/20));
+    double streak=SandGround.Noise(gx+gy*.6,gy,64/2.0,2.6,2105,round);if(!lake&&streak>.74&&depth>6)c=Mix(c,depth>30?C(70,130,190):C(190,238,234),(streak-.74)*1.4*(depth>30?.8:.6));
+    if(!lake&&fine&&depth>30)c=Cap(c,gx,gy,round,Smooth((depth-30)/20),u);
+    if(fine&&depth>4)c=Ripple(c,gx,gy,round,u,lake,Smooth((depth-4)/8));
     // Surf: broken white lines that follow the shore, each fainter than the one inside it.
     if(d<18)
     {
      double wob=(SandGround.Noise(gx,gy,64/5.0,9,2110,round)-.5)*2.4,gate=SandGround.Noise(gx,gy,64/4.0,11,2111,round),gate2=SandGround.Noise(gx,gy,64/7.0,6,2112,round);
-     if(lake){if(d<1.3)c=Mix(c,Foam,(.4-.22*s.phase)*(1-d/1.3));}
+     double turn=SandGround.Noise(gx,gy,64/2.0,20,2114,round);
+     if(lake){if(d<1.3)c=Mix(c,Foam,(.3+.12*Math.Cos(Turn*(u+turn)))*(1-d/1.3));}
      else
      {
-      if(d<1.6)c=Mix(c,Foam,(.92-.3*s.phase)*(1-d/1.9));double ph=s.phase*2.3;
-      double a=Line(d,3.6+wob+ph,1.05)*(gate>.34?.9:.25),b=Line(d,8.2+wob*1.5+ph,.8)*(gate2>.44?.7:.0),e3=Line(d,13.5+wob*2+ph,.6)*(gate>.56?.5:.0);
-      double m=Math.Max(a,Math.Max(b,e3));if(m>0)c=Mix(c,Foam,m);
-      // Thin wash behind each line, towards the beach.
-      else if(d<3.6+wob+ph&&d>1.4&&gate>.34)c=Mix(c,Foam,.16);
+      // Foam against the shore, thicker and thinner along it, breathing as each wave arrives.
+      double thick=1.5+1.5*gate2+.9*Math.Cos(Turn*(u+turn));if(d<thick)c=Mix(c,Foam,d<thick-.8?.94:.94*(thick-d)/.8);
+      // Waves roll in: each line moves a third of the way to the next with every frame, and has taken the next one's place when the three have played.
+      for(int j=0;j<4;j++){double at=2.6+(j-u)*Gap+wob*(1+j*.4);if(at<1||at>17)continue;double strong=(1-at/18)*(gate>.3+.016*at?1:.22),m=Line(d,at,1.05-.03*at)*strong;if(m>0)c=Mix(c,Foam,m);else if(d<at&&d>at-1.6&&gate>.3+.016*at)c=Mix(c,Foam,.13*strong);}
      }
     }
    }
@@ -115,6 +116,17 @@ public static class SeaGround
   return o;
  }
  static readonly int[] MouthX={32,16,-16,-32,-16,16},MouthY={0,15,15,0,-15,-15};
+ const double Turn=2*Math.PI,Gap=4.8;
+ // The fine marks of moving water, as the game's first sea had them: short light and dark dashes, each coming and going in its own
+ // time and sliding a little as it does, so that the three frames play round without a jump.
+ static uint Ripple(uint c,double gx,double gy,double round,double u,bool lake,double much)
+ {
+  double cw=64/11.0,ch=2.4;int cy=(int)Math.Floor(gy/ch);double sx=gx+(cy&1)*cw*.5;int cx=(int)Math.Floor(sx/cw),n=round>0?(int)Math.Round(round/cw):0,hx=n>0?((cx%n)+n)%n:cx;
+  double h=SandGround.Hash(hx,cy,2140);if(h>(lake?.16:.34))return c;if(SandGround.Noise(gx,gy,64/3.0,9,2141,round)<.42)return c;
+  double own=SandGround.Hash(hx,cy,2142),show=Math.Cos(Turn*(u+own));if(show<=0)return c;
+  double dx=sx-(cx+.5)*cw-Math.Sin(Turn*(u+own))*.9,dy=gy-(cy+.5)*ch,len=1.1+1.3*SandGround.Hash(hx,cy,2143);if(Math.Abs(dx)>len||Math.Abs(dy)>.5)return c;
+  double k=show*much*(1-Math.Abs(dx)/len*.6);return h<(lake?.1:.2)?Mix(c,lake?C(206,236,236):C(170,214,236),.5*k):Shade(c,1-.2*k);
+ }
  static double Line(double d,double at,double half){double q=Math.Abs(d-at)/half;return q>=1?0:1-q*q;}
  // Distances spread over the grid, there and back; a step up the screen counts for more than one across.
  static void Spread(float[] f,int w,int h,double fs)
@@ -135,11 +147,11 @@ public static class SeaGround
   a=SandGround.Hash(hx,cy,seed+1);b=SandGround.Hash(hx,cy,seed+2);dx=gx-(cx+.3+.4*SandGround.Hash(hx,cy,seed+3))*cw;dy=gy-(cy+.4+.3*SandGround.Hash(hx,cy,seed+4))*ch;return true;
  }
  // A crest in open water: a short white arc with darker water under it.
- static uint Cap(uint c,double gx,double gy,double round,double much)
+ static uint Cap(uint c,double gx,double gy,double round,double much,double u)
  {
-  double dx,dy,a,b;if(!Cell(gx,gy,64/3.0,10,round,2120,.14*much,out dx,out dy,out a,out b))return c;double len=2.2+3.2*a,u=dx/len;if(u<-1||u>1)return c;
-  double arc=-(1-u*u)*(.7+.6*b),thick=(1-Math.Abs(u))*.8+.22,q=dy-arc;
-  if(Math.Abs(q)<thick)return Mix(c,Crest,.55+.4*(1-Math.Abs(u)));if(q>=thick&&q<thick+1.1)return Shade(c,.86);return c;
+  double dx,dy,a,b;if(!Cell(gx,gy,64/3.0,10,round,2120,.14*much,out dx,out dy,out a,out b))return c;double rise=.5+.5*Math.Cos(Turn*(u+b));/* a crest lifts and sinks */double len=(2.2+3.2*a)*(.7+.3*rise),v=dx/len;if(v<-1||v>1)return c;
+  double arc=-(1-v*v)*(.7+.6*b)*(.6+.4*rise),thick=(1-Math.Abs(v))*.8+.22,q=dy-arc;
+  if(Math.Abs(q)<thick)return Mix(c,Crest,(.55+.4*(1-Math.Abs(v)))*(.35+.65*rise));if(q>=thick&&q<thick+1.1)return Shade(c,1-.14*rise);return c;
  }
  // Coral: a mottled patch of green-blue under paler water, well inside its own tile so that it never stops at a line.
  static uint Reef(uint c,double gx,double gy,double round,double edge,double depth)

@@ -46,3 +46,22 @@ thinner at the beach, the streaks and crests moved on. The map fades the second 
 rules reads it. It follows Settings > Living countryside, and remembered land out of view stays still.
 `-seaOnly` now has six probes and saves `sea-move-a.bmp` and `sea-move-b.bmp` half a breath apart. Twice the pictures
 for sea tiles in view; frame rate still unmeasured. ChatGPT was not consulted on this small change.
+
+## Moving as the first sea did (owner, later the same day)
+
+The owner, with a second painted coast: "there need to be a simulation that makes it look like that. the original sea
+graphics in this game had it. just emulate that in this new style". The first sea played three frames round (ripple
+dashes drifting, white marks, foam at the edge, a surf line stepping). The painted sea now does the same in its own
+manner, replacing the two-picture fade above: `Site.phase` 0, 1, 2 are three frames and the map plays them round at
+`SeaRate` (1.25 a second), each melting into the next.
+
+- Waves roll in: the surf lines stand `Gap` apart and each frame moves them a third of the way to the next, so the
+  loop has no jump. They fade with distance from the shore.
+- Foam against the shore is thicker, varies along the coast and swells and thins as waves arrive; so does the wet lip.
+- `Ripple`: short light and dark dashes over open water, each coming and going in its own time.
+- Crests lift and sink.
+
+Everything is still worked out from the place in the world and the frame, the same for all tiles. Three pictures for
+each sea tile in view at closer zooms (one when zoomed far out or for remembered sea). `-seaOnly`: six probes,
+`sea-move-a.bmp` and `sea-move-b.bmp` about a frame apart. Frame rate unmeasured; the motion was judged from stills,
+not watched live. ChatGPT was not consulted on this change.
