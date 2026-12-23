@@ -1,0 +1,13 @@
+**Four findings, in priority order.**
+
+1. **Farmland can still stretch.** `HillRelief.cs:158–165,211` samples the field using ground coordinates before vertical displacement. Steep downhill faces spread those samples across multiple screen rows. The new artwork matches level farmland, but its proportions still distort. Sample using projected screen Y if maintaining the original proportions is essential.
+
+2. **Neighbouring farms disagree.** `HillReliefMap.cs:55` includes farmed hills, whereas `FarmFieldsMap.cs:28–31,36–38` excludes hills and treats them as closed boundaries. A hill can therefore generate plots continuing into a flat farm whose painter stops them. The hill-specific test also reads live `n.farm` under fog instead of `rememberedFarm`, potentially revealing unseen changes.
+
+3. **Field pixel arrays remain cached unnecessarily.** `HillReliefMap.cs:48,56–57` stores the surveyed ground before attaching the Lazy delegate. `HillRelief.cs:63,234` retains that same `Site` through `Ground → Frame → Site`. Consequently, the initial painted field array can survive for the ground cache’s lifetime, even after farming stops. Separate the survey and painting sites or release the delegate after painting.
+
+4. **Mountain texture cleanup is missing.** `MountainFoot.cs:9–14,28` caches runtime-created textures without destroying them in `RealmGame.cs:411`. This is bounded during ordinary play, but leaks across component recreation. Destroy cached copies during teardown. `Apply(true,true)` would also release unnecessary CPU copies. The synchronous GPU readback may hitch on first encounter.
+
+**No additional defect found** in the snow-style condition (`LookSample.cs:394–405`), isolated-mountain signature (`HillReliefMap.cs:43–47`), Lazy thread safety, field row order or scale (`FarmFields.cs:103,120–131`). The farm and road mask covers the new variable painting inputs. If boundary clipping is added, include its shape and river inputs in `sig` too.
+
+Static review only. No edits, builds or Unity playtesting.

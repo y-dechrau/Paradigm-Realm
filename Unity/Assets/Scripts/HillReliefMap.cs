@@ -40,7 +40,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   for(int k=0;k<7;k++)
   {
    var n=k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);int nt=k==6?2:IsoKnownTerrain(n);
-   if(nt>=0&&PixelArt.IsWater(nt))s.wet|=1<<k;s.what[k]=nt==2?HillRelief.Hill:nt==5||nt==17&&!(PixelArt.VolcanoPainted&&PixelArt.Skin!=2)?HillRelief.Mountain:HillRelief.None;/* a painted volcano stands on level ground: hills slope down to it and do not end in a cut face at its tile (22 Dec 2026) */
+   if(nt>=0&&PixelArt.IsWater(nt))s.wet|=1<<k;s.what[k]=nt==2?HillRelief.Hill:nt==5&&LookPeakKin(n)>0/* a mountain standing alone is low: hills slope down to its foot and do not end in a cut face round its tile (owner, 23 Dec 2026) */||nt==17&&!(PixelArt.VolcanoPainted&&PixelArt.Skin!=2)?HillRelief.Mountain:HillRelief.None;/* a painted volcano stands on level ground: hills slope down to it and do not end in a cut face at its tile (22 Dec 2026) */
    if(s.what[k]!=HillRelief.None){s.col[k]=n.x;s.row[k]=n.y;if(nt==2){s.kind[k]=ReliefKindOf(LookHillKind(n));s.cover[k]=ReliefCover(n,s.kind[k]);}}
    unchecked{sig=sig*31+s.what[k]*8+s.kind[k];sig=sig*1000003+s.cover[k];}
   }
@@ -48,6 +48,15 @@ namespace ParadigmRealm { public partial class RealmGame {
   if(sig!=e.land||e.ground==null){e.land=sig;e.ground=HillRelief.Survey(s);e.stand=e.ground.At(0,7);ReliefPlaces(source,e);}
   bool visible=world.Visible(source.x,source.y);City c;if(viewCities.TryGetValue(cell,out c)&&(c.owner==0||visible)){string age=ReliefAge(c.owner);s.street=ReliefStreet(age);s.townAt=5.2f*Mathf.Sqrt(ReliefTownSize(c))+3;if(c.walls){s.wall=age=="dawn"?1:2;s.wallAt=ReliefWallAt(c);s.townAt=Math.Max(s.townAt,s.wallAt);}}
   else s.farm=t.farm;
+  if(s.farm)
+  {
+   // The same fields as on level land (FarmFields), worked out as if this hill were level and laid over it by the painter.
+   var fs=new FarmFields.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=FarmFields.Texel};int mask=0;
+   for(int k=0;k<7;k++){var n=k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);fs.farm[k]=k==6||FieldTile(n)||n!=null&&n.seen&&(world.Visible(n.x,n.y)?n.farm:n.rememberedFarm)&&IsoKnownTerrain(n)==2;/* only what the player knows (ChatGPT's review) */fs.road[k]=n!=null&&n.seen&&n.road;if(fs.farm[k])mask|=1<<k;if(fs.road[k])mask|=128<<k;}
+   var once=new Lazy<uint[]>(()=>FarmFields.Paint(fs),true);int fw=FarmFields.Wide(fs),fh=FarmFields.Tallness(fs);double fk=fs.scale;
+   s.field=(x,y)=>{int ix=(int)((x+FarmFields.Side)*fk),iy=(int)((y+FarmFields.High)*fk);return ix<0||iy<0||ix>=fw||iy>=fh?0u:once.Value[iy*fw+ix];};
+   unchecked{sig=sig*31+mask;}
+  }
   if(t.owner>=0&&t.owner<nations.Length){Color ink=nations[t.owner];s.wash=0xff000000u|(uint)(ink.r*255)<<16|(uint)(ink.g*255)<<8|(uint)(ink.b*255);}
   Texture2D road=t.road?RoadPicture(t):null;
   unchecked{sig=sig*31+s.street;sig=sig*31+(long)(s.townAt*10);sig=sig*31+s.wall;sig=sig*31+(long)s.wallAt;sig=sig*31+(s.farm?1:0);sig=sig*31+s.wash;sig=sig*31+(road==null?0:road.GetInstanceID());}

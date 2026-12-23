@@ -29,7 +29,7 @@ public static class HillRelief
   public int[] what=new int[7],kind=new int[7],col=new int[7],row=new int[7];public uint[] cover=new uint[7];
   public int width;                 // tiles round the world (0: it does not wrap), so the noise joins at the seam
   public int wet;                   // bit k: the neighbour on side k is water, and the land runs down to it
-  public bool farm;public Func<double,double,uint> road;// road: the colour at a ground point of the tile (0 none)
+  public bool farm;public Func<double,double,uint> field;/* field: the colour of the farm's fields at a ground point (0 none) */public Func<double,double,uint> road;// road: the colour at a ground point of the tile (0 none)
   public int wall;public double wallAt; // 0 none, 1 palisade, 2 stone; how far from the town's middle it runs
   public uint street;public double townAt;// the trodden earth or paving between a town's buildings, and how far it reaches
   public uint wash;                 // the owner's colour, laid on as faintly as on level ground
@@ -205,7 +205,11 @@ public static class HillRelief
    uint r=Pick(ramp,v*.6+light*.44+.06);c=Mix(c,r,(dry>.5?.8:1)*(.45+.55*Smooth(limit,limit+.22,bare)));
   }
   // Fields on a farmed hill follow the contours: ledges of crops with a dark bank below each.
-  if(s.farm&&h>.1){double inX=x/27,inY=ly/30;if(inX*inX+inY*inY<.9+(grain-.5)*.2){double lv=h*5.2+.2*Noise(wx,wy*Flat,32,95),i=Math.Floor(lv),r=lv-i;int crop=(int)(Hash((int)i,(int)(Math.Floor((x+40+i*9)/30)),s.col[6]*13+s.row[6])*4);uint[] crops={C(190,170,78),C(120,150,60),C(146,134,72),C(164,168,76)};uint q=Lit(crops[crop],.6+.5*band);if(((int)Math.Floor(ly*.9+x*.15)&1)==0)q=Lit(q,.93);c=r<.16?Lit(q,.62):q;}}
+  // Owner, 23 Dec 2026: "farmland on hills should not stretch, they should maintain the same aesthetic as farmland on flatter
+  // ground": where the caller hands over the level land's own fields (FarmFields) they are laid over the hill as they are, hedges
+  // and all, lit by the slope and left off the bare rock; the ledges below stay only for a caller that has none.
+  if(s.farm&&s.field!=null){if(bare<=limit){uint q=s.field(x,y);if((q>>24)>0)c=Mix(c,Lit(q|0xff000000u,.78+.3*light),(q>>24)/255.0);}}
+  else if(s.farm&&h>.1){double inX=x/27,inY=ly/30;if(inX*inX+inY*inY<.9+(grain-.5)*.2){double lv=h*5.2+.2*Noise(wx,wy*Flat,32,95),i=Math.Floor(lv),r=lv-i;int crop=(int)(Hash((int)i,(int)(Math.Floor((x+40+i*9)/30)),s.col[6]*13+s.row[6])*4);uint[] crops={C(190,170,78),C(120,150,60),C(146,134,72),C(164,168,76)};uint q=Lit(crops[crop],.6+.5*band);if(((int)Math.Floor(ly*.9+x*.15)&1)==0)q=Lit(q,.93);c=r<.16?Lit(q,.62):q;}}
   if(road&&s.road!=null){uint q=s.road(x,y);if((q>>24)>0)c=Mix(c,Lit(q|0xff000000u,.7+.36*light),(q>>24)/255.0);}
   if(s.wash!=0)c=Mix(c,s.wash|0xff000000u,.13);
   // At the foot the picture fades into the ground it rises from.

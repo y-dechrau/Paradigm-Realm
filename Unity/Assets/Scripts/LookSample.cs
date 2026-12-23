@@ -394,7 +394,11 @@ public partial class RealmGame {
   bool lesser=m<=1;
   int kind=m>=3||lesser?2:(h&3)==0&&!far?0:(h&4)==0?2:1;
   // The style (fourth batch): desert mountains are bare red rock at every size; pine-clad ones keep the low grey rock.
-  int style=LookPeakStyle(t),pick=(h>>3)&3;float tall=m>=4?1.62f:m==3?1.5f:m==0?LesserPeakAlone:m==1?LesserPeakEnd:1.4f;
+  int style=LookPeakStyle(t),pick=(h>>3)&3;
+  // Owner, 23 Dec 2026: "a small snow topped mountain surrounded by green lush hills doesnt make any sense". A lesser mountain is
+  // too low for snow where the land round it is not cold: there it is bare grey rock with pines on its ledges.
+  if(lesser&&style==0&&LookRangeClimate(t)!=2&&LookRealm(t)!=7)style=2;
+  float tall=m>=4?1.62f:m==3?1.5f:m==0?LesserPeakAlone:m==1?LesserPeakEnd:1.4f;
   name=style==1?"peakdry-"+pick:style==2&&kind!=0?"peakpine-"+pick:(kind==2?"peak-":kind==1?"massif-":"ridge-")+pick;
   w=64*s*(style==1?(kind==2?tall*.94f:kind==1?1.3f:1.14f):style==2&&kind!=0?(kind==2?tall:1.34f):kind==2?tall:kind==1?1.56f:1.36f)*(.94f+((h>>6)%13)/100f)*(far?1.1f:1f);dx=((h>>10)%7-3)*s;dy=(15+(h>>14)%4)*s;
   // Its own pictures since the owner said "Paint a new one" (19 Dec 2026): low, broad mountains in the three styles (`mount-`,
@@ -406,12 +410,12 @@ public partial class RealmGame {
  {
   string name;float w,dx,dy;LookPeakPlan(t,s,out name,out w,out dx,out dy);
   LookShade(sx+dx+w*.1f,gy+dy-w*.06f,w*1.02f,w*.36f,.5f);
-  LookPut(LookArt(name),sx+dx,gy+dy,w,.02f);
+  LookPut(SoftFoot(LookArt(name)),sx+dx,gy+dy,w,.07f);/* its foot thins out into the ground (MountainFoot.cs) */
   int h=LookHash(t.x,t.y,13);bool bare=name.StartsWith("peakdry")||name.StartsWith("mountdry");LookStyle(bare?"peakdry-":name.StartsWith("peakpine")||name.StartsWith("mountpine")?"peakpine-":"peak-");
   for(int side=0;side<2;side++)
   {
    int k=side==0?1:2,nt=IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]));
-   if(nt<0||nt==5||nt==17||PixelArt.IsWater(nt)||(h>>(side*5))%3==0)continue;
+   if(nt<0||nt==5||nt==17||PixelArt.IsWater(nt)||LookPeakKin(t)>1&&(h>>(side*5))%3==0)continue;/* a lesser mountain always has rocks at both ends of its foot */
    LookPut(LookArt(bare?"mesa-3":"foot-"+((h>>(8+side*4))%6)),sx+(side==0?19:-19)*s+((h>>(16+side*3))%5-2)*s,gy+(19+(h>>(22+side*2))%3)*s,(25+(h>>(26+side))%5)*s*(LookPeakKin(t)<=1?.8f:1f));
   }
  }

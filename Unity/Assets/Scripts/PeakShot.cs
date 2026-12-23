@@ -30,6 +30,12 @@ public partial class RealmGame {
   // A hill beside one desert tile stays a green hill.
   var hill=ring[2];foreach(var a in area)if(!range.Contains(a))a.terrain=0;hill.terrain=2;var beside=world.Step(hill.x,hill.y,World.HexDi[0],World.HexDj[0]);if(beside!=null&&!range.Contains(beside))beside.terrain=3;foreach(var a in area)a.rememberedTerrain=a.terrain;ClearIso();
   Probe("hills: one desert tile beside a hill in green country does not make it sandstone ("+LookHillKind(hill)+")",LookHillKind(hill)!="hilldry-");
+  // A mountain standing alone among green hills, in sight of the town (owner, 23 Dec 2026): no snow, and no cut face round it.
+  foreach(var a in area)a.terrain=0;var lone=world.At(town.x+2,town.y);var about=new List<Tile>();for(int k=0;k<6;k++){var a=world.Step(lone.x,lone.y,World.HexDi[k],World.HexDj[k]);if(a!=null&&!world.cities.Any(c=>c.x==a.x&&c.y==a.y)){a.terrain=k==4?0:2;a.woods=0;a.resource=0;a.farm=k==1||k==2;about.Add(a);}}
+  lone.terrain=5;lone.resource=0;world.Reveal();foreach(var a in about)a.rememberedTerrain=a.terrain;lone.rememberedTerrain=5;LookRangesForget();ClearIso();ClearReliefs();
+  string loneName;float lw,ldx,ldy;LookPeakPlan(lone,1,out loneName,out lw,out ldx,out ldy);
+  Probe("mountains: a mountain alone in green country has no snow ("+loneName+")",loneName.StartsWith("mountpine-"));
+  isoWidth=128;FocusTile(lone.x,lone.y);yield return Frames(60);yield return Shot(folder,"lone-green.bmp",20);
   Application.Quit();
  }
 }

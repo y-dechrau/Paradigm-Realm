@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 23 Dec 2026, late: a lone mountain and hill farms (drawing only)
+
+Implemented: lesser mountains without snow outside cold country, mountain feet that thin into the ground, hills sloping down to a lone mountain, level-style fields on farmed hills. Checked: csc build, `-hudShot` peak (6), hill (10), look (17), picture viewed. Planned, not built: making towns, improvements, rivers and coasts conform to the land (owner's question; see `Lone-Mountain-Hill-Farms-2026-12-23/CHATGPT-ON-CONFORMING.txt`). Not hand-played.
+
 ## 23 Dec 2026, late: the ground as pixel art (drawing only)
 
 Implemented: grass, savanna, bog, tundra, dry steppe and desert sand drawn as fine pixel art after the owner's picture (`LandGround.Turf`, `SandGround.Paint`, `SandGround.Texel`). Checked: csc build, `-hudShot` look (17 probes) and ground (4) tests, pictures viewed. Not done: a pixel-art glacier picture (needs credits), wasteland and ice redesign, the soft blend between lands; `-ruleChecks` not re-run; not hand-played. See `Pixel-Ground-2026-12-23/README.md`.

@@ -1,0 +1,57 @@
+## 1. I agree with the owner’s diagnosis
+
+I think this is one of the most important remaining visual improvements for Paradigm Realm. The ground has become considerably more sophisticated, but much of the scenery still behaves as though it occupies a flat board.
+
+The five biggest causes are:
+
+- **Fixed placement.** Buildings are positioned relative to hexes instead of finding suitable ground within them.
+- **Disconnected elevation.** Hills have measurable height, whereas a mountain’s apparent elevation largely exists inside its artwork.
+- **Missing foundations.** Buildings lack terrain-specific earthworks, excavations and supporting walls.
+- **Insufficient occlusion.** Nearby terrain should sometimes conceal the bottom of an object.
+- **Disconnected infrastructure.** Roads should approach entrances, fields should follow contours, and settlements should respect shorelines.
+
+## 2. What comparable games teach us
+
+| Game | Lesson worth borrowing |
+|---|---|
+| Civilization II–IV | Terrain transitions, connected infrastructure and grounded building footprints. |
+| Civilization V–VI | Terrain-specific improvements, individual building clusters and shoreline-aware districts. |
+| Humankind / Old World | Terracing, elevation changes and settlements spreading across suitable ground. |
+| Songs of Conquest | Carefully composed pixel-art scenery, overlapping objects and foreground concealment. |
+| Northgard / Age of Wonders | Clearings, foundations and convincing relationships between buildings and surrounding landscape. |
+
+These are visual lessons, rather than verified descriptions of their rendering algorithms. See [Civilization VI’s harbour placement](https://www.civilopedia.net/en-US/rise-and-fall/districts/district_harbor/) and [Songs of Conquest’s map tools](https://www.songsofconquest.com/modding/maps).
+
+## 3. My recommended implementation order
+
+**First, introduce a shared `TerrainSurface` system.** Every tile should expose:
+
+- Height at any local coordinate.
+- Slope magnitude and downhill direction.
+- Distance and direction to water.
+- Actual riverbank and coastline geometry.
+- Suitable dry, reasonably level building footprints.
+- Foreground terrain capable of obscuring objects.
+
+Calculate this deterministically and cache it independently of zoom.
+
+**Second, tackle cities and villages.** Find suitable dry ground, shift their footprints, add procedural foundations and contact shadows, and connect roads to their entrances. This would deliver the biggest immediate improvement.
+
+**Third, tackle mines and forts.** Embed mines into mountainsides with excavated entrances. Give hillside forts retaining walls and level platforms.
+
+**Fourth, tackle rivers and coasts.** Introduce bank-following settlements, bridges, jetties and shoreline foundations.
+
+**Fifth, extend conformity** to farms, camps, gateways, resources and vegetation.
+
+## 4. What I would avoid
+
+- Converting the game to 3D.
+- Stretching entire buildings to match slopes.
+- Spending 298 SpriteCook credits on terrain variants.
+- Changing gameplay rules to solve drawing problems.
+
+**The foundations already exist.** `HillReliefMap.cs:39–48` surveys elevation, and `FarmFieldsMap.cs:8–18` calculates usable space against irregular boundaries. Generalise both. `CLAUDE.md:85–87` confirms the latest ground work.
+
+I would prototype one riverside city and one mountain mine before committing to a wider rollout.
+
+This is a source-based assessment. I haven't inspected the running Unity scene or changed any files.
