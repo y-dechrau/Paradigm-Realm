@@ -18,3 +18,15 @@ camps, coasts, mountainside mines. No ChatGPT review of this code.
 
 Checked: csc build; `-hudShot -peakOnly` (8 probes, two new: every river-town building on dry ground), `-improveOnly`,
 `-hillOnly` (10), `-lookOnly` (17); pictures here. `-ruleChecks` not re-run. Not hand-played.
+
+## Extended the same night ("Yes, extend it")
+
+- **The river town's own ground** (`RiverTownGround` in `RiverTown.cs`): one picture for each river shape, age, size and wall,
+  laid under the houses: trodden streets, a timber quay where houses come down to the water, up to two jetties, one bridge
+  between houses on opposite banks, and for a walled town **a wall round the houses that is open where the river runs through**.
+- **Tried and taken out: a pier for towns beside the sea.** It was aimed at the tile's edge, but the painted shoreline
+  (`SeaGround`) does not lie there, so it did not show. A coastal town needs the shoreline's real shape first: that is the
+  shared land description still to be built.
+
+Streets and quay are mostly hidden under a large town's houses. Checked by `-hudShot -peakOnly` (8 probes) and `-lookOnly`
+(17) and the picture `river-town-walled.png`. No ChatGPT review of this code. Not hand-played.

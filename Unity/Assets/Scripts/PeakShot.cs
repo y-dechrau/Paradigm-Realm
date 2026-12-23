@@ -39,7 +39,7 @@ public partial class RealmGame {
   // Towns on a river, small and large, follow its banks (prototype, 23 Dec 2026).
   {var rivers=world.tiles.Where(a=>a.realm==0&&a.terrain==7&&a.gateLink==0&&!world.cities.Any(c=>Mathf.Abs(c.x-a.x)<4&&Mathf.Abs(c.y-a.y)<4)).OrderBy(a=>Mathf.Abs(a.x-town.x)+Mathf.Abs(a.y-town.y)).ToList();int built=0;
    foreach(var spot in rivers){if(built>=2)break;if(world.cities.Any(c=>Mathf.Abs(c.x-spot.x)<5&&Mathf.Abs(c.y-spot.y)<5))continue;var settler=world.Add(0,0,spot.x,spot.y);var city=world.Found(settler);if(city==null){world.units.Remove(settler);continue;}
-    city.pop=built==0?4:12;world.RebuildTerritory();world.Reveal();cityScreen=false;var sites=RiverTownSites(spot);int w2,h2;var bank=PixelArt.RiverBanks(true,RiverMaskOf(spot),(spot.x*7+spot.y*3)%3,out w2,out h2);
+    city.pop=built==0?4:12;city.walls=built==1;world.RebuildTerritory();world.Reveal();cityScreen=false;var sites=RiverTownSites(spot);int w2,h2;var bank=PixelArt.RiverBanks(true,RiverMaskOf(spot),(spot.x*7+spot.y*3)%3,out w2,out h2);
     Probe("river town: every building stands on dry ground of its tile ("+sites.Count+" places)",sites.Count>=3&&sites.Skip(1).All(p=>bank[(int)(p.y*h2)*w2+(int)(p.x*w2)]>=3.4));
     foreach(int zoom in new[]{256,128}){isoWidth=zoom;FocusTile(spot.x,spot.y);yield return Frames(60);yield return Shot(folder,"river-town-"+built+"-"+zoom+".bmp",20);}built++;}}
   Application.Quit();
