@@ -1,0 +1,98 @@
+ChatGPT (Codex, read-only), 23 Dec 2026. First its advice on the owner's four orders, then its review of the code.
+
+## 1. Remove the visible hex grid — highest priority
+
+**Your proposed approach is right, with one important correction.** The screenshot shows both the teal frontier and faint internal hexagons. Replacing the frontier alone may leave the latter intact.
+
+`IsoRenderer.cs:445–456`, `DrawTileGround`, paints a **13% opaque national colour wash over every owned hex**. Adjacent translucent textures can overlap or leave hairline gaps. Disable this first as a diagnostic. Ultimately derive both tint and frontier from the same continuous ownership field.
+
+**Recommended implementation**
+
+- Follow `SeaGroundMap.cs:17–50`, `DrawSea`, using immutable known-owner snapshots, background painting and cached textures.
+- Work in map-space distances, correcting vertical foreshortening as in `SeaGround.cs:23–26`.
+- Start with Gaussian σ **9–12 design pixels**, truncated at 27–36 pixels. Half a tile is reasonable as kernel support, excessive as σ.
+- Warp coordinates ±3–5 pixels using wrapped noise with wavelengths of 90–160 pixels. Avoid conspicuous wiggles.
+- Blur separate owner indicators. Between rival kingdoms contour the difference between the two strongest fields at zero. A fixed 0.5 threshold alone leaves gaps at three-way junctions.
+- Preserve tile centres and narrow connections by locally reducing smoothing where ownership would disappear. Test isolated islands, enclaves and one-tile corridors.
+- Paint both sides of the boundary, including neighbouring unowned tiles. Use identical world coordinates, sufficient sampling margins and non-overlapping compositing. Cache signatures must include neighbouring knowledge and ownership changes.
+- Treat unknown territory separately from neutral land. Use `KnownOwner` only on seen cells. Fade into unexplored mist. Continue genuine maritime claims with approximately 60% border opacity.
+
+**Art direction:** combine Civ VI's readable national colours, Humankind's integration with terrain and Old World's restraint. Reserve Stellaris-style luminous territorial washes for political mode.
+
+Use a 1.3–1.8 screen-pixel coloured core, subtle dark underlining and a 3–5-pixel inward feather at 12–20% opacity. Reduce the interior tint to 3–5%. Retain the woodland redraw in `LookSample.cs:88–113` using the new contour.
+
+**Other visible hex sources**
+
+| Location | Recommendation |
+|---|---|
+| `IsoRenderer.cs:359–374`, `LookSample.cs:92–104` | Unexplored ground still uses solid hex masks beneath mist. Feather the visibility boundary without revealing hidden terrain. |
+| `IsoRenderer.cs:636–658`, `DrawIsoOverlay` | Replace selection hexagons with elliptical ground rings. |
+| `IsoRenderer.cs:600`, `SettlerSuggestion.cs:24–25` | Replace road/site outlines with destination markers. |
+| `InterfaceV4.cs:193–215` | City-view reach shading, highlights and hover retain hex shapes. Use continuous reach shading. |
+| `ValleyTalksUI.cs:22–28` | Special territory previews outline individual cells. |
+| `TileYields.cs:23–40` | Yield icons and plates are not the primary grid culprit. |
+
+## 2. Grassland and dry steppe
+
+`LandGround.cs:21–57`, `Paint`, already has broad colour variation. **What is missing is directional relief and evidence of how water, soil and vegetation interact.** Steppe also retains hard palette switching and seven discrete tones. Extend Grass's interpolated ramp treatment to Steppe.
+
+Suggested layers, measured in design pixels:
+
+| Layer | Size | Treatment |
+|---|---:|---|
+| Broad vegetation fields | 80–150 × 45–80 | ±8% brightness, cooler hollows, warmer crowns |
+| Rolling relief | 28–65 × 16–36 | Upper-left light, ±6–9% |
+| Drainage swales | 3–8 wide | Winding, deeper green, −8% |
+| Exposed earth | 7–22 × 3–10 | Irregular broken margins, muted ochre |
+| Rounded grass masses | 3–7 × 2–4 | +5% northwest rim, −9% southeast contact shadow |
+| Stones and seed sheen | 1–3 | Sparse grouped highlights, +10–15% |
+
+Calculate relief from finite differences of a smooth world-space height field. Reuse that field to determine moisture and exposed soil. This gives the layers a common physical cause.
+
+For steppe, introduce straw-gold ridges, dusty limestone patches and shallow branching gullies with pale banks and darker floors. Keep substantially more exposed soil than grassland.
+
+Borrow Civ VI and Humankind's large landforms, AoE IV's worn soil, Northgard's grouped vegetation and Songs of Conquest's economical highlights. **No tufts, fans, uniform stippling or repeated stamps.** Keep `Tufts` zero. Replace zoom-dependent grain at line 42 with wrapped world-space sampling using `SandGround.Noise`. Extend `Dab` at lines 78–82.
+
+## 3. Natural sea
+
+`SeaGround.cs`, `Paint`, lines 75–109. The bottom-right coast resembles nested coloured ribbons. The principal causes are the bright shoreline ramp, continuous white lip and four equally spaced breakers.
+
+- **Depth:** soften `SeaTone`'s first three colours. Introduce submerged sandy shelves, muted green-blue shallows and darker underwater channels. Vary shelf width independently of coastline distance.
+- **Surf:** replace `Gap=4.8` and four parallel lines with zero to three broken, overlapping arcs. Vary spacing 3–9 pixels. Concentrate breakers on exposed headlands and suppress them in sheltered bays.
+- **Foam:** replace the near-continuous 94% white strip with irregular lace, holes, detached flecks and fading backwash. Let wet sand show through.
+- **Waves:** `Ripple:122–129` uses staggered cells and `Cap:150–155` repeats symmetrical arcs. Group waves into wind-aligned patches with differing lengths, asymmetric crests and generous calm areas.
+- **Animation:** retain three frames initially, but advect foam and crest shapes coherently. Avoid synchronised brightening across the sea.
+
+Preserve existing lake and river-mouth exceptions.
+
+## 4. Make the flag look like cloth
+
+The actual pole and banner are in **`VisualOverhaul.cs:233–237`, `DrawUnitArt`**. Both `IsoRenderer.cs:420` and `MotionUI.cs:98` call it.
+
+Keep `FlagUI.cs:14–24`, `FlagTexture`, and `Flags.cs:60`, `FlagArt.Draw`, as the authoritative design source.
+
+Create a cached unit-only cloth rendering:
+
+- Preserve the entire 3:2 design.
+- Pin the hoist. Displace the upper and lower edges together by up to 2–3 screen pixels toward the fly.
+- Add two broad folds with +12% highlights and −20% troughs.
+- Give the silhouette a one-pixel dark outline and a soft displaced shadow.
+- Add two attachment loops, a shaded wooden shaft and a small brass finial.
+- Optionally cache eight wind phases over 1.6 seconds. Keep heraldry readable when facing changes.
+
+The screenshot's flag currently reads as a rectangular interface icon. **The waving silhouette and attachment hardware will deliver the biggest improvement.**
+
+Read-only review of the supplied screenshots and source. I could not verify rendering, seams or animation in Unity. No files changed.
+---- review of the code ----
+
+Found three concrete bugs, most serious first.
+
+1. **Border pixels overlap at tile joins** — `BorderGroundMap.cs:34`, `IsoRenderer.cs:93`, `BorderGround.cs:53`. The scale includes the extra pixel added to hide hex seams. The nearest-owner calculation therefore assumes wider tile spacing than the actual centres, allowing both tiles to paint shared pixels.
+
+2. **Stale borders after ownership or colour changes** — `BorderGroundMap.cs:20–35, 41–45`. Completed jobs are accepted without checking their signature against current ownership or colour. The previous texture remains visible until its replacement finishes. Neighbour ownership changes can also take up to 0.96 seconds to register.
+
+3. **Surf loop discontinuity** — `SeaGround.cs:116–117`. With the new variable gap, the fourth wave can still be visible at the start of the cycle. At `u=1`, no fifth wave replaces it. For example, with gap 4 and zero wobble, the wave at 14.4 disappears.
+
+I found no further confirmed bugs in the flag, land, threading, fog-of-war or row-order code. Both flag texture paths use readable `PixelTexture` textures.
+
+Static review only. No edits, builds or Unity playtesting.

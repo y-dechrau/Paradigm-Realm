@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 23 Dec 2026, night: soft borders, deeper grass and steppe, natural sea, cloth flag (drawing only)
+
+Implemented: on hexagon maps a kingdom's border is one soft curve that does not follow the tiles, with no colour wash over owned tiles (`BorderGround.cs`, `BorderGroundMap.cs`); grassland and dry steppe have rolling relief, hollows, worn ground, gullies and shadowed clumps (`LandGround.cs`); the sea has an uneven shelf, lace foam, broken surf and grouped crests, and the repeated white crescents are gone (`SeaGround.cs`, `AmbientTerrain.cs`); a soldier's flag is rippling cloth on a fitted pole (`UnitFlag.cs`); the city screen's shade outside a city's reach no longer shows lines between tiles. Checked: csc build, `-ruleChecks` 19 sets, `-hudShot` border, ground, sea, look and city-zoom tests with their pictures viewed. Not done: the selection outline, settler site marks and the edge of unexplored land are still hex-shaped; frame rate unmeasured; no Unity test run; not hand-played. See `Borders-Ground-Sea-Flag-2026-12-23/README.md`.
+
 ## 23 Dec 2026: sea in motion and grassland (drawing only)
 
 Implemented: the painted sea plays three frames round as the first sea did (waves rolling in, foam, ripple dashes, crests); grassland repainted after the owner's picture (soft blended tones, richer green, round dabs). Checked: `-seaOnly` 6 probes, `-lookOnly` 17, `-groundOnly` 4, `-ruleChecks` 19 sets in the csc-built game. Not measured: frame rate. Motion judged from stills. Not hand-played.

@@ -190,7 +190,7 @@ namespace ParadigmRealm
                     // The tile exactly as the main map paints it (farms, farmsteads, trees, mines, resources, the city).
                     if(LookOnMap){DrawTileGround(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy,s,frame,true);LookCityCell(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy);}else DrawTileScene(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy,s,frame);
                     // Once the view scrolls there is no soft edge to fade the land out, so land outside the territory is shaded.
-                    if(known.owner!=c.owner&&(scrollX||world.Distance(c.x,c.y,t.x,t.y)>show)){GUI.color=new Color(.04f,.05f,.08f,.55f);GUI.DrawTexture(r,IsoPicture(4,9,0));}
+                    if(known.owner!=c.owner&&(scrollX||world.Distance(c.x,c.y,t.x,t.y)>show)){GUI.color=new Color(.04f,.05f,.08f,.55f);GUI.DrawTexture(new Rect(r.x-.6f,r.y-.6f,r.width+1.2f,r.height+1.2f),IsoPicture(4,9,0));/* a little over the tile, so no bright line of the grid shows between shaded tiles (owner, 23 Dec 2026) */}
                     GUI.color=old;continue;
                 }
                 // Second pass: the city's markers, over all the scenery.
@@ -210,6 +210,7 @@ namespace ParadigmRealm
                 }
             }
             // A soft round vignette, rather than dimmed squares, fades the land beyond the city's reach.
+            FlushBorders();
             if(!scrollX)GUI.DrawTexture(new Rect(0,0,view.width,view.height),CityVignette());
             // The hover outline follows the tile's own shape: a hexagon on hex maps, a diamond otherwise (owner request, 13 Nov 2026).
             if(hover!=null){var h=hoverRect;var was=GUI.color;GUI.color=new Color(1,1,1,.95f);GUI.DrawTexture(h,SelectionPicture());GUI.DrawTexture(new Rect(h.x+1,h.y+1,h.width-2,h.height-2),SelectionPicture());GUI.color=was;}pixelOrigin=Vector2.zero;

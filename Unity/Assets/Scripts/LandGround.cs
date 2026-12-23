@@ -18,8 +18,8 @@ public static class LandGround
  static uint Mix(uint a,uint b,double t){int ar=(int)(a>>16&255),ag=(int)(a>>8&255),ab=(int)(a&255),br=(int)(b>>16&255),bg=(int)(b>>8&255),bb=(int)(b&255);return C((int)(ar+(br-ar)*t),(int)(ag+(bg-ag)*t),(int)(ab+(bb-ab)*t));}
  static uint[] Ramp(int r0,int g0,int b0,int r1,int g1,int b1){var o=new uint[7];for(int k=0;k<7;k++){double t=k/6.0;o[k]=C((int)(r0+(r1-r0)*t),(int)(g0+(g1-g0)*t),(int)(b0+(b1-b0)*t));}return o;}
  // From shade to sun, for the land itself and for the second colour that lies on it in places.
- static readonly uint[][] Main={null,Ramp(58,112,42,134,180,66),Ramp(152,130,62,226,206,120),Ramp(46,68,44,100,124,70),Ramp(108,116,96,170,176,148),Ramp(138,134,74,206,200,124),Ramp(98,90,80,168,158,140),Ramp(192,210,226,250,253,255)};
- static readonly uint[][] Other={null,Ramp(86,126,40,160,186,70),Ramp(116,124,54,190,188,94),Ramp(64,58,40,120,112,70),Ramp(150,158,150,214,220,216),Ramp(116,128,68,178,186,108),Ramp(78,74,72,132,126,120),Ramp(168,194,220,226,240,250)};
+ static readonly uint[][] Main={null,Ramp(44,98,40,142,188,68),Ramp(152,130,62,226,206,120),Ramp(46,68,44,100,124,70),Ramp(108,116,96,170,176,148),Ramp(116,108,58,224,210,130),Ramp(98,90,80,168,158,140),Ramp(192,210,226,250,253,255)};
+ static readonly uint[][] Other={null,Ramp(78,118,38,166,190,72),Ramp(116,124,54,190,188,94),Ramp(64,58,40,120,112,70),Ramp(150,158,150,214,220,216),Ramp(100,112,58,180,184,102),Ramp(78,74,72,132,126,120),Ramp(168,194,220,226,240,250)};
  public static uint Mean(int kind){return Main[kind][3];}
  // How much of the land the second colour takes, how strong the broad light is, and how many small things stand on it.
  static readonly double[] Share={0,.34,.3,.38,.36,.3,.3,.28},Swing={0,.5,.46,.44,.4,.46,.42,.5},Tufts={0,0,0,0,0,0,0,0}/* owner, 23 Dec 2026: "i dont like those small triangular like features": no tufts on any land */,Stones={0,.02,.05,.02,.16,.06,.2,.03};
@@ -34,6 +34,10 @@ public static class LandGround
    double fade=1;if(s.room!=null||s.ends!=null){double r=Math.Min(s.room!=null?FarmFields.RoomIn(s.room,x,y):99,SandGround.ToEnd(s.ends,x,y));fade=(r-1.2)/5+(SandGround.Noise(gx,gy,64/11.0,4.5,sd+3,round)-.5)*.5;fade*=r<.5?0:r<2?(r-.5)/1.5:1;if(fade<=.04)continue;if(fade>1)fade=1;}
    // Broad light and shade, then a closer one; the land rolls a little and no more.
    double light=.5+(SandGround.Noise(wx,wy,64,52,sd+4,round)-.5)*Swing[kind]+(SandGround.Noise(wx,wy,64/2.5,17,sd+5,round)-.5)*.3+(SandGround.Noise(wx,wy,64/7.0,6,sd+6,round)-.5)*.1;
+   // Depth (owner, 23 Dec 2026: "the grass and dry steppe needs more depth"): the land has a height that rolls, lit from the upper
+   // left as everything on the map is, so slopes facing the light are brighter and those facing away are in shade.
+   bool deep=kind==Grass||kind==Steppe;double rise=0;
+   if(deep){double e=2.4;rise=Height(wx+e,wy+e*.7,sd,round)-Height(wx-e,wy-e*.7,sd,round);light+=rise*(kind==Grass?3.0:3.6);}
    // Snow lies in long drifts, as the sand does.
    if(kind==Ice){double p=gy/31.0+gx*SandGround.Per(1/104.0,round,8)+SandGround.Noise(gx,gy,64/1.5,30,sd+7,round)*1.2,f=p-Math.Floor(p);double size=SandGround.Smooth((SandGround.Noise(wx,wy,64/1.25,26,sd+8,round)-.36)/.4);light+=size*(f<.78?.16*(f/.78)*(f/.78):-.3*Math.Sin((f-.78)/.22*Math.PI*.85+.25));}
    // The second colour in patches with a wandering edge.
@@ -43,10 +47,12 @@ public static class LandGround
    int tone=(int)Math.Floor(light*7);tone=tone<0?0:tone>6?6:tone;uint c=ramp[tone];
    // Grassland after the owner's picture (23 Dec 2026): one green that brightens and darkens softly, the warmer grass melting into
    // it, with no hard edge between tones; then small dabs of darker and lighter grass, round ones.
-   if(kind==Grass)
+   if(deep)
    {
     double v=light*7-.5;int t0=(int)Math.Floor(v);t0=t0<0?0:t0>6?6:t0;int t1=t0<6?t0+1:6;double f=SandGround.Smooth((v-t0-.2)/.6),warm=SandGround.Smooth((Share[kind]-patch)/.1+.5);
-    c=Mix(Mix(main[t0],main[t1],f),Mix(other[t0],other[t1],f),warm);if(fine)c=Dab(c,gx,gy,round,sd);
+    c=Mix(Mix(main[t0],main[t1],f),Mix(other[t0],other[t1],f),warm);
+    c=Lie(c,kind,wx,wy,gx,gy,round,sd,rise);
+    if(fine){c=Mass(c,kind,gx,gy,round,sd);if(kind==Grass)c=Dab(c,gx,gy,round,sd);}
    }
    if(fine)
    {
@@ -73,6 +79,36 @@ public static class LandGround
   double dx,dy,a,b;if(!Cell(gx,gy,64/7.0,7,round,sd+20,chance,out dx,out dy,out a,out b,.56,.3))return c;double tall=1.7+1.5*a,half=.9+.9*b;
   if(dy<=.3&&dy>=-tall){double wide=(1-(-dy)/tall)*half+.3;if(Math.Abs(dx)<=wide){bool dry=kind==Savanna||kind==Steppe||kind==Bog&&b>.5;uint lit=dry?C(226,204,120):ramp[Math.Min(6,tone+2)],dark=dry?C(150,122,58):ramp[Math.Max(0,tone-3)];if(kind==Bog&&!dry){lit=C(120,140,70);dark=C(40,58,36);}return dx<-.15?lit:dark;}}
   dx-=half*.9;dy-=.5;return dx*dx*.5+dy*dy*2.2<half*half*.6?ramp[Math.Max(0,tone-2)]:c;
+ }
+ // The height of open land: broad swells, closer rises, and a little unevenness. Goes round the world as the noise does.
+ static double Height(double x,double y,int sd,double round){return SandGround.Noise(x,y,64,46,sd+60,round)*.56+SandGround.Noise(x,y,64/2.5,17,sd+61,round)*.3+SandGround.Noise(x,y,64/6.0,7.5,sd+62,round)*.14;}
+ // What lies on rolling land: where water gathers the growth is darker and lusher in winding lines; where the ground is worn the
+ // earth shows. On the steppe the lines are dry gullies with a pale bank, pale dusty soil shows widely, and straw stands on the lit side.
+ static uint Lie(uint c,int kind,double wx,double wy,double gx,double gy,double round,int sd,double rise)
+ {
+  double run=SandGround.Noise(wx,wy,64/1.5,30,sd+50,round)-.5,off=Math.Abs(run),some=SandGround.Smooth((SandGround.Noise(gx,gy,64,40,sd+51,round)-.5)/.2);
+  double worn=SandGround.Noise(wx,wy,64/4.0,9,sd+52,round)+(SandGround.Noise(gx,gy,64/12.0,3.2,sd+53,round)-.5)*.3,where=SandGround.Noise(gx,gy,64/1.25,36,sd+54,round);
+  if(kind==Grass)
+  {
+   if(off<.055){double k=1-off/.055;c=Mix(c,C(34,90,46),.26*k*k*some);}
+   double bare=SandGround.Smooth((worn-.7)/.07)*SandGround.Smooth((where-.5)/.14);if(bare>0)c=Mix(c,C(150,132,80),.46*bare);
+   if(rise>.02)c=Mix(c,C(186,206,92),Math.Min(.3,(rise-.02)*3));
+  }
+  else
+  {
+   double bare=SandGround.Smooth((worn-.56)/.1)*SandGround.Smooth((where-.34)/.2);if(bare>0)c=Mix(c,C(220,206,158),.5*bare);
+   if(rise>.015)c=Mix(c,C(236,214,128),Math.Min(.36,(rise-.015)*4));
+   if(off<.022)c=Mix(c,C(110,96,58),.4*(1-off/.022)*some);else if(run<0&&off<.05)c=Mix(c,C(232,220,170),.24*(1-(off-.022)/.028)*some);
+  }
+  return c;
+ }
+ // A mass of growth: a low rounded clump, lit on its upper left edge, with its shadow on the ground to the lower right. Never a pointed shape.
+ static uint Mass(uint c,int kind,double gx,double gy,double round,int sd)
+ {
+  double dx,dy,a,b;if(!Cell(gx,gy,64/5.0,8,round,sd+56,kind==Grass?.6:.42,out dx,out dy,out a,out b,.34,.3))return c;if(SandGround.Noise(gx,gy,64/1.6,26,sd+57,round)<(kind==Grass?.4:.5))return c;
+  double rx=1.5+1.2*a,ry=.85+.6*b,q=dx*dx/(rx*rx)+dy*dy/(ry*ry);
+  if(q<1){double lit=-(dx/rx+dy/ry*1.2);uint body=kind==Grass?C(38,92,40):C(124,122,62),top=kind==Grass?C(168,206,88):C(232,214,132);c=Mix(c,body,.34*(1-q*q));if(lit>.35)c=Mix(c,top,Math.Min(.5,(lit-.35)*.6)*(1-q*.5));return c;}
+  double sx=dx-.9,sy=dy-.7,qs=sx*sx/(rx*rx)+sy*sy/(ry*ry);if(qs<1)c=Mix(c,kind==Grass?C(24,62,36):C(88,80,50),.34*(1-qs));return c;
  }
  // A dab of grass: a small round touch a little darker than the ground, or now and then lighter. Never a pointed shape.
  static uint Dab(uint c,double gx,double gy,double round,int sd)

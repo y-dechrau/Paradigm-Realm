@@ -361,6 +361,7 @@ namespace ParadigmRealm
                 if(!visible)isoMist.Add(new Vector3(sx,sy,(i*5+j*11)&3));
                 DrawTileScene(source,t,visible,i,j,sx,sy,s,frame);DrawTileFolk(source,t,visible,sx,sy,s);
             }
+            if(!LookRows)FlushBorders();
             if(!LookRows&&ambientRow!=int.MinValue)FlushAmbientRow(ambientRow);
             // Fog of war as dark mist (owner request): a thin drifting veil over land seen before but not watched now, and
             // thick dark banks (the cloud puffs, darkened) over unexplored land, spilling a little over the known world's edge.
@@ -442,7 +443,9 @@ namespace ParadigmRealm
                 // Grass, sand, snow and water move on every kind of tile (AmbientTerrain.cs).
                 if(life&&visible&&t.seen&&world.SeaOf(source)==0&&!viewCities.ContainsKey(t.y*width+t.x))DrawGroundLife(t,i,j,ground,sx,sy,s,t.farm||t.road);
                 // Territory outline along edges that touch another owner or unknown ground.
-                if(t.owner>=0)
+                // On a hexagon map the border is one soft line that does not follow the grid (BorderGround.cs; owner, 23 Dec 2026), drawn once the ground round it is down.
+                if(t.owner>=0&&world.Hex)bordersDue.Add(new BorderDue{source=source,t=t,visible=visible,ground=ground});
+                else if(t.owner>=0)
                 {
                     // A faint wash of the owner's colour over every owned tile makes the whole territory readable, not just its edge.
                     int frontier=0;Color ink=nations[t.owner];ink.a=1f;GUI.color=new Color(ink.r,ink.g,ink.b,.13f);GUI.DrawTexture(ground,IsoPicture(4,9,0));int[] offI=world.Hex?World.HexDi:new[]{0,1,0,-1},offJ=world.Hex?World.HexDj:new[]{-1,0,1,0};

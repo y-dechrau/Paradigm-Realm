@@ -31,7 +31,7 @@ public static class SeaGround
  static double Smooth(double t){return t<=0?0:t>=1?1:t*t*(3-2*t);}
  // From the water's edge to the deep: how far out, and the colour there.
  static readonly double[] SeaAt={0,2,7,15,27,42,60,80},LakeAt={0,2,7,16,30};
- static readonly uint[] SeaTone={C(232,246,240),C(160,226,212),C(88,204,198),C(46,168,186),C(36,132,166),C(36,104,146),C(30,78,122),C(24,56,98)},LakeTone={C(214,238,232),C(140,212,208),C(84,180,196),C(54,144,180),C(40,112,160)};
+ static readonly uint[] SeaTone={C(190,228,208),C(140,214,200),C(88,200,196),C(46,168,186),C(36,132,166),C(36,104,146),C(30,78,122),C(24,56,98)},LakeTone={C(214,238,232),C(140,212,208),C(84,180,196),C(54,144,180),C(40,112,160)};
  static uint Ramp(double[] at,uint[] tone,double d){if(d<=at[0])return tone[0];for(int k=1;k<at.Length;k++)if(d<at[k])return Mix(tone[k-1],tone[k],(d-at[k-1])/(at[k]-at[k-1]));return tone[at.Length-1];}
  static readonly uint Foam=C(244,250,250),Wet=C(206,198,160),Crest=C(236,246,250);
  // Whose tile a place is, by the land's own wandering shore; edge: how far inside that tile it lies.
@@ -82,11 +82,15 @@ public static class SeaGround
     double far=Far;for(int k=0;k<Count;k++){int n=s.land[k];if(n<0||Water(n))continue;double ex=x-CX[k],ey=y*YS-CY[k],q=Math.Sqrt(ex*ex+ey*ey)-34;if(q<far)far=q;}
     double wgt=Smooth((near-14)/12),depth=near*(1-wgt)+Math.Max(far,near)*wgt;
     double slow=SandGround.Noise(gx,gy,64,44,2101,round),mid=SandGround.Noise(gx,gy,64/3.0,15,2102,round);
-    double deep=depth+(slow-.5)*depth*.7+(mid-.5)*depth*.22;if(deep<0)deep=0;
+    // The shelf is wide in one place and narrow in the next, so the colours do not lie in even ribbons along the shore (owner, 23 Dec 2026: "more natural").
+    double shelf=SandGround.Noise(gx,gy,64/1.3,34,2106,round);
+    double deep=depth*(.55+.95*shelf)+(slow-.5)*depth*.7+(mid-.5)*depth*.3;if(deep<0)deep=0;
     if(lake){c=Ramp(LakeAt,LakeTone,Math.Min(deep,30));}
     else
     {
      c=Ramp(SeaAt,SeaTone,deep);
+     // Sand shows through the shallows in places, and darker channels run between.
+     if(deep<13){double sand=SandGround.Noise(gx,gy,64/3.5,11,2107,round)+(SandGround.Noise(gx,gy,64/10.0,4,2108,round)-.5)*.3,sh=1-deep/13;if(sand>.56)c=Mix(c,C(206,216,172),.4*sh*Smooth((sand-.56)/.12));else if(sand<.36)c=Mix(c,C(40,150,170),.3*sh*Smooth((.36-sand)/.12));}
      // Broad dark and light water in the deep, as a painter lays it in.
      double out2=Smooth((depth-24)/40);c=Shade(c,1+(SandGround.Noise(gx,gy,64/1.5,30,2103,round)-.5)*.3*out2+(SandGround.Noise(gx,gy,64/6.0,5,2104,round)-.5)*.08);
     }
@@ -104,9 +108,13 @@ public static class SeaGround
      else
      {
       // Foam against the shore, thicker and thinner along it, breathing as each wave arrives.
-      double thick=1.5+1.5*gate2+.9*Math.Cos(Turn*(u+turn));if(d<thick)c=Mix(c,Foam,d<thick-.8?.94:.94*(thick-d)/.8);
+      // It is lace, not a band: thick here, thin there, with gaps where the wet shore shows.
+      double lace=Smooth((SandGround.Noise(gx,gy,64/9.0,4.2,2115,round)*.6+gate2*.4-.3)/.22),calm=Smooth((SandGround.Noise(gx,gy,64/1.2,36,2116,round)-.3)/.3);
+      double thick=.5+2.6*gate2*gate2*(.4+.6*calm)+.8*Math.Cos(Turn*(u+turn));if(d<thick)c=Mix(c,Foam,(d<thick-.9?.9:.9*(thick-d)/.9)*(.35+.65*lace));
       // Waves roll in: each line moves a third of the way to the next with every frame, and has taken the next one's place when the three have played.
-      for(int j=0;j<4;j++){double at=2.6+(j-u)*Gap+wob*(1+j*.4);if(at<1||at>17)continue;double strong=(1-at/18)*(gate>.3+.016*at?1:.22),m=Line(d,at,1.05-.03*at)*strong;if(m>0)c=Mix(c,Foam,m);else if(d<at&&d>at-1.6&&gate>.3+.016*at)c=Mix(c,Foam,.13*strong);}
+      // They are broken arcs, close together on one stretch of shore and far apart on the next, and a sheltered stretch has almost none.
+      double gap=3.2+5.4*SandGround.Noise(gx,gy,64/2.5,17,2117,round);
+      for(int j=0;j<6;j++){double at=2.4+(j-u)*gap+wob*(1.3+(j-u)*.5);if(at<1||at>17)continue;double open=gate>.42+.02*at?1:gate>.34+.02*at?.3:.06,strong=(1-at/18)*open*(.25+.75*calm),m=Line(d,at,(.95-.03*at)*(.6+.8*gate2))*strong;if(m>0)c=Mix(c,Foam,m);else if(d<at&&d>at-1.8&&open>=1)c=Mix(c,Foam,.16*strong*(1-(at-d)/1.8));}
      }
     }
    }
@@ -149,8 +157,11 @@ public static class SeaGround
  // A crest in open water: a short white arc with darker water under it.
  static uint Cap(uint c,double gx,double gy,double round,double much,double u)
  {
-  double dx,dy,a,b;if(!Cell(gx,gy,64/3.0,10,round,2120,.14*much,out dx,out dy,out a,out b))return c;double rise=.5+.5*Math.Cos(Turn*(u+b));/* a crest lifts and sinks */double len=(2.2+3.2*a)*(.7+.3*rise),v=dx/len;if(v<-1||v>1)return c;
-  double arc=-(1-v*v)*(.7+.6*b)*(.6+.4*rise),thick=(1-Math.Abs(v))*.8+.22,q=dy-arc;
+  // Crests come in patches where the wind is on the water, with wide calm between; each is its own length and leans its own way.
+  double wind=Smooth((SandGround.Noise(gx,gy,64/1.1,40,2124,round)-.45)/.2);if(wind<=0)return c;
+  double dx,dy,a,b;if(!Cell(gx,gy,64/3.0,10,round,2120,.2*much*wind,out dx,out dy,out a,out b))return c;double rise=.5+.5*Math.Cos(Turn*(u+b));/* a crest lifts and sinks */double len=(1.4+3.6*a*a)*(.7+.3*rise),v=dx/len;if(v<-1||v>1)return c;
+  double lean=(a*7.31-Math.Floor(a*7.31)-.5)*1.2,peak=.3*(b-.5);
+  double arc=-(1-(v-peak)*(v-peak))*(.3+.5*b)*(.6+.4*rise)+v*lean,thick=(1-Math.Abs(v))*(.45+.4*a)+.18,q=dy-arc;
   if(Math.Abs(q)<thick)return Mix(c,Crest,(.55+.4*(1-Math.Abs(v)))*(.35+.65*rise));if(q>=thick&&q<thick+1.1)return Shade(c,1-.14*rise);return c;
  }
  // Coral: a mottled patch of green-blue under paler water, well inside its own tile so that it never stops at a line.

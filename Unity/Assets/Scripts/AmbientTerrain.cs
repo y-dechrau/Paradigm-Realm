@@ -96,7 +96,7 @@ public partial class RealmGame {
    case 16:if(!t.farm)Grass(t,i,j,g,s,new Color(.88f,.8f,.4f),close?9:5);break;
    case 20:if(!t.farm){Grass(t,i,j,g,s,new Color(.86f,.76f,.46f),close?7:4);Drifts(t,i,j,g,s,LifeSand,.2f,1);Tumble(t,g,s);}break;
    case 4:{// Crests rise, run a little before the wind and fall back; gulls near land.
-    int n=close?3:2;for(int m=0;m<n;m++){float life;int turn;if(!Cycle(t,41+m,5.4f,.5f,out life,out turn))continue;var p=Spot(t,turn,m,g,.85f);float k=Swell(life),w=(4.5f+5.5f*k)*s,run=(life-.5f)*7*s;Put("arc",p.x+run,p.y+run*.3f-k*s,w,w*.36f,LifeFoam,k*.6f);if(close&&life>.45f)Put("wisp",p.x+run-2*s,p.y+run*.3f+1.4f*s,w*1.1f,w*.22f,LifeFoam,Swell((life-.45f)/.55f)*.3f);CountLife(4);}
+    /* the white crescents that rose here are gone: the painted sea has its own crests, each a different shape (owner, 23 Dec 2026: "more natural") */
     Glints(t,g,s,LifeWhite,1,.55f);Flock(t,sx,sy,s,LifeWhite,.035f,6f);break;}
    case 6:Ripples(t,g,s,LifeFoam,6.5f,.5f);Glints(t,g,s,LifeWhite,close?2:1,.6f);CatsPaw(t,place,g,s);break;
    case 12:Glints(t,g,s,new Color(.75f,1f,.93f),close?3:2,.75f);Ripples(t,g,s,new Color(.8f,1f,.95f),8f,.34f);Fish(t,g,s);break;

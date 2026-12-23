@@ -60,19 +60,20 @@ public partial class RealmGame {
  struct LookCell{public Tile source,t;public bool visible;public int i,j;public float sx,sy;}
  struct LookPiece{public Rect r;public Texture2D tex;public float feet;public Color ink;}
  readonly List<LookCell> lookRowA=new List<LookCell>(),lookRowB=new List<LookCell>();readonly List<Vector2> lookUnseen=new List<Vector2>();
- readonly List<LookPiece> lookPieces=new List<LookPiece>(),lookShades=new List<LookPiece>(),lookBorders=new List<LookPiece>();
+ readonly List<LookPiece> lookPieces=new List<LookPiece>(),lookShades=new List<LookPiece>(),lookBorders=new List<LookPiece>();readonly List<LookCell> lookBorderCells=new List<LookCell>();
  static readonly Comparison<LookPiece> LookByFeet=(a,b)=>a.feet.CompareTo(b.feet);
  // 0 the usual drawing; 1 while a row's new scenery is being gathered (DrawTileUpper stops after choosing the tile's scenery).
  int lookPhase;
  void DrawLookRows(float s,int frame,ref int pooled)
  {
-  lookUnseen.Clear();lookBorders.Clear();lookSprites=0;int n=isoCells.Count,at=0;var cur=lookRowA;var next=lookRowB;cur.Clear();next.Clear();
+  lookUnseen.Clear();lookBorders.Clear();lookBorderCells.Clear();bordersDue.Clear();lookSprites=0;int n=isoCells.Count,at=0;var cur=lookRowA;var next=lookRowB;cur.Clear();next.Clear();
   at=LookGroundRow(at,cur,s,frame,ref pooled);
   while(cur.Count>0||at<n)
   {
    next.Clear();if(at<n)at=LookGroundRow(at,next,s,frame,ref pooled);
    if(cur.Count>0)
    {
+    foreach(var c in cur)DrawBorder(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s),1f);/* the ground of the row below is down, so the line may lie over it */
     foreach(var c in cur)DrawTileLife(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);
     lookPieces.Clear();lookShades.Clear();lookPhase=1;
     try{foreach(var c in cur)DrawTileUpper(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);}finally{lookPhase=0;}
@@ -87,7 +88,7 @@ public partial class RealmGame {
   }
   // A border running through woodland is drawn again, fainter, over the crowns, so it reads as one line (ChatGPT's review:
   // pieces of it showed between the trees like something missing).
-  var inked=GUI.color;foreach(var p in lookBorders){GUI.color=p.ink;GUI.DrawTexture(p.r,p.tex);}GUI.color=inked;
+  foreach(var c in lookBorderCells)DrawBorder(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s),.5f);bordersDue.Clear();
   // Scenery may lean over the edge of the known world: unexplored tiles are blacked out again before the mist goes on.
   var before=GUI.color;GUI.color=MistDeep;foreach(var u in lookUnseen)GUI.DrawTexture(TileRect(u.x,u.y,s),IsoPicture(4,5,0));GUI.color=before;lookBlackedOut=lookUnseen.Count;
  }
@@ -110,7 +111,7 @@ public partial class RealmGame {
     int bt=IsoKnownTerrain(beside);if(t.terrain!=1&&bt!=1&&t.terrain!=2&&bt!=2)continue;
     high|=1<<k;
    }
-   if(high!=0){Color ink=nations[t.owner];ink.a=visible?.5f:.36f;var edge=TileRect(sx,sy,s);lookBorders.Add(new LookPiece{r=edge,tex=BorderPicture(high,edge),ink=ink});}
+   if(high!=0)lookBorderCells.Add(new LookCell{source=source,t=t,visible=visible,i=i,j=j,sx=sx,sy=sy});
    row.Add(new LookCell{source=source,t=t,visible=visible,i=i,j=j,sx=sx,sy=sy});
   }
   return at;
