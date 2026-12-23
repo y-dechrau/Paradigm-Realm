@@ -59,3 +59,14 @@ raised with the owner), accepting a new border picture only if its signature sti
 Compiled outside Unity (csc); `-ruleChecks` 19 sets pass; `-hudShot` `-borderOnly`, `-groundOnly` (4 probes), `-seaOnly`
 (6), `-lookOnly` (17), `-cityZoomOnly` pass and their pictures were looked at (four are in this folder). Not a Unity test run.
 Frame rate unmeasured; the flag's and sea's movement judged from stills; not hand-played.
+
+## Rounded off the same night ("Round those off")
+
+- **Chosen tile, hover, settler's site marks, road plotting, city screen highlights:** `SelectionPicture` on hexagon maps is a
+  soft gold oval inside the tile (`PixelArt.HexBorder` with `select`), not the tile's six sides. `selection-ring.png`.
+- **Edge of unexplored land:** each unexplored tile's black is feathered with a dark soft puff a little wider than the tile
+  (`IsoRenderer.cs`, before the mist banks), so the dark ends in a soft edge. `unexplored-edge.png`. It hides a little more,
+  never less.
+
+Checked: `-hudShot` border, look (17 probes) and start-metals tests, pictures viewed. `-ruleChecks` not re-run (drawing only).
+Still tile-shaped: the land painted for a land talk (`ValleyTalksUI.cs`), where the tiles themselves are what is being chosen.

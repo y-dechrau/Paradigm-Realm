@@ -1890,8 +1890,10 @@ namespace ParadigmRealm
             double mid=bold?2.6:select?1.5:1.25,half=bold?1.5:select?.85:.8,reach=bold?10:7.5;
             for(int py=0;py<HH*f;py++)for(int px=0;px<HW*f;px++)
             {
-                double x=(px+.5)/f-HW/2.0,y=(py+.5)/f-HH/2.0;if(!InHex(x,y,HW,.3))continue;
-                double d=99;for(int k=0;k<6;k++)if((mask>>k&1)!=0)d=Math.Min(d,SegmentDistance(x,y,HexCornerX[k],HexCornerY[k],HexCornerX[(k+1)%6],HexCornerY[(k+1)%6]));
+                double x=(px+.5)/f-HW/2.0,y=(py+.5)/f-HH/2.0;if(!select&&!InHex(x,y,HW,.3))continue;
+                double d=99;for(int k=0;k<6&&!select;k++)if((mask>>k&1)!=0)d=Math.Min(d,SegmentDistance(x,y,HexCornerX[k],HexCornerY[k],HexCornerX[(k+1)%6],HexCornerY[(k+1)%6]));
+                // A chosen tile is ringed by a soft oval inside it, not by the tile's six sides (owner, 23 Dec 2026: no outlines of the grid).
+                if(select){double ea=HW/2.0-1.5,eb=HH/2.0*.86,r=Math.Sqrt(x*x/(ea*ea)+y*y/(eb*eb));d=r<=0?99:(1-r)*Math.Sqrt(x*x+y*y)/r;if(d<0)continue;}
                 if(d>reach)continue;
                 double line=Unit01((half+.3-Math.Abs(d-mid))/.6),rim=select?0:Unit01((mid+half+.75-d)/.9)*.42,g=Unit01((reach-d)/(reach-1.5)),glow=g*g*(select?.5:.45);
                 double rest=rim+glow*(1-rim),white=rest>0?glow*(1-rim)/rest:1,a=line+(1-line)*rest;if(a<.004)continue;

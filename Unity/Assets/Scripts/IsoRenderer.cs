@@ -371,6 +371,8 @@ namespace ParadigmRealm
             float clock=Time.realtimeSinceStartup;var before=GUI.color;
             if(mistBank==null){mistBank=SoftPicture(PixelArt.MistBank());mistWisp=SoftPicture(PixelArt.MistWisp());}
             foreach(var f in isoMist){float drift=Mathf.Sin(clock*.35f+f.z*1.7f+f.x*.013f)*5*s;GUI.color=MistThin;GUI.DrawTexture(new Rect(f.x-64*s+drift,f.y-44*s,128*s,88*s),mistBank);}
+            // The black of unexplored land ends in a soft dark edge, not along the sides of its tiles (owner, 23 Dec 2026: no outlines of the grid).
+            if(world.Hex){GUI.color=MistDeep;foreach(var f in isoFog)GUI.DrawTexture(new Rect(f.x-45*s,f.y-30*s,90*s,60*s),mistBank);}
             GUI.color=Color.white;foreach(var f in isoFog){float drift=Mathf.Sin(clock*.25f+f.z*2.1f+f.y*.011f)*5*s;GUI.DrawTexture(new Rect(f.x-64*s+drift,f.y-44*s,128*s,88*s),mistBank);}
             GUI.color=MistWisp;foreach(var f in isoFog){if(f.z!=0)continue;float drift=clock*2.2f%64f,sway=Mathf.Sin(clock*.2f+f.x*.02f)*6*s;GUI.DrawTexture(new Rect(f.x-64*s+drift*s-32*s,f.y-30*s+sway,128*s,60*s),mistWisp);}
             GUI.color=before;
