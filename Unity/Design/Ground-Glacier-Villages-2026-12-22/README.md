@@ -50,3 +50,12 @@ not measured. Not hand-played.
 ## 23 Dec 2026: grass fans removed
 
 The owner: "i dont like those small triangular like features". The tufts described above are no longer painted (`Tufts` all 0), and the fans of grass a gust raised (`AmbientTerrain.Grass`) are no longer drawn. ChatGPT (read-only) confirmed nothing else paints such a shape and that no check needs them; it pointed out the gust-blown kind, which was taken.
+
+## 23 Dec 2026: grassland after the owner's picture
+
+The owner, of a painted coast: "make the grassland in the game look like that in the picture. what you produced in
+that drawing is how i want the game to look". Grassland and river banks (`LandGround` kind Grass) now have a richer
+green, light and shade that melt into each other instead of seven hard tones, the warmer grass blended in softly, and
+small round dabs of darker and lighter grass (`Dab`; never a pointed shape). The other lands are unchanged.
+That picture is the look the owner wants for the whole game. Checked in `-lookOnly`, `-seaOnly` and `-groundOnly`
+screenshots; not hand-played. ChatGPT was not consulted on this change.

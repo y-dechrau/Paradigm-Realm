@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 23 Dec 2026: sea in motion and grassland (drawing only)
+
+Implemented: the painted sea plays three frames round as the first sea did (waves rolling in, foam, ripple dashes, crests); grassland repainted after the owner's picture (soft blended tones, richer green, round dabs). Checked: `-seaOnly` 6 probes, `-lookOnly` 17, `-groundOnly` 4, `-ruleChecks` 19 sets in the csc-built game. Not measured: frame rate. Motion judged from stills. Not hand-played.
+
 ## 23 Dec 2026: the painted sea (drawing only)
 
 Implemented: sea, coral reef and lakes painted at screen sharpness after the owner's picture (`SeaGround.cs`, `SeaGroundMap.cs`): depth tones, surf lines, crests, reef patches, calm lakes. Checked: `-seaOnly` 4 probes, `-ruleChecks` 19 sets, `-lookOnly` and `-groundOnly` pass in the csc-built game (not Unity test runs). Not measured: frame rate. Not hand-played. Planned, not built: rivers, roads and towns on rivers in the same manner.
