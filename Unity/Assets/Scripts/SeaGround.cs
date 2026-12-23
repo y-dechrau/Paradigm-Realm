@@ -18,6 +18,7 @@ public static class SeaGround
   public int skin,col,row,width,mouths;// mouths: sides (E, SE, SW, W, NW, NE) where a river meets the sea; its own art shows there
   public int[] land;                   // Count terrains as the player knows them, -1 unknown; [Centre] is the tile itself
   public double scale;                 // screen pixels to a design pixel
+  public int phase;                    // 0, or 1 for the second picture the map fades to and from: the surf a little further out, the swell moved on
  }
  const double YS=64*0.8660254/30;// a tile is seen from above at a slant: distances up the screen count this much more
  const double Reach=28,Far=88;// Far: no land further off than this changes the depth, so that every tile sees all the land that counts (ChatGPT.s review)
@@ -72,7 +73,7 @@ public static class SeaGround
     // Ice, rock and cliffs keep their own foot, and a river.s mouth its own art (ChatGPT.s review).
     if(sea==null||t==14||t==15||t==18||t==5||t==17)continue;for(int k=0;k<6;k++)if((s.mouths>>k&1)!=0){double mx=x-MouthX[k],my2=(y-MouthY[k])*1.4;alpha=Math.Min(alpha,Smooth((Math.Sqrt(mx*mx+my2*my2)-10)/10));}if(alpha<=.02)continue;
     double up=At(shore,fw,fh,(x-x0)*fs,(y-y0)*fs);if(up>=2.2)continue;
-    c=up<.7?Foam:Mix(Foam,Wet,(up-.7)/.8);alpha*=up<.9?1:1-(up-.9)/1.3;if(NearestWater(s,x,y,gx,gy)==6){c=Mix(Wet,Foam,.35);alpha*=.55;}/* a lake has no surf on its shore */
+    double lip=.7-.4*s.phase;c=up<lip?Foam:Mix(Foam,Wet,(up-lip)/.8);alpha*=up<.9?1:1-(up-.9)/1.3;if(NearestWater(s,x,y,gx,gy)==6){c=Mix(Wet,Foam,.35);alpha*=.55;}/* a lake has no surf on its shore */
    }
    else
    {
@@ -91,20 +92,20 @@ public static class SeaGround
     }
     if(t==12&&fine)c=Reef(c,gx,gy,round,edge,depth);
     // Long light streaks where the swell runs.
-    double streak=SandGround.Noise(gx+gy*.6,gy,64/2.0,2.6,2105,round);if(!lake&&streak>.74&&depth>6)c=Mix(c,depth>30?C(70,130,190):C(190,238,234),(streak-.74)*1.4*(depth>30?.8:.6));
-    if(!lake&&fine&&depth>30)c=Cap(c,gx,gy,round,Smooth((depth-30)/20));
+    double streak=SandGround.Noise(gx+gy*.6+s.phase*7,gy,64/2.0,2.6,2105,round);if(!lake&&streak>.74&&depth>6)c=Mix(c,depth>30?C(70,130,190):C(190,238,234),(streak-.74)*1.4*(depth>30?.8:.6));
+    if(!lake&&fine&&depth>30)c=Cap(c,gx-s.phase*1.8,gy+s.phase*.5,round,Smooth((depth-30)/20));
     // Surf: broken white lines that follow the shore, each fainter than the one inside it.
     if(d<18)
     {
      double wob=(SandGround.Noise(gx,gy,64/5.0,9,2110,round)-.5)*2.4,gate=SandGround.Noise(gx,gy,64/4.0,11,2111,round),gate2=SandGround.Noise(gx,gy,64/7.0,6,2112,round);
-     if(lake){if(d<1.3)c=Mix(c,Foam,.4*(1-d/1.3));}
+     if(lake){if(d<1.3)c=Mix(c,Foam,(.4-.22*s.phase)*(1-d/1.3));}
      else
      {
-      if(d<1.6)c=Mix(c,Foam,.92*(1-d/1.9));
-      double a=Line(d,3.6+wob,1.05)*(gate>.34?.9:.25),b=Line(d,8.2+wob*1.5,.8)*(gate2>.44?.7:.0),e3=Line(d,13.5+wob*2,.6)*(gate>.56?.5:.0);
+      if(d<1.6)c=Mix(c,Foam,(.92-.3*s.phase)*(1-d/1.9));double ph=s.phase*2.3;
+      double a=Line(d,3.6+wob+ph,1.05)*(gate>.34?.9:.25),b=Line(d,8.2+wob*1.5+ph,.8)*(gate2>.44?.7:.0),e3=Line(d,13.5+wob*2+ph,.6)*(gate>.56?.5:.0);
       double m=Math.Max(a,Math.Max(b,e3));if(m>0)c=Mix(c,Foam,m);
       // Thin wash behind each line, towards the beach.
-      else if(d<3.6+wob&&d>1.4&&gate>.34)c=Mix(c,Foam,.16);
+      else if(d<3.6+wob+ph&&d>1.4&&gate>.34)c=Mix(c,Foam,.16);
      }
     }
    }

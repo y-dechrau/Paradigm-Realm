@@ -37,3 +37,12 @@ lake shores disagreeing, cache sweep skipped inland). Full text in `CHATGPT-ADVI
 
 The Resource gallery's sea page still shows the old water. Rivers, roads and towns on rivers are the next steps the
 owner asked about. Pictures: `sea-close.png`, `sea-wide.png`, `sea-in-a-game.png`.
+
+## Subtle movement (owner, the same day: "there need to be subtle movement")
+
+Each sea tile in view, at closer zooms, has a second picture (`Site.phase` 1): the surf a little further out and
+thinner at the beach, the streaks and crests moved on. The map fades the second in and out over the first once every
+`SeaBreath` (7) seconds, the whole sea together, so no tile disagrees with its neighbour. Look only; nothing in the
+rules reads it. It follows Settings > Living countryside, and remembered land out of view stays still.
+`-seaOnly` now has six probes and saves `sea-move-a.bmp` and `sea-move-b.bmp` half a breath apart. Twice the pictures
+for sea tiles in view; frame rate still unmeasured. ChatGPT was not consulted on this small change.
