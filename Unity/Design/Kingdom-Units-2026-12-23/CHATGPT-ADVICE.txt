@@ -1,0 +1,18 @@
+Azure Crown | Crown Convoy Escort | Frigate | +1 defence, +1 movement | Gains +1 attack beside a friendly transport.  
+Oasis Sultanate | Astronomer's Battery | Bombard | +1 attack, +1 movement | Sees one tile further on desert.  
+Holy Imperium | Cathedral Bombard | Bombard | +2 attack | Gains +1 defence beside a friendly Priest or Bishop.  
+Sahel Empire | Gold Road Guard | Pikeman | +2 defence | Gains +1 attack beside a friendly Caravan.  
+Hellenic League | Academy Gunners | Bombard | +1 attack, +1 defence | Gains +1 attack from hills.  
+Frostpeak Realm | Ironhold Guard | Infantry | +2 defence | Gains +1 attack against siege units.  
+Aurelian Republic | Consular Cavalry | Cavalry | +1 attack, +1 defence | Gains +1 defence beside friendly infantry.  
+Lutetian Empire | Lucien's Grand Battery | Field Artillery | +2 attack | Gains +1 attack beside friendly cavalry.  
+Rising Isles | Shogun's Horse Guard | Cavalry | +1 attack, +1 movement | Begins service as a veteran.  
+Steppe Horde | Grassland Trebuchet | Trebuchet | +2 movement | Grassland and plains cost no extra movement.  
+Northmarch Kingdom | Jarl's Privateer | Frigate | +1 attack, +1 movement | Gains 5 gold for each enemy warship sunk.  
+Sunspire Emirate | Lantern Fleet Escort | Frigate | +1 defence, +1 movement | Gains +1 attack within two tiles of a friendly port.  
+Lionmarch Kingdom | Lion Banner Pikeman | Pikeman | +1 attack, +1 defence | Gains +1 defence beside a friendly Priest.  
+Zarevan Crown | Peacock Guard | Musketeer | +1 attack, +1 defence | Gains +1 defence on silk or dye tiles.  
+
+Marine Crossbowman and Crossbow Warden → Crossbowman. Forge Bombard → Bombard.  
+Teppo Ashigaru and Brasswell Musketeer → Musketeer. Lucienne Cuirassier and Steppe Carbineer → Cavalry.  
+Sources: UNIQUE-UNITS-2026-11-29.md lines 48–190, 213–223 and SoldierRoster.cs lines 6–36. Balance untested.
