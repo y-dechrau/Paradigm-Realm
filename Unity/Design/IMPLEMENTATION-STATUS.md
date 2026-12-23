@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 23 Dec 2026: the painted sea (drawing only)
+
+Implemented: sea, coral reef and lakes painted at screen sharpness after the owner's picture (`SeaGround.cs`, `SeaGroundMap.cs`): depth tones, surf lines, crests, reef patches, calm lakes. Checked: `-seaOnly` 4 probes, `-ruleChecks` 19 sets, `-lookOnly` and `-groundOnly` pass in the csc-built game (not Unity test runs). Not measured: frame rate. Not hand-played. Planned, not built: rivers, roads and towns on rivers in the same manner.
+
 ## 23 Dec 2026: no grass fans on the ground (drawing only)
 
 Implemented: the small triangular fans of grass blades are gone from every land, both the painted tufts (`LandGround.Tufts` all 0) and the ones raised by a gust (`AmbientTerrain.Grass`). Checked: 19 rule-check sets pass in the built game (csc-built, not a Unity test run); `-hudShot -groundOnly` 4 probes pass and its screenshot shows none. Not hand-played.

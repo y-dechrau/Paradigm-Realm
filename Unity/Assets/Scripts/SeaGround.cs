@@ -1,0 +1,153 @@
+using System;
+
+namespace ParadigmRealm
+{
+// The sea after the owner's picture (23 Dec 2026: "is it possible to make the sea look like that?"): pale turquoise shallows that
+// deepen through teal to a dark blue far from land, white lines of surf that follow the shore, a few crests and long streaks in
+// open water, and mottled reef where the coral is. The sea was painted at 64 pixels to a tile and enlarged, which showed as
+// squares. Here it is painted at the screen's own pixels for the zoom it is seen at, as the sand and the land are
+// (SandGround.cs, LandGround.cs), over the old water, which stays underneath. The shore is the land's own wandering shore
+// (PixelArt.CoastWarp is the warp the ground uses), so the two agree. It stands still: a turn can be many years.
+// Every colour is worked out from the place in the world, so neighbouring tiles give the same pixels where they meet.
+// No Unity types: RealmGame (SeaGroundMap.cs) says what lies round a tile. Lengths are design pixels (a tile is 64 x 40).
+public static class SeaGround
+{
+ public const int Cols=7,Rows=5,Count=Cols*Rows,Centre=2*Cols+3;// the tiles round a tile: two rows up and down, three steps either way
+ public sealed class Site
+ {
+  public int skin,col,row,width,mouths;// mouths: sides (E, SE, SW, W, NW, NE) where a river meets the sea; its own art shows there
+  public int[] land;                   // Count terrains as the player knows them, -1 unknown; [Centre] is the tile itself
+  public double scale;                 // screen pixels to a design pixel
+ }
+ const double YS=64*0.8660254/30;// a tile is seen from above at a slant: distances up the screen count this much more
+ const double Reach=28,Far=88;// Far: no land further off than this changes the depth, so that every tile sees all the land that counts (ChatGPT.s review)
+ static readonly double[] CX=new double[Count],CY=new double[Count];
+ static SeaGround(){for(int k=0;k<Count;k++){int di=k%Cols-3,dj=k/Cols-2;CX[k]=(di+dj*.5)*64;CY[k]=dj*30*YS;}}
+ static bool Water(int t){return t==4||t==6||t==12;}
+ static uint C(int r,int g,int b){return SandGround.C(r,g,b);}
+ static uint Mix(uint a,uint b,double t){if(t<=0)return a;if(t>1)t=1;int ar=(int)(a>>16&255),ag=(int)(a>>8&255),ab=(int)(a&255),br=(int)(b>>16&255),bg=(int)(b>>8&255),bb=(int)(b&255);return C((int)(ar+(br-ar)*t),(int)(ag+(bg-ag)*t),(int)(ab+(bb-ab)*t));}
+ static uint Shade(uint a,double f){int r=(int)((a>>16&255)*f),g=(int)((a>>8&255)*f),b=(int)((a&255)*f);return C(r>255?255:r,g>255?255:g,b>255?255:b);}
+ static double Smooth(double t){return t<=0?0:t>=1?1:t*t*(3-2*t);}
+ // From the water's edge to the deep: how far out, and the colour there.
+ static readonly double[] SeaAt={0,2,7,15,27,42,60,80},LakeAt={0,2,7,16,30};
+ static readonly uint[] SeaTone={C(232,246,240),C(160,226,212),C(88,204,198),C(46,168,186),C(36,132,166),C(36,104,146),C(30,78,122),C(24,56,98)},LakeTone={C(214,238,232),C(140,212,208),C(84,180,196),C(54,144,180),C(40,112,160)};
+ static uint Ramp(double[] at,uint[] tone,double d){if(d<=at[0])return tone[0];for(int k=1;k<at.Length;k++)if(d<at[k])return Mix(tone[k-1],tone[k],(d-at[k-1])/(at[k]-at[k-1]));return tone[at.Length-1];}
+ static readonly uint Foam=C(244,250,250),Wet=C(206,198,160),Crest=C(236,246,250);
+ // Whose tile a place is, by the land's own wandering shore; edge: how far inside that tile it lies.
+ static int Whose(Site s,double x,double y,double gx,double gy,out double edge)
+ {
+  double wx,wy;PixelArt.CoastWarp(gx,gy,out wx,out wy);double sx=x+wx,sy=(y+wy)*YS,best=1e18,next=1e18;int at=Centre;
+  for(int k=0;k<Count;k++){double ex=sx-CX[k],ey=sy-CY[k],d=ex*ex+ey*ey;if(d<best){next=best;best=d;at=k;}else if(d<next)next=d;}
+  edge=(Math.Sqrt(next)-Math.Sqrt(best))/2;int t=s.land[at];return t<0?s.land[Centre]:t;
+ }
+ // The water a place on the beach looks out on: the nearest tile of water, the same whichever tile asks.
+ static int NearestWater(Site s,double x,double y,double gx,double gy)
+ {
+  double wx,wy;PixelArt.CoastWarp(gx,gy,out wx,out wy);double sx=x+wx,sy=(y+wy)*YS,best=1e18;int t=4;
+  for(int k=0;k<Count;k++){if(!Water(s.land[k]))continue;double ex=sx-CX[k],ey=sy-CY[k],d=ex*ex+ey*ey;if(d<best){best=d;t=s.land[k];}}
+  return t;
+ }
+ public static int Wide(Site s){return Math.Max(1,(int)Math.Ceiling(2*FarmFields.Side*s.scale));}
+ public static int Tallness(Site s){return Math.Max(1,(int)Math.Ceiling(2*FarmFields.High*s.scale));}
+ public static uint[] Paint(Site s)
+ {
+  int w=Wide(s),h=Tallness(s);var o=new uint[w*h];double step=1/s.scale,ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30,round=s.width*64;bool fine=s.scale>=.7;
+  bool anyLand=false,anyWater=false;for(int k=0;k<Count;k++){int t=s.land[k];if(t<0)continue;if(Water(t))anyWater=true;else anyLand=true;}if(!anyWater)return o;
+  // How far each place is from the shore, over the tile and a margin round it: out to sea, and a little way up the beach.
+  double fs=s.scale<1?1:s.scale>2?2:s.scale,my=Reach/YS,x0=-FarmFields.Side-Reach,y0=-FarmFields.High-my;int fw=0,fh=0;float[] sea=null,shore=null;
+  if(anyLand)
+  {
+   fw=(int)Math.Ceiling(2*(FarmFields.Side+Reach)*fs)+2;fh=(int)Math.Ceiling(2*(FarmFields.High+my)*fs)+2;sea=new float[fw*fh];shore=new float[fw*fh];
+   for(int y=0;y<fh;y++)for(int x=0;x<fw;x++){double lx=x0+x/fs,ly=y0+y/fs,e;bool wet=Water(Whose(s,lx,ly,ox+lx,oy+ly,out e));sea[y*fw+x]=wet?999:0;shore[y*fw+x]=wet?0:999;}
+   Spread(sea,fw,fh,fs);Spread(shore,fw,fh,fs);
+  }
+  for(int py=0;py<h;py++)for(int px=0;px<w;px++)
+  {
+   double x=(px+.5)*step-FarmFields.Side,y=(py+.5)*step-FarmFields.High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;double gx=ox+x,gy=oy+y,edge;
+   int t=Whose(s,x,y,gx,gy,out edge);double alpha=1;
+   uint c;
+   if(!Water(t))
+   {
+    // The first pace of the beach: foam, then wet ground, fading into the land.
+    // Ice, rock and cliffs keep their own foot, and a river.s mouth its own art (ChatGPT.s review).
+    if(sea==null||t==14||t==15||t==18||t==5||t==17)continue;for(int k=0;k<6;k++)if((s.mouths>>k&1)!=0){double mx=x-MouthX[k],my2=(y-MouthY[k])*1.4;alpha=Math.Min(alpha,Smooth((Math.Sqrt(mx*mx+my2*my2)-10)/10));}if(alpha<=.02)continue;
+    double up=At(shore,fw,fh,(x-x0)*fs,(y-y0)*fs);if(up>=2.2)continue;
+    c=up<.7?Foam:Mix(Foam,Wet,(up-.7)/.8);alpha*=up<.9?1:1-(up-.9)/1.3;if(NearestWater(s,x,y,gx,gy)==6){c=Mix(Wet,Foam,.35);alpha*=.55;}/* a lake has no surf on its shore */
+   }
+   else
+   {
+    bool lake=t==6;double d=sea==null?99:At(sea,fw,fh,(x-x0)*fs,(y-y0)*fs),near=d>26?26:d;
+    // Far from the shore the depth goes by the nearest land, so that tiles with no land beside them agree with those that have.
+    double far=Far;for(int k=0;k<Count;k++){int n=s.land[k];if(n<0||Water(n))continue;double ex=x-CX[k],ey=y*YS-CY[k],q=Math.Sqrt(ex*ex+ey*ey)-34;if(q<far)far=q;}
+    double wgt=Smooth((near-14)/12),depth=near*(1-wgt)+Math.Max(far,near)*wgt;
+    double slow=SandGround.Noise(gx,gy,64,44,2101,round),mid=SandGround.Noise(gx,gy,64/3.0,15,2102,round);
+    double deep=depth+(slow-.5)*depth*.7+(mid-.5)*depth*.22;if(deep<0)deep=0;
+    if(lake){c=Ramp(LakeAt,LakeTone,Math.Min(deep,30));}
+    else
+    {
+     c=Ramp(SeaAt,SeaTone,deep);
+     // Broad dark and light water in the deep, as a painter lays it in.
+     double out2=Smooth((depth-24)/40);c=Shade(c,1+(SandGround.Noise(gx,gy,64/1.5,30,2103,round)-.5)*.3*out2+(SandGround.Noise(gx,gy,64/6.0,5,2104,round)-.5)*.08);
+    }
+    if(t==12&&fine)c=Reef(c,gx,gy,round,edge,depth);
+    // Long light streaks where the swell runs.
+    double streak=SandGround.Noise(gx+gy*.6,gy,64/2.0,2.6,2105,round);if(!lake&&streak>.74&&depth>6)c=Mix(c,depth>30?C(70,130,190):C(190,238,234),(streak-.74)*1.4*(depth>30?.8:.6));
+    if(!lake&&fine&&depth>30)c=Cap(c,gx,gy,round,Smooth((depth-30)/20));
+    // Surf: broken white lines that follow the shore, each fainter than the one inside it.
+    if(d<18)
+    {
+     double wob=(SandGround.Noise(gx,gy,64/5.0,9,2110,round)-.5)*2.4,gate=SandGround.Noise(gx,gy,64/4.0,11,2111,round),gate2=SandGround.Noise(gx,gy,64/7.0,6,2112,round);
+     if(lake){if(d<1.3)c=Mix(c,Foam,.4*(1-d/1.3));}
+     else
+     {
+      if(d<1.6)c=Mix(c,Foam,.92*(1-d/1.9));
+      double a=Line(d,3.6+wob,1.05)*(gate>.34?.9:.25),b=Line(d,8.2+wob*1.5,.8)*(gate2>.44?.7:.0),e3=Line(d,13.5+wob*2,.6)*(gate>.56?.5:.0);
+      double m=Math.Max(a,Math.Max(b,e3));if(m>0)c=Mix(c,Foam,m);
+      // Thin wash behind each line, towards the beach.
+      else if(d<3.6+wob&&d>1.4&&gate>.34)c=Mix(c,Foam,.16);
+     }
+    }
+   }
+   if(s.skin!=0)c=PixelArt.SkinTone(c,Water(t)?t:4);
+   o[py*w+px]=(c&0xffffffu)|((uint)(alpha*255)<<24);
+  }
+  return o;
+ }
+ static readonly int[] MouthX={32,16,-16,-32,-16,16},MouthY={0,15,15,0,-15,-15};
+ static double Line(double d,double at,double half){double q=Math.Abs(d-at)/half;return q>=1?0:1-q*q;}
+ // Distances spread over the grid, there and back; a step up the screen counts for more than one across.
+ static void Spread(float[] f,int w,int h,double fs)
+ {
+  float a=(float)(1/fs),b=(float)(YS/fs),c=(float)Math.Sqrt(a*a+b*b);
+  for(int y=0;y<h;y++)for(int x=0;x<w;x++){int p=y*w+x;float d=f[p];if(x>0)d=Math.Min(d,f[p-1]+a);if(y>0){d=Math.Min(d,f[p-w]+b);if(x>0)d=Math.Min(d,f[p-w-1]+c);if(x<w-1)d=Math.Min(d,f[p-w+1]+c);}f[p]=d;}
+  for(int y=h-1;y>=0;y--)for(int x=w-1;x>=0;x--){int p=y*w+x;float d=f[p];if(x<w-1)d=Math.Min(d,f[p+1]+a);if(y<h-1){d=Math.Min(d,f[p+w]+b);if(x<w-1)d=Math.Min(d,f[p+w+1]+c);if(x>0)d=Math.Min(d,f[p+w-1]+c);}f[p]=d;}
+ }
+ static double At(float[] f,int w,int h,double x,double y)
+ {
+  if(x<0)x=0;if(y<0)y=0;if(x>w-1.001)x=w-1.001;if(y>h-1.001)y=h-1.001;int ix=(int)x,iy=(int)y;double fx=x-ix,fy=y-iy;int p=iy*w+ix;
+  return (f[p]*(1-fx)+f[p+1]*fx)*(1-fy)+(f[p+w]*(1-fx)+f[p+w+1]*fx)*fy;
+ }
+ // One thing to a cell of a grid that goes round the world (as LandGround.Cell).
+ static bool Cell(double gx,double gy,double cw,double ch,double round,int seed,double chance,out double dx,out double dy,out double a,out double b)
+ {
+  int cx=(int)Math.Floor(gx/cw),cy=(int)Math.Floor(gy/ch),n=round>0?(int)Math.Round(round/cw):0,hx=n>0?((cx%n)+n)%n:cx;dx=dy=a=b=0;if(SandGround.Hash(hx,cy,seed)>chance)return false;
+  a=SandGround.Hash(hx,cy,seed+1);b=SandGround.Hash(hx,cy,seed+2);dx=gx-(cx+.3+.4*SandGround.Hash(hx,cy,seed+3))*cw;dy=gy-(cy+.4+.3*SandGround.Hash(hx,cy,seed+4))*ch;return true;
+ }
+ // A crest in open water: a short white arc with darker water under it.
+ static uint Cap(uint c,double gx,double gy,double round,double much)
+ {
+  double dx,dy,a,b;if(!Cell(gx,gy,64/3.0,10,round,2120,.14*much,out dx,out dy,out a,out b))return c;double len=2.2+3.2*a,u=dx/len;if(u<-1||u>1)return c;
+  double arc=-(1-u*u)*(.7+.6*b),thick=(1-Math.Abs(u))*.8+.22,q=dy-arc;
+  if(Math.Abs(q)<thick)return Mix(c,Crest,.55+.4*(1-Math.Abs(u)));if(q>=thick&&q<thick+1.1)return Shade(c,.86);return c;
+ }
+ // Coral: a mottled patch of green-blue under paler water, well inside its own tile so that it never stops at a line.
+ static uint Reef(uint c,double gx,double gy,double round,double edge,double depth)
+ {
+  double inside=Smooth((edge-3)/9);if(inside<=0)return c;
+  double patch=SandGround.Noise(gx,gy,64/2.0,20,2130,round)+(SandGround.Noise(gx,gy,64/8.0,5,2131,round)-.5)*.3,much=Smooth((patch-.4)/.14)*inside;if(much<=0)return c;
+  c=Mix(c,C(48,176,184),.5*much);double spot=SandGround.Noise(gx,gy,64/22.0,2.4,2132,round),blot=SandGround.Noise(gx,gy,64/14.0,3,2133,round);
+  uint coral=blot>.62?C(96,196,170):blot<.36?C(22,104,116):C(44,150,146);if(spot>.72)coral=C(140,210,184);else if(spot<.26)coral=C(18,86,104);
+  return Mix(c,coral,.78*Smooth((patch-.5)/.1)*inside);
+ }
+}
+}

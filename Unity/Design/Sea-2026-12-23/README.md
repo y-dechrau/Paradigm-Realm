@@ -1,0 +1,39 @@
+# The painted sea (23 Dec 2026)
+
+The owner sent a painted coast and asked: "is it possible to make the sea look like that?", then "Start with the sea".
+The picture: pale turquoise shallows, teal, then dark blue far out; white surf following the beach; crests in open
+water; a mottled reef. This also settles the water styles offered on 22 Dec: it is the lively one.
+
+## What is in the game
+
+- `SeaGround.cs` paints the sea at the screen's own pixels for the zoom it is seen at, as the sand and the land are.
+  `SeaGroundMap.cs` (`DrawSea`, called from `DrawTileGround`) keeps one picture for each tile that is water or has
+  water beside it and paints on worker threads. The old low-resolution water stays underneath and shows only until a
+  picture is ready.
+- The shore is the land's own wandering shore (`PixelArt.CoastWarp`). Depth near land is the true distance to that
+  shore; further out it goes by the nearest known land tile, at most `Far` away, so tiles agree where they meet.
+- Ocean: eight tones from the edge to the deep, broad light and dark water, long streaks, three broken surf lines,
+  foam on the first pace of the beach, a few crests. Coral reef tiles: mottled patches inside the tile. Lakes: paler,
+  calm, no surf. Ice, cliffs and rock keep their own foot. A river's mouth keeps its own art on the land side.
+- Still, not animated: a turn can be many years. The moving crests and glints of the living countryside are unchanged.
+- Only what the player knows is painted: unseen land never shows as shallows.
+- The fantasy world takes its own tones (`SkinTone`); the Infernal Depths keep the old water.
+
+## Checked
+
+`-hudShot <folder> -seaOnly` (`SeaShot.cs`): a laid-out coast at three zooms and four probes, among them that two
+neighbouring tiles give the same pixels where they overlap. `-ruleChecks` 19 sets pass; `-lookOnly` 17 probes and
+`-groundOnly` 4 pass. Built with csc while Unity is signed out: not Unity test runs. Frame rate not measured. Not
+hand-played.
+
+## ChatGPT's part
+
+Advised on the plan (taken: a two-ring snapshot to classify the margin, no beach foam on ice, cliffs and rock,
+unknown land left out of depth; not taken: a hole in the sea as wide as the river's old silt plume, since the plume is
+covered instead) and reviewed the code (all four taken: neighbours at a map's edge, `Far` too wide for the snapshot,
+lake shores disagreeing, cache sweep skipped inland). Full text in `CHATGPT-ADVICE.txt`.
+
+## Left
+
+The Resource gallery's sea page still shows the old water. Rivers, roads and towns on rivers are the next steps the
+owner asked about. Pictures: `sea-close.png`, `sea-wide.png`, `sea-in-a-game.png`.

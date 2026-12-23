@@ -91,7 +91,7 @@ public partial class RealmGame {
  // Called once a pass: the ground painters know no world, so the world on show tells them which they are painting.
  void SyncLandSkin(){World.ViewerRace=world!=null?world.RaceOf(0):0;World.ViewerLearned=world!=null&&world.nations!=null&&world.nations.Length>0&&world.nations[0]!=null?world.nations[0].learnedUnits:null;
   int want=world!=null&&world.FantasyLand?1:0;TechnologyCatalog.UseSkin(want);if(world!=null&&viewRealm==Infernal.Realm&&world.WorldMade(Infernal.Realm))want=2;/* the Depths wear their own look whoever visits (InfernalDepths.cs) */if(want==PixelArt.Skin)return;
-  PixelArt.Skin=want;ClearTerrainComposites();ClearSands();
+  PixelArt.Skin=want;ClearTerrainComposites();ClearSands();ClearSeas();
   for(int k=0;k<atlasColourReady.Length;k++)atlasColourReady[k]=false;atlasWorld=null;
  }
 }

@@ -1,0 +1,47 @@
+ChatGPT (Codex, read-only), 23 Dec 2026. The owner is named only as the owner.
+
+== Advice on the plan ==
+**The plan is sound**, with a few important precautions.
+
+1. **Worker safety — yes.** `WarpedHexTerrain` (`PixelArt.cs:1548–1555`) uses pure arithmetic, `VNoise` (`356–361`), constants and static readonly direction arrays (`42,66`). It never calls `CentreOf` or reads `hexCompose` (`1540–1547`). It works independently of `ComposeHex`, as already demonstrated by `FarmFieldsMap.cs:15`. Match the coordinate origin at `PixelArt.cs:1599–1600`. Pass a private copy of `n9`, since `IsoRenderer.cs:193–204` reuses its array. `FantasyLand.cs:86` explicitly identifies `SkinTone` as thread-safe.
+
+2. **What the overlay covers**
+
+   | Existing artwork | Location | Recommendation |
+   |---|---|---|
+   | Ripples, dark dashes, whitecaps | `PixelArt.cs:402–415` | Replace intentionally |
+   | Animated foam and shallows | `PixelArt.cs:1461–1465` | Replace intentionally |
+   | Graded water and secondary surf | `PixelArt.cs:1563–1592` | Replace intentionally |
+   | River channels, funnel, banks, mouth bar and silt plume | `PixelArt.cs:1605–1613,1627–1653` | Protect both sides of the mouth. The plume extends 26 pixels and the funnel reaches 17 upstream |
+   | Ice, mountain/volcanic rock, beaches and cliff faces | `PixelArt.cs:1431–1457` | These are land-side pixels. Suppress the proposed land overlap on 14, 15, 18, 5 and 17 |
+   | Sea gateways | `GateSites.cs:69`, `IsoRenderer.cs:192,204,266–280` | Use `ShownTerrain`. Gateway artwork is separate and drawn later |
+
+   Terrain 7 is river meadow, **not water** (`PixelArt.cs:390`). Preserve that distinction.
+
+3. **Draw location.** In `IsoRenderer.cs:432–433`, immediately after `GUI.DrawTexture(ground,IsoGround(...))`, before `DrawSand` and `DrawFields`. Call for hexes regardless of the centre's water flag. Preserve the current `GUI.color` so remembered dimming (`430`) applies. Roads, borders, scenery and fog follow.
+
+   Both main rendering paths and the city land view inherit this (`IsoRenderer.cs:424`, `LookSample.cs:106`, `InterfaceV4.cs:191`). **ResourceGallery.cs:17** bypasses it and explicitly has a sea page (`25–26`).
+
+4. **Sphere seam — yes.** `VNoise` hashes ordinary unwrapped integer lattice coordinates (`PixelArt.cs:356–361`). Old ground wraps neighbour lookup but composes using canonical tile coordinates (`IsoRenderer.cs:204,220`, `PixelArt.cs:1599`). Therefore the existing warp itself can disagree across the seam. Keep that warp for coastline agreement. Make the new decorative noise periodic over `world.Width*64`, and calculate far distances using wrapped horizontal displacement.
+
+5. **Unknown neighbours.** Match `IsoKnownTerrain` (`IsoRenderer.cs:192`) and `WarpedHexTerrain` (`PixelArt.cs:1554`), where unknown `-1` inherits the centre terrain. Exclude unknowns from far-land searches, or unseen islands will reveal themselves through shallows. Include both rings' known terrain, river mask, skin and zoom in cache invalidation. Discard stale worker results.
+
+**One additional risk:** `WarpedHexTerrain` only considers seven centres. A 26-pixel margin can reach beyond that neighbourhood, particularly with the 17-pixel maximum warp (`PixelArt.cs:1208`). Adjacent distance fields can consequently disagree. Use the two-ring snapshot to classify extended margins consistently, and blend near and far depth smoothly.
+
+Read-only source review. No files changed, builds run or Unity visual testing performed.
+== Review of the code ==
+**Four findings, most serious first.**
+
+1. **Incorrect neighbours at map edges** — `SeaGroundMap.cs:22,34`, `World.cs:195–203,214–218`. `SeaStep` walks vertically before horizontally. On bounded maps, an intermediate step can leave the map even when the final destination is valid. At spherical poles, repeated steps can cross back over the pole. Both produce incorrect terrain snapshots.
+
+2. **Depth seams between sea tiles** — `SeaGround.cs:15,23–25,72–77`. The 7 × 5 snapshot is too small for `Far=120`. Land centres up to 154 design units away influence depth. A third-row land tile can fall within that distance at a shared edge while appearing in only one tile’s snapshot.
+
+3. **Inconsistent lake shores** — `SeaGround.cs:48,68`. `surf` depends on whether *any* sea or reef exists in the snapshot. Adjacent tiles painting the same lake shore can therefore disagree about whether to paint bright surf or subdued lake edging.
+
+4. **Cache cleanup skipped inland** — `SeaGroundMap.cs:26,31,40,52`. Dry tiles create cache entries but return before the eviction check. Exploring inland can accumulate entries and retain old sea textures until another wet tile triggers cleanup.
+
+**No confirmed defect** in the shared job counter, worker land-array ownership, terrain/zoom/skin invalidation, or disclosure of unseen terrain. The snapshot is replaced rather than mutated, and terrain lookup respects `seen` (`IsoRenderer.cs:192`).
+
+`SeaShot.cs:21–24` checks painting and determinism but does not test shared-edge agreement.
+
+Static review only. No Unity execution, builds, edits, commits or pushes.
