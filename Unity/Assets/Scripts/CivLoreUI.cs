@@ -29,7 +29,7 @@ public partial class RealmGame {
   GUILayout.Label("History",heading);GUILayout.Label(e.History,body);}
   if(detail==2)GUILayout.Label("Their strengths, ways of war and intentions are still hidden. Closer friendship or agents would tell you more.",body);
   if(detail>=3){GUILayout.Label("Strengths",heading);GUILayout.Label(e.Strengths,body);GUILayout.Label("Weaknesses",heading);GUILayout.Label(e.Weaknesses,body);
-  GUILayout.Label("In play",heading);var traits=CivilisationCatalog.Traits[civ];GUILayout.Label("Traits — "+CivilisationCatalog.TraitLine(traits)+"\n"+CivRules(e),body);
+  GUILayout.Label("In play",heading);var traits=CivilisationCatalog.Traits[civ];GUILayout.Label("Traits — "+CivilisationCatalog.TraitLine(traits)+"\n"+CivRules(e)+(KingdomUnits.Of(civ)!=null?"\nOwn soldiers — "+string.Join("\n",KingdomUnits.Of(civ).Select(k=>k.Name+": "+k.Text).ToArray()):""),body);
   GUILayout.Label("As a rival",heading);GUILayout.Label(CivLore.AgendaNames[e.Agenda]+" — "+CivLore.AgendaTexts[e.Agenda],body);
   GUILayout.Label("Faiths",heading);GUILayout.Label(CivFaiths(e),body);}
   GUILayout.EndScrollView();GUILayout.EndArea();

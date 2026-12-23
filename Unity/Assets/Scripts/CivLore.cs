@@ -75,7 +75,7 @@ public static class CivLore {
    History="Driven into the peaks by a long winter that killed their lowland farms, the first clans survived by following the warm seams of the mountains inwards. They found iron, silver and coal, and built forges that never go cold. Their histories are carved on the walls of the deepest hall, a record of every debt, grudge and gift for a thousand years. Queen Brynja has opened the gates to trade, but her wardens still watch every pass.",
    Strengths="Hills and mines give extra production; great forges; tough crossbowmen.",Weaknesses="Cities grow slowly in the cold.",
    Ability="Deep Delvers",AbilityText="Each worked hill or mine +1 production.",
-   Unit="Crossbow Warden",UnitBase=4,UnitAttack=1,UnitDefence=1,UnitText="Replaces the Archer: +1 attack, +1 defence.",
+   Unit="Crossbow Warden",UnitBase=18,UnitAttack=1,UnitDefence=1,UnitText="Replaces the Crossbowman: +1 attack, +1 defence.",
    Building="Deep Forge",BuildingBase=30,BuildingText="Replaces the Workshop: +2 production as well.",
    Weakness="Long Winters",WeaknessText="Cities need 4 more food to grow.",Agenda=6,Faiths=new[]{15,21}};
   entries[8]=new CivEntry{Epithet="Senate and People of Aurelia",
@@ -304,11 +304,11 @@ public partial class World {
  int FromCapital(City c){var cap=CapitalOf(c.owner);return cap==null?0:Distance(c.x,c.y,cap.x,cap.y);}
  bool AtWarWithAnyone(int owner){for(int o=0;o<civCount;o++)if(o!=owner&&AtWar(owner,o))return true;return false;}
  // The unique unit replaces the common one only once its age is reached; until then the civilisation trains the ordinary unit.
- public bool UniqueUnit(int owner,int type){var e=Civ(owner);return e!=null&&e.UnitBase==type&&(e.UnitEra<=0||Era(owner)>=e.UnitEra);}
- public string UnitNameFor(int owner,int type){var e=Civ(owner);return UniqueUnit(owner,type)?e.Unit:UnitNames[type];}
+ public bool UniqueUnit(int owner,int type){var e=Civ(owner);if(owner>=0&&owner<civCount&&KingdomUnits.Of(nations[owner].civ)!=null)return KingdomUnitOf(owner,type)!=null;return e!=null&&e.UnitBase==type&&(e.UnitEra<=0||Era(owner)>=e.UnitEra);}
+ public string UnitNameFor(int owner,int type){var e=Civ(owner);{var k=KingdomUnitOf(owner,type);if(k!=null)return k.Name;}return UniqueUnit(owner,type)?e.Unit:UnitNames[type];}
  public string UnitName(Unit u){return u==null?"":UnitNameFor(u.owner,u.type);}
- public string BuildNameFor(int owner,int b){var e=Civ(owner);int u=BuildUnit(b);if(e!=null&&u>=0&&UniqueUnit(owner,u))return e.Unit;if(e!=null&&u<0&&e.BuildingBase==b)return e.Building;return BuildName(b);}
- public int MaxMoves(Unit u){var e=Civ(u.owner);int m=Moves[u.type];if(e!=null&&UniqueUnit(u.owner,u.type))m+=e.UnitMoves;if(CivId(u.owner)==11&&Mounted(u.type))m+=2;if(CivId(u.owner)==36&&!IsNaval(u.type))m-=2;return Math.Max(2,m);}
+ public string BuildNameFor(int owner,int b){var e=Civ(owner);int u=BuildUnit(b);if(u>=0&&UniqueUnit(owner,u))return UnitNameFor(owner,u);if(e!=null&&u<0&&e.BuildingBase==b)return e.Building;return BuildName(b);}
+ public int MaxMoves(Unit u){var e=Civ(u.owner);int m=Moves[u.type]+u.extraMove;{var k=KingdomUnitOf(u);if(k!=null)m+=k.Moves;else if(e!=null&&UniqueUnit(u.owner,u.type))m+=e.UnitMoves;}if(CivId(u.owner)==11&&Mounted(u.type))m+=2;if(CivId(u.owner)==36&&!IsNaval(u.type))m-=2;return Math.Max(2,m);}
  void ApplyCivYields(City c,ref int f,ref int p,ref int s,ref int g){
   int civ=CivId(c.owner);if(civ<0)return;var worked=Worked(c);bool fresh=FreshWater(c.x,c.y);
   if(civ>=SealedPeoples.First){ApplyPeopleYields(c,Civ(c.owner),worked,ref f,ref p,ref s,ref g);return;}
@@ -376,7 +376,7 @@ public partial class World {
  public int CivPressure(int owner){int civ=CivId(owner);return civ==3||civ==27?150:100;}
  public int CivCost(City c,int b,int cost){int civ=CivId(c.owner);int u=BuildUnit(b);if(civ==22&&u>=0&&Mounted(u))cost+=cost/4;if(civ==23&&u==0)cost+=cost/3;return cost;}
  public int CivStrength(Unit u,Unit enemy,bool defending){
-  var e=Civ(u.owner);int s=0;if(e!=null&&UniqueUnit(u.owner,u.type))s+=defending?e.UnitDefence:e.UnitAttack;int civ=CivId(u.owner);var here=At(u.x,u.y);
+  var e=Civ(u.owner);int s=0;if(KingdomUnitOf(u)!=null)s+=KingdomStrength(u,enemy,defending);else if(e!=null&&UniqueUnit(u.owner,u.type))s+=defending?e.UnitDefence:e.UnitAttack;int civ=CivId(u.owner);var here=At(u.x,u.y);
   if(defending){if(civ==1&&cities.Any(c=>c.x==u.x&&c.y==u.y&&c.walls))s--;if(civ==24&&here!=null&&here.terrain==2)s++;if(civ==30||civ==35)s--;if(civ==38&&here!=null&&(here.terrain==11||here.terrain==9||here.terrain==19))s++;}
   else{if(civ==10&&u.hp>=10)s++;if(civ==12&&!IsNaval(u.type)&&here!=null&&NextToWater(here))s++;if(civ==34)s++;if(civ==37&&!IsNaval(u.type))s--;}
   if(civ==33&&!defending)s++;

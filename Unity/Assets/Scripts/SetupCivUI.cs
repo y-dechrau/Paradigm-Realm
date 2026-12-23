@@ -78,9 +78,9 @@ public partial class RealmGame {
    if(entry!=null&&SetupOption(new Rect(1331,543,300,34),"History and lore",true))lore=true;
    var left=new System.Collections.Generic.List<string>();
    for(int k=0;k<2;k++)left.Add(CivLabel("Trait",15)+" — "+CivilisationCatalog.TraitNames[traits[k]]+": "+CivilisationCatalog.TraitTexts[traits[k]]);
-   if(entry!=null){left.Add(CivLabel("Ability",15)+" — "+entry.Ability+": "+entry.AbilityText);left.Add(CivLabel("Unique unit",15)+" — "+entry.Unit+": "+entry.UnitText);
+   if(entry!=null){left.Add(CivLabel("Ability",15)+" — "+entry.Ability+": "+entry.AbilityText);if(KingdomUnits.Of(civ)==null)left.Add(CivLabel("Unique unit",15)+" — "+entry.Unit+": "+entry.UnitText);
     left.Add(CivLabel("Unique building",15)+" — "+entry.Building+": "+entry.BuildingText);left.Add(CivLabel("Weakness",15)+" — "+entry.Weakness+": "+entry.WeaknessText);}
-   SetupFlow(new Rect(60,594,790,196),left,6);
+   if(KingdomUnits.Of(civ)!=null)left.Insert(Math.Min(left.Count,3),CivLabel("Own soldiers",15)+" — "+World.KingdomRoster(civ)+".");SetupFlow(new Rect(60,594,790,196),left,6);
    var right=new System.Collections.Generic.List<string>();
    if(entry!=null){right.Add(CivLabel("Strengths:",15)+"  "+entry.Strengths);right.Add(CivLabel("Weaknesses:",15)+"  "+entry.Weaknesses);
     right.Add(CivLabel("As a rival,",15)+"  "+CivilisationCatalog.Leaders[civ]+" is a "+CivLore.AgendaNames[entry.Agenda]+": "+CivLore.AgendaTexts[entry.Agenda]);}

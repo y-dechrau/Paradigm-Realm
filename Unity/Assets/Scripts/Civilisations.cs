@@ -146,7 +146,7 @@ public partial class World {
  // portrait and two different traits.
  public bool SetPlayerCivilisation(int civ,string customName,string customLeader,int portrait,int traitA,int traitB)
  {
-  var n=nations[0];
+  var n=nations[0];var rested=units.Where(u=>u.moves==MaxMoves(u)).ToList();
   if(civ>=0&&civ<CivilisationCatalog.Count&&(CivilisationCatalog.Enabled[civ]||Mastery.Needed(civ)>=0/* the elf, orc, dwarf and demon peoples (WorldMastery.cs) */)){n.civ=civ;civilisationName=CivilisationCatalog.Names[civ];n.leader=CivilisationCatalog.Leaders[civ];n.portrait=CivilisationCatalog.Portraits[civ];n.traits=(int[])CivilisationCatalog.Traits[civ].Clone();}
   else if(civ>=0)return false;
   else
@@ -155,7 +155,9 @@ public partial class World {
    n.civ=-1;civilisationName=CleanName(customName);n.leader=string.IsNullOrWhiteSpace(customLeader)?"":customLeader.Trim().Length>32?customLeader.Trim().Substring(0,32):customLeader.Trim();
    n.portrait=Math.Max(0,Math.Min(CivilisationCatalog.PortraitCount-1,portrait));n.traits=new[]{traitA,traitB};
   }
-  n.name=civilisationName;AssignRivalCivilisations();return true;
+  n.name=civilisationName;AssignRivalCivilisations();
+  // A people's own units move differently (KingdomUnits.cs): nobody keeps more movement than the new people allows.
+  foreach(var u in units){u.extraMove=0;u.moves=rested.Contains(u)?MaxMoves(u):Math.Min(u.moves,MaxMoves(u));}return true;
  }
  // A short greeting from another civilisation to the player, by the state of relations.
  public string Greeting(int other)

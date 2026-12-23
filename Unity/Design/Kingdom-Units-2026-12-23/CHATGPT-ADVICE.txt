@@ -16,3 +16,24 @@ Zarevan Crown | Peacock Guard | Musketeer | +1 attack, +1 defence | Gains +1 def
 Marine Crossbowman and Crossbow Warden → Crossbowman. Forge Bombard → Bombard.  
 Teppo Ashigaru and Brasswell Musketeer → Musketeer. Lucienne Cuirassier and Steppe Carbineer → Cavalry.  
 Sources: UNIQUE-UNITS-2026-11-29.md lines 48–190, 213–223 and SoldierRoster.cs lines 6–36. Balance untested.
+
+---
+Code review, 23 Dec 2026 (read-only, after the rules were built)
+
+**Five confirmed defects, most serious first.**
+
+1. **Changing civilisation can invalidate a save.** `Civilisations.cs:147–158`, `SetPlayerCivilisation`; `CivLore.cs:311`, `MaxMoves`; `World.cs:951`, `Valid`. Add a fully rested Hellenic Peltast, then change to Frostpeak. The Archer retains six movement points against a maximum of four. `Valid()` fails. Rival reassignment has the same exposure. I found no ordinary mid-game civilisation-change UI. Both upgrade paths zero movement, and the turn reset recalculates `extraMove` correctly.
+
+2. **Rival Steppe Carbineers can fortify.** `World.cs:867`, `AISteps`; `RivalWar.cs:75,82,84`, `WarUnitAI`. A Carbineer guarding a city alone gets `fortified=true`. `Strength` suppresses its ordinary defence bonus, but `HealAmount` (`World.cs:762`) still grants fortified healing outside cities, and Frostpeak Bombards receive their anti-fortification bonus (`KingdomUnits.cs:103`). This contradicts “Never fortifies.”
+
+3. **Privateers receive no bounty for defensive kills.** `World.cs:744,748`, `Exchange` and `MoveStep`; `KingdomUnits.cs:136–138`, `KingdomStruck`. An enemy War Galley on one health attacks a surviving Jarl’s Privateer and dies from retaliation. The Privateer receives zero gold despite sinking an enemy warship. The hook examines only the initiating attacker.
+
+4. **The Forces screen understates Steppe movement.** `MilitaryScreenUI.cs:119`, `MilRaise`; `CivLore.cs:311`, `MaxMoves`. The display adds the kingdom table movement but omits the Steppe mounted bonus. Both Keshig and Steppe Carbineer display two points fewer than they actually receive.
+
+5. **Rivals discard retained shooting movement.** `World.cs:759,860–868`, `Ranged` and `AISteps`. A rival Peltast firing with six points retains three, but the unconditional `continue` ends its processing for that turn. Mangudai have the same issue. I found no infinite loop.
+
+**Performance:** `KingdomUnits.cs:80,145` adds genuine linear scans. `OwnBeside` can produce quadratic aggregate work across repeated defender evaluations (`World.cs:739`, `RivalWar.cs:56–77`). `KingdomUpkeep` adds a full army pass even for kingdoms without upkeep rules (`EmpireBalance.cs:251–255`), repeated during budget simulations (`DebtAdviser.cs:19–25`). Actual timing remains unmeasured.
+
+**Checks and legacy fields:** No confirmed existing check failure or conflicting Earth-kingdom legacy lookup found. Frostpeak’s `CivLore.cs:78` correctly uses 18. `RaceSoldiers.cs:27` uses `UnitBase` only after excluding non-racial kingdoms.
+
+Static review only. No files changed, builds run or Unity playtesting performed.

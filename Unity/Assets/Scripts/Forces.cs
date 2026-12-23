@@ -168,10 +168,10 @@ public partial class World {
  void Deploy(int owner,ForceOrder o){
   var c=cities.Find(x=>x.id==o.city&&x.owner==owner);
   if((c==null||!CanDeployAt(c,o.type))&&owner!=0){c=cities.Where(x=>x.owner==owner&&CanDeployAt(x,o.type)).OrderBy(x=>x.id==nations[owner].capital?0:1).FirstOrDefault();if(c!=null)o.city=c.id;}
-  if(c==null||!CanDeployAt(c,o.type)){if(!o.held&&owner==0)Note("A new "+UnitNames[o.type]+" is ready but "+(c==null?"its city is no longer yours":c.name+" has no room")+"; choose another city on the Forces screen.");o.held=true;return;}
+  if(c==null||!CanDeployAt(c,o.type)){if(!o.held&&owner==0)Note("A new "+UnitNameFor(owner,o.type)+" is ready but "+(c==null?"its city is no longer yours":c.name+" has no room")+"; choose another city on the Forces screen.");o.held=true;return;}
   var launch=IsNaval(o.type)?LaunchTile(c,o.type):At(c.x,c.y);var made=Add(owner,o.type,launch.x,launch.y);made.moves=0;made.homeCity=c.id;musterEpoch++;GiveHomeWord(made);made.gear=GearFor(c,o.type);
-  if(HasBuilding(c,32)||OwnWonder(owner,63)||UnitRace[o.type]==SpeciesPeoples.Elves&&RaceOf(owner)==SpeciesPeoples.Elves||HasEdict(owner,3,2)||HasTrait(owner,TraitMilitaristic)||StatecraftOf(owner)==StatecraftRules.Centralised){made.victories=2;made.promotion=1;}
-  Orders(owner).Remove(o);if(owner==0){Note(UnitNames[o.type]+" raised at "+c.name+".");AddBuildNotice(c,UnitBuild(o.type),false,"raised");}
+  if(KingdomVeteran(owner,o.type)||HasBuilding(c,32)||OwnWonder(owner,63)||UnitRace[o.type]==SpeciesPeoples.Elves&&RaceOf(owner)==SpeciesPeoples.Elves||HasEdict(owner,3,2)||HasTrait(owner,TraitMilitaristic)||StatecraftOf(owner)==StatecraftRules.Centralised){made.victories=2;made.promotion=1;}
+  Orders(owner).Remove(o);if(owner==0){Note(UnitNameFor(owner,o.type)+" raised at "+c.name+".");AddBuildNotice(c,UnitBuild(o.type),false,"raised");}
  }
  bool CanDeployAt(City c,int type){if(DeployReason(c,type)!="")return false;var probe=new Unit{owner=c.owner,type=type,id=-1};var launch=IsNaval(type)?LaunchTile(c,type):At(c.x,c.y);return launch!=null&&Capacity(probe,launch.x,launch.y);}
  // Older games: soldiers on a city's line become national orders with the shields already put in; queued ones are dropped.

@@ -1,19 +1,76 @@
 # Five bespoke units for every Earth kingdom (23 Dec 2026)
 
-Owner: "create at 5 bespoke units for every earth kingdom all fully animated".
+Owner: "create at 5 bespoke units for every earth kingdom all fully animated", then, on the cost of the art: **"Rules now, art later"**.
 
-**State: the roster is designed. Nothing is in the game yet. The animated art cannot be made on the credits in hand (below).**
+**State: the seventy units are in the game's rules (`KingdomUnits.cs`). None has its own picture or clips: each is drawn and
+animated as the common unit it replaces. Balance is untested and nothing was hand-played.**
 
-Fourteen kingdoms are in play (`CivilisationCatalog.Offered()`: thirteen fantasy kingdoms and the Zarevan Crown), so seventy
-units. Four per kingdom were proposed on 29 Nov (`../Unique-Units-2026-11-29`, each replacing a common unit with about two
-points of edge and one short signature rule); the fifth of each is new, proposed with ChatGPT (`CHATGPT-ADVICE.txt`) to fill a
-role or age the suite lacked, drawing on the soldiers added on 21 Dec (stages one and four).
+## How it is built
 
-## What "fully animated" costs
+- A kingdom unit **is its common unit** in the save and in every rule that asks a unit type. Its owner's kingdom names it,
+  adds its edge and gives it one signature rule (`World.KingdomUnitOf(owner,type)`, `KingdomUnits.Of(civ)`). No unit type
+  number is new and the save version is unchanged (`Unit.struck`, `Unit.extraMove` load as 0).
+- The unit each kingdom already had (Carrack, Camel Rider, Templar...) is one of its five, unchanged, except that
+  **Frostpeak's Crossbow Warden now replaces the Crossbowman, not the Archer** (a Frostpeak Archer in an older save becomes a
+  plain Archer).
+- Names: `UnitNameFor` / `UnitName`. Strength: `KingdomStrength` (inside `CivStrength`, so previews, rivals and fights agree).
+  Other hooks, one for each kind of rule: `KingdomEasyStep` (StepCost), `KingdomStartMoves` (turn reset, kept in
+  `Unit.extraMove`, part of `MaxMoves`), `KingdomSight`, `KingdomHeal`, `KingdomNoFortify`, `KingdomAfterShot`,
+  `KingdomAfterStrike`, `KingdomStruck` / `KingdomSank` (after a real blow only), `KingdomVeteran`, `KingdomArms`,
+  `KingdomRouteGold`, `KingdomSermons`, `KingdomPreachReach`, `KingdomUpkeep` (army line of the budget).
+- Shown on Military > Forces (name, strengths, and the rule in the hover) and on New Game ("Own soldiers" and the lore page).
+- Checks: `KingdomUnitChecks` (with `-ruleChecks`, 19 sets): the table, and every signature rule on and off.
+- **A new kingdom unit needs its row in the table, its case in the hook for its kind of rule, and its check. Its text must
+  say only what the code does.**
 
-The kingdoms' common soldiers have a walk, an attack and a guard clip. The elf, orc and dwarf clips of 19 Dec cost 960
-SpriteCook credits for 48 clips: 20 a clip. A unit with a still and three clips is about 65 credits; seventy units about
-4,500. **298 credits are left**: enough for four units. Buying credits is the owner's decision.
+## Where the build differs from the design below (and why)
+
+- **Movement** is written in the game's points, as the older units' texts are (an open tile costs 2). Every "+1 movement"
+  and "+2 movement" of the design is **+2 points: one more step on open ground**.
+- **Two names were already soldiers of the orcs and dwarves**: Berserker is **Northmarch Berserker**, Frostpeak's Forge
+  Bombard is **Frostpeak Bombard**.
+- **Rules that the game could not honour as written** were replaced by one in the same spirit:
+
+| Unit | Design | Built | Why |
+|---|---|---|---|
+| Marine Crossbowman | no penalty attacking from a ship | +1 attack beside water | the game has no such penalty |
+| Well Warden | desert next to an oasis or river | desert beside a river | the game has no oasis |
+| Dune Rifleman | desert costs no extra movement | +1 attack on desert | desert already costs none |
+| Salt Caravan | desert costs no more than open land | (only the +2 gold for a route) | caravans keep to roads |
+| Tonjon Bowman | victim loses 1 health next turn | +1 attack against a wounded unit | no short-lived effects (a turn is many years) |
+| Naffatun | town loses 1 defence this turn | +1 attack against a unit in a town | the same |
+| Frostpeak Bombard | +1 attack against walled cities | +1 attack against a fortified unit | a siege engine's first shot removes the walls |
+| Velite | no damage back from riders | +1 defence when a rider attacks | archers already take no blow back |
+| Scorpio Battery | attacks without damage back | +1 attack against a unit outside any town | the same |
+| Hemiolia | may attack and still move | attacking alone loses 2 movement, not half | lone attackers already keep half |
+| Sofa Rifleman, Northmarch Jaeger | savanna / snow and tundra too | woodland costs no extra movement | savanna and tundra already cost none; ice is deadly to all |
+| Grassland Trebuchet | grassland costs no extra | +1 attack on grassland or dry steppe | grassland already costs none |
+| Gendarme | costs 1 more | costs a tenth more arms | 1 arms in 110 is nothing |
+| Brasswell Musketeer | +1 gold a turn in your borders | costs 1 gold less to keep there | so the budget shows it on the army line |
+| Admiralty Fusilier, Dawn Lancer, Gilded Lancer | +1 movement on coast / roads | +2 points on a turn begun there | movement is set once a turn |
+| Lantern Fleet Escort | near a friendly port | within two tiles of one of your towns | |
+| Crown Convoy Escort | beside a transport | beside one of your Boats or Galleys | |
+
+- Not built: rivals do not plan round these rules (a rival Peltast does not use the movement it keeps after shooting);
+  research cards still name the common unit; no pictures or clips.
+
+## ChatGPT's part
+
+It proposed the fifth units and the corrections (`CHATGPT-ADVICE.txt`), and reviewed the code read-only. Taken from the
+review: a change of civilisation no longer leaves a unit more movement than its new people allows; a Steppe Carbineer
+is truly never fortified (rivals' included); a Privateer is paid for a warship that dies attacking it; the Forces page shows
+a unit's real movement; the upkeep pass is skipped for kingdoms without an upkeep rule. Not taken: teaching rivals to use
+kept movement after a shot (their behaviour, left for a later order).
+
+## What the art will cost (unchanged)
+
+A still and walk, attack and guard clips are about 65 SpriteCook credits a unit, about 4,500 for seventy; 298 in hand.
+Pictures go in `Resources/Visuals/Kingdoms/<kingdom>-<unit>` and are played where the common clips are; until then the
+common unit's are used.
+
+---
+
+# The design as proposed (before building)
 
 ## Corrections to the November proposals (the newer soldiers make these right)
 
@@ -198,11 +255,3 @@ SpriteCook credits for 48 clips: 20 a clip. A unit with a still and three clips 
 | Industrial | Silk and Dye Caravan | Caravan | +1 movement | +2 gold more from any trade route it founds. |
 
 
-## Building it (in this order once the art is settled)
-
-1. `CivEntry` gets a list of unit definitions (name, common unit replaced, attack, defence, moves, rule, text); the existing
-   unique unit becomes the first entry so saves and checks keep working. No new unit type numbers: a bespoke unit is its
-   common unit in the save, named, strengthened and drawn by its owner's kingdom.
-2. Build lists, the Forces page, refits, strengths and names ask one function for the replacement.
-3. One small hook and one check for each signature rule.
-4. Pictures and clips in `Resources/Visuals/Kingdoms/<kingdom>-<unit>` played where the common clips are.

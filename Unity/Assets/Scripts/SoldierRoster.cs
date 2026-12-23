@@ -23,7 +23,7 @@ public partial class World {
  public static bool IsWarship(int type){return type==WarGalleyUnit||type==FrigateUnit||type==IroncladUnit||type==BattleshipUnit;}
  public bool LacksSecond(int owner,int type){int r=type>=0&&type<UnitResource2.Length?UnitResource2[type]:0;return r>0&&!HasResource(owner,r);}
  // Arms for a formation raised at a town: the town's cost, half as much again while the second resource is not connected.
- public int ArmsPrice(City at,int owner,int type){int cost=at!=null?CostFor(at,UnitBuild(type)):UnitCosts[type];return Math.Max(1,LacksSecond(owner,type)?(cost*3+1)/2:cost);}
+ public int ArmsPrice(City at,int owner,int type){int cost=at!=null?CostFor(at,UnitBuild(type)):UnitCosts[type];return KingdomArms(owner,type,Math.Max(1,LacksSecond(owner,type)?(cost*3+1)/2:cost));}
  public static bool NeedsStable(int type){return ForcesRules.Mounted(type);}
  // Why this town cannot be the home of a new formation of this type ("" if it can): a port for warships, a Stable for riders.
  public string HomeReason(City c,int type){var why=DeployReason(c,type);return why!=""?why:TownNeed(c,type);}

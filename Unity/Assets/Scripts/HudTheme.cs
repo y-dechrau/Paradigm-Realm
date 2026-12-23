@@ -375,7 +375,7 @@ namespace ParadigmRealm
             if(World.CargoSpace(u.type)>0&&world.Cargo(u).Count>0)actions.Insert(1,new KeyValuePair<int,string>(PixelArt.IconNext,"Offload"));
             if(World.CanExplore(u.type))actions.Add(new KeyValuePair<int,string>(PixelArt.IconExplore,"Explore"));
             actions.Add(new KeyValuePair<int,string>(PixelArt.IconSkip,"Skip"));
-            if(World.Power[u.type]>0&&!World.IsNaval(u.type))actions.Add(new KeyValuePair<int,string>(PixelArt.IconFortify,u.fortified?"Wake":"Fortify"));
+            if(World.Power[u.type]>0&&!World.IsNaval(u.type)&&!world.KingdomNoFortify(u))actions.Add(new KeyValuePair<int,string>(PixelArt.IconFortify,u.fortified?"Wake":"Fortify"));
             else if(u.type!=1)actions.Add(new KeyValuePair<int,string>(PixelArt.IconSentry,u.sentry?"Wake":"Sentry"));
             bool canStack=!World.IsNaval(u.type)&&world.UnitsToStack(u).Count>1;if(canStack&&u.type!=1)actions.Insert(1,new KeyValuePair<int,string>(PixelArt.IconMilitary,u.stack!=0?"Unstack":"Stack"));
             // On a tile of mixed units, one click gathers every unit of this kind (owner request).
@@ -407,7 +407,7 @@ namespace ParadigmRealm
                     case "Unseal":{var gateTile=world.At(u.x,u.y);string why=world.RiteReason(u);if(why!=""||!world.PerformRite(u))status=why;else{status="The rite is done: the gateway opens.";StartGateScene(gateTile);}break;}
                         case "Explore":if(u.exploring)world.CancelActivity(u);else world.AutoExplore(u);break;
                         case "Skip":world.SkipTurn(u);status=world.UnitName(u)+" skips this turn.";break;
-                        case "Fortify":case "Wake":if(World.Power[u.type]>0&&!World.IsNaval(u.type)){bool fortify=!u.fortified;world.CancelActivity(u);u.fortified=fortify;}else{bool watch=!u.sentry;world.CancelActivity(u);u.sentry=watch;}break;
+                        case "Fortify":case "Wake":if(World.Power[u.type]>0&&!World.IsNaval(u.type)&&!world.KingdomNoFortify(u)){bool fortify=!u.fortified;world.CancelActivity(u);u.fortified=fortify;}else{bool watch=!u.sentry;world.CancelActivity(u);u.sentry=watch;}break;
                         case "Sentry":world.CancelActivity(u);u.sentry=true;break;
                         default:moreActions=!moreActions;break;
                     }

@@ -2,6 +2,14 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Five units of their own for every Earth kingdom (23 December 2026)
+
+Owner's order: "create at 5 bespoke units for every earth kingdom all fully animated"; on the cost of the art, "Rules now, art later". Details and the table of what differs from the design: `Kingdom-Units-2026-12-23/README.md`.
+
+**Implemented (in source and in the csc-built DLL of both `BUILDS\0.29`):** seventy units, five for each of the fourteen kingdoms, each replacing a common unit with its own name, an edge of at most two points and one signature rule (`KingdomUnits.cs`); shown on Military > Forces and on New Game; `KingdomUnitChecks` holds the table and every rule.
+
+**Not implemented / not verified:** no unit has its own picture or animation (each is drawn as its common unit; about 4,500 SpriteCook credits are needed and 298 are in hand); rivals do not plan round the rules; research cards name the common unit; the Forces page was photographed only for a people without kingdom units; balance is unmeasured; nothing was hand-played or run in the Unity editor.
+
 ## World achievements; the fantasy world's creatures; both new worlds combed (22 December 2026)
 
 Owner's order: no leading a people of another world until the player has become dominant there, as an achievement that opens them on New Game; new wild animals for the fantasy realm and none of the home world's in any other world; a fine-tooth comb through both new worlds. Details, tables, what ChatGPT advised and what was done with it: `Unity/Design/Worlds-Mastery-And-Fantasy-Creatures-2026-12-22/README.md`.

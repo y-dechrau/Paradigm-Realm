@@ -17,7 +17,7 @@ public partial class RealmGame {
  void ForcesStyles(){if(fSmall!=null)return;fSmall=new GUIStyle(small){wordWrap=true};fTiny=new GUIStyle(small){fontSize=11,wordWrap=true};fBig=new GUIStyle(heading){fontSize=20,wordWrap=false,clipping=TextClipping.Overflow};fHead=new GUIStyle(heading){wordWrap=false};}
  static string FormationRole(int t){return string.Join(" · ",World.CardWords(t));}
  void ForcesFrame(Rect r){Fill(r,ForceCell);Fill(new Rect(r.x,r.y,r.width,1),new Color(UiGold.r,UiGold.g,UiGold.b,.7f));}
- string OrderTitle(ForceOrder o){if(o.kind==0)return "Raise "+World.UnitNames[o.type];var u=world.units.Find(x=>x.id==o.unit);string who=u!=null?world.UnitName(u):"formation";return o.kind==1?(u!=null&&u.type==o.type?"Re-equip "+who:"Refit "+who+" to "+World.UnitNames[o.type]):"Replace losses: "+who;}
+ string OrderTitle(ForceOrder o){if(o.kind==0)return "Raise "+world.UnitNameFor(0,o.type);var u=world.units.Find(x=>x.id==o.unit);string who=u!=null?world.UnitName(u):"formation";return o.kind==1?(u!=null&&u.type==o.type?"Re-equip "+who:"Refit "+who+" to "+World.UnitNames[o.type]):"Replace losses: "+who;}
  void Ask(string text,Action yes){forcesConfirm=text;forcesConfirmDo=yes;}
  void AskMobilise(bool on){
   var n=world.nations[0];int capNow=world.ServiceCapacity(0,n.mobilised),capThen=world.ServiceCapacity(0,on);
