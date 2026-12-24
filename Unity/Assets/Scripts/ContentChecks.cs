@@ -568,12 +568,17 @@ static void TenthNovemberChecks(){
      Check((r[47*n+31]>>24)==255&&(r[30*n+31]>>24)==255,"the hill itself is untouched");
      int partial=0;for(int k=0;k<r.Length;k++){uint a=r[k]>>24;if(a>20&&a<235)partial++;}Check(partial>60,"the foot fades out gradually ("+partial+" part-clear pixels)");
      Check(SceneryArt.Prepare("hills-1",px,n,n)[47*n+2]>>24==0&&(SceneryArt.Prepare("terrain-05",px,n,n)[47*n+8]>>24)>0,"only hills get the rounded foot");}
-    // River mouths: the river tile and the sea tile both paint the mouth, and a sea tile with no river is unchanged.
-    {var sea=new[]{4,4,4,7,4,4,4,4,4};var plain=PixelArt.ComposeHex(sea,10,10,0,0);var mouth=PixelArt.ComposeHex(sea,10,10,0,1<<3);int changed=0,sand=0;
-     for(int y=0;y<PixelArt.HH;y++)for(int x=0;x<PixelArt.HW;x++){uint a=plain.Get(x,y),b=mouth.Get(x,y);if(a!=b){changed++;if(x>PixelArt.HW/2+6)sand+=1000;}}
-     Check(changed>120&&sand==0,"a river flowing in from the west spreads a plume on the west side of the sea tile only ("+changed+")");
-     var land=new[]{0,0,0,0,7,4,0,0,0};var shut=PixelArt.ComposeHex(land,10,10,0,0);var open=PixelArt.ComposeHex(land,10,10,0,1);int wider=0;
-     for(int y=0;y<PixelArt.HH;y++)for(int x=PixelArt.HW/2;x<PixelArt.HW;x++)if(shut.Get(x,y)!=open.Get(x,y))wider++;Check(wider>80,"a river arm that reaches the sea widens into a funnel ("+wider+")");
+    // River mouths (24 Dec 2026): the mouth is the painted sea's (SeaGround.MouthAt), on the river tile and on the water tile; the
+    // enlarged mouth of the ground picture is drawn in the Depths only. A sea tile is changed on the river's side alone.
+    {Func<int,int,int,int[]> lay=(centre,west,east)=>{var l=new int[SeaGround.Count];for(int k=0;k<SeaGround.Count;k++){int di=k%SeaGround.Cols-3;l[k]=di<0?west:di>0?east:k==SeaGround.Centre?centre:(k/SeaGround.Cols<2?west:east);}return l;};
+     Func<int[],int,uint[]> shot=(l,m)=>SeaGround.Paint(new SeaGround.Site{col=10,row=10,width=0,land=l,scale=1,mouths=m});
+     var seaLand=lay(4,0,4);seaLand[SeaGround.Centre-1]=7;var plain=shot(seaLand,0);var mouth=shot(seaLand,1<<3);int wide=SeaGround.Wide(new SeaGround.Site{scale=1}),changed=0,far=0;
+     for(int k=0;k<plain.Length;k++)if(plain[k]!=mouth[k]){changed++;if(k%wide>wide/2+10)far++;}
+     Check(changed>0&&far==0,"a river flowing in from the west changes the painted sea on the west side of its tile only ("+changed+", "+far+" beyond the middle)");
+     var riverLand=lay(7,0,4);var shut=shot(riverLand,0);var open=shot(riverLand,1);int water=0;
+     for(int k=0;k<shut.Length;k++)if((shut[k]>>24)==0&&(open[k]>>24)>200&&k%wide>wide/2)water++;Check(water>25,"a river arm that reaches the sea opens into it through the shore ("+water+" pixels of water where there was land)");
+     var old=new[]{4,4,4,7,4,4,4,4,4};int keep=PixelArt.Skin;bool same=true;var a0=PixelArt.ComposeHex(old,10,10,0,0);var a1=PixelArt.ComposeHex(old,10,10,0,1<<3);
+     for(int y=0;y<PixelArt.HH;y++)for(int x=0;x<PixelArt.HW;x++)if(a0.Get(x,y)!=a1.Get(x,y))same=false;Check(same||keep==2,"the ground picture no longer carries the enlarged mouth");
      var sq=PixelArt.Compose(new[]{0,0,0,0,7,4,0,0,0},10,10,0,1<<1);Check(sq!=null&&PixelArt.RiverShape(false,1<<1,0).w==PixelArt.DW&&PixelArt.RiverShape(true,1,0).w==PixelArt.HW,"both map layouts draw mouths and give the river's shape");}
     // Building beside a river: the quilt of fields never covers the water, and the dry spot is on dry ground inside the tile.
     foreach(bool hex in new[]{true,false})for(int mask=1;mask<(hex?64:16);mask+=hex?7:3){var river=PixelArt.RiverShape(hex,mask,1);var quilt=PixelArt.FarmQuilt(hex,mask,1,2);int plots=0,wet=0;

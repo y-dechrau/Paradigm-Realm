@@ -2,10 +2,14 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Dunes and river mouths (24 Dec 2026)
+
+Implemented (drawing only, hexagon maps): dunes keep to their own part of their tile and off the water (`DuneRoom.cs`); river mouths are painted as part of the sea and lakes (`SeaGround.MouthAt`), replacing the enlarged old mouth outside the Depths. See `Unity/Design/Dunes-River-Mouths-2026-12-24/README.md`. Checked by csc-built `-hudShot` runs and engine checks only; not Unity playtesting; not hand-played.
+
 ## Painted rivers (24 Dec 2026)
 
 Implemented (drawing only, hexagon maps): rivers painted at screen pixels with smooth banks, shingle, three tones and moving ripples (`RiverGround.cs`, `RiverGroundMap.cs`); see `Unity/Design/Rivers-2026-12-24/README.md`. Also the shoreline of 23 Dec (`Shoreline.cs`): coastal towns moved back from the water with a pier at the real waterline.
-Not implemented: repainted river mouths, winding roads, hill and river towns by the sea. Checked by csc-built `-hudShot` runs only; not Unity playtesting; not hand-played.
+Not implemented then: repainted river mouths (done the same day, above), winding roads, hill and river towns by the sea. Checked by csc-built `-hudShot` runs only; not Unity playtesting; not hand-played.
 
 ## 23 Dec 2026, late: conforming prototypes (drawing only)
 

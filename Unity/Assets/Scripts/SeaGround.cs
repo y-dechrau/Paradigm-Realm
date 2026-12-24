@@ -62,21 +62,24 @@ public static class SeaGround
   if(anyLand)
   {
    fw=(int)Math.Ceiling(2*(FarmFields.Side+Reach)*fs)+2;fh=(int)Math.Ceiling(2*(FarmFields.High+my)*fs)+2;sea=new float[fw*fh];shore=new float[fw*fh];
-   for(int y=0;y<fh;y++)for(int x=0;x<fw;x++){double lx=x0+x/fs,ly=y0+y/fs,e;bool wet=Water(Whose(s,lx,ly,ox+lx,oy+ly,out e));sea[y*fw+x]=wet?999:0;shore[y*fw+x]=wet?0:999;}
+   for(int y=0;y<fh;y++)for(int x=0;x<fw;x++){double lx=x0+x/fs,ly=y0+y/fs,e;double ma;bool wet=Water(Whose(s,lx,ly,ox+lx,oy+ly,out e))||s.mouths!=0&&MouthAt(s,lx,ly,ox+lx,oy+ly,round,out ma)>0;sea[y*fw+x]=wet?999:0;shore[y*fw+x]=wet?0:999;}
    Spread(sea,fw,fh,fs);Spread(shore,fw,fh,fs);
   }
   for(int py=0;py<h;py++)for(int px=0;px<w;px++)
   {
    double x=(px+.5)*step-FarmFields.Side,y=(py+.5)*step-FarmFields.High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;double gx=ox+x,gy=oy+y,edge;
-   int t=Whose(s,x,y,gx,gy,out edge);double alpha=1,u=s.phase/3.0;
+   int t=Whose(s,x,y,gx,gy,out edge);double alpha=1,u=s.phase/3.0,mouth=-99,along=0;if(s.mouths!=0)mouth=MouthAt(s,x,y,gx,gy,round,out along);
+   // A river's mouth (MouthAt): the sea or lake reaches up into the land there, and the river's own colours meet it part of the way.
+   if(mouth>0&&!Water(t)&&sea!=null){alpha=Smooth((along+MouthUp)/6);if(alpha<=.02)continue;t=NearestWater(s,x,y,gx,gy);if(t==12)t=4;}
    uint c;
    if(!Water(t))
    {
     // The first pace of the beach: foam, then wet ground, fading into the land.
     // Ice, rock and cliffs keep their own foot, and a river.s mouth its own art (ChatGPT.s review).
-    if(sea==null||t==14||t==15||t==18||t==5||t==17)continue;for(int k=0;k<6;k++)if((s.mouths>>k&1)!=0){double mx=x-MouthX[k],my2=(y-MouthY[k])*1.4;alpha=Math.Min(alpha,Smooth((Math.Sqrt(mx*mx+my2*my2)-10)/10));}if(alpha<=.02)continue;
+    if(sea==null||t==14||t==15||t==18||t==5||t==17)continue;
     double up=At(shore,fw,fh,(x-x0)*fs,(y-y0)*fs);if(up>=2.2)continue;
     double lip=.55+.4*Math.Cos(Turn*(u+SandGround.Noise(gx,gy,64/2.0,20,2114,round)));c=up<lip?Foam:Mix(Foam,Wet,(up-lip)/.8);alpha*=up<.9?1:1-(up-.9)/1.3;if(NearestWater(s,x,y,gx,gy)==6){c=Mix(Wet,Foam,.35);alpha*=.55;}/* a lake has no surf on its shore */
+    if(mouth>-5){double up2=1-Smooth((along-2)/8);c=Mix(c,RiverGround.Shingle,.85*up2);alpha*=Smooth((along+MouthUp)/6);if(alpha<=.02)continue;}
    }
    else
    {
@@ -121,12 +124,34 @@ public static class SeaGround
      }
     }
    }
+   if(mouth>0&&Water(t)){double fresh=1-Smooth((along+9)/9);if(fresh>0)c=Mix(c,RiverGround.ToneAt(mouth),fresh);}
    if(s.skin!=0)c=PixelArt.SkinTone(c,Water(t)?t:4);
    o[py*w+px]=(c&0xffffffu)|((uint)(alpha*255)<<24);
   }
   return o;
  }
  static readonly int[] MouthX={32,16,-16,-32,-16,16},MouthY={0,15,15,0,-15,-15};
+ // A river's mouth (owner, 24 Dec 2026: where a river met the sea or a lake the two looked like "distinct blocks meeting").
+ // The river was painted to its tile's edge and the sea to its wandering shore, with the old enlarged mouth showing between
+ // them. Here the mouth is a funnel of water through the shore: as wide as the river MouthUp pixels upstream of the middle of
+ // the shared side, about twice that where it meets the open water, its banks uneven, its end (far enough out to be in the water) rounded. It counts as water
+ // when the shore is measured, so depth, foam and beach follow it round, and the river's tones fade into the sea's inside it.
+ // Worked out from the place in the world and the shared side alone, so the river tile and the water tile paint the same mouth.
+ // Returns how far inside the funnel a place is (above 0: water); along: how far out towards the open water from the shared side.
+ const double MouthUp=15,MouthOut=24;// out: the shore wanders up to 17 pixels from the side, and the funnel must reach the water (ChatGPT.s review)
+ static double MouthAt(Site s,double x,double y,double gx,double gy,double round,out double along)
+ {
+  double best=-99;along=0;bool sea=Water(s.land[Centre]);
+  for(int k=0;k<6;k++)
+  {
+   if((s.mouths>>k&1)==0)continue;double ex=MouthX[k],ey=MouthY[k],len=Math.Sqrt(ex*ex+ey*ey),nx=ex/len,ny=ey/len;if(sea){nx=-nx;ny=-ny;}/* out to the open water */
+   double qx=x-ex,qy=y-ey,al=qx*nx+qy*ny;if(al<-MouthUp||al>MouthOut)continue;double ac=Math.Abs(qy*nx-qx*ny);if(ac>12)continue;
+   double flare=Smooth((al+MouthUp)/26),half=3.2+4.2*flare+(SandGround.Noise(gx,gy,64/8.0,5,2131,round)-.5)*(1+2.6*flare);
+   if(al>18)half-=(al-18)*(al-18)*.3;
+   double f=half-ac;if(f>best){best=f;along=al;}
+  }
+  return best;
+ }
  const double Turn=2*Math.PI,Gap=4.8;
  // The fine marks of moving water, as the game's first sea had them: short light and dark dashes, each coming and going in its own
  // time and sliding a little as it does, so that the three frames play round without a jump.

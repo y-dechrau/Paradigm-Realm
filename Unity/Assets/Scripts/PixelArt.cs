@@ -1381,7 +1381,8 @@ namespace ParadigmRealm
         // each pixel notes how far down the channel it lies and how near its middle; the colouring then lays short bright
         // dashes along the middle and fainter ones to the side, two pixels further downstream each frame. Six pixels apart
         // and three frames, so the movement repeats without a jump. Only rivers whose outflow is known move.
-        static double[] flowAlong,flowCore;
+        // One pair to a thread: the sand's painter asks for a river's shape on a worker thread while the map draws another (a test run of 24 Dec 2026 failed there).
+        [ThreadStatic]static double[] flowAlong;[ThreadStatic]static double[] flowCore;
         static void FlowStart(int w,int h){flowAlong=new double[w*h];flowCore=new double[w*h];for(int i=0;i<flowAlong.Length;i++){flowAlong[i]=-1;flowCore[i]=1e9;}}
         static uint FlowTint(uint c,int idx,int frame)
         {
@@ -1606,11 +1607,12 @@ namespace ParadigmRealm
             {
                 var ov=HexRiver(riverMask,(wx*7+wy*3)%3,frame);
                 for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){uint c=ov.Get(x,y);if((c>>24)!=0&&(cv.Get(x,y)>>24)!=0)cv.Set(x,y,Skin!=0?Skinned(c,6,0,0):c);}
-                // Where an arm reaches the sea or a lake, the river opens into it.
-                for(int k=0;k<6;k++)if((riverMask&(1<<k))!=0){int n=n9[(World.HexDj[k]+1)*3+World.HexDi[k]+1];if(n>=0&&n!=7&&IsWater(n))RiverMouth(cv,field,W,HW,HH,HW/2.0+HexEdgeX[k],HH/2.0+HexEdgeY[k],HexEdgeX[k],HexEdgeY[k],ox,oy);}
+                // Where an arm reaches the sea or a lake, the river opens into it. On the painted sea the mouth is the sea's own
+                // (SeaGround.MouthAt, 24 Dec 2026): this enlarged one showed beside it as blocks. The Depths keep it.
+                if(Skin==2)for(int k=0;k<6;k++)if((riverMask&(1<<k))!=0){int n=n9[(World.HexDj[k]+1)*3+World.HexDi[k]+1];if(n>=0&&n!=7&&IsWater(n))RiverMouth(cv,field,W,HW,HH,HW/2.0+HexEdgeX[k],HH/2.0+HexEdgeY[k],HexEdgeX[k],HexEdgeY[k],ox,oy);}
             }
             // A sea or lake tile: riverMask marks the sides a river flows in from, and the same mouth is painted from this side.
-            else if(IsWater(n9[4])&&riverMask!=0)for(int k=0;k<6;k++)if((riverMask&(1<<k))!=0)RiverMouth(cv,field,W,HW,HH,HW/2.0+HexEdgeX[k],HH/2.0+HexEdgeY[k],-HexEdgeX[k],-HexEdgeY[k],ox,oy);
+            else if(Skin==2&&IsWater(n9[4])&&riverMask!=0)for(int k=0;k<6;k++)if((riverMask&(1<<k))!=0)RiverMouth(cv,field,W,HW,HH,HW/2.0+HexEdgeX[k],HH/2.0+HexEdgeY[k],-HexEdgeX[k],-HexEdgeY[k],ox,oy);
             return cv;
         }
         // ---------- river mouths ----------

@@ -121,7 +121,7 @@ public partial class RealmGame {
  // coast wanders into the land tile), and the trees of the tiles round a town stood among its houses (a town is wider than its
  // tile). A piece keeps LookShoreRoom design pixels inside every watery side, and one that would stand in a town is left out.
  float lookAtX,lookAtY,lookAtS;int lookWet,lookTowns;readonly float[] lookTownX=new float[6],lookTownY=new float[6],lookTownRx=new float[6],lookTownRy=new float[6];
- const float LookShoreRoom=13f;internal int lookShoreMoves,lookTownDrops;
+ const float LookShoreRoom=13f;internal int lookShoreMoves,lookTownDrops;ShoreMask lookSea;/* desert pieces other than dunes ask it (DuneRoom.cs) */
  // Whether the player knows a town or colony to stand on this tile: their own, one in sight, or one remembered under the mist.
  // Never from a town they have not seen (ChatGPT's review).
  bool LookTownKnown(Tile n,bool visible){if(n==null)return false;int cell=n.y*world.Width+n.x;City here;Colony settled;return viewCities.TryGetValue(cell,out here)&&(here.owner==0||visible)||!visible&&n.seen&&!string.IsNullOrEmpty(n.rememberedCity)||viewColonies.TryGetValue(cell,out settled)&&(settled.owner==0||visible);}
@@ -156,13 +156,14 @@ public partial class RealmGame {
    lookCityA.Clear();lookCityA.AddRange(lookCityB);lookCityB.Clear();
   }
  }
- /* lift: how far up the page the ground is raised there (a hill) */void LookPut(Texture2D tex,float cx,float feet,float w,float sink=.05f,float lift=0){if(tex==null)return;float h=w*tex.height/Mathf.Max(1,tex.width);
+ /* lift: how far up the page the ground is raised there (a hill) */bool LookPut(Texture2D tex,float cx,float feet,float w,float sink=.05f,float lift=0){if(tex==null)return false;float h=w*tex.height/Mathf.Max(1,tex.width);
   if(lookAtS>0&&w<=70*lookAtS)
   {
    if(lookWet!=0){float dx=(cx-lookAtX)/lookAtS,dy=(feet-lookAtY)/lookAtS;for(int k=0;k<6;k++){if((lookWet&(1<<k))==0)continue;float ex=LookEdgeX[k],ey=LookEdgeY[k],len=Mathf.Sqrt(ex*ex+ey*ey),p=(dx*ex+dy*ey)/len,most=len-LookShoreRoom;if(p>most){dx-=(p-most)*ex/len;dy-=(p-most)*ey/len;lookShoreMoves++;}}cx=lookAtX+dx*lookAtS;feet=lookAtY+dy*lookAtS;}
-   for(int n=0;n<lookTowns;n++){float ax=(cx-lookTownX[n])/lookTownRx[n],ay=(feet-lookTownY[n])/lookTownRy[n],by=(feet-h*.45f-lookTownY[n])/lookTownRy[n];if(ax*ax+ay*ay<1||ax*ax+by*by<1){lookTownDrops++;return;}}
+   if(lookSea!=null){float dx=(cx-lookAtX)/lookAtS,dy=(feet-lookAtY)/lookAtS,dw=w/lookAtS,dh=h/lookAtS;if(lookSea.Wet(dx-dw*.42f,dy-dh*.6f,dx+dw*.42f,dy+dh*sink+2)){duneShoreDrops++;return false;}}
+   for(int n=0;n<lookTowns;n++){float ax=(cx-lookTownX[n])/lookTownRx[n],ay=(feet-lookTownY[n])/lookTownRy[n],by=(feet-h*.45f-lookTownY[n])/lookTownRy[n];if(ax*ax+ay*ay<1||ax*ax+by*by<1){lookTownDrops++;return false;}}
   }
-  lookPieces.Add(new LookPiece{r=new Rect(cx-w/2,feet-h+h*sink-lift,w,h),tex=tex,feet=feet,ink=GUI.color});}
+  lookPieces.Add(new LookPiece{r=new Rect(cx-w/2,feet-h+h*sink-lift,w,h),tex=tex,feet=feet,ink=GUI.color});return true;}
  void LookShade(float cx,float cy,float w,float h,float strength){var k=GUI.color;lookShades.Add(new LookPiece{r=new Rect(cx-w/2,cy-h/2,w,h),tex=IsoPicture(4,8,0),ink=new Color(0,0,0,strength*k.a)});}
 
  // ---------- scenery ----------
@@ -185,7 +186,7 @@ public partial class RealmGame {
   {
    LookBegin(source,t,sx,gy,s);
    try{if(volcano)LookVolcano(t,sx,gy,s);else if(glacier)LookGlacier(t,sx,gy,s);else if(wood)LookForest(t,sx,gy,s,gate);else if(bog)LookMarsh(t,sx,gy,s);else if(hill)LookHill(source,t,sx,gy,s);else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else if(dry)LookSavanna(t,sx,gy,s);else if(sand)LookDesert(t,sx,gy,s);else if(steppe)LookSteppe(t,sx,gy,s);else if(waste)LookWaste(t,sx,gy,s);else LookGrove(t,sx,gy,s);}
-   finally{lookAtS=0;lookTowns=0;lookWet=0;}
+   finally{lookAtS=0;lookTowns=0;lookWet=0;lookSea=null;}
    return true;
   }
   if(visible&&t.seen&&ambientPass&&!grove&&!hill&&!crag&&!gate&&!dry&&!sand&&!steppe&&!waste){lookBarePeak=peak&&LookPeakStyle(t)==1;DrawAirLife(peak?LookPeakRect(t,sx,gy,s):volcano?LookVolcanoRect(t,sx,gy,s):new Rect(sx-32*s,gy-40*s,64*s,64*s),t,i,j,s);lookBarePeak=false;}
@@ -252,24 +253,26 @@ public partial class RealmGame {
  void LookDesert(Tile t,float sx,float gy,float s)
  {
   int h=LookHash(t.x,t.y,29);float mood=LookMood(t,47.1f,13.3f);bool barren=LookRealm(t)==2;
-  if(mood<.42f)
+  if(mood<.42f||lookAllDunes/* "-lookDunes": every desert of a test picture is the sand sea */)
   {
-   LookStyle("dunes");int count=s>=.75f?2:1;
-   for(int n=0;n<count;n++){if(count==2&&n==1&&t.road)continue;int hh=LookHash(t.x,t.y,31+n);float w=(count==1?54f:n==0?44f:38f)*s*(.9f+(hh%20)/100f);
-    LookPut(LookArt("dune-"+((hh>>5)%6)),sx+(count==1?0:(n==0?-8:9)+(hh>>9)%5-2)*s,gy+(count==1?9:(n==0?1:13)+(hh>>13)%4)*s,w,.02f);}
+   // Each dune in its own part of the tile and on dry land (DuneRoom.cs; owner, 24 Dec 2026).
+   LookStyle("dunes");LookDunes(t,sx,gy,s);
    return;
   }
+  lookSea=ShoreMaskOf(t);/* mesas, stones and scrub are left out where they would stand on the water (LookPut) */
   if(mood>.62f)
   {
    LookStyle("mesas");
-   if(h%3!=0&&!t.road){float w=(34+(h>>15)%7)*s,dx=((h>>7)%7-3)*s,dy=(11+(h>>11)%4)*s;LookShade(sx+dx+w*.08f,gy+dy-w*.06f,w*.9f,w*.3f,.34f);LookPut(LookArt("mesa-"+((h>>4)%3)),sx+dx,gy+dy,w,.03f);}
+   if(h%3!=0&&!t.road){float w=(34+(h>>15)%7)*s,dx=((h>>7)%7-3)*s,dy=(11+(h>>11)%4)*s;if(LookPut(LookArt("mesa-"+((h>>4)%3)),sx+dx,gy+dy,w,.03f))LookShade(sx+dx+w*.08f,gy+dy-w*.06f,w*.9f,w*.3f,.34f);/* no shadow of a mesa left out at the shore (ChatGPT's review) */}
    else LookPut(LookArt((h>>4)%2==0?"mesa-3":"mesa-5"),sx+(-10+(h>>7)%5)*s,gy+(7+(h>>11)%4)*s,26*s);
    if((h>>19)%3==0)LookPut(LookArt(barren?"mesa-3":"mesa-4"),sx+14*s,gy+12*s,19*s);
    return;
   }
   LookStyle("open desert");if(h%4==0)return;int pieces=h%4==3&&s>=.75f?2:1;
   for(int n=0;n<pieces;n++){int q=(h/4+n*3)%6;if(t.road&&(q==2||q==5))continue;int hh=LookHash(t.x,t.y,36+q);int pick=(hh>>5)%5;string name=pick<2?(barren?"mesa-3":"mesa-4"):pick==2?"dune-5":pick==3?"mesa-5":"mesa-3";
-   LookPut(LookArt(name),sx+(LookSlotX[q]+(hh%9-4)*.9f)*s,gy+(LookSlotY[q]+((hh>>9)%7-3)*.8f)*s,(name=="dune-5"?30f:22f)*s*(.88f+((hh>>20)%25)/100f));}
+   // The picture keeps inside its own tile from side to side, so it cannot lie over the next tile's (ChatGPT's review).
+   float pw=(name=="dune-5"?30f:22f)*(.88f+((hh>>20)%25)/100f),pxAt=Mathf.Clamp(LookSlotX[q]+(hh%9-4)*.9f,-31+pw/2,31-pw/2);
+   LookPut(LookArt(name),sx+pxAt*s,gy+(LookSlotY[q]+((hh>>9)%7-3)*.8f)*s,pw*s);}
  }
  // Dry steppe: feather grass in some regions, low shrubs and flowers in others, stony ground with a rare wind-bent tree in the
  // rest; two or three pieces to a tile, like savanna, so it stays open country. The Hive Expanse keeps to golden grass.

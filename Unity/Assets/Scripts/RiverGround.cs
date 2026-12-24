@@ -19,7 +19,9 @@ public static class RiverGround {
  }
  public const int W=64,H=40;
  static uint C(int r,int g,int b){return SandGround.C(r,g,b);}
- static readonly uint[] Tone={C(120,206,198),C(66,176,190),C(42,140,172)};static readonly uint Shingle=C(206,214,170),Bank=C(58,92,50),Glint=C(176,228,222);
+ static readonly uint[] Tone={C(120,206,198),C(66,176,190),C(42,140,172)};internal static readonly uint Shingle=C(206,214,170);static readonly uint Bank=C(58,92,50),Glint=C(176,228,222);
+ // The river's tone a given way in from its bank, for the mouth the sea paints (SeaGround.MouthAt).
+ internal static uint ToneAt(double deep){return Tone[deep<.9?0:deep<2.2?1:2];}
  // Inside the water: how far to the nearest land pixel; outside: minus how far to the nearest water. Half a pixel at the edge.
  static float[] Field(bool[] w)
  {

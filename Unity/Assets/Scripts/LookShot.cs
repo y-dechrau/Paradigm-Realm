@@ -142,10 +142,13 @@ namespace ParadigmRealm { public partial class RealmGame {
    foreach(var n in world.tiles){if(n.realm!=0||n.gateLink!=0||PixelArt.IsWater(n.terrain)||n.terrain==7||n.village||world.cities.Any(c=>c.x==n.x&&c.y==n.y)||world.units.Any(u=>u.x==n.x&&u.y==n.y))continue;int dx=east(n),dy=n.y-focus.y,far=world.Distance(n.x,n.y,focus.x,focus.y);if(far<5||far>14||world.cities.Any(c=>world.Distance(c.x,c.y,n.x,n.y)<3))continue;
     int band=dy<=-3?3:dy<=2?20:8;n.terrain=(n.x*3+n.y)%7==0&&band!=20?5:(n.x+n.y*2)%4==0?2:band;n.woods=0;n.farm=false;n.road=false;n.mine=false;n.cleared=false;n.resource=0;n.rememberedTerrain=n.terrain;n.rememberedFarm=false;n.rememberedRoad=false;n.rememberedMine=false;n.rememberedResource=0;}
    world.RebuildTerritory();world.Reveal();ClearIso();lookStyleLog=new HashSet<string>();
+   // "-lookDunes" (24 Dec 2026): every desert tile of these pictures is the sand sea, to see dunes against a coast and each other.
+   lookAllDunes=System.Array.IndexOf(args,"-lookDunes")>=0;duneShoreMoves=0;duneShoreDrops=0;
    string[] bands={"desert","steppe","cold"};int[] rows={-8,0,8};
    for(int b=0;b<3;b++){var at=world.tiles.FirstOrDefault(n=>n.realm==0&&east(n)==0&&n.y==focus.y+rows[b]);if(at==null)continue;isoWidth=64;FocusTile(at.x,at.y);yield return Frames(60);yield return Shot(folder,"look-64-styles-"+bands[b]+".bmp",10);
     if(b==0){isoWidth=128;FocusTile(at.x,at.y);yield return Frames(60);yield return Shot(folder,"look-128-styles-desert.bmp",10);}}
    var styles=lookStyleLog.OrderBy(x=>x).ToArray();lookStyleLog=null;
+   Debug.Log("PROBE info: dunes at a shore: "+duneShoreMoves+" moved or drawn smaller, "+duneShoreDrops+" pieces left out"+(lookAllDunes?" (every desert a sand sea)":""));lookAllDunes=false;
    Probe("hills are drawn in styles of their own in dry and in cold country ("+string.Join(", ",styles.Where(x=>x.StartsWith("hill")||x=="down-").ToArray())+")",styles.Contains("hilldry-")&&styles.Contains("hillsnow-"));
    Probe("mountains in the desert are bare rock ("+string.Join(", ",styles.Where(x=>x.StartsWith("peak")).ToArray())+")",styles.Contains("peakdry-")&&styles.Contains("peak-"));
    {int tiles=0,was=0,now=0,met=0;foreach(var n in world.tiles){if(n.realm!=0||!n.farm||!n.road||world.cities.Any(c=>c.x==n.x&&c.y==n.y))continue;int mask=0;for(int k=0;k<6;k++)if(world.RoadConnects(n,World.HexDi[k],World.HexDj[k]))mask|=1<<k;string farm;var keepOff=FarmKeepOff(n,out farm);if(keepOff==null||mask==0)continue;

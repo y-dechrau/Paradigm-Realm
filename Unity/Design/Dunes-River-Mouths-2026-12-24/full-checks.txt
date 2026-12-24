@@ -1,0 +1,11 @@
+PASS diplomacy (2674 ms)
+FAIL foundation (141176 ms)
+   SOFTFAIL Content: grassland is painted in many tones (45)
+   SOFTFAIL Content: and where a round world meets itself (2207 of 66528 pixels differ)
+FAIL content (104327 ms)
+   SOFTFAIL Content: grassland is painted in many tones (45)
+   SOFTFAIL Content: and where a round world meets itself (2207 of 66528 pixels differ)
+PASS strategy (522 ms)
+PASS settlement (1040 ms)
+The empire set was run separately; its result is not in this file.
+Both content failures were there before this change: the sand one gives the same 2207 pixels on the build before it.

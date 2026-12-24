@@ -1,0 +1,13 @@
+**Two confirmed issues**
+
+- **Dunes can still overlap.** `LookSample.cs:271–273,291` draws `dune-5` in open desert through ordinary `LookPut`, bypassing `DuneLay`. These pictures can extend beyond their tile and overlap neighbouring dunes.
+- **Orphaned shadows.** `LookSample.cs:266,163` queues a mesa’s shadow before the new sea check can reject the mesa. Its shadow remains visible.
+
+**Checks passed**
+
+- The dedicated dune layout prevents overlap within and between tiles (`DuneRoom.cs:55–74`).
+- Sea coordinates agree with `SeaGround.cs:53` and `Shoreline.cs:20–28,59`.
+- The running sums and rectangle indexing are correct (`DuneRoom.cs:21–27`).
+- No definite cache invalidation, city-view or Infernal Depths regression found (`DuneRoom.cs:34–49`, `SeaGroundMap.cs:29–45`, `FantasyLand.cs:94`, `LookSample.cs:50,144–157`).
+
+**Limitation:** `DuneRoom.cs:42` checks an approximate footprint at two-pixel intervals, so absolute shoreline clearance is not guaranteed. Static review only. I did not run Unity or visually verify the result. No files changed.

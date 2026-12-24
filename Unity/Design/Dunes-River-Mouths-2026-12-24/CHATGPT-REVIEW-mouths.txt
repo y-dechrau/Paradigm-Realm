@@ -1,0 +1,9 @@
+**Two confirmed issues and one seam risk.**
+
+- **Broken content check.** `ContentChecks.cs:571–574` requires over 120 changed pixels on the sea tile. `PixelArt.cs:1614` now produces zero for that comparison outside Skin 2. The check needs to exercise `SeaGround.Paint`.
+- **The funnel can stop short of the sea.** `SeaGround.cs:141–150` limits it to 13 pixels downstream, while `PixelArt.cs:1208` and `SeaGroundMap.cs:11–12` allow 17 pixels of horizontal shore displacement. I reproduced an east-facing example at tile `(5,2)` where the warped shore still lies beyond the taper. This can leave a strip of beach across the outlet.
+- **Third-tile seam risk.** `SeaGroundMap.cs:39` supplies mouths only to the two participating tiles. `SeaGround.cs:65,82,86–89` uses them for distance fields and shingle extending beyond the funnel itself. A neighbouring tile can therefore calculate different colours at the shared corner. I could not confirm visibility in Unity.
+
+**Otherwise:** Ordinary reciprocal mouth bits, direction reversal and midpoints agree (`IsoRenderer.cs:226–234`, `World.cs:213`, `SeaGround.cs:132–149`). I found no further confirmed regression in draw order, farms, river shapes, shoreline, towns or square maps. The underlying ground remains drawn.
+
+Read-only review. No edits, builds, content-check execution or Unity playtesting.
