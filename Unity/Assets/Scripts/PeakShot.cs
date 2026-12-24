@@ -42,6 +42,12 @@ public partial class RealmGame {
     city.pop=built==0?4:12;city.walls=built==1;world.RebuildTerritory();world.Reveal();cityScreen=false;var sites=RiverTownSites(spot);int w2,h2;var bank=PixelArt.RiverBanks(true,RiverMaskOf(spot),(spot.x*7+spot.y*3)%3,out w2,out h2);
     Probe("river town: every building stands on dry ground of its tile ("+sites.Count+" places)",sites.Count>=3&&sites.Skip(1).All(p=>bank[(int)(p.y*h2)*w2+(int)(p.x*w2)]>=3.4));
     foreach(int zoom in new[]{256,128}){isoWidth=zoom;FocusTile(spot.x,spot.y);yield return Frames(60);yield return Shot(folder,"river-town-"+built+"-"+zoom+".bmp",20);}built++;}}
+  // Towns beside the sea have a pier at the real waterline (23 Dec 2026).
+  {var shore=world.tiles.Where(a=>a.realm==0&&(a.terrain==0||a.terrain==3||a.terrain==16)&&a.gateLink==0&&Enumerable.Range(0,6).Any(k=>{var n=world.Step(a.x,a.y,World.HexDi[k],World.HexDj[k]);return n!=null&&n.terrain==4;})).OrderBy(a=>Mathf.Abs(a.x-town.x)+Mathf.Abs(a.y-town.y)).ToList();int made=0;
+   foreach(var spot in shore){if(made>=3)break;if(world.cities.Any(c=>Mathf.Abs(c.x-spot.x)<4&&Mathf.Abs(c.y-spot.y)<4))continue;var settler=world.Add(0,0,spot.x,spot.y);var city=world.Found(settler);if(city==null){world.units.Remove(settler);continue;}city.pop=made==0?3:8;world.RebuildTerritory();world.Reveal();cityScreen=false;isoWidth=256;FocusTile(spot.x,spot.y);yield return Frames(90);
+    Vector2 pa,ps;float pr;bool got=ShoreNear(world.At(spot.x,spot.y),out pa,out ps,out pr);Debug.Log("PROBE info: shore for town "+made+" found "+got+" at "+pa+" seaward "+ps+" room "+pr);
+    if(got){var seas0=new SeaGround.Site{col=spot.x,row=spot.y,width=world.Sphere?world.Width:0,land=seas[spot.y*world.Width+spot.x].land,scale=1};Probe("shoreline: the place found is on the waterline, land behind it and water before it",!SeaGround.IsSea(seas0,pa.x-ps.x*2,pa.y-ps.y*2)&&SeaGround.IsSea(seas0,pa.x+ps.x*2,pa.y+ps.y*2));}
+    yield return Shot(folder,"coast-town-"+made+".bmp",20);made++;}}
   Application.Quit();
  }
 }

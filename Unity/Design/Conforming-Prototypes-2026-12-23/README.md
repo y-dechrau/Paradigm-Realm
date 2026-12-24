@@ -30,3 +30,18 @@ Checked: csc build; `-hudShot -peakOnly` (8 probes, two new: every river-town bu
 
 Streets and quay are mostly hidden under a large town's houses. Checked by `-hudShot -peakOnly` (8 probes) and `-lookOnly`
 (17) and the picture `river-town-walled.png`. No ChatGPT review of this code. Not hand-played.
+
+## The shoreline ("Build the shoreline", the same night)
+
+- **Where the shore really is** (`Shoreline.cs` `ShoreNear`, `SeaGround.IsSea`): the sea is painted to a wandering line that is
+  not the tiles' edges; anything can now ask, by the same rule the sea is painted by and from the land the player knows, for
+  the nearest place on the waterline to a tile's middle, the way out to sea there and how much open water lies that way.
+  **Anything that must stand on or keep off a coast should ask `ShoreNear`/`IsSea`, never a tile's edge.**
+- **A town by the water keeps to its land** (`ShoreTownRect`): its picture and ground patch are moved back from the shore and,
+  if needed, drawn up to a third smaller. Before, the patch was painted over the sea.
+- **A pier at the real waterline with a boat at its end** (`DrawTownPier`), laid plank by plank (a turned picture lost its
+  place under the map's scaling).
+
+Checked: `-hudShot -peakOnly` (11 probes, three new: the place found has land behind it and water before it), `-lookOnly`
+(17), `-seaOnly` (6); pictures `coast-town-*.png`. Not done: hill and river towns by the sea, houses arranged along a shore,
+harbours, the town's name plate following the moved picture. No ChatGPT review of this code. Not hand-played.

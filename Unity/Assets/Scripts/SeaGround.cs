@@ -48,6 +48,9 @@ public static class SeaGround
   for(int k=0;k<Count;k++){if(!Water(s.land[k]))continue;double ex=sx-CX[k],ey=sy-CY[k],d=ex*ex+ey*ey;if(d<best){best=d;t=s.land[k];}}
   return t;
  }
+ // The shore itself, for anything that must stand on it or keep off it (Shoreline.cs): is a place water, by the same wandering
+ // line the sea is painted to? x, y: design pixels from the middle of the site's tile. Only the site's own 35 tiles are known.
+ public static bool IsSea(Site s,double x,double y){double e,ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30;return Water(Whose(s,x,y,ox+x,oy+y,out e));}
  public static int Wide(Site s){return Math.Max(1,(int)Math.Ceiling(2*FarmFields.Side*s.scale));}
  public static int Tallness(Site s){return Math.Max(1,(int)Math.Ceiling(2*FarmFields.High*s.scale));}
  public static uint[] Paint(Site s)
