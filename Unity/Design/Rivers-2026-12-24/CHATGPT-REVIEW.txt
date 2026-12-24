@@ -1,0 +1,22 @@
+**Six findings, most serious first.** I reviewed the source only. No edits, builds or Unity runs.
+
+1. **Certain — incorrect distance-field sampling at tile edges.** `At` calculates the interpolation fractions before clamping the indices. At `x=64`, for example, it blends columns 62 and 63 equally instead of holding column 63. Outside the edge, the interpolation repeats. This can produce visible ridges at river joins. `RiverGround.cs:29,37–39`.
+
+2. **Certain — neighbouring river painters cannot guarantee identical pixels.** Each calculates distances from its own channel, ignores neighbouring channel pixels and paints beyond the nominal hex boundary. The world noise agrees, but the distances and tile-relative ripple origins can disagree. Visible seams are likely, particularly on bends. `RiverGround.cs:24–29,37–50`, `PixelArt.cs:1794–1818`.
+
+3. **Certain — unnecessary worker cost.** `Field` examines 432,640 candidate positions per tile and is rebuilt independently for all three frames, despite identical channel geometry. That is roughly 1.3 million candidate checks before painting. Calculate it once per shape and reuse it. `RiverGround.cs:24–34`, `RiverGroundMap.cs:33–35`.
+
+4. **Certain — stale worker results can replace current pictures.** Completed jobs are installed before checking the current signature. A zoom or channel change during painting can therefore install an obsolete picture and immediately require another job. The old picture remains visible while waiting. `RiverGroundMap.cs:27–38`.
+
+5. **Likely — river mouths can lose their intended artwork.** The sea painter explicitly protects mouth artwork, but the new river painter has no equivalent exclusion and runs afterwards. Check for bank lips or shingle crossing the estuary. `SeaGround.cs:76–77`, `IsoRenderer.cs:435–436`, `RiverGround.cs:39–53`.
+
+6. **Likely — shoreline towns and boats can still overlap land or water incorrectly.** Town placement considers one preferred shoreline direction, and the boat is offset sideways from the tested open-water ray. Narrow inlets, peninsulas and islands are the vulnerable cases. `Shoreline.cs:21–31,43–46,59–64`.
+
+**Checks that look sound**
+
+- The three ripple frames cycle back to frame zero correctly. `RiverGround.cs:34,49–50`, `RiverGroundMap.cs:40`.
+- Fields, roads, bridges and river towns are drawn after the river on their own tile. `IsoRenderer.cs:436–444,550–556`, `RiverTown.cs:85–91`.
+- Shoreline sampling uses known terrain and substitutes the centre terrain for unknown samples. `SeaGroundMap.cs:33–40`, `SeaGround.cs:38–42,53`.
+- Worker inputs appear safe. Replaced and evicted river textures are destroyed. I found no definite threading race or unbounded texture leak. `RiverGroundMap.cs:12–13,27–35`.
+
+**My priority would be fixing findings 1–3 before judging the appearance.** Actual seam visibility, frame rate, texture memory and neighbouring-tile overpainting still need Unity verification.

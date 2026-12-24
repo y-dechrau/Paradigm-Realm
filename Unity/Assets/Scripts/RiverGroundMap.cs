@@ -1,0 +1,44 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using UnityEngine;
+namespace ParadigmRealm {
+public partial class RealmGame {
+ // The map's side of the painted rivers (RiverGround.cs), kept as the sea is (SeaGroundMap.cs): one picture for each river
+ // tile and zoom with its two further frames, painted on a worker thread and laid over the river of the ground picture.
+ sealed class RiverShown{public float due,used;public long sig=-1,nextSig,shape;public bool[] water;public double outX,outY;public bool flows;public Texture2D tex;public Texture2D[] more;public double scale;public Task<uint[][]> job;public RiverGround.Site next;}
+ readonly Dictionary<int,RiverShown> rivers=new Dictionary<int,RiverShown>();World riversWorld;float riverSwept;internal int riversPainted,riversDrawn;
+ void RiverDrop(RiverShown e){if(e.tex!=null)Destroy(e.tex);e.tex=null;if(e.more!=null)foreach(var t in e.more)if(t!=null)Destroy(t);e.more=null;}
+ void ClearRivers(){foreach(var e in rivers.Values)RiverDrop(e);rivers.Clear();}
+ void DrawRiver(Tile source,Rect ground,bool visible)
+ {
+  if(Event.current.type!=EventType.Repaint||PixelArt.Skin==2||IsoKnownTerrain(source)!=7)return;if(riversWorld!=world){ClearRivers();riversWorld=world;}
+  int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;RiverShown e;if(!rivers.TryGetValue(cell,out e)){e=new RiverShown();rivers[cell]=e;}e.used=now;
+  if(now>=e.due)
+  {
+   e.due=now+.6f+(cell%13)*.03f;int mask=RiverMaskOf(source),variant=(source.x*7+source.y*3)%3;long shape=(long)mask*4+variant+1;
+   if(shape!=e.shape||e.water==null)
+   {
+    var cv=PixelArt.RiverShape(true,mask,variant);var water=new bool[RiverGround.W*RiverGround.H];for(int wy=0;wy<RiverGround.H;wy++)for(int wx=0;wx<RiverGround.W;wx++)water[wy*RiverGround.W+wx]=(cv.Get(wx,wy)>>24)!=0;
+    int down=((mask>>PixelArt.RiverDownShift)&7)-1;e.flows=down>=0&&down<6;e.outX=e.flows?LookEdgeX[down]:0;e.outY=e.flows?LookEdgeY[down]:0;e.water=water;e.shape=shape;
+   }
+  }
+  if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{RiverDrop(e);var cv=new PixelCanvas(RiverGround.Wide(e.next),RiverGround.Tallness(e.next));Array.Copy(e.job.Result[0],cv.p,cv.p.Length);e.tex=PixelTexture(cv);if(e.job.Result[1]!=null){e.more=new Texture2D[2];for(int k=0;k<2;k++){var cv2=new PixelCanvas(cv.w,cv.h);Array.Copy(e.job.Result[k+1],cv2.p,cv2.p.Length);e.more[k]=PixelTexture(cv2);}}e.scale=e.next.scale;e.sig=e.nextSig;riversPainted++;}e.job=null;}
+  if(now-riverSwept>5&&rivers.Count>900){riverSwept=now;var old=new List<int>();foreach(var f in rivers)if(now-f.Value.used>8&&(f.Value.job==null||f.Value.job.IsCompleted))old.Add(f.Key);foreach(int c in old){RiverDrop(rivers[c]);rivers.Remove(c);}if(!rivers.ContainsKey(cell))return;}
+  if(e.water==null)return;
+  Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;bool moving=SeaMoves&&scale>=.7;long sig=((e.shape*1000003+(long)(scale*1000))*7+PixelArt.Skin)*2+(moving?1:0);if(sig==-1)sig=-2;
+  if(sig!=e.sig&&e.job==null&&Volatile.Read(ref sandJobs[0])<16)
+  {
+   Func<int,RiverGround.Site> site=phase=>new RiverGround.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0,water=e.water,outX=e.outX,outY=e.outY,flows=e.flows,scale=scale,phase=phase};
+   var s=site(0);var s1=site(1);var s2=site(2);var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
+   e.job=Task.Run(()=>{try{var field=RiverGround.FieldOf(s);var first=RiverGround.Paint(s,field);uint[] second=null,third=null;if(moving){second=RiverGround.Paint(s1,field);third=RiverGround.Paint(s2,field);}return new[]{first,second,third};}finally{Interlocked.Decrement(ref count[0]);}});
+  }
+  if(e.tex==null)return;
+  Vector2 mid=(a+b)/2;float w=e.tex.width,h=e.tex.height;if(Math.Abs(e.scale-scale)>.0005){w=(float)(w*scale/e.scale);h=(float)(h*scale/e.scale);}
+  float x=Mathf.Round(mid.x-(float)(FarmFields.Side*scale)),y=Mathf.Round(mid.y-(float)(FarmFields.High*scale));Vector2 p=FromPixels(new Vector2(x,y)),q=FromPixels(new Vector2(x+w,y+h));var at=Rect.MinMaxRect(p.x,p.y,q.x,q.y);riversDrawn++;
+  if(e.more!=null&&SeaMoves&&visible){float T=Time.realtimeSinceStartup*SeaRate;int f=(int)T%3,g=(f+1)%3;float k=T-Mathf.Floor(T);k=k*k*(3-2*k);GUI.DrawTexture(at,f==0?e.tex:e.more[f-1]);var was=GUI.color;GUI.color=new Color(was.r,was.g,was.b,was.a*k);GUI.DrawTexture(at,g==0?e.tex:e.more[g-1]);GUI.color=was;}
+  else GUI.DrawTexture(at,e.tex);
+ }
+}
+}

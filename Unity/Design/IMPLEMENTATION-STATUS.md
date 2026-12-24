@@ -2,6 +2,11 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Painted rivers (24 Dec 2026)
+
+Implemented (drawing only, hexagon maps): rivers painted at screen pixels with smooth banks, shingle, three tones and moving ripples (`RiverGround.cs`, `RiverGroundMap.cs`); see `Unity/Design/Rivers-2026-12-24/README.md`. Also the shoreline of 23 Dec (`Shoreline.cs`): coastal towns moved back from the water with a pier at the real waterline.
+Not implemented: repainted river mouths, winding roads, hill and river towns by the sea. Checked by csc-built `-hudShot` runs only; not Unity playtesting; not hand-played.
+
 ## 23 Dec 2026, late: conforming prototypes (drawing only)
 
 Implemented as prototypes: river towns as buildings along both banks; hill mines dug into the slope. Planned, not built: walls and quays for river towns, a shared land description for every object, forts, camps, coasts. Checked by csc build and `-hudShot` pictures only. See `Conforming-Prototypes-2026-12-23/README.md`.
