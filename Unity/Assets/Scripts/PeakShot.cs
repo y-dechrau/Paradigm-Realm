@@ -12,7 +12,7 @@ public partial class RealmGame {
   world.Found(world.units.First(u=>u.owner==0&&u.type==0));world.RebuildTerritory();world.Reveal();
   while(world.NextNewGate()!=null){}gateScene=null;gateScenePicture=null;world.newContacts.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();cityScreen=false;detailsScreen="";selected=-1;
   var town=world.cities.First(c=>c.owner==0);var area=new List<Tile>();for(int dy=-5;dy<=5;dy++)for(int dx=-5;dx<=5;dx++){var a=world.StepIn(town.x+8,town.y,dx,dy,5);if(a!=null&&a.realm==0&&!area.Contains(a))area.Add(a);}
-  foreach(var a in area){a.terrain=0;a.woods=0;a.resource=0;a.seen=true;a.village=a.ruin=false;a.gateLink=0;}
+  foreach(var a in area){a.terrain=0;a.woods=0;a.resource=0;a.seen=true;a.village=a.ruin=a.oldDepths=false;a.oldSite=0;a.gateLink=0;}
   var mid=world.At(town.x+8,town.y);var range=new List<Tile>{mid};foreach(int k in new[]{0,3,1}){var a=world.Step(mid.x,mid.y,World.HexDi[k],World.HexDj[k]);if(a!=null)range.Add(a);}foreach(var m in range)m.terrain=5;
   var ring=new List<Tile>();foreach(var m in range)for(int k=0;k<6;k++){var a=world.Step(m.x,m.y,World.HexDi[k],World.HexDj[k]);if(a!=null&&!range.Contains(a)&&!ring.Contains(a))ring.Add(a);}
   ring[0].terrain=3;world.Reveal();foreach(var a in area)a.seen=true;foreach(var a in area)a.rememberedTerrain=a.terrain;LookRangesForget();ClearIso();

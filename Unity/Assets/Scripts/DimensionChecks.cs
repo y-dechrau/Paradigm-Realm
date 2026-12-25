@@ -17,7 +17,7 @@ public static class DimensionChecks {
  static void Rich(World w,int owner){w.nations[owner].gold=2000;if(owner==0)w.gold=2000;w.nations[owner].faith=500;w.nations[owner].influence=300;}
  static Tile Gate(World w,int condition,int family=-1){return w.HomeGates().FirstOrDefault(g=>w.ConditionOf(g)==condition&&(family<0||DimensionFamily.OfRealm(w.GateRealm(g))==family));}
  // A land tile beside a tile, made passable grassland for the test.
- static Tile Beside(World w,Tile t){for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var n=w.Step(t.x,t.y,dx,dy);if(n==null||n==t||n.realm!=t.realm||n.gateLink>0||w.cities.Any(c=>c.x==n.x&&c.y==n.y))continue;n.terrain=0;n.resource=0;n.ruin=false;n.village=false;return n;}return null;}
+ static Tile Beside(World w,Tile t){for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var n=w.Step(t.x,t.y,dx,dy);if(n==null||n==t||n.realm!=t.realm||n.gateLink>0||w.cities.Any(c=>c.x==n.x&&c.y==n.y))continue;n.terrain=0;n.resource=0;n.ruin=n.oldDepths=false;n.oldSite=0;n.village=false;return n;}return null;}
  static City MoveCityNear(World w,Tile gate,int owner=0){var c=w.cities.First(x=>x.owner==owner);var spot=w.tiles.Where(t=>t.realm==gate.realm&&t.gateLink==0&&w.Distance(t.x,t.y,gate.x,gate.y)>=2&&w.Distance(t.x,t.y,gate.x,gate.y)<=3&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&!w.cities.Any(o=>o!=c&&o.x==t.x&&o.y==t.y)).OrderBy(t=>t.y*w.Width+t.x).First();c.x=spot.x;c.y=spot.y;w.RebuildTerritory();if(owner==0){if(w.gatesFound==null)w.gatesFound=new List<int>();int cell=gate.y*w.Width+gate.x;if(!w.gatesFound.Contains(cell))w.gatesFound.Add(cell);}else w.nations[owner].known[gate.y*w.Width+gate.x]=true;return c;}
  public static void Run()
  {

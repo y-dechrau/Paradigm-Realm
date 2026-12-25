@@ -23,7 +23,7 @@ namespace ParadigmRealm
             if(ok&&u.hasOrder&&u.x==sx&&u.y==sy&&u.moves>0){var path=world.PlannedRoute(u);if(path.Count>0){string why=world.MoveProblem(u,path[0].x,path[0].y);if(why!="")status="Order given, but it cannot move yet: "+why;}}
             return ok;}
         string UnitDescription(Unit u){return new[]{"Founds new cities","Builds roads and improvements","Basic close-combat infantry","Explores distant territory","Ranged infantry","Armoured mounted troops","Gunpowder infantry","Counters mounted troops","Fast mounted troops","Siege artillery","Helps nearby units heal","Establishes trade routes and supplies wonders","Explores coasts and ferries one land unit","Carries land units across the sea","Fights at sea and bombards coasts","Preaches its faith in cities (2 sermons), keeps a city content and heals nearby units"}[u.type];}
-        void HandleGlobalInput(){var e=Event.current;if(e.type!=EventType.KeyDown||turnRunning)return;
+        void HandleGlobalInput(){var e=Event.current;if(e.type!=EventType.KeyDown||turnRunning||StoryOpen())return;/* the opening page is answered first */
             if(e.keyCode==KeyCode.W&&e.control&&world!=null&&!cityScreen&&!researchScreen&&detailsScreen==""&&!pauseMenu&&world.result==""){if(editorOn||devUnlocked||devRun)ToggleEditor();else OpenDevScreen();e.Use();return;}
             if(e.keyCode==KeyCode.S&&e.control){if(editorOn)status="Close the world editor (Ctrl+W) before saving.";else Save();e.Use();return;}
             if(e.keyCode==KeyCode.Escape&&editorOn){CloseEditor();e.Use();return;}
@@ -95,7 +95,7 @@ namespace ParadigmRealm
         {
             try{
                 var files=Directory.GetFiles(Application.persistentDataPath,"earth-auto-*.json").OrderByDescending(File.GetLastWriteTimeUtc);
-                foreach(var file in files){try{var next=SaveCompaction.FromSave(File.ReadAllText(file));next.UpgradeSave();if(!next.Valid())continue;world=next;renameText=world.civilisationName;selected=world.units.Where(u=>u.owner==0).Select(u=>u.id).DefaultIfEmpty(-1).First();cityId=-1;cityScreen=false;hasSession=true;mainMenu=false;Center();status="Autosave restored.";return;}catch{}}
+                foreach(var file in files){try{var next=SaveCompaction.FromSave(File.ReadAllText(file));next.UpgradeSave();if(!next.Valid())continue;world=next;openingStory=false;renameText=world.civilisationName;selected=world.units.Where(u=>u.owner==0).Select(u=>u.id).DefaultIfEmpty(-1).First();cityId=-1;cityScreen=false;hasSession=true;mainMenu=false;Center();status="Autosave restored.";return;}catch{}}
                 status="No valid autosave available.";
             }catch(Exception e){status="Could not load autosave: "+e.Message;}
         }

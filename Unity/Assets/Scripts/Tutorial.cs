@@ -48,7 +48,7 @@ public partial class RealmGame {
    text="Workers build roads, farms and mines on your own land. Farm or Mine on wooded ground clears the trees first; Clear only clears them. A greyed-out job needs a technology you lack. More > Auto develop lets the Worker choose for itself. R plans a road: click where it should end, Shift-click for a bend, right-click to cancel.",
    done=g=>g.world.units.Any(u=>u.owner==0&&u.type==1&&(u.job>0||u.autoWork||u.roadOrder))},
   new Lesson{id="land",title="Reading the land",
-   text="Every tile gives food, shields and trade. Woods give timber and hills give stone when worked; hills also help defenders. A city by fresh water can grow larger. Resources show once you know the technology that reveals them, and a worked one gives extra; luxuries keep people content. Tribal villages may join you, and ruins hold gold for whoever gets there first."},
+   text="Every tile gives food, shields and trade. Woods give timber and hills give stone when worked; hills also help defenders. A city by fresh water can grow larger. Resources show once you know the technology that reveals them, and a worked one gives extra; luxuries keep people content. Tribal villages may join you, and ruins hold something for whoever searches them first. Some keep more in their depths, which open as your people learn."},
   new Lesson{id="growth",title="Growth",
    text="A city grows when its food store fills. It stops at size 6, or 8 beside fresh water; an Aqueduct lifts that to 12, and developed food resources add more. On the city screen, drag citizens between Working, Entertainers, Scientists and Tax collectors. Focus says what the city prefers, and Auto-manage runs it for you."},
   new Lesson{id="order",title="Keeping order",

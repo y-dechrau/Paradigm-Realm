@@ -41,7 +41,7 @@ public partial class World {
  // Why a camp cannot be set up here by this worker ("" when it can).
  public string CampReason(Unit u){if(u==null||u.type!=1||u.moves<=0)return "Worker needs movement.";return CampSiteReason(u.owner,At(u.x,u.y));}
  public string CampSiteReason(int owner,Tile t){
-  if(t==null)return "No land here.";if(CityCentres().Contains(t.y*Width+t.x))return "A city stands here.";int kind=CampKind(owner,t);
+  if(t==null)return "No land here.";if(CityCentres().Contains(t.y*Width+t.x))return "A city stands here.";if(t.oldSite>0)return OldSiteBlocks;int kind=CampKind(owner,t);
   if(kind<0)return Wooded(t)||t.terrain==2||t.resource==MaterialRules.TimberResource||t.resource==MaterialRules.StoneResource?(Wooded(t)?"Requires "+TechnologyCatalog.Called("toolmaking")+".":"Requires "+TechnologyCatalog.Called("mining")+"."):"Only woodland, hills or a timber or stone resource can have a camp.";
   if(t.owner==owner)return "Inside your borders your cities work it directly.";if(OutpostAt(t.x,t.y)!=null)return "There is already a camp here.";
   if(t.owner>=0&&!CanEnter(owner,t))return NationName(t.owner)+"'s land: needs an open borders agreement with them.";

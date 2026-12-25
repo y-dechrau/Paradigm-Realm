@@ -52,7 +52,7 @@ public partial class World {
   if(keepAnimalsFromSpawning||turn<DenRules.From||dens.Count>=DenLimit()||r.Next(DenRules.PlaceOneIn)!=0)return;
   int kind=FantasyLand?Fauna.PackKind:DenRules.Kinds[r.Next(DenRules.Kinds.Length)];var homes=AnimalCatalog.Homes[kind];
   for(int attempt=0;attempt<60;attempt++){
-   var t=tiles[r.Next(mapHeight*Width)];if(!AnimalGround(t)||t.owner>=0||t.resource!=0||t.village||t.ruin||t.road||t.farm||t.mine||t.fort||t.terrain==7)continue;
+   var t=tiles[r.Next(mapHeight*Width)];if(!AnimalGround(t)||t.owner>=0||t.resource!=0||t.village||t.ruin||t.oldSite>0||t.road||t.farm||t.mine||t.fort||t.terrain==7)continue;
    if(attempt<45&&!homes.Contains(t.terrain))continue;if(AnimalAt(t.x,t.y)!=null||dens.Any(d=>Distance(d.x,d.y,t.x,t.y)<DenRules.Apart))continue;
    if(camps!=null&&camps.Any(c=>Distance(c.x,c.y,t.x,t.y)<4))continue;
    if(units.Any(u=>Distance(u.x,u.y,t.x,t.y)<DenRules.ClearOf)||cities.Any(c=>Distance(c.x,c.y,t.x,t.y)<DenRules.ClearOf))continue;

@@ -1,0 +1,41 @@
+I found **two significant information leaks** and five smaller issues. I found no clear loss of research in ordinary play or broken save round-trip in the code paths I traced.
+
+### Findings, most serious first
+
+1. **Gateway revealed before investigation** — `GateExpedition.cs:175–179`, `OldWorld.cs:66`  
+   Searching a site near an undiscovered sun gate tells the player that a sun gate is nearby and how to open it. The code never checks whether the player has identified the gate.  
+   **Fix:** Keep awarding the sunstone, but describe it as an unexplained object until the gate has been investigated.
+
+2. **Rival searches leak through the gateway panel** — `GateExpedition.cs:55,173`  
+   `RuinNear()` reads the live search state of every nearby site, including those under fog or completely unexplored. The sunstone recovery hint disappears when a rival searches the last eligible surface.  
+   **Fix:** Make the hint conditional in wording and independent of hidden search progress, or base it exclusively on the player's remembered knowledge.
+
+3. **The world editor bypasses site protection** — `WorldEditor.cs:45–48`  
+   The editor can put farms, mines and forts directly onto permanent sites. It can also change their ground to water without removing the site.  
+   **Fix:** Reject incompatible painting operations when `t.oldSite>0`, retaining the road exception.
+
+4. **The opening page does not fully block input** — `RealmGame.cs:67–81`, `FoundationUI.cs:26–44`  
+   Global keyboard handling runs before `DrawStory()`. Escape can deselect the starting unit and then open the pause menu, clearing the opening guide. Ctrl+W can also enter developer controls while the story is displayed.  
+   **Fix:** Return early from `HandleGlobalInput()` while `StoryOpen()`, or draw the story before global input handling.
+
+5. **Purchasing the unlocking technology skips the discovery notice** — `EmpireSystems.cs:44`, `World.cs:840`, `OldWorld.cs:80–84`  
+   Research completion calls `OldWorldLearned()`, but purchasing the same technology does not. The depths become accessible without telling the player about known sites.  
+   **Fix:** Call `OldWorldLearned(0,id)` after a successful technology purchase.
+
+6. **Impossible research instructions after completing the technology tree** — `OldWorld.cs:75–77`  
+   When all technologies are known, the depths remain permanently unsearchable and the message repeatedly instructs the player to choose something to research.  
+   **Fix:** Distinguish an unselected research target from an exhausted technology tree. Give a non-research reward in the latter case, or explicitly explain that no further knowledge can be recovered.
+
+7. **Autosave restoration misses the opening-page reset** — `FoundationUI.cs:94–98`, `RealmGame.cs:30`  
+   `LoadFile()` clears `openingStory`, but the separate `LoadAuto()` implementation does not. I found no current caller of `LoadAuto()`, so this is a latent defect.  
+   **Fix:** Clear `openingStory` there too, preferably by sharing the successful-load initialisation.
+
+### Checks that looked sound
+
+- **Research:** `OldWorld.cs:62`, `World.cs:540,846,852` — the reward updates both player research counters, including when switching research and ending a turn.
+- **Persistence:** `OldWorld.cs:31–39`, `SaveCompaction.cs:30–35`, `FoundationUI.cs:84–89` — ordinary saves use Unity JSON serialisation. Realm expansion preserves tile references through `Realms.cs:95`. I found no separate production tile serialiser that drops these fields.
+- **Migration:** `World.cs:935` — version 49 names surviving home-world ruins without resurrecting previously exhausted ones.
+- **Visibility:** `World.cs:CopyKnown`, `HudTheme.cs:460` — the ordinary tile card conceals search progress under fog.
+- **Calendar and world separation:** The Year 1 calculation and fantasy-world exclusions look consistent with the requested design.
+
+I read the diff and all three new files, including `OldWorldChecks.cs` and `OldWorldShot.cs`. **This was a static, read-only review.** I did not edit files, build, run checks or launch Unity. Actual Unity serialisation callbacks, visual placement and opening-page interaction remain unverified.

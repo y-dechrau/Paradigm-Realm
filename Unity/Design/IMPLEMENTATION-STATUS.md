@@ -2,6 +2,11 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## The old world: ruins, opening page, Year 1 (25 Dec 2026; rules, save version 50)
+
+Implemented: on the home world six works of the old world replace the ancient ruins, stay on the map, are searched on the surface and later in their depths (`OldWorld.cs`); an opening page for new home-world games; years counted from Year 1. See `Unity/Design/Old-World-2026-12-25/README.md`. The fantasy world and the other worlds keep their relic sites.
+Planned or possible, not implemented: clues that piece the collapse together, explorers and rivals that seek sites out, further kinds of site, a different level of understanding for each find. Checked by csc-built `-ruleChecks`, `-fullChecks`, `-hudShot`, `-soak` runs and one older save; not Unity playtesting; not hand-played.
+
 ## Dunes and river mouths (24 Dec 2026)
 
 Implemented (drawing only, hexagon maps): dunes keep to their own part of their tile and off the water (`DuneRoom.cs`); river mouths are painted as part of the sea and lakes (`SeaGround.MouthAt`), replacing the enlarged old mouth outside the Depths. See `Unity/Design/Dunes-River-Mouths-2026-12-24/README.md`. Checked by csc-built `-hudShot` runs and engine checks only; not Unity playtesting; not hand-played.

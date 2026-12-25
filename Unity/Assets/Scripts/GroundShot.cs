@@ -12,7 +12,7 @@ public partial class RealmGame {
   world.Found(world.units.First(u=>u.owner==0&&u.type==0));world.RebuildTerritory();world.Reveal();
   while(world.NextNewGate()!=null){}gateScene=null;gateScenePicture=null;world.newContacts.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();cityScreen=false;detailsScreen="";selected=-1;
   var town=world.cities.First(c=>c.owner==0);var mid=world.At(town.x+9,town.y);var area=new List<Tile>();int[] lands={0,16,9,8,20,10,14};
-  for(int dy=-6;dy<=6;dy++)for(int dx=-7;dx<=7;dx++){var a=world.StepIn(mid.x,mid.y,dx,dy,7);if(a==null||a.realm!=0||area.Contains(a))continue;area.Add(a);a.terrain=lands[(dx+7)/2%lands.Length];a.woods=0;a.resource=0;a.seen=true;a.village=a.ruin=false;a.gateLink=0;a.farm=a.road=false;}
+  for(int dy=-6;dy<=6;dy++)for(int dx=-7;dx<=7;dx++){var a=world.StepIn(mid.x,mid.y,dx,dy,7);if(a==null||a.realm!=0||area.Contains(a))continue;area.Add(a);a.terrain=lands[(dx+7)/2%lands.Length];a.woods=0;a.resource=0;a.seen=true;a.village=a.ruin=a.oldDepths=false;a.oldSite=0;a.gateLink=0;a.farm=a.road=false;}
   // A village on each land, a glacier or two on the ice and the tundra.
   for(int k=0;k<7;k++){var v=world.StepIn(mid.x,mid.y,-7+k*2,(k&1)==0?-1:1,7);if(v!=null&&area.Contains(v)){v.village=true;}}
   foreach(int dy in new[]{-3,2}){var g=world.StepIn(mid.x,mid.y,5,dy,7);if(g!=null)g.terrain=15;g=world.StepIn(mid.x,mid.y,-1,dy+1,7);if(g!=null)g.terrain=15;}

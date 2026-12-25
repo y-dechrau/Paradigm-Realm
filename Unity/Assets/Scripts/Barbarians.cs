@@ -35,7 +35,7 @@ public partial class World {
  public int CampLimit(){if(!barbarians)return 0;int land=tiles.Count(t=>t.realm==0&&!IsWater(t.terrain)&&!IsImpassable(t.terrain));return Math.Max(2,land/BarbarianRules.LandPerCamp*DifficultyTable.Animals[Level]/100);}
  void SpawnCamp(Random r){
   for(int attempt=0;attempt<60;attempt++){
-   var t=tiles[r.Next(mapHeight*Width)];if(!BarbarianGround(t)||t.owner>=0||t.resource>0||t.village||t.ruin||CampAt(t.x,t.y)!=null||!OpenToRaider(t))continue;
+   var t=tiles[r.Next(mapHeight*Width)];if(!BarbarianGround(t)||t.owner>=0||t.resource>0||t.village||t.ruin||t.oldSite>0||CampAt(t.x,t.y)!=null||!OpenToRaider(t))continue;
    if(SeenByAnyone(t.x,t.y))continue;
    if(cities.Any(c=>Distance(c.x,c.y,t.x,t.y)<7)||units.Any(u=>Distance(u.x,u.y,t.x,t.y)<5)||camps.Any(c=>Distance(c.x,c.y,t.x,t.y)<10))continue;
    camps.Add(new BarbarianCamp{id=nextId++,x=t.x,y=t.y,nextRaid=turn+2});return;}

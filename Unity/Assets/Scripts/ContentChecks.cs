@@ -76,7 +76,7 @@ public static void Run(){
      var start=World.New(13);var firstSettler=start.units.First(u=>u.owner==0&&u.type==0);Check(start.SightRange(firstSettler)>=4,"the first settler sees 4 tiles from its start");firstSettler.moves--;Check(start.SightRange(firstSettler)<=3,"after moving it sees the usual range");
      var ruined=World.New(14,"Ruins",0,1,1,0,1,1);var ruin=ruined.tiles.FirstOrDefault(t=>t.ruin);Check(ruin!=null,"ruins appear on new maps");
      if(ruin!=null){var walker=ruined.Add(0,3,ruin.x,ruin.y);var from=new[]{-1,0,1}.SelectMany(dj=>new[]{-1,0,1}.Select(di=>ruined.Step(ruin.x,ruin.y,di,dj))).FirstOrDefault(t=>t!=null&&!(t.x==ruin.x&&t.y==ruin.y)&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain));
-      if(from!=null){walker.x=from.x;walker.y=from.y;walker.moves=6;ruin.owner=-1;if(ruined.Move(walker,ruin.x,ruin.y))Check(!ruin.ruin,"a unit explores the ruins once");}}}
+      if(from!=null){walker.x=from.x;walker.y=from.y;walker.moves=6;ruin.owner=-1;if(ruined.Move(walker,ruin.x,ruin.y))Check(ruin.oldSite>0&&(ruin.oldDepths||!ruin.ruin),"a unit searches the surface of the ruins, and they stay standing");}}}
     // Mountain ranges are capped at about sqrt(tiles)/4 connected peaks, so small maps are not walled off.
     {var peaks=World.New(9);int cap=Math.Max(4,(int)Math.Round(Math.Sqrt(peaks.tiles.Count(t=>t.realm==0))/4)),largest=0;var seen=new HashSet<Tile>();
      foreach(var t in peaks.tiles.Where(t=>t.realm==0&&(t.terrain==5||t.terrain==15))){if(!seen.Add(t))continue;int size=0;var stack=new Stack<Tile>();stack.Push(t);while(stack.Count>0){var a=stack.Pop();size++;for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var b=peaks.Step(a.x,a.y,dx,dy);if(b!=null&&b.realm==0&&(b.terrain==5||b.terrain==15)&&seen.Add(b))stack.Push(b);}}largest=Math.Max(largest,size);}
@@ -412,7 +412,7 @@ static void GateExpeditionChecks(){
     {var w2=World.New(306,"Keys",0,1,1,0,1,2,4,hex:true,rations:true);var city=w2.Found(w2.units.First(x=>x.owner==0&&x.type==0));w2.nations[0].faith=0;
      var sun=w2.tiles.FirstOrDefault(t=>t.realm==0&&t.gateLink>0&&w2.FarStyle(t)==4);var grove=w2.tiles.FirstOrDefault(t=>t.realm==0&&t.gateLink>0&&w2.FarStyle(t)==1);var rift=w2.tiles.FirstOrDefault(t=>t.realm==0&&t.gateLink>0&&w2.FarStyle(t)==8);
      Check(sun!=null&&grove!=null&&rift!=null,"this world has sun, grove and rift seals");
-     if(sun!=null){int before=w2.GateNeed(sun,0).gold;var site=w2.Step(sun.x,sun.y,1,0)??w2.Step(sun.x,sun.y,-1,0);site.terrain=0;site.ruin=true;Check(w2.RuinNear(sun)&&w2.GateNeed(sun,0).main.Contains("ruin"),"a sun seal points to the ruin nearby");
+     if(sun!=null){int before=w2.GateNeed(sun,0).gold;var site=w2.Step(sun.x,sun.y,1,0)??w2.Step(sun.x,sun.y,-1,0);site.terrain=0;site.ruin=true;site.oldSite=1;site.oldDepths=false;site.seen=true;Check(w2.RuinNear(sun)&&w2.GateNeed(sun,0).main.Contains("ruin"),"a sun seal points to the ruin nearby");
       var finder=w2.Add(0,2,site.x,site.y);w2.ExploreRuinForCheck(finder);Check(w2.HasSunstone(0,sun)&&w2.GateNeed(sun,0).gold<before&&w2.GateNeed(sun,1).gold==before,"exploring it wins the sunstone, for the finder only ("+before+" gold to "+w2.GateNeed(sun,0).gold+")");}
      if(grove!=null){int before=w2.GateNeed(grove,0).faith;city.x=grove.x;city.y=grove.y;Check(!w2.ShrineNear(0,grove),"no shrine yet");w2.GiveBuildingForCheck(city,World.ShrineBuilding);Check(w2.ShrineNear(0,grove)&&w2.GateNeed(grove,0).faith<before,"a Shrine near a grove seal stands in for the faith ("+before+" to "+w2.GateNeed(grove,0).faith+")");}
      if(rift!=null){foreach(int side in new[]{0,1}){var w3=World.New(306,"Keys",0,1,1,0,1,2,4,hex:true,rations:true);var r3=w3.tiles.First(t=>t.realm==0&&t.gateLink>0&&w3.FarStyle(t)==8);var far3=w3.GateTwin(r3);
@@ -801,7 +801,7 @@ static void EighthNovemberChecks(){
      d.SetThreat(1,2,60);d.turn=5*(d.turn/5+1)-1;d.UpdatePosture(1);Check(d.Posture(1)==DiplomacyFlavours.Defensive&&d.PostureSoldiers(1)==2,"a rival that fears a neighbour turns defensive and arms");}
 }
 static void LivingWorldChecks(){
-    var w=World.New(281,"Living",0,1,1,0,1,2,4,hex:true,natives:false,rations:true);Check(w.livingWorld&&w.log.Any(l=>l.StartsWith("Before history"))&&w.grudges.Count>0,"the world starts with a remembered past");
+    var w=World.New(281,"Living",0,1,1,0,1,2,4,hex:true,natives:false,rations:true);Check(w.livingWorld&&w.log.Any(l=>l.StartsWith("Before the first year"))&&w.grudges.Count>0,"the world starts with a remembered past");
     var city=w.Found(w.units.First(u=>u.owner==0&&u.type==0));w.EndTurn();{var ruler=w.Ruler(0);Check(ruler!=null&&ruler.traitA!=ruler.traitB&&ruler.name!="","a ruler is a person with two traits");}
     Check(w.characters.All(p=>p.city<0),"no city has a governor");
     // Grudges never fade and colour diplomacy.

@@ -52,7 +52,7 @@ public partial class World {
    case 0:c.techs.Add("writing");c.gold+=h(40);c.main="Frost seal: read its frozen inscription ("+TechnologyCatalog.Called("writing")+") and bring fuel to thaw it ("+h(40)+" gold).";break;
    case 1:if(shrine)c.main="Grove seal: the Shrine in your city nearby tends the shrine before the gate. Nothing more is asked.";else{c.faith+=h(40);c.main="Grove seal: restore the shrine that stands before it ("+h(40)+" faith), or build a Shrine in a city of yours within "+GateApproach.ShrineReach+" tiles.";}break;
    case 2:c.resource=2;c.main="Obsidian seal: break it with iron (a source of Iron), and expect its guardians to fight harder.";break;
-   case 4:if(stone)c.main="Sun seal: the sunstone your people recovered from the ruin is ready to set in its arch.";else{c.gold+=h(80);c.main="Sun seal: set a sunstone in its arch, bought from traders ("+h(80)+" gold)"+(RuinNear(gate)?", or recovered by exploring the ruin within "+GateApproach.RuinReach+" tiles.":".");}break;
+   case 4:if(stone)c.main="Sun seal: the sunstone your people found among the ruins is ready to set in its arch.";else{c.gold+=h(80);c.main="Sun seal: set a sunstone in its arch, bought from traders ("+h(80)+" gold)"+(RuinNear(gate)?", or found by the first people to search a ruin within "+GateApproach.RuinReach+" tiles.":".");}break;
    case 8:c.faith+=h(30);c.gold+=h(30);c.main="Rift seal: feed both of its halves ("+h(30)+" faith and "+h(30)+" gold) and choose which to empower: the living side makes the landing fertile, the burning side dries it and shows more of the land beyond.";break;
    default:c.gold+=h(50);c.main="An old seal: pay for the work of breaking it ("+h(50)+" gold).";break;
   }
@@ -170,13 +170,13 @@ public partial class World {
  public void DangerRange(Tile gate,out int lo,out int hi){int d=GateDanger(gate);bool up=GatePair(gate)%2==0;lo=up?d:d-1;hi=up?d+1:d;if(lo<1){lo=1;hi=2;}if(hi>3){hi=3;lo=2;}}
  public string DangerText(Tile gate,int owner=-1){if(owner>=0){var read=StudyOf(owner,gate);if(read!=null&&read.method>=2)return GateApproach.Danger[GateDanger(gate)].ToLower()+" (measured)";}int lo,hi;DangerRange(gate,out lo,out hi);return GateApproach.Danger[lo].ToLower()+" to "+GateApproach.Danger[hi].ToLower();}
  // A Sun seal's sunstone can be recovered instead of bought: any unit of a civilisation that explores a ruin within reach of the gate.
- public bool RuinNear(Tile gate){var home=HomeSide(gate);if(home==null)return false;foreach(var t in tiles)if(t.ruin&&t.realm==home.realm&&Distance(t.x,t.y,home.x,home.y)<=GateApproach.RuinReach)return true;return false;}
+ public bool RuinNear(Tile gate){var home=HomeSide(gate);if(home==null)return false;foreach(var t in tiles)if((t.ruin||t.oldSite>0)&&t.seen&&t.realm==home.realm&&Distance(t.x,t.y,home.x,home.y)<=GateApproach.RuinReach)return true;return false;}
  public bool HasSunstone(int owner,Tile gate){var s=StudyOf(owner,gate);return s!=null&&s.sunstone;}
  internal void GateRuinFound(int owner,Tile ruin)
  {
   if(gateStudies==null||!gatesLocked||ruin==null)return;
   foreach(var t in tiles){if(t.gateLink<=0||t.realm!=ruin.realm||GateOpen(t)||FarStyle(t)!=4||HomeSide(t)!=t||Distance(t.x,t.y,ruin.x,ruin.y)>GateApproach.RuinReach)continue;
-   var s=StudyFor(owner,t);if(s.sunstone)continue;s.sunstone=true;if(owner==0)Note("Among the ruin's stones your people found a sunstone. The sun gate nearby will take it in place of gold.");}
+   var s=StudyFor(owner,t);if(s.sunstone)continue;s.sunstone=true;if(owner==0)Note(GateExplained(0,t)?"Among the ruins your people found a sunstone. The sun gate nearby will take it in place of gold.":"Among the ruins your people found a golden stone, warm to the touch. Nobody can say what it is for, and they have kept it.");/* a gateway not yet read is not named, nor told of (ChatGPT's review, 25 Dec 2026) */}
  }
  // A Grove seal asks for its shrine to be tended: a Shrine in a city of the owner's near the gate does it.
  public bool ShrineNear(int owner,Tile gate){var home=HomeSide(gate);if(home==null)return false;foreach(var c in cities)if(c.owner==owner&&Distance(c.x,c.y,home.x,home.y)<=GateApproach.ShrineReach&&HasBuilding(c,ShrineBuilding))return true;return false;}

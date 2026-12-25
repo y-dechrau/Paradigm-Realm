@@ -42,8 +42,9 @@ public partial class RealmGame {
   EditorClick(t,cell);e.Use();return true;}
  void EditorClick(Tile t,int cell){
   edTile=cell;
+  if(edTab==1&&t.oldSite>0&&!edErase&&(edLand==1||edLand>=3)){edSay=World.OldSiteBlocks;return;}
   if(edTab==1){
-   if(edLand==0){t.terrain=edTerrain;t.woods=0;if(World.WetForChecks(edTerrain)){t.road=t.farm=t.mine=t.fort=false;}}
+   if(edLand==0){t.terrain=edTerrain;t.woods=0;if(World.WetForChecks(edTerrain)){t.road=t.farm=t.mine=t.fort=false;if(t.oldSite>0){t.ruin=t.oldDepths=false;t.oldSite=0;}}}
    else if(edLand==1)t.resource=edErase?0:edResource;
    else if(edLand==2)t.road=!edErase;else if(edLand==3){t.farm=!edErase;if(t.farm)t.mine=false;}else if(edLand==4){t.mine=!edErase;if(t.mine)t.farm=false;}else t.fort=!edErase;
    edChanged=true;world.EndVisibilityCache();ClearIso();}
@@ -125,7 +126,7 @@ public partial class World {
   lines.Add(LandName(t.terrain,t.x,t.y)+" at "+t.x+", "+t.y+(HasRealms?" · "+RealmNames[Math.Max(0,Math.Min(RealmNames.Length-1,t.realm))]:""));
   lines.Add("  terrain "+t.terrain+(t.woods>0?" · wooded":"")+(t.cleared?" · cleared":""));
   if(t.resource>0&&t.resource<ResourceNames.Length)lines.Add("Resource: "+ResourceNames[t.resource]+" ("+t.resource+")");
-  var made=new List<string>();if(t.road)made.Add("road");if(t.farm)made.Add("farm");if(t.mine)made.Add("mine");if(t.fort)made.Add("fort");if(t.village)made.Add("tribal village");if(t.ruin)made.Add("ruin");if(t.gateLink>0)made.Add("gateway");
+  var made=new List<string>();if(t.road)made.Add("road");if(t.farm)made.Add("farm");if(t.mine)made.Add("mine");if(t.fort)made.Add("fort");if(t.village)made.Add("tribal village");if(t.oldSite>0)made.Add(OldWorld.Names[t.oldSite]+(t.oldDepths?" (depths closed)":t.ruin?" (not searched)":" (searched)"));else if(t.ruin)made.Add("relic site");if(t.gateLink>0)made.Add("gateway");
   if(made.Count>0)lines.Add("On it: "+string.Join(", ",made.ToArray()));
   lines.Add(t.owner>=0&&t.owner<civCount?"Land of "+NationName(t.owner)+" ("+t.owner+")":"Nobody's land");
   var c=cities.Find(k=>k.x==t.x&&k.y==t.y);

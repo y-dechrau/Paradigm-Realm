@@ -8,7 +8,7 @@ public partial class World {
  public string WhyInvalid(){
   var tests=new List<KeyValuePair<string,Func<bool>>>();Action<string,Func<bool>> t=(n,f)=>tests.Add(new KeyValuePair<string,Func<bool>>(n,f));
   t("materials",()=>!MaterialsValid());t("forces",()=>!ForcesValid());t("empire",()=>!EmpireValid());t("diplomacy",()=>!DiplomacyValid());t("flags",()=>!FlagsValid());
-  t("version",()=>version!=SaveVersion);t("gate studies",()=>!GateStudiesValid());t("dimension data",()=>!DimensionDataValid());t("living-world lists",()=>characters==null||grudges==null||stories==null||artifacts==null);
+  t("version",()=>version!=SaveVersion);t("old-world sites",()=>!OldSitesValid());t("gate studies",()=>!GateStudiesValid());t("dimension data",()=>!DimensionDataValid());t("living-world lists",()=>characters==null||grudges==null||stories==null||artifacts==null);
   t("doctrines",()=>nations.Any(n=>n.doctrines==null||n.doctrines.Length!=DoctrineCatalog.Count||n.doctrine<-1||n.doctrine>=DoctrineCatalog.Count||n.devotion<0));
   t("priority rates",()=>nations.Any(n=>n.militaryRate<0||n.scienceRate<0||n.militaryRate+n.scienceRate>100));
   t("religion",()=>!ReligionValid());t("realms",()=>!RealmsValid());t("ports",()=>!PortValid());t("village owners",()=>tiles.Any(x=>x.villageOwner< -1||x.villageOwner>=civCount));

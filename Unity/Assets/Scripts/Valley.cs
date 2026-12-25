@@ -43,7 +43,7 @@ public partial class World {
   return best!=null;}
  void DressGround(Tile best,Tile midTile,Tile millTile,Tile up){
   Func<Tile,bool> dry=t=>t!=null&&t.realm==0&&t.terrain!=7&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain);
-  foreach(var t in TilesAround(best.x,best.y,7)){t.village=false;t.ruin=false;t.resource=0;t.farm=t.mine=t.fort=false;t.road=false;t.woods=0;if(!dry(t))continue;if(Distance(t.x,t.y,best.x,best.y)<=5){t.terrain=0;t.cleared=true;}}
+  foreach(var t in TilesAround(best.x,best.y,7)){t.village=false;t.ruin=t.oldDepths=false;t.oldSite=0;t.resource=0;t.farm=t.mine=t.fort=false;t.road=false;t.woods=0;if(!dry(t))continue;if(Distance(t.x,t.y,best.x,best.y)<=5){t.terrain=0;t.cleared=true;}}
   units.RemoveAll(u=>u.owner!=0&&Distance(u.x,u.y,best.x,best.y)<=12);cities.RemoveAll(c=>Distance(c.x,c.y,best.x,best.y)<=10);animals=new List<Animal>();}
  bool DressRest(bool awaken,Tile best,int bestArm,Tile midTile,Tile millTile,Tile up,Func<Tile,bool> dry,Func<Tile,Tile> down){
   Tile farSide=Step(best.x,best.y,HexDi[bestArm],HexDj[bestArm]),nearSide=Step(best.x,best.y,-HexDi[bestArm],-HexDj[bestArm]);

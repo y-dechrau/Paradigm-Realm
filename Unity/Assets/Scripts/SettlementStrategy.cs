@@ -23,6 +23,7 @@ namespace ParadigmRealm {
    if(owner<0||owner>=nations.Length||At(x,y)==null)return "Outside the map.";
    var t=known?SettlementTile(owner,x,y):At(x,y);if(t==null)return "Explore this tile first.";
    if(IsImpassable(t.terrain))return "Cities require passable land.";
+   if(t.oldSite>0)return "The ruins of the old world stand here; settle beside them.";
    if(t.terrain==14||t.terrain==15)return "Nothing grows on the polar ice; a city cannot survive here.";
    // Burning ground (the home world's volcanoes, the Depths' magma): everyone standing there burns every turn, a garrison included, so no town
    // is founded on it (soak test, 22 Dec 2026: demon peoples settled on magma and their guards never healed).

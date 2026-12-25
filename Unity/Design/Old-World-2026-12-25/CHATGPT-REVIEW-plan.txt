@@ -1,0 +1,45 @@
+**The plan is sound, with two important corrections before implementation.** Research rewards can currently disappear, and keeping `ruin=true` after the first search changes several unrelated systems.
+
+### 1. Site state and saves
+
+- **World.cs:7, 935–950; Dimensions.cs:84; ValidWhy.cs:8–15.** Increase save version 49 to 50. Migrate only remaining home-world ruins. Previously searched ruins cannot be reconstructed reliably. Validate kind 0–6 and consistent search states in both validators.
+- I recommend these three states for `oldSite>0`.
+
+| State | ruin | oldDepths |
+|---|---|---|
+| Untouched | true | false |
+| Surface searched | true | true |
+| Exhausted | false | false |
+
+Use shared helpers for physical presence, surface availability and depth eligibility.
+
+### 2. Generation and occupation
+
+- **World.cs:299,334; FantasyLand.cs:16; Workers.cs:54–59.** Resources and villages precede ruins, which precede realms and natives. Ruins currently permit resources underneath. Exclude resources if the pictures would clash. Assign kinds using a separate deterministic shuffle, preserving generation RNG. Terrain preferences should be soft so all six remain possible.
+- **Realms.cs:103,128–140,170; GateSites.cs:166.** Preserve independent relic generation and gateway/start exclusions. Use `realm==0 && !FantasyLand`.
+- **SettlementStrategy.cs:45; World.cs:500,774,814; SiteCompetition.cs:43–50.** Towns, farms, mines, forts, roads and worker camps have no ruin exclusion. Founding also creates a road. I recommend allowing roads, reserving sites against buildings and settlement, and checking automated workers and settlers too.
+- **Barbarians.cs:38; Dens.cs:55.** Exhausted sites become available for camps and dens. Test physical presence instead.
+- **Valley.cs:46; WorldEditor.cs:46–48,99,128.** Scenario clearing and incompatible terrain painting must clear all site fields.
+
+### 3. Rewards and movement
+
+- **Workers.cs:62–68; World.cs:540,840,846.** Existing research salvage updates national progress, but changing research or ending the turn overwrites it from `science`. Synchronise both for player rewards. Use owner-specific `ResearchCost`; leave depths unclaimed without active research. Normal research processing can handle completion.
+- **TechnologyCatalog.cs:22,35.** Mathematics uses `"maths"`. Preserve the existing noncombat gold fallback and realm multipliers.
+- **World.cs:750–753; Realms.cs:188.** Ordinary rival movement already searches. Only the stack leader triggers it. Gateway landing changes coordinates directly. Award one stage per entry, even when already qualified.
+- **RivalScouts.cs:35–37; EmpireSystems.cs:115–148,177–195.** Explorers target villages and frontiers, ignoring known ruins. Extend village-style detours to known, eligible sites without revealing unseen destinations or repeatedly targeting locked depths.
+
+### 4. Rendering and information
+
+- **IsoRenderer.cs:287,358,491–534,548; LookSample.cs:67–85,104,172–192.** Replace both old sprites and column fallback on home sites. Suppress competing trees and scenery during row gathering. Preserve hill elevation, river positioning and town precedence.
+- **World.cs:366,439–441; HudTheme.cs:460.** Both remembered copies omit ruins, while rendering and cards inspect live tiles. Remember site state or show only permanent identity under mist. Otherwise distant rival searches leak information.
+- **MiniMapArt.cs:37,103–124.** No existing ruin marker. Any addition must respect discovery and viewed realm.
+
+### 5. Other dependencies
+
+- **FaithWorld.cs:134,137,317.** Use permanent identity for sacred-site selection and naming.
+- **GateExpedition.cs:55,173–179.** Award sunstones only on surface discovery. Otherwise another civilisation could collect one from the depths. `RuinNear` also examines undiscovered tiles.
+- **ContentChecks.cs:77–79,415–416.** Update one-search and wording assertions. Review **Tutorial.cs:42,51; GateHints.cs:25**.
+- **World.cs:878.** Expected years at turns 1/51/151/201 are 1/1001/2001/2251.
+- **RealmGame.cs:108–112; Tutorial.cs:112–125.** Show the opening before either welcome or guide, exclusively on new home games. Keep gateways unmentioned.
+
+Read-only review. No edits, builds or Unity testing.

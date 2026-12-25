@@ -27,7 +27,7 @@ namespace ParadigmRealm
         bool HasSavedGame(){return File.Exists(SavePath)||NamedSaves().Length>0;}
         string[] NamedSaves(){try{return Directory.GetFiles(Application.persistentDataPath,"earth-named-*.json").OrderByDescending(File.GetLastWriteTimeUtc).ToArray();}catch{return new string[0];}}
         void Load(){var candidates=NamedSaves().Concat(File.Exists(SavePath)?new[]{SavePath}:new string[0]);LoadFile(activeSavePath??candidates.OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault()??SavePath);}
-        void LoadFile(string path){try{var next=SaveCompaction.FromSave(File.ReadAllText(path));if(next!=null)next.UpgradeSave();if(next==null||!next.Valid())throw new Exception("Invalid or incompatible save.");world=next;world.dormantWorlds=true;world.lifeways=true;world.EnableStatecraft();world.EnableDiplomacyTech();world.EnableGarrisons();world.ForgetRumouredGates();world.PartRaiders();world.RetireMegatheriums();world.SettleFauna();world.RetireConcord();world.RebalanceOpinion();world.EnableMaterials();ResetDiplomacyUI();renameText=world.civilisationName;selected=world.units.Where(u=>u.owner==0).Select(u=>u.id).DefaultIfEmpty(-1).First();cityId=-1;cityScreen=false;researchScreen=false;detailsScreen="";pauseMenu=false;loadScreen=false;Center();hasSession=true;mainMenu=false;activeSavePath=Path.GetFileName(path).StartsWith("earth-auto-")?null:path;status="Game loaded.";}catch(Exception e){status="Could not load: "+e.Message;}}
+        void LoadFile(string path){try{var next=SaveCompaction.FromSave(File.ReadAllText(path));if(next!=null)next.UpgradeSave();if(next==null||!next.Valid())throw new Exception("Invalid or incompatible save.");world=next;world.dormantWorlds=true;world.lifeways=true;world.EnableStatecraft();world.EnableDiplomacyTech();world.EnableGarrisons();world.ForgetRumouredGates();world.PartRaiders();world.RetireMegatheriums();world.SettleFauna();world.RetireConcord();world.RebalanceOpinion();world.EnableMaterials();ResetDiplomacyUI();openingStory=false;renameText=world.civilisationName;selected=world.units.Where(u=>u.owner==0).Select(u=>u.id).DefaultIfEmpty(-1).First();cityId=-1;cityScreen=false;researchScreen=false;detailsScreen="";pauseMenu=false;loadScreen=false;Center();hasSession=true;mainMenu=false;activeSavePath=Path.GetFileName(path).StartsWith("earth-auto-")?null:path;status="Game loaded.";}catch(Exception e){status="Could not load: "+e.Message;}}
         void NextUnit(){idleDue=false;ShowIdle(true);}
         void EndTurn(){if(turnRunning||world.result!="")return;turnRunning=true;StartCoroutine(RunTurn());}
         void Styles(){if(title!=null)return;title=new GUIStyle(GUI.skin.label){fontSize=26,fontStyle=FontStyle.Bold};heading=new GUIStyle(GUI.skin.label){fontSize=17,fontStyle=FontStyle.Bold};body=new GUIStyle(GUI.skin.label){fontSize=14,wordWrap=true};small=new GUIStyle(body){fontSize=12};button=new GUIStyle(GUI.skin.button){fontSize=13,wordWrap=true};}
@@ -78,7 +78,7 @@ namespace ParadigmRealm
             FollowGateArrival();mapClock.Start();DrawMap();mapClock.Stop();hudClock.Start();if(editorOn)DrawEditor();else DrawHud();hudClock.Stop();DrawRealmBanner();DrawComposePickBar();DrawValleyMarkBar();DrawRealmMenu();
             // Prompts, the tutorial and the guide keep their 1280 design, centred on the display.
             if(tilePicker&&gateScene==null&&gatePanel==null&&!CampPanelOpen()&&!SitePanelOpen()&&!ValleyTalkOpen()&&!ComposeOpen()&&foundStage<=0)DrawTilePicker();
-            Centred();if(!guide)DrawTutorial();
+            Centred();if(StoryOpen()){DrawStory();DrawSaveToast();return;}if(!guide)DrawTutorial();
             if(guide)DrawGuide();if(confirmNew){GUI.Box(new Rect(420,270,440,190),"");GUILayout.BeginArea(new Rect(445,290,390,145));GUILayout.Label("Start a new world?",heading);GUILayout.Label("Save first if you want to keep your current game.",body);if(Button("Start new game")){confirmNew=false;nameSetup=true;GUIUtility.ExitGUI();}if(Button("Cancel"))confirmNew=false;GUILayout.EndArea();}
             MasteryWatch();if(MasteryPanelOpen()){DrawMasteryPanel();DrawSaveToast();return;}
             if(GameEndOpen()){DrawGameEnd();DrawSaveToast();return;}
@@ -109,7 +109,7 @@ namespace ParadigmRealm
             selected=world.units.First(u=>u.owner==0).id;cityId=-1;
             sideScroll=Vector2.zero;researchScreen=false;detailsScreen="";cityScreen=false;pauseMenu=false;activeSavePath=null;Center();hasSession=true;mainMenu=false;
             // With the tutorial on, its guide replaces the opening help page.
-            guide=!tutorialOn;confirmNew=false;status="Select your Settler, then Found city.";StartTutorialForNewGame();
+            guide=!tutorialOn;confirmNew=false;status="Select your Settler, then Found city.";StartTutorialForNewGame();BeginStory();
         }
         void QuitGame()
         {

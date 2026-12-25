@@ -48,24 +48,26 @@ public partial class World {
 }
 }
 namespace ParadigmRealm {
-// Ancient ruins (owner request, 31 Oct 2026): rare, scattered at random on open land away from the starts. The first land
+// Ruins (owner request, 31 Oct 2026): rare, scattered at random on open land away from the starts. On the home world they are works of the
+// old world since 25 Dec 2026 (OldWorld.cs); what follows here is the relic sites of the fantasy world and the other worlds. The first land
 // unit to step in explores them once: gold, research, a map of the surroundings, or battle-hardened veterans.
 public partial class World {
  public void SeedRuins(){
   var r=new Random(seed^0x51ad);int wanted=Math.Max(2,tiles.Length/320),made=0;
   foreach(var t in tiles.OrderBy(t=>Lattice(seed+77,t.x,t.y,9))){
-   if(made>=wanted)break;if(IsWater(t.terrain)||IsImpassable(t.terrain)||Barren(t.terrain)||t.village||t.ruin)continue;
+   if(made>=wanted)break;if(IsWater(t.terrain)||IsImpassable(t.terrain)||Barren(t.terrain)||t.village||t.ruin||!FantasyLand&&!OldSiteGround(t))continue;
    if(cities.Any(c=>Distance(c.x,c.y,t.x,t.y)<5)||units.Any(u=>Distance(u.x,u.y,t.x,t.y)<4)||tiles.Any(o=>o.ruin&&Distance(o.x,o.y,t.x,t.y)<8))continue;
    if(r.Next(3)==0)continue;t.ruin=true;made++;
   }
+  NameOldSites();
  }
  void ExploreRuin(Unit u){
-  var t=At(u.x,u.y);if(t==null||!t.ruin||IsNaval(u.type))return;t.ruin=false;GateRuinFound(u.owner,t);var n=nations[u.owner];int roll=Math.Abs(seed*31+t.x*17+t.y*13+turn)%4;string what;int k=RealmBonus(t.realm);// relics in the parallel worlds are richer (x2, or x3 in the Ashen Waste and Infernal Depths)
+  var t=At(u.x,u.y);if(t==null||!t.ruin||IsNaval(u.type))return;if(t.oldSite>0){SearchOldSite(u,t);return;}t.ruin=false;GateRuinFound(u.owner,t);var n=nations[u.owner];int roll=Math.Abs(seed*31+t.x*17+t.y*13+turn)%4;string what;int k=RealmBonus(t.realm);// relics in the parallel worlds are richer (x2, or x3 in the Ashen Waste and Infernal Depths)
   if(roll==0){int g=(25+Math.Abs(t.x*7+t.y)%4*10)*k;n.gold+=g;if(u.owner==0)gold=n.gold;what="a buried treasury: "+g+" gold";}
-  else if(roll==1&&n.research>=0){int gain=Math.Max(10,ResearchCost(n.research,u.owner)/2)*k;n.progress[n.research]+=gain;what="old scrolls: +"+gain+" towards "+TechNames[n.research];}
+  else if(roll==1&&n.research>=0){int gain=Math.Max(10,ResearchCost(n.research,u.owner)/2)*k;FindResearch(u.owner,gain);what="old scrolls: +"+gain+" towards "+TechNames[n.research];}
   else if(roll==2){for(int dj=-6;dj<=6;dj++)for(int di=-6;di<=6;di++){var s=StepIn(u.x,u.y,di,dj,6);if(s!=null)LearnTile(u.owner,s);}what="an ancient map of the land around";}
   else{if(Power[u.type]>0){u.victories=Math.Max(u.victories,2);u.promotion=Math.Max(u.promotion,1);what="a war shrine: the "+UnitNames[u.type]+" becomes a Veteran";}else{n.gold+=30*k;if(u.owner==0)gold=n.gold;what="old trade goods: "+(30*k)+" gold";}}
-  if(u.owner==0)Note(UnitNames[u.type]+" explored "+(t.realm>0?"a relic site of the "+RealmNames[t.realm]:"ancient ruins")+" and found "+what+".");
+  if(u.owner==0)Note(UnitNames[u.type]+" explored "+(t.realm>0?"a relic site of the "+RealmNames[t.realm]:"a relic site")+" and found "+what+".");
  }
 }
 }

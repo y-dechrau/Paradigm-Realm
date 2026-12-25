@@ -163,7 +163,7 @@ public partial class World {
    int cellNo=t.y*Width+t.x;if(!unresolvedGates.Contains(cellNo))unresolvedGates.Add(cellNo);}
  }
  // Ground a gate may be put on or moved to: nothing standing or built there.
- bool FreeGateGround(Tile q){return !q.village&&!q.ruin&&q.resource==0&&!cities.Any(c=>c.x==q.x&&c.y==q.y)&&!units.Any(u=>u.x==q.x&&u.y==q.y)&&!(raiders!=null&&raiders.Any(r=>r.x==q.x&&r.y==q.y))&&!(camps!=null&&camps.Any(c=>c.x==q.x&&c.y==q.y))&&!(animals!=null&&animals.Any(a=>a.x==q.x&&a.y==q.y));}
+ bool FreeGateGround(Tile q){return !q.village&&!q.ruin&&q.oldSite==0&&q.resource==0&&!cities.Any(c=>c.x==q.x&&c.y==q.y)&&!units.Any(u=>u.x==q.x&&u.y==q.y)&&!(raiders!=null&&raiders.Any(r=>r.x==q.x&&r.y==q.y))&&!(camps!=null&&camps.Any(c=>c.x==q.x&&c.y==q.y))&&!(animals!=null&&animals.Any(a=>a.x==q.x&&a.y==q.y));}
  // A required far end with no eligible ground: the world's own recovery, a jungle clearing like its emergency island (a grass tile
  // ringed by jungle), so the far end always has a fitting design.
  void ClearingForGate(Tile t){bool depths=t.realm==Infernal.Realm;t.terrain=depths?Infernal.Plains:0;for(int k=0;k<6;k++){var q=Nb(t,k);if(q!=null&&q.realm==t.realm&&!PixelArt.IsWater(q.terrain)&&!IsImpassable(q.terrain)&&q.gateLink==0)q.terrain=depths?Infernal.Forest:11;}}

@@ -86,11 +86,11 @@ public partial class World {
  public int GrudgePenalty(int observer,int other){if(!livingWorld||grudges==null)return 0;int n=0;foreach(var g in grudges)if(g.holder==observer&&g.against==other)n++;return Math.Min(40,n*10)+GraveLeverage(observer,other);}
  internal void CityCaptured(City c,int from,int to){GodCityLost(from,c);if(!livingWorld)return;AddScar(c,LivingCatalog.ScarConquest);AddGrudge(from,to,1,"captured "+c.name);StealArtifacts(c,to);}
  // Before the first turn: a few ancient wrongs between the home civilisations, remembered in the Chronicle and in every later dealing.
- static readonly string[] AncientWrongs={"burned the ancestral city of {0}","broke the sacred oath sworn at {0}","carried off the treasure of {0}","murdered the envoys of {0}","drowned the harvest of {0}"};
+ static readonly string[] AncientWrongs={"burned the winter camp at {0}","broke the sacred oath sworn at {0}","carried off the winter stores of {0}","murdered the envoys sent from {0}","drove off the herds of {0}"};
  void WriteAncientHistory(){
   var r=new Random(seed*17+5);var homes=Enumerable.Range(0,civCount).Where(HasPeople).ToList();if(homes.Count<2)return;int events=Math.Min(6,2+homes.Count/2);
   for(int k=0;k<events;k++){int a=homes[r.Next(homes.Count)],b=homes[r.Next(homes.Count)];if(a==b)continue;string place=SharedCityNames[r.Next(SharedCityNames.Length)];int years=50+r.Next(16)*25;string what=string.Format(AncientWrongs[r.Next(AncientWrongs.Length)],place);
-   AddGrudge(b,a,2,what+", "+years+" years ago");LogInsert("Before history: "+years+" years ago "+NationName(a)+" "+what+". "+NationName(b)+" has not forgotten.",-1);}
+   AddGrudge(b,a,2,what+", "+years+" years ago");LogInsert("Before the first year: "+years+" years ago "+NationName(a)+" "+what+". "+NationName(b)+" has not forgotten.",-1);}
  }
  // ---------- materials ----------
  // Gear from what the city can really supply: a Workshop or Barracks, and iron (or bronze) reaching it by road.

@@ -131,10 +131,10 @@ public partial class World {
  }
  void ChooseSacredSites(FaithRecord f,City holy,int count){
   if(holy==null)return;var found=new List<KeyValuePair<int,int>>();
-  for(int dj=-3;dj<=3;dj++)for(int di=-3;di<=3;di++){var t=StepIn(holy.x,holy.y,di,dj,3);if(t==null||t.x==holy.x&&t.y==holy.y)continue;int score=t.ruin?5:t.terrain==17?4:t.terrain==5||t.terrain==15?3:t.terrain==6?3:t.terrain==7?2:0;if(score>0&&!faithRecords.Any(o=>o.sites.Contains(t.y*Width+t.x)))found.Add(new KeyValuePair<int,int>(t.y*Width+t.x,score*10-Distance(t.x,t.y,holy.x,holy.y)));}
+  for(int dj=-3;dj<=3;dj++)for(int di=-3;di<=3;di++){var t=StepIn(holy.x,holy.y,di,dj,3);if(t==null||t.x==holy.x&&t.y==holy.y)continue;int score=t.ruin||t.oldSite>0?5:t.terrain==17?4:t.terrain==5||t.terrain==15?3:t.terrain==6?3:t.terrain==7?2:0;if(score>0&&!faithRecords.Any(o=>o.sites.Contains(t.y*Width+t.x)))found.Add(new KeyValuePair<int,int>(t.y*Width+t.x,score*10-Distance(t.x,t.y,holy.x,holy.y)));}
   foreach(var s in found.OrderByDescending(a=>a.Value).Take(count))f.sites.Add(s.Key);
  }
- public string SiteName(int cell){var t=tiles[cell];return (t.ruin?"Ancient temple":t.terrain==17?"Fire mountain":t.terrain==5||t.terrain==15?"Sacred mountain":t.terrain==6?"Holy lake":t.terrain==7?"Holy river":"Sacred grove")+" ("+t.x+", "+t.y+")";}
+ public string SiteName(int cell){var t=tiles[cell];return (OldWorld.Is(t.oldSite)?char.ToUpper(OldWorld.Short[t.oldSite][0])+OldWorld.Short[t.oldSite].Substring(1):t.ruin?"Relic site":t.terrain==17?"Fire mountain":t.terrain==5||t.terrain==15?"Sacred mountain":t.terrain==6?"Holy lake":t.terrain==7?"Holy river":"Sacred grove")+" ("+t.x+", "+t.y+")";}
  public int SitesHeld(int r,int owner){var f=Record(r);if(f==null)return 0;return f.sites.Count(s=>s>=0&&s<tiles.Length&&tiles[s].owner==owner);}
  // ---------- institutions and authority ----------
  public int InstitutionLevel(int r){
@@ -314,7 +314,7 @@ public partial class World {
    var f=Record(n.founded);var holy=f==null?null:cities.Find(c=>c.id==f.holyCity&&c.owner==o);
    if(f!=null&&holy!=null&&holy.pop>=5&&turn-f.lastProphet>=30&&rnd.Next(40)==0)RaiseEvent(new FaithEvent{kind=FaithCatalog.ProphetEvent,owner=o,religion=f.religion,city=holy.id});
    int state=StateReligion(o);
-   if(state>=0&&rnd.Next(60)==0){var spot=tiles.FirstOrDefault(t=>t.owner==o&&t.realm==0&&(t.ruin||t.terrain==17||t.terrain==6)&&(discoveredSites==null||!discoveredSites.Contains(t.y*Width+t.x))&&!faithRecords.Any(r=>r.sites.Contains(t.y*Width+t.x)));if(spot!=null){var near=cities.Where(c=>c.owner==o).OrderBy(c=>Distance(c.x,c.y,spot.x,spot.y)).FirstOrDefault();RaiseEvent(new FaithEvent{kind=FaithCatalog.DiscoveryEvent,owner=o,religion=state,cell=spot.y*Width+spot.x,city=near!=null?near.id:-1});}}
+   if(state>=0&&rnd.Next(60)==0){var spot=tiles.FirstOrDefault(t=>t.owner==o&&t.realm==0&&(t.ruin||t.oldSite>0||t.terrain==17||t.terrain==6)&&(discoveredSites==null||!discoveredSites.Contains(t.y*Width+t.x))&&!faithRecords.Any(r=>r.sites.Contains(t.y*Width+t.x)));if(spot!=null){var near=cities.Where(c=>c.owner==o).OrderBy(c=>Distance(c.x,c.y,spot.x,spot.y)).FirstOrDefault();RaiseEvent(new FaithEvent{kind=FaithCatalog.DiscoveryEvent,owner=o,religion=state,cell=spot.y*Width+spot.x,city=near!=null?near.id:-1});}}
    if(Policy(o)>=2||Record(state)!=null&&Record(state).core==1){foreach(var c in cities.Where(c=>c.owner==o&&turn-c.lastPersecution>=25)){int minority=-1,best=24;var s=CityShares(c);for(int r=0;r<s.Length-1;r++)if(r!=state&&s[r]>best){best=s[r];minority=r;}if(minority>=0&&rnd.Next(12)==0){RaiseEvent(new FaithEvent{kind=FaithCatalog.PersecutionEvent,owner=o,religion=minority,city=c.id});c.lastPersecution=turn;break;}}}
   }
  }
