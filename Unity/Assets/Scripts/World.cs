@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace ParadigmRealm
 {
-    [Serializable] public class Tile { public int x,y,terrain,resource,owner=-1; public int woods; public bool seen,road,farm,mine,fort,village,ruin,cleared; public int villageOwner=-1; public int realm,gateLink; [NonSerialized] public int oldSite; [NonSerialized] public bool oldDepths;/* a work of the old world: OldWorld.cs, saved as World.oldSites */ public int swayCiv=-1,sway; public int rememberedTerrain,rememberedResource,rememberedOwner=-1; public bool rememberedRoad,rememberedFarm,rememberedMine,rememberedFort; public string rememberedCity=""; }
+    [Serializable] public class Tile { public int x,y,terrain,resource,owner=-1; public int woods; public bool seen,road,farm,mine,fort,village,ruin,cleared; public int villageOwner=-1; public int realm,gateLink; [NonSerialized] public int oldSite,oldWay; [NonSerialized] public bool oldDepths;/* a work of the old world: OldWorld.cs, saved as World.oldSites */ public int swayCiv=-1,sway; public int rememberedTerrain,rememberedResource,rememberedOwner=-1; public bool rememberedRoad,rememberedFarm,rememberedMine,rememberedFort; public string rememberedCity=""; }
     [Serializable] public class Unit { public int gear=1,wear; public int flee,fleeX,fleeY,fleeJob,fleeJobTurns,fleeDX,fleeDY;public bool fleeOrder,fleeRoad,fleeAuto,fleeEnemy; public int stack,autoJob; public int sentJob,sentCell; public List<int> roadPath=new List<int>(); public bool unfed,refitting; [NonSerialized] public int blockedTurns; public int nextJob; public int homeCity; public bool exploring,sentry,recover; public int struck,extraMove; public int id,owner,x,y,type,hp=10,moves=4,experience,promotion,job,jobTurns,workerGroup; public int victories; public int faith=-1,charges,plague; public bool hasOrder,fortified; public int destinationX,destinationY;
         // Save version 21: workers that develop land on their own, and road routes (build a road on every tile to roadX, roadY).
         public bool autoWork,roadOrder; public int roadX,roadY;
@@ -374,7 +374,7 @@ namespace ParadigmRealm
         }
         // After one unit moves only its owner can see more; the player also learns of any civilisation that just came into view.
         void RevealAfterMove(int owner,int x=-1,int y=-1){RevealOne(owner,false);if(owner!=0)RevealOne(0,false);FirstContacts(owner,x,y);}
-        System.Collections.Generic.IEnumerable<Tile> TilesAround(int x,int y,int r){for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){var t=StepIn(x,y,dx,dy,r);if(t!=null)yield return t;}}
+        internal System.Collections.Generic.IEnumerable<Tile> TilesAround(int x,int y,int r){for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){var t=StepIn(x,y,dx,dy,r);if(t!=null)yield return t;}}
         // The land of civilisations you have not met: only there can a border you have not seen yet be (21 Nov 2026: scanning all
         // 100,000 tiles for it at the end of every turn cost about 115 ms).
         System.Collections.Generic.IEnumerable<Tile> UnmetTerritory(){foreach(var c in cities){if(c.owner<=0||c.owner>=civCount||met[c.owner]||gatesLocked&&IsNativeNation(c.owner))continue;int r=TerritoryRadius(c)+1;for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){var t=StepIn(c.x,c.y,dx,dy,r);if(t!=null&&t.owner==c.owner)yield return t;}}}
@@ -436,9 +436,9 @@ namespace ParadigmRealm
         public void MineBesideCapitalForChecks(int owner,int resource){var cap=cities.Where(c=>c.owner==owner).OrderBy(c=>c.id).First();var t=TilesAround(cap.x,cap.y,1).Where(n=>!IsWater(n.terrain)&&!cities.Any(c=>c.x==n.x&&c.y==n.y)).OrderBy(n=>n.mine&&n.road&&n.resource>0&&n.resource!=resource?1:0).First();t.resource=resource;t.mine=true;t.road=true;t.owner=owner;networks=null;}
         public bool HasResource(int owner,int resource){return HasDomesticResource(owner,resource)||ImportedResource(owner,resource);}
         public bool Connected(City c){return Network(c.owner).Contains(c.y*Width+c.x);}
-        public Tile KnownTile(Tile t){if(t==null||!t.seen||Visible(t.x,t.y))return t;return new Tile{x=t.x,y=t.y,oldSite=t.oldSite,seen=true,terrain=t.rememberedTerrain,resource=t.rememberedResource,owner=t.rememberedOwner,road=t.rememberedRoad,farm=t.rememberedFarm,mine=t.rememberedMine,fort=t.rememberedFort,rememberedCity=t.rememberedCity};}
+        public Tile KnownTile(Tile t){if(t==null||!t.seen||Visible(t.x,t.y))return t;return new Tile{x=t.x,y=t.y,oldSite=t.oldSite,oldWay=t.oldWay,seen=true,terrain=t.rememberedTerrain,resource=t.rememberedResource,owner=t.rememberedOwner,road=t.rememberedRoad,farm=t.rememberedFarm,mine=t.rememberedMine,fort=t.rememberedFort,rememberedCity=t.rememberedCity};}
         // Allocation-free variants for the draw loop and pathfinding.
-        public void CopyKnown(Tile t,Tile dest){dest.x=t.x;dest.y=t.y;dest.seen=true;dest.terrain=t.rememberedTerrain;dest.resource=t.rememberedResource;dest.owner=t.rememberedOwner;dest.road=t.rememberedRoad;dest.farm=t.rememberedFarm;dest.mine=t.rememberedMine;dest.fort=t.rememberedFort;dest.cleared=t.cleared;dest.village=false;dest.oldSite=t.oldSite;/* it stands for good; whether it has been searched is not told */dest.rememberedCity=t.rememberedCity;}
+        public void CopyKnown(Tile t,Tile dest){dest.x=t.x;dest.y=t.y;dest.seen=true;dest.terrain=t.rememberedTerrain;dest.resource=t.rememberedResource;dest.owner=t.rememberedOwner;dest.road=t.rememberedRoad;dest.farm=t.rememberedFarm;dest.mine=t.rememberedMine;dest.fort=t.rememberedFort;dest.cleared=t.cleared;dest.village=false;dest.oldSite=t.oldSite;dest.oldWay=t.oldWay;/* it stands for good; whether it has been searched is not told */dest.rememberedCity=t.rememberedCity;}
         public Tile KnownTileInto(Tile t,Tile dest){if(t==null||!t.seen||Visible(t.x,t.y))return t;CopyKnown(t,dest);return dest;}
         public int KnownTerrain(Tile t){return !t.seen||Visible(t.x,t.y)?t.terrain:t.rememberedTerrain;}
         public int KnownOwner(Tile t){return t.seen&&!Visible(t.x,t.y)?t.rememberedOwner:t.owner;}
@@ -446,7 +446,7 @@ namespace ParadigmRealm
         // Third yield is Trade: water 2, rivers 1, rocky coast and mangrove 1; roads add 1 on open flat land (grassland, desert, savanna, steppe); gold deposits add 2.
         public static readonly int[] TerrainTrade={0,0,0,0,2,0,2,1,0,0,0,0,2,0,0,0,0,0,1,1,0};
         public static bool RoadTrade(int terrain){return terrain==0||terrain==3||terrain==16||terrain==20;}
-        public int[] TileYield(Tile t){int[] f={3,2,1,1,1,0,2,3,1,2,0,3,2,1,0,0,2,0,1,2,2},p={1,2,3,1,0,2,0,1,1,1,1,2,0,2,0,1,1,3,1,2,1};int res=t.resource>=0&&t.resource<ResourceFood.Length?t.resource:0;var ground=new[]{f[t.terrain],p[t.terrain],TerrainTrade[t.terrain]};NativeGround(t,ground);InfernalGround(t,ground);return new[]{ground[0]+(t.farm?2:0)+ResourceFood[res],ground[1]+(t.mine?2:0)+ResourceShields[res]+(HillWoods(t)?HillWoodsShields:0),ground[2]+(t.road&&RoadTrade(t.terrain)?1:0)+ResourceTrade[res]};}
+        public int[] TileYield(Tile t){int[] f={3,2,1,1,1,0,2,3,1,2,0,3,2,1,0,0,2,0,1,2,2},p={1,2,3,1,0,2,0,1,1,1,1,2,0,2,0,1,1,3,1,2,1};int res=t.resource>=0&&t.resource<ResourceFood.Length?t.resource:0;var ground=new[]{f[t.terrain],p[t.terrain],TerrainTrade[t.terrain]};NativeGround(t,ground);InfernalGround(t,ground);OldWorld.AddYield(t.oldSite,ground);return new[]{ground[0]+(t.farm?2:0)+ResourceFood[res],ground[1]+(t.mine?2:0)+ResourceShields[res]+(HillWoods(t)?HillWoodsShields:0),ground[2]+(t.road&&RoadTrade(t.terrain)?1:0)+ResourceTrade[res]};}
         // 60% science at most, or 80% once a civilisation adopts the Academies edict (design). MaxScienceRate is the absolute ceiling.
         public const int MaxScienceRate=80;
         public int ScienceCap(int owner){return HasEdict(owner,1,2)?80:60;}
@@ -545,7 +545,7 @@ namespace ParadigmRealm
         public int StepCost(Unit u,int x,int y,Tile t){if(IsNaval(u.type))return 2;if(t.terrain==14||t.terrain==15)return Math.Max(4,Moves[u.type]);var from=At(x,y);
             // A road through woodland is only a trail: combat units get no road speed on it (owner request).
             bool roadStep=from.road&&t.road&&!(Power[u.type]>0&&(Forested(from.terrain)||Forested(t.terrain)))&&!FordsRiver(u.owner,from,t);
-            return roadStep?1:u.type==3||KingdomEasyStep(u,t)?2:(u.type==8||u.type==StagRiderUnit||u.type==WildHuntUnit||u.type==WolfRiderUnit)&&Wooded(t.terrain)?2:u.type==WolfRiderUnit&&t.terrain==2?2:(RoughTerrain(t.terrain)?Math.Min(3,MaxMoves(u)):2);}// a slow people can still manage one step a turn on rough land
+            return roadStep?1:u.type==3||KingdomEasyStep(u,t)?2:(u.type==8||u.type==StagRiderUnit||u.type==WildHuntUnit||u.type==WolfRiderUnit)&&Wooded(t.terrain)?2:u.type==WolfRiderUnit&&t.terrain==2?2:(RoughGround(t)?Math.Min(3,MaxMoves(u)):2);}// a slow people can still manage one step a turn on rough land
         // A tile holds six soldiers and two civilians (any number of workers). A city's own people can always shelter inside it.
         public const int SoldierStack=6,CivilianStack=2;
         bool Capacity(Unit u,int x,int y){if(IsNaval(u.type))return units.Count(a=>a.id!=u.id&&a.owner==u.owner&&IsNaval(a.type)&&a.x==x&&a.y==y)<3;var at=At(x,y);if(at!=null&&IsWater(at.terrain))return true;if(u.type==1)return true;if(Power[u.type]==0&&cities.Any(c=>c.owner==u.owner&&c.x==x&&c.y==y))return true;return units.Count(a=>a.type!=1&&!IsNaval(a.type)&&a.id!=u.id&&a.owner==u.owner&&a.x==x&&a.y==y&&(Power[a.type]>0)==(Power[u.type]>0))<(Power[u.type]>0?SoldierStack:CivilianStack);}
@@ -932,7 +932,7 @@ namespace ParadigmRealm
             // 48: the Shoreline Iris stands in the water on a made tile (GateSite.sea, owner request 2 Dec 2026); an older Iris is sited again below.
             if(version==47){version=48;}
             // 49: towns supply the soldiers (Muster.cs, owner order 20 Dec 2026); a town carrying more than it can supply shares them out once.
-            if(version==48){SpreadHomesForUpgrade();version=49;}if(version==49){NameOldSites();version=50;}/* 25 Dec 2026: ancient ruins become works of the old world */
+            if(version==48){SpreadHomesForUpgrade();version=49;}if(version==49){NameOldSites();version=50;}if(version==50){LayOldRoads();version=51;}/* 25 Dec 2026: ancient ruins become works of the old world */
             if(researchQueue==null)researchQueue=new List<int>();
             // Governors were removed on 12 Nov 2026: any in an older save are dismissed, whatever its version.
             DismissGovernors();

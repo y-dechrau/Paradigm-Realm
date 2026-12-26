@@ -1,0 +1,145 @@
+CLAUDE IMPLEMENTATION PROMPT — RELICS OF THE OLD WORLD
+
+Please implement seven new ancient-world map features into Paradigm Realm using the supplied transparent PNG sprites. Do not modify the existing gate graphics, slots, links or mechanics.
+
+These features represent the remains of humanity’s technologically advanced civilisation, which collapsed approximately 1,000 years before the beginning of the game. The world should remain predominantly natural. Discovering evidence of the old civilisation should feel exciting, mysterious and strategically significant.
+
+Before implementing, inspect the existing codebase for equivalent or overlapping mechanics. Integrate with existing systems for archaeology, ruins, artefacts, yields and world generation. Avoid duplicate systems.
+
+1. WORLD GENERATION AND RARITY
+
+Scale target counts with playable land area. Each line gives the target frequency, minimum separation between sites of the same type and minimum distance from any starting civilisation, in hexes.
+
+Feature                  Frequency per land hexes      Same type    Start
+Ruined settlement        1 per 150                         6          4
+Ruined metropolis        1 per 600                        12          7
+Sunken metropolis        1 per 1,000                      15          6
+Glasslands               1 per 800                        12          5
+Great excavation         1 per 1,000                      15          7
+Ancient megastructure    1 per 2,000                      20         10
+The Last Garden          75% chance on standard world    Unique      10
+
+Use seeded probabilistic rounding for fractional counts. These are targets, not guaranteed placements. On 3,000 land hexes expect about 20 settlements, five ruined metropolises, three sunken metropolises, four Glasslands, three excavations, one or two megastructures and potentially one Last Garden.
+
+- Maintain at least three hexes between different ancient features and five hexes between ancient features and gates.
+- Never place sites beneath starting units, cities or existing special locations. Avoid incompatible resources and improvements.
+- Use the existing deterministic world seed. Never force placement on unsuitable terrain to satisfy a quota.
+- Keep frequencies, bonuses and placement restrictions in a central balancing configuration.
+- Each feature occupies one hex. Preserve the underlying terrain and its normal yields unless specified otherwise.
+
+2. INDIVIDUAL FEATURES
+
+A. RUINED SETTLEMENT — Uncommon — ruined-settlement.png
+Remains of small towns and communities belonging to the previous civilisation.
+Place on grassland, plains, savanna, forest clearings, river valleys and occasionally desert fringes. Weight towards rivers, coasts and fertile land.
+- +1 Production when worked by a city.
+- Salvage for 20 Production OR excavate for 15 Research.
+- Successful excavation has a 5% chance of a minor ancient artefact.
+
+B. RUINED METROPOLIS — Rare — ruined-metropolis.png
+Vast ancient city with fractured towers and infrastructure buried beneath centuries of sediment.
+Place on grassland, plains, desert, coastal land, major river valleys and occasionally partially reclaimed forest. Prioritise areas historically suited to large populations.
+- +2 Production and +1 Trade when worked.
+- Salvage for 60 Production OR excavate for 50 Research.
+- Successful excavation has a 20% chance of an ancient artefact.
+- Potential source of lost technological knowledge.
+
+C. SUNKEN METROPOLIS — Very rare — sunken-metropolis.png
+A coastal city submerged by environmental changes during the collapse.
+Place in shallow coastal water, continental shelves or large inland seas within two hexes of land. Never use deep ocean or ordinary rivers.
+- +2 Trade when worked by a coastal city.
+- +1 Research when worked after discovering the appropriate naval technology.
+- Allow exploration by suitable naval units.
+- Advanced underwater excavation provides 75 Research and a 25% chance of an ancient artefact.
+- Encourage naval exploration and coastal settlement.
+
+D. GLASSLANDS — Rare — glasslands.png
+Extreme temperatures during the catastrophe fused the ground into fractured glass.
+Place on desert, barren plains, rocky terrain and occasionally grassland. Avoid rivers, forests, fertile agricultural regions and ocean.
+- Reduce underlying Food by 2, minimum zero.
+- +1 Production, with an additional +2 Production after an appropriate advanced materials or mining technology.
+- +1 Research after the relevant scientific technology.
+- Movement cost equivalent to rough terrain.
+- Permanent geographical feature. Cannot be salvaged or removed. Initially undesirable, strategically valuable later.
+
+E. GREAT EXCAVATION — Very rare — great-excavation.png
+A colossal abandoned mining operation from humanity’s technological peak.
+Place on hills, desert, rocky plains, mountain foothills and mineral-rich regions. Exclude impassable mountains.
+- +2 Production when worked, plus another +2 after advanced mining.
+- Surveying has a chance to reveal a strategic mineral resource. Use the existing resource system. No unlimited resources or reload rerolls.
+- Allow an appropriate mining improvement.
+- Keep the excavation visible unless deliberately replaced by a compatible improvement graphic.
+
+F. ANCIENT MEGASTRUCTURE — Exceptionally rare — ancient-megastructure.png
+A colossal fallen structure of initially unknown purpose.
+Place on open grassland, desert, plains, tundra or mountain foothills. Prefer open regions where it stands out.
+- +2 Production when worked.
+- +2 Research when worked after unlocking archaeology.
+- Dismantle for 120 Production OR excavate for 100 Research.
+- Successful excavation has a 40% chance of an ancient artefact and can reveal a fragment of the history of the Makers.
+- Dismantling permanently destroys archaeological potential.
+
+G. THE LAST GARDEN — Unique Ancient Wonder — last-garden.png
+A partially functioning botanical preservation facility containing species and ecosystems that survived the collapse. Primitive civilisations do not know its original purpose.
+Prefer desert, tundra, barren plains and dry regions, occasionally isolated grassland. Prioritise a striking contrast with the lush interior. Maximum one per world.
+- +4 Food and +1 Research when worked.
+- +1 Food to adjacent workable land hexes once the controlling civilisation discovers the appropriate agricultural technology.
+- Provide a unique botanical discovery when scientifically investigated.
+- Cannot be dismantled, removed or duplicated. It should influence settlement and territorial decisions.
+
+3. ARCHAEOLOGY AND SALVAGE
+
+Where applicable, offer these actions at standard game speed.
+- Survey (2 turns) reveals potential.
+- Salvage (4 turns) provides immediate Production and destroys the site.
+- Excavate (8 turns) provides Research and possible artefacts.
+Double salvage and excavation durations for megastructures. Use existing workers, explorers and specialists wherever possible. Make salvage available relatively early and require appropriate technology for scientific excavation.
+
+Each site can be salvaged or successfully excavated only once. The two outcomes are mutually exclusive. Excavated sites remain visible and retain passive yields. Salvaged sites revert to underlying terrain and normal yields. Permanent features follow their own rules.
+
+Determine artefact outcomes from the world seed to prevent reload exploits. Use the existing artefact rarity and technological understanding mechanics. Research must not automatically unlock technology beyond current capabilities. Scale one-time rewards and action durations with game speed. Keep working ancient technology exceptionally scarce, even when artefacts are discovered.
+
+4. EVOLVING FEATURE NAMES
+
+Show primitive names initially. Reveal scientific identities through technological progress or archaeological investigation.
+Forgotten Stones      -> Ruined Settlement
+Stone Forest          -> Ruined Metropolis
+Drowned Towers        -> Sunken Metropolis
+Shattered Earth       -> Glasslands
+The Great Hollow      -> Great Excavation
+The Fallen Giant      -> Ancient Megastructure
+The Sacred Garden     -> The Last Garden
+
+Do not reveal that the Makers were human or explain the cause of the collapse prematurely through ordinary tooltips.
+
+5. GRAPHICS AND RENDERING — PLACEMENT NOTES INCLUDED HERE
+
+Import the seven 256 x 256 RGBA textures from Textures into Unity/Assets/Resources/Sprites. Use the filename without extension as the key. Keep transparent padding and aspect ratio. Match existing Texture2D settings (Default, alpha from input, alpha is transparency, bilinear, clamp, no mipmaps). Preserve existing slots and .meta files.
+
+PixelArt.HW = 64, HH = 40, HR = 30. Use existing tile centre sx, gy and s = isoWidth / 64f. Draw once in the existing feature pass using the ruin rectangle for all seven.
+
+    var art = SpriteSlot(key);
+    if (art != null) {
+        float side = 48f * s;
+        float bottom = gy + TileHalf() * s - 2f * s;
+        GUI.DrawTexture(new Rect(sx - side / 2f, bottom - side, side, side),
+                        art, ScaleMode.ScaleToFit, true);
+    }
+
+Render above terrain and beneath units. Check depth ordering with forests, mountains and adjacent structures. Respect fog of war, exploration visibility and zoom. Avoid permanent floating labels or icons. Use existing tile inspection and tooltips. Reflect all applicable bonuses in tile yields and city management. Leave gates unchanged.
+
+6. AI BEHAVIOUR
+
+- Value nearby ancient features when evaluating settlement locations.
+- Consider salvage for urgent Production and preservation for scientific development.
+- Recognise the strategic importance of the Last Garden and megastructures.
+- Explore sunken cities with suitable naval capabilities.
+- Apply the same technology, exploration and reward rules as for humans. Never give AI civilisations knowledge of undiscovered features.
+
+7. INTEGRATION AND TESTING
+
+Maintain compatibility with existing saves. Persist sites, states and rewards through save/load. Prevent repeat rewards and duplicate existing ruins. Verify deterministic generation, balance across world sizes and interaction by human and AI players. Test placement, zoom, fog and adjacent units in Unity where available.
+
+Generate multiple test worlds and report actual feature distributions, placement failures and balance concerns. Treat numerical bonuses as initial balancing values. Compare with the existing economy before finalising and flag significant discrepancies. Report what was tested and any remaining limitations.
+
+Do not modify unrelated gameplay systems or the existing gate implementation.

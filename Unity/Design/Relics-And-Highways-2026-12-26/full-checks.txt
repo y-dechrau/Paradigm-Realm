@@ -1,0 +1,11 @@
+PASS diplomacy (2805 ms)
+FAIL foundation (155244 ms)
+   SOFTFAIL Content: grassland is painted in many tones (45)
+   SOFTFAIL Content: and where a round world meets itself (2207 of 66528 pixels differ)
+FAIL content (110789 ms)
+   SOFTFAIL Content: grassland is painted in many tones (45)
+   SOFTFAIL Content: and where a round world meets itself (2207 of 66528 pixels differ)
+PASS empire (29811 ms)
+PASS strategy (379 ms)
+PASS settlement (901 ms)
+DONE

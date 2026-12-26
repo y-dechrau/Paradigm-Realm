@@ -15,7 +15,7 @@ public partial class RealmGame {
   for(int dy=-8;dy<=8;dy++)for(int dx=-11;dx<=11;dx++){var a=world.StepIn(mid.x,mid.y,dx,dy,12);if(a==null||a.realm!=0||area.Contains(a))continue;area.Add(a);
    bool land=dx<-3+2.2f*Mathf.Sin(dy*.9f)+(dy>3?1:0);int t=land?(dy<-5?18:dy>6?14:dx<-7&&dy>-2&&dy<2?3:0):4;
    if(!land&&((dx==5||dx==6)&&(dy==0||dy==-1)||dx==5&&dy==1))t=0;/* an island */if(!land&&(dx>=1&&dx<=2&&dy>=2&&dy<=3||dx==2&&dy==-3||dx==7&&dy==2))t=12;/* coral */if(land&&dx==-7&&(dy==3||dy==4))t=6;/* a lake */
-   a.terrain=t;a.woods=0;a.resource=0;a.seen=true;a.village=a.ruin=a.oldDepths=false;a.oldSite=0;a.gateLink=0;a.farm=a.road=false;a.owner=-1;}
+   a.terrain=t;a.woods=0;a.resource=0;a.seen=true;a.village=a.ruin=a.oldDepths=false;a.oldSite=0;a.oldWay=0;a.gateLink=0;a.farm=a.road=false;a.owner=-1;}
   world.units.RemoveAll(u=>area.Contains(world.At(u.x,u.y)));if(world.animals!=null)world.animals.Clear();var stand=world.StepIn(mid.x,mid.y,-6,0,12);if(stand!=null)world.Add(0,3,stand.x,stand.y);
   for(int k=0;k<world.met.Length;k++)world.met[k]=true;world.seeAll=true;/* a photograph, no turn is played */world.Reveal();foreach(var a in area){a.seen=true;a.rememberedTerrain=a.terrain;}LookRangesForget();ClearIso();yield return Frames(5);while(world.NextNewGate()!=null){}gateScene=null;gateScenePicture=null;world.newContacts.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();cityScreen=false;detailsScreen="";selected=-1;
   foreach(int z in new[]{128,64,32}){isoWidth=z;FocusTile(mid.x-(z==128?2:0),mid.y);yield return Frames(120);yield return Shot(folder,"sea-"+z+".bmp",20);}

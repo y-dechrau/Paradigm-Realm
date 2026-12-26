@@ -1,0 +1,43 @@
+## My verdict
+
+**Keep the artwork. Rewrite the implementation brief around the game that already exists.** Three of these pictures would genuinely enrich Paradigm Realm, and a fourth deserves consideration.
+
+### Where I agree with Claude
+
+- The ruined metropolis duplicates existing content. The settlement looks medieval and would account for over half the proposed additions.
+- The megastructure is attractive, but its visual role overlaps the crashed station and fallen elevator.
+- A separate archaeology system would complicate an already coherent discovery mechanic. Destructive salvage and mining improvements conflict with permanent sites.
+- The Garden's potential **+10 Food** across seven hexes is excessive. Base Food actually ranges from 0–3 (`World.cs:446–449`).
+- Artefacts are indeed city-held technological blueprints (`LivingWorld.cs:13–22,105`).
+
+### Where Claude is unfair
+
+- **There is no necessary story contradiction.** The prompt specifically restricts ordinary tooltips. The player can know humanity's history while their civilisation remains ignorant. That distinction already works (`OldWorld.cs:66–72,108–111`).
+- Drowned Towers fits beautifully alongside Buried Towers and Hollow Towers. They sound like related discoveries. I'd keep it.
+- Frequent ruins and scarce *working technology* are different things. The proposed density is excessive, but ruined buildings needn't contain functioning machinery.
+- The excavation's masonry appearance is defensible. Primitive people should struggle to recognise an industrial mine.
+
+The new pictures are warmer and more saturated, particularly the orange excavation. The Garden's colour is an advantage. The settlement and metropolis need ground blending. Use the existing aspect-preserving, river-aware drawing system, normally 54–60 units wide (`OldWorld.cs:125–129`).
+
+### What Claude missed
+
+- **Save compatibility is the biggest technical catch.** Three bits encode site identity. Only one additional kind fits before the encoding corrupts tile indices (`OldWorld.cs:42–49`).
+- Existing generation targets one site per 320 **total tiles**, eight apart. It excludes water, and naval units cannot search ruins (`Workers.cs:55–65`). The sunken city requires genuine new support.
+- Existing selection balances eligible kinds. Simply extending it would undermine uniqueness and rarity (`OldWorld.cs:55–65`).
+- Surface searches can award gateway sunstones within six tiles. The proposed five-hex exclusion doesn't prevent that interaction (`GateExpedition.cs:30,175–180`).
+- Both searches can happen on one visit. Depths already award half the current technology's cost (`OldWorld.cs:76–91`).
+
+### My recommended order
+
+| Rank | Addition | Simple rule |
+|---|---|---|
+| 1 | **Last Garden** | Maximum one, preferably amid barren land. Education opens the seed archive, permanently granting +1 Food on its tile. |
+| 2 | **Sunken metropolis** | Shallow coastal water. Ships search the surface, Electricity opens submerged chambers. |
+| 3 | **Great excavation** | Hills or desert. Industry opens the lower galleries, yielding a choice of production or normal research. The pit remains. |
+| 4 | **Glasslands** | Rare scar on dry ground. Rough movement, with +1 Production after its depths are understood through Industry. |
+
+Retain ordinary surface finds throughout. Reserve the other three pictures as potential variants.
+
+**Matt's first decision:** Should these discoveries replace some existing ruin placements or increase their overall number? I recommend preserving the existing total and increasing variety.
+
+The design notes support this direction (`Old-World-2026-12-25/README.md:11–26,53`; `Rocky-Coast-2026-12-26/README.md:14–27`). I reviewed the supplied composites, not the original PNG alpha channels or live Unity rendering. No files changed.

@@ -2,6 +2,11 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Four more works of the old world, and ancient highways (26 Dec 2026; rules, save version 51)
+
+Implemented: the Last Garden, a drowned city searched by ships, the great excavation and the glasslands, within the same number of sites; straight, broken highways of the old world on level land (to be seen only). See `Unity/Design/Relics-And-Highways-2026-12-26/README.md`.
+Planned or possible, not implemented: rivals and explorers that seek sites out; the pack's other three pictures. Checked by csc-built engine checks and `-hudShot` runs only; not Unity playtesting; not hand-played.
+
 ## The rocky coast's ground and names for the ruins (26 Dec 2026; drawing and words only)
 
 Implemented: the rocky coastline's ground painted as the grass and desert are (`LandGround.Bedrock`); old-world sites called by their look until a people knows the technology that explains them (`OldWorld.Folk`). See `Unity/Design/Rocky-Coast-2026-12-26/README.md`. Checked by csc-built engine checks and `-hudShot` runs only; not Unity playtesting; not hand-played.

@@ -1,0 +1,19 @@
+## Findings
+
+**High — Drowned cities can be impossible to search.** `OldWorld.cs:93–96` permits terrain 12 (coral reef), but `Naval.cs:21,29–35` excludes reefs from navigable water. Land units cannot search them either (`Workers.cs:65`). Restrict placement to ocean terrain 4. The existing check places a boat directly on the site (`OldWorldChecks.cs:52`), bypassing normal movement.
+
+**Medium — Highway endings disclose unexplored terrain.** `OldRoadMap.cs:16–17` reads the actual neighbouring road and city before checking whether the player has seen that hex. Consequently, `OldRoadGround.cs:39–40` paints a worn ending or a continuing carriageway according to hidden information. Treat every unexplored neighbour along the highway axis as a continuation until explored.
+
+**Low — Glasslands movement tooltip is wrong.** `RealmGame.cs:234` displays movement 2 using `RoughTerrain`, while `World.cs:548` and `OldWorld.cs:99` charge ordinary units 3 through Glasslands. Use the same tile-aware roughness test for both.
+
+**Low — The Last Garden can disappear from small worlds.** `OldWorld.cs:78,85,91–96` requires five unnamed land ruins after reserving the drowned city. A world allocated exactly five sites can therefore receive four land ruins and one drowned city, but no garden despite meeting the stated threshold. Count all eligible home-world sites when applying the threshold.
+
+## Other checks
+
+I found no further definite faults in the old/new packed lists, version 48–50 migration chain, repeated rewards, normal ship-versus-land search restrictions, rival routing or settlement rejection. The highway shading uses wrapped world coordinates, and drawing caches asynchronously generated textures.
+
+This was a read-only source and screenshot review. I did not independently run Unity, measure timings or verify pixel continuity experimentally. No files changed.
+
+## Pictures
+
+The four ruins have distinct, immediately readable silhouettes, and the broken highways successfully suggest a civilisation capable of imposing straight lines on the landscape. I would slightly increase the contrast of the highway slabs against desert sand, where their outlines currently disappear among the dunes.

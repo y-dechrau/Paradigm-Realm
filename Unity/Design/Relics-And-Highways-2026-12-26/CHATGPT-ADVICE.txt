@@ -1,0 +1,40 @@
+**I’d approve both proposals, with these amendments.**
+
+### 1. Rules, saves and knowledge
+
+- **Sunken cities:** `Workers.cs:65` currently rejects every naval unit. Replace that guard with a ship-only exception for kind 8. Check AI ships can deliberately seek discovered, unsearched sites and revisit feared depths once qualified.
+- **Placement:** `OldWorld.cs:57–61` currently forces every desert ruin to be a sand city. Replace that special case with terrain-weighted selection. Keep the existing spacing and starting-position exclusions (`Workers.cs:55–60`). Fall back to land if no suitable sea site exists.
+- **Glasslands:** Clamp food at zero. Add roughness inside the existing rough-terrain branch, preserving road priority, scouts and slow-unit exceptions (`World.cs:449,545–548`).
+- **Saving:** Use separate legacy and widened lists, clearing obsolete entries on reserialization. Otherwise kind 8 overflows into the next tile under the existing encoding (`OldWorld.cs:42–49`). Preserve pre-50 migration too (`World.cs:935`).
+- **Knowledge:** Constant yields are sound. Copy `oldWay` through both remembered-tile paths (`World.cs:439–441`). Never disclose current search status through fog. Update `OldWorldChecks.cs:26–40`, which currently tests every kind with a land unit.
+
+### 2. Depth technologies
+
+| Site | Technology | Age |
+|---|---|---|
+| Great Excavation | Bronze Working | Dawn |
+| Sunken City | Sailing | Classical |
+| Glasslands | Chemistry | Industrial |
+| Last Garden | Genetic Engineering | Modern |
+
+These are existing keystones (`TechnologyCatalog.cs:14–42`). The Garden deserves the longest mystery.
+
+### 3. Highway rules
+
+**None.** Let players rediscover and build working roads across the remains. Keep the archaeological distinction clear.
+
+### 4. Painting the motorway
+
+At 64×40 design resolution, measured perpendicular to the route before isometric compression:
+
+- **11 px total:** two 4 px carriageways, 1 px grassy central reservation, two 1 px shoulders.
+- Concrete RGB **(153,145,119)**, sunlit slabs **(184,173,143)**, cracks **(87,82,67)**, exposed aggregate **(119,110,89)**.
+- Broken transverse slab joints every 5–9 px. Occasional faded ivory lane remnants, 2×1 px, never continuous.
+- Lose 25–40% of the surface irregularly. Remove whole stretches of 1–3 tiles. Let one carriageway survive farther than the other.
+- Double pixels at 128. Paint immediately before `DrawFields` (`IsoRenderer.cs:437–442`).
+
+### 5. Avoiding a hex grid
+
+Use continuous world-space coordinates across tiles. Never outline edges, repeat cracks per hex, or terminate every fragment precisely at a boundary. Reject close parallel routes, triangular networks and frequent crossings. Require at least one uninterrupted five-tile stretch per route. Treat 2% as a ceiling.
+
+Read-only review. No files changed. AI targeting, save round-trips and actual Unity zoom appearance remain unverified.

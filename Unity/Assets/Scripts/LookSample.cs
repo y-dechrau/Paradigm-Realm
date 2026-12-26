@@ -185,7 +185,7 @@ public partial class RealmGame {
   if(lookPhase==1)
   {
    LookBegin(source,t,sx,gy,s);
-   try{if(volcano)LookVolcano(t,sx,gy,s);else if(glacier)LookGlacier(t,sx,gy,s);else if(wood)LookForest(t,sx,gy,s,gate);else if(bog)LookMarsh(t,sx,gy,s);else if(hill)LookHill(source,t,sx,gy,s);else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else if(dry)LookSavanna(t,sx,gy,s);else if(sand)LookDesert(t,sx,gy,s);else if(steppe)LookSteppe(t,sx,gy,s);else if(waste)LookWaste(t,sx,gy,s);else LookGrove(t,sx,gy,s);}
+   try{if(volcano)LookVolcano(t,sx,gy,s);else if(glacier)LookGlacier(t,sx,gy,s);else if(wood)LookForest(t,sx,gy,s,gate);else if(bog)LookMarsh(t,sx,gy,s);else if(hill)LookHill(source,t,sx,gy,s);else if(crag)LookCrag(t,sx,gy,s);else if(peak)LookPeak(t,sx,gy,s);else if(dry)LookSavanna(t,sx,gy,s);else if(sand){if(t.oldWay==0||(t.x*7+t.y*3&3)==0)LookDesert(t,sx,gy,s);/* most dunes keep off an old highway, or it could not be followed (OldRoads.cs) */}else if(steppe)LookSteppe(t,sx,gy,s);else if(waste)LookWaste(t,sx,gy,s);else LookGrove(t,sx,gy,s);}
    finally{lookAtS=0;lookTowns=0;lookWet=0;lookSea=null;}
    return true;
   }

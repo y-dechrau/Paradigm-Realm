@@ -53,16 +53,16 @@ namespace ParadigmRealm {
 // unit to step in explores them once: gold, research, a map of the surroundings, or battle-hardened veterans.
 public partial class World {
  public void SeedRuins(){
-  var r=new Random(seed^0x51ad);int wanted=Math.Max(2,tiles.Length/320),made=0;
+  var r=new Random(seed^0x51ad);int wanted=Math.Max(2,tiles.Length/320),made=0;wanted-=SeedChosen(wanted);
   foreach(var t in tiles.OrderBy(t=>Lattice(seed+77,t.x,t.y,9))){
    if(made>=wanted)break;if(IsWater(t.terrain)||IsImpassable(t.terrain)||Barren(t.terrain)||t.village||t.ruin||!FantasyLand&&!OldSiteGround(t))continue;
    if(cities.Any(c=>Distance(c.x,c.y,t.x,t.y)<5)||units.Any(u=>Distance(u.x,u.y,t.x,t.y)<4)||tiles.Any(o=>o.ruin&&Distance(o.x,o.y,t.x,t.y)<8))continue;
    if(r.Next(3)==0)continue;t.ruin=true;made++;
   }
-  NameOldSites();
+  NameOldSites();LayOldRoads();
  }
  void ExploreRuin(Unit u){
-  var t=At(u.x,u.y);if(t==null||!t.ruin||IsNaval(u.type))return;if(t.oldSite>0){SearchOldSite(u,t);return;}t.ruin=false;GateRuinFound(u.owner,t);var n=nations[u.owner];int roll=Math.Abs(seed*31+t.x*17+t.y*13+turn)%4;string what;int k=RealmBonus(t.realm);// relics in the parallel worlds are richer (x2, or x3 in the Ashen Waste and Infernal Depths)
+  var t=At(u.x,u.y);if(t==null||!t.ruin||IsNaval(u.type)!=(t.oldSite==OldWorld.Sunken))return;if(t.oldSite>0){SearchOldSite(u,t);return;}t.ruin=false;GateRuinFound(u.owner,t);var n=nations[u.owner];int roll=Math.Abs(seed*31+t.x*17+t.y*13+turn)%4;string what;int k=RealmBonus(t.realm);// relics in the parallel worlds are richer (x2, or x3 in the Ashen Waste and Infernal Depths)
   if(roll==0){int g=(25+Math.Abs(t.x*7+t.y)%4*10)*k;n.gold+=g;if(u.owner==0)gold=n.gold;what="a buried treasury: "+g+" gold";}
   else if(roll==1&&n.research>=0){int gain=Math.Max(10,ResearchCost(n.research,u.owner)/2)*k;FindResearch(u.owner,gain);what="old scrolls: +"+gain+" towards "+TechNames[n.research];}
   else if(roll==2){for(int dj=-6;dj<=6;dj++)for(int di=-6;di<=6;di++){var s=StepIn(u.x,u.y,di,dj,6);if(s!=null)LearnTile(u.owner,s);}what="an ancient map of the land around";}
