@@ -10,7 +10,7 @@ public static class HillReliefChecks
  static HillRelief.Site SiteOf(World w,Tile t)
  {
   var s=new HillRelief.Site{width=w.Sphere?w.Width:0};
-  for(int k=0;k<7;k++){var n=k==6?t:w.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);if(n==null)continue;s.what[k]=n.terrain==2?HillRelief.Hill:n.terrain==5||n.terrain==17?HillRelief.Mountain:HillRelief.None;s.col[k]=n.x;s.row[k]=n.y;s.cover[k]=0xff62903cu;s.kind[k]=(n.x/3+n.y/3)&3;if(PixelArt.IsWater(n.terrain))s.wet|=1<<k;}
+  for(int k=0;k<7;k++){var n=k==6?t:w.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);if(n==null)continue;s.what[k]=n.terrain==2?HillRelief.Hill:HillRelief.None;if(k<6&&(n.terrain==5||n.terrain==17))s.peak|=1<<k;/* as the map says it (HillReliefMap.cs) */s.col[k]=n.x;s.row[k]=n.y;s.cover[k]=0xff62903cu;s.kind[k]=(n.x/3+n.y/3)&3;if(PixelArt.IsWater(n.terrain))s.wet|=1<<k;}
   return s;
  }
  public static void Run(Action<bool,string> check)
@@ -22,6 +22,12 @@ public static class HillReliefChecks
    for(int k=0;k<3;k++){if(s.what[k]!=HillRelief.Hill)continue;var n=w.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);var sn=SiteOf(w,n);var h=HillRelief.Survey(sn);pairs++;
     for(int i=-3;i<=3;i++){float len=(float)Math.Sqrt(ex[k]*ex[k]+ey[k]*1.6*ey[k]*1.6),px=-ey[k]*1.6f/len,py=ex[k]/len/1.6f,x=ex[k]/2f+px*i*5,y=ey[k]/2f+py*i*5;double gap=Math.Abs(g.At(x,y)-h.At(x-ex[k],y-ey[k]));points++;if(gap>.75)off++;if(gap>worst){worst=gap;where=t.x+","+t.y+" side "+k;}}}
    if(Enumerable.Range(0,6).All(k=>s.what[k]==HillRelief.None)){alone++;for(int a=0;a<12;a++)foot=Math.Max(foot,g.At((float)(52*Math.Cos(a*.5236)),(float)(52/1.6*Math.Sin(a*.5236))));}
+  }
+  // Two hills on the south side of one mountain, and one beside only one of them.
+  {
+   int beside=0;double high=-99;foreach(var m in w.tiles.Where(m=>m.terrain==5))foreach(int k in new[]{1,2}){var n=w.Step(m.x,m.y,World.HexDi[k],World.HexDj[k]);if(n==null||n.terrain!=2)continue;beside++;var g=HillRelief.Survey(SiteOf(w,n));
+     for(float y=-30;y<6;y+=2)for(float x=-22;x<=22;x+=4){float h=g.At(x-ex[k],y);if(h>1.5f)high=Math.Max(high,h-y-ey[k]);}}
+   check(beside>0&&high<=-13,"no hill in front of a mountain comes up over the mountain's foot ("+beside+" looked at, nearest "+(-high).ToString("0.0")+" below its middle)");
   }
   UnityEngine.Debug.Log("PROBE relief joins: "+off+" of "+points+" points over .75, worst "+worst.ToString("0.00")+" at "+where+", "+pairs+" pairs");
   check(pairs>20&&off*200<points&&worst<6,"hills side by side share one height along their border ("+off+" of "+points+" points differ by over three quarters of a pixel, worst gap "+worst.ToString("0.00")+" pixels at "+where+", "+pairs+" pairs)");

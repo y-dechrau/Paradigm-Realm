@@ -40,11 +40,11 @@ namespace ParadigmRealm { public partial class RealmGame {
   for(int k=0;k<7;k++)
   {
    var n=k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);int nt=k==6?2:IsoKnownTerrain(n);
-   if(nt>=0&&PixelArt.IsWater(nt))s.wet|=1<<k;s.what[k]=nt==2?HillRelief.Hill:nt==5&&LookPeakKin(n)>0/* a mountain standing alone is low: hills slope down to its foot and do not end in a cut face round its tile (owner, 23 Dec 2026) */||nt==17&&!(PixelArt.VolcanoPainted&&PixelArt.Skin!=2)?HillRelief.Mountain:HillRelief.None;/* a painted volcano stands on level ground: hills slope down to it and do not end in a cut face at its tile (22 Dec 2026) */
+   if(nt>=0&&PixelArt.IsWater(nt))s.wet|=1<<k;if(k<6&&(nt==5||nt==17&&PixelArt.VolcanoPainted&&PixelArt.Skin!=2))s.peak|=1<<k;s.what[k]=nt==2?HillRelief.Hill:nt==17&&!(PixelArt.VolcanoPainted&&PixelArt.Skin!=2)?HillRelief.Mountain:HillRelief.None;/* no painted mountain is high ground to a hill (a lone one since 23 Dec 2026, a range since 26 Dec): hills that climbed towards it were drawn over its foot and cut its trees in half *//* a painted volcano stands on level ground: hills slope down to it and do not end in a cut face at its tile (22 Dec 2026) */
    if(s.what[k]!=HillRelief.None){s.col[k]=n.x;s.row[k]=n.y;if(nt==2){s.kind[k]=ReliefKindOf(LookHillKind(n));s.cover[k]=ReliefCover(n,s.kind[k]);}}
    unchecked{sig=sig*31+s.what[k]*8+s.kind[k];sig=sig*1000003+s.cover[k];}
   }
-  unchecked{sig=sig*67+s.wet;}
+  unchecked{sig=(sig*67+s.wet)*67+s.peak;}
   if(sig!=e.land||e.ground==null){e.land=sig;e.ground=HillRelief.Survey(s);e.stand=e.ground.At(0,7);ReliefPlaces(source,e);}
   bool visible=world.Visible(source.x,source.y);City c;if(viewCities.TryGetValue(cell,out c)&&(c.owner==0||visible)){string age=ReliefAge(c.owner);s.street=ReliefStreet(age);s.townAt=5.2f*Mathf.Sqrt(ReliefTownSize(c))+3;if(c.walls){s.wall=age=="dawn"?1:2;s.wallAt=ReliefWallAt(c);s.townAt=Math.Max(s.townAt,s.wallAt);}}
   else s.farm=t.farm;

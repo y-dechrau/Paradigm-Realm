@@ -23,6 +23,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   if(System.Environment.GetCommandLineArgs().Contains("-seaOnly")){yield return SeaShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-groundOnly")){yield return GroundShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-peakOnly")){yield return PeakShots(folder);yield break;}
+  if(System.Environment.GetCommandLineArgs().Contains("-hillPeakOnly")){yield return HillPeakShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-infernalOnly")){yield return InfernalShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-devMenuOnly")){yield return DevMenuShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-editorOnly")){yield return EditorShots(folder);yield break;}

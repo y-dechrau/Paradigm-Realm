@@ -10,7 +10,7 @@ namespace ParadigmRealm
 // the same height where they meet, so a group of hills is one range with no joins.
 //  - The skeleton: each hill tile has a summit a little off its middle, and ridges run to the hills beside it. A region has a
 //    dominant direction: ridges along it are high, those across it are low spurs or passes (ChatGPT's review: summits joined
-//    evenly to every neighbour would show the hexagons). Ridges climb towards mountains.
+//    evenly to every neighbour would show the hexagons). (Ridges climbed towards mountains until 26 Dec 2026; now the land runs down before them: Site.peak.)
 //  - The form: the fall of the ground is bent by noise and cut by gullies; rock country breaks into crags, sandstone into ledges,
 //    downs stay smooth. Height runs out to nothing at the foot and the picture fades into the ground there: no outline.
 //  - The light comes from the north-west, as everywhere on the map; rock shows only where the ground is steep.
@@ -29,6 +29,7 @@ public static class HillRelief
   public int[] what=new int[7],kind=new int[7],col=new int[7],row=new int[7];public uint[] cover=new uint[7];
   public int width;                 // tiles round the world (0: it does not wrap), so the noise joins at the seam
   public int wet;                   // bit k: the neighbour on side k is water, and the land runs down to it
+  public int peak;                  // bit k: a painted mountain stands on side k, and the land runs down before its foot, so that no hill is drawn over the trees there (owner, 26 Dec 2026)
   public bool farm;public Func<double,double,uint> field;/* field: the colour of the farm's fields at a ground point (0 none) */public Func<double,double,uint> road;// road: the colour at a ground point of the tile (0 none)
   public int wall;public double wallAt; // 0 none, 1 palisade, 2 stone; how far from the town's middle it runs
   public bool mine;public double mineX,mineY;// a mine on the hill and the ground point it stands at: the painter digs it in (colour only, never height)
@@ -89,6 +90,9 @@ public static class HillRelief
   return sum<=0?0:got/sum;
  }
  const double Reach=33;
+ // How far from a mountain's middle a hill begins, and where it has its whole height (the middle of the next tile is 58 to 64 away; not over 61, or a hill two tiles off would have to know of the mountain for the two to agree at their corner).
+ // Behind it (up the page) the land may rise that much nearer: it is drawn before the mountain and covers nothing, and the mountain does not stand in a bowl.
+ const double PeakClear=38,PeakFull=61,PeakBehind=24;
  // The height of the ground at a point (level-ground units from the tile's middle), 0 to about 1.2.
  static double Height(Frame f,double x,double y)
  {
@@ -116,6 +120,7 @@ public static class HillRelief
   double rock=Share(f,x,y,Rock)+Share(f,x,y,Snow),dry=Share(f,x,y,Dry);
   if(rock>.02){double edge=.3+.3*Noise(wx,wy,32,61),crag=Smooth(.36,.62,Noise(wx,wy,32,63)*.6+Noise(wx,wy,16,64)*.4),step=best<edge?best*.66:edge*.66+Smooth(edge,edge+.15,best)*.3+(best-edge)*.62;best+=(step-best)*rock*crag;}
   if(dry>.02){/* ledges here and there and at their own levels, or a hill alone is a stepped pyramid */double at=best*3.1+1.3*Noise(wx,wy,32,62),i=Math.Floor(at),r=at-i,step=(i+Smooth(.5,.92,r))/3.1;best+=(step*.95-best)*dry*.55*Smooth(.38,.62,Noise(wx,wy,16,65)*.5+Noise(wx,wy,32,66)*.5)*Smooth(.1,.3,best);}
+  if(f.s.peak!=0)for(int k=0;k<6;k++)if((f.s.peak&(1<<k))!=0){double dx=x-EX[k],dy=y-EY[k],d=Math.Sqrt(dx*dx+dy*dy);if(dy<0&&d>0)d-=dy/d*PeakBehind;best*=Smooth(PeakClear,PeakFull,d);}/* last, so that no ledge lifts it again */
   return best;
  }
 

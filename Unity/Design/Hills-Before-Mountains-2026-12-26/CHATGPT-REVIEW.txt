@@ -1,0 +1,4 @@
+- **HillRelief.cs:95,123** — The working copy uses `PeakFull=62`, whereas the supplied diff uses `58`. A mountain known to only one hill can be 61.33 units from a shared corner. At 62, the two hills can therefore calculate slightly different heights. The supplied value of 58 avoids this.
+- **HillReliefChecks.cs:13** — The regression check still treats mountains and volcanoes as high ground and never sets `s.peak`. It cannot detect seams introduced by this fix.
+
+No further faults found in cache invalidation, volcano/Depths handling, or town, tree and mine placement. Read-only review only. I did not run Unity.
