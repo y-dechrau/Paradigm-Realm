@@ -1,0 +1,19 @@
+**Findings, most serious first**
+
+1. **World-wrap seams remain possible.** `SandGroundMap.cs:9` passes zero circumference to `Bedrock`, and `LandGround.cs:164` does likewise for both cliff noises. The painted overlay wraps, but its exposed underlayer and cliff face do not. Additionally, `LandGround.cs:103–113` uses turf noise periods that do not divide the circumference. `SandGround.cs:23` wraps lattice indices without correcting the fractional offset. Ordinary adjacent tiles share coordinates correctly.
+
+2. **Rock painting is expensive.** `LandGround.cs:129–158` evaluates up to four nine-cell slab searches per pixel, including repeated noise, hashes and square roots. `SandGroundMap.cs:9` also runs this during base composition, independently of the asynchronous overlay at line 30. `LandGround.cs:33–52` calculates generic ground colours before discarding them for Crag. Skip that redundant work and consider caching slab properties. I couldn't measure actual frame cost.
+
+3. **The editor reveals true names.** `WorldEditor.cs:129` reads `OldWorld.Names` unconditionally. This is consistent with the editor's existing omniscience, but remains an exception if Matt wants concealment everywhere.
+
+4. **Grammar and capitalisation.** `OldWorld.cs:72,85` uses “its depths” and “searched it” for plural Hollow Towers, Buried Towers and Giants' Kettles. “The site's depths” and “searched the site” work universally. `FaithWorld.cs:289` lowercases entire folk names during discovery events. `OldWorld.cs:99` would read more naturally as “Your people finally recognise the Fallen Star as a crashed space station.”
+
+5. **The disclosure test misses several names.** `OldWorldChecks.cs:29–31` ignores words of five letters or fewer, so “city” and “vault” can escape detection. Test explicit forbidden phrases per kind.
+
+**Appearance:** A substantial improvement over image 1. The ground now belongs with the grass, and the coast reads clearly at both zooms. Repeated identical boulder silhouettes remain conspicuous, particularly at 64.
+
+**Names:** All six are plausible. Fallen Star and Giants' Kettles are strongest. Hollow Towers and Buried Towers are slightly repetitive but distinguishable. Great Stump and Door in the Stone convey the intended mystery.
+
+I found no premature identification in the opening (`OldWorld.cs:107–111`), ordinary holy-site list, search notes or HUD tooltip. No apparent square-map or save-format regression (`PixelArt.cs:1404`, `OldWorld.cs:42–46`).
+
+Read-only static review and supplied screenshots only. I did not run Unity, builds, benchmarks or save/load tests. No files changed.

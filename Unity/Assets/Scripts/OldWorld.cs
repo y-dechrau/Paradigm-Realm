@@ -15,6 +15,16 @@ public static class OldWorld {
  public static readonly string[] Names={"","Ruined city of the old world","Crashed space station","Old-world city under the sand","Old-world power station","Fallen sky elevator","Sealed vault of the old world"};
  // In a sentence, after "the".
  public static readonly string[] Short={"","ruined city","crashed space station","city under the sand","old power station","fallen sky elevator","sealed vault"};
+ // What people call each while nobody knows what it was (owner, 26 Dec 2026: "the civilisations dont know what it is at this time in
+ // history"): a name for the look of it, after "the". The true names above are for a people that has DepthTech (World.OldSiteCalled).
+ public static readonly string[] Folk={"","Hollow Towers","Fallen Star","Buried Towers","Giants' Kettles","Great Stump","Door in the Stone"};
+ static readonly string[] FolkSeen={"",
+  "Stone towers taller than any tree, empty as shells, with trees growing out of them.",
+  "It fell burning from the sky, so the oldest stories say, and the ground around it is still scarred.",
+  "The tops of towers stand out of the sand. Nobody knows how far down they go.",
+  "Round vessels of stone as big as hills, cold and empty. The stories say giants cooked in them.",
+  "It is wider than any tree that ever grew, and black cords as thick as a man lie all around it.",
+  "A door taller than ten men is set in the rock, with no handle and no gap."};
  static readonly string[] Seen={"",
   "Its towers stand hollow, with trees growing through the floors.",
   "It fell burning from the sky long ago, and the ground around it is still scarred.",
@@ -26,7 +36,7 @@ public static class OldWorld {
  static readonly string[] Tech={"","engineering","flight","writing","electricity","industrialisation","education"};
  public static bool Is(int kind){return kind>=1&&kind<=Kinds;}
  public static string DepthTech(int kind){return Is(kind)?Tech[kind]:"";}
- public static string SeenText(int kind){return Is(kind)?Seen[kind]:"";}
+ public static string SeenText(int kind,bool known){return Is(kind)?(known?Seen:FolkSeen)[kind]:"";}
 }
 public partial class World : ISerializationCallbackReceiver {
  // The sites are kept in a save as one short list instead of two more fields on every tile: tile * 16 + kind * 2 + depths closed.
@@ -53,15 +63,18 @@ public partial class World : ISerializationCallbackReceiver {
     if(water&&open.Contains(OldWorld.Power))kind=OldWorld.Power;else if(t.terrain==2&&open.Contains(OldWorld.Vault))kind=OldWorld.Vault;
     else kind=open[(int)((uint)(seed*31+t.x*7919+t.y*104729)%(uint)open.Count)];}
    t.oldSite=kind;used[kind]++;}}
+ // Whether a people knows what a kind of site was, and what it is called in a sentence, after "the".
+ public bool OldSiteKnown(int owner,int kind){return OldWorld.Is(kind)&&HasTech(owner,OldWorld.DepthTech(kind));}
+ public string OldSiteCalled(int owner,int kind){return !OldWorld.Is(kind)?"":OldSiteKnown(owner,kind)?OldWorld.Short[kind]:OldWorld.Folk[kind];}
  // "Turn on what lies below": what the player's tile card says. Under mist it gives only what is always there.
  public string OldSiteText(Tile t,bool inSight){
-  if(t==null||!OldWorld.Is(t.oldSite))return "";string name=OldWorld.Names[t.oldSite];if(!inSight)return name;
-  return name+(t.ruin&&!t.oldDepths?", not yet searched":t.oldDepths?(HasTech(0,OldWorld.DepthTech(t.oldSite))?", its depths not yet searched":", its depths feared until "+TechnologyCatalog.Called(OldWorld.DepthTech(t.oldSite))+" is known"):", searched to the bottom");}
+  if(t==null||!OldWorld.Is(t.oldSite))return "";string name=OldSiteKnown(0,t.oldSite)?OldWorld.Names[t.oldSite]:"The "+OldWorld.Folk[t.oldSite];if(!inSight)return name;
+  return name+(t.ruin&&!t.oldDepths?", not yet searched":t.oldDepths?(HasTech(0,OldWorld.DepthTech(t.oldSite))?", depths not yet searched":", depths feared until "+TechnologyCatalog.Called(OldWorld.DepthTech(t.oldSite))+" is known"):", searched to the bottom");}
  // Research from a find goes to what the people are studying. The player's figure is World.science; nations[0].progress is set from
  // it as a turn begins, so a gain written only there was lost (the scrolls of the old ruins were).
  void FindResearch(int owner,int gain){var n=nations[owner];n.progress[n.research]+=gain;if(owner==0&&research==n.research)science+=gain;}
  void SearchOldSite(Unit u,Tile t){
-  bool mine=u.owner==0,surface=!t.oldDepths;string tech=OldWorld.DepthTech(t.oldSite),place=OldWorld.Short[t.oldSite],who=UnitNameFor(u.owner,u.type);var n=nations[u.owner];bool brave=HasTech(u.owner,tech);
+  bool mine=u.owner==0,surface=!t.oldDepths;string tech=OldWorld.DepthTech(t.oldSite),place=OldSiteCalled(u.owner,t.oldSite),who=UnitNameFor(u.owner,u.type);var n=nations[u.owner];bool brave=HasTech(u.owner,tech);
   if(surface){
    t.oldDepths=true;GateRuinFound(u.owner,t);int roll=Math.Abs(seed*31+t.x*17+t.y*13+turn)%4;string what;
    if(roll==0){int g=25+Math.Abs(t.x*7+t.y)%4*10;n.gold+=g;if(mine)gold=n.gold;what="glass and metal that traders prize: "+g+" gold";}
@@ -69,7 +82,7 @@ public partial class World : ISerializationCallbackReceiver {
    else if(roll==2){for(int dj=-6;dj<=6;dj++)for(int di=-6;di<=6;di++){var s=StepIn(u.x,u.y,di,dj,6);if(s!=null)LearnTile(u.owner,s);}what="a great map under glass, showing the land around";}
    else if(Power[u.type]>0){u.victories=Math.Max(u.victories,2);u.promotion=Math.Max(u.promotion,1);what="that its own courage held: after a night in there the "+who+" is a Veteran";}
    else{n.gold+=30;if(mine)gold=n.gold;what="strange trinkets worth 30 gold";}
-   if(mine)NoteAt(u,"The "+place+": "+OldWorld.SeenText(t.oldSite)+" Your "+who+" searched it and found "+what+"."+(brave?"":" Its depths stay closed: your people fear them, and will until they know "+TechnologyCatalog.Called(tech)+"."));
+   if(mine)NoteAt(u,"The "+place+": "+OldWorld.SeenText(t.oldSite,brave)+" Your "+who+" searched the place and found "+what+"."+(brave?"":" The depths stay closed: your people fear them, and will until they know "+TechnologyCatalog.Called(tech)+"."));
   }
   if(!brave)return;
   // Every technology known: there is nothing left to learn there, only things to carry away.
@@ -83,7 +96,7 @@ public partial class World : ISerializationCallbackReceiver {
   if(owner!=0||tech<0||FantasyLand)return;
   for(int k=1;k<=OldWorld.Kinds;k++){if(TechnologyCatalog.Index(OldWorld.DepthTech(k))!=tech)continue;
    var home=CapitalCity(0)??cities.Find(c=>c.owner==0);Tile near=null;int best=int.MaxValue;foreach(var t in tiles)if(t.oldSite==k&&t.seen){int d=home==null?0:Distance(home.x,home.y,t.x,t.y);if(d<best){best=d;near=t;}}
-   if(near!=null)Note("Now that they know "+TechnologyCatalog.Called(OldWorld.DepthTech(k))+", your people no longer fear the depths of the "+OldWorld.Short[k]+" they have seen. A unit that goes in can search them, if nobody has before.",near.y*Width+near.x);}}
+   if(near!=null)Note("Now that they know "+TechnologyCatalog.Called(OldWorld.DepthTech(k))+", your people see at last what they had called the "+OldWorld.Folk[k]+": "+(k==OldWorld.Power?"an ":"a ")+OldWorld.Short[k]+". They no longer fear the depths. A unit that goes in can search them, if nobody has before.",near.y*Width+near.x);}}
 }
 // ---------- the opening page and the pictures ----------
 public partial class RealmGame {

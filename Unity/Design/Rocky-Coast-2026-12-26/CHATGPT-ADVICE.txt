@@ -1,0 +1,45 @@
+I’d keep the rocky coastline recognisably grassy, with **weathered bedrock breaking through the turf**. The painted boulders should remain the darkest, most detailed feature.
+
+### 1. Palette
+
+Suggested RGB values, from shade to light.
+
+| Feature | RGB tones |
+|---|---|
+| Turf | `(52,88,46)` `(68,105,49)` `(82,120,52)` `(98,136,57)` `(114,149,62)` `(144,165,76)` `(170,184,94)` |
+| Rock foot | `(83,81,69)` |
+| Rock shadow | `(103,99,85)` |
+| Rock body | `(124,119,102)` |
+| Rock light | `(143,137,117)` |
+| Rock highlight | `(162,155,132)` |
+| Lichen | `(110,126,69)` `(138,145,83)` `(157,158,96)` |
+
+Use these turf values as `Seven()` inputs, allowing its existing compression to calm them. Keep rock slightly warm to match `foot-*`. Reserve highlights for broken edges.
+
+### 2. Slab construction
+
+All dimensions below are **ground pixels**, two per design pixel.
+
+- Start with `Turf`, using `TurfMuch=.65`.
+- Scatter overlapping, flattened irregular polygons **16–34 wide × 7–15 high**, with occasional smaller fragments **5–11 × 3–6**.
+- Give neighbouring slabs a shared shallow inclination. Clip corners with two or three angled planes and perturb boundaries by 1–2 pixels using low-frequency noise.
+- Evaluate neighbouring placement cells so slabs cross cell boundaries freely. Aim for 35–45% exposed rock.
+- Use a mostly uninterrupted body tone, a broken 1-pixel northwest highlight and a 1–2-pixel southeast shadow. Add occasional branching cracks 4–9 pixels long and small lichen gatherings along grass-facing edges.
+- Keep `Weave` confined to tone transitions. Avoid independent per-pixel rock choices.
+
+Use snapped world coordinates throughout. Choose horizontal noise periods dividing the world circumference exactly, and wrap placement-cell hashes. `Noise` rounds its period count, so arbitrary wavelengths can produce seams (`SandGround.cs:21–32`).
+
+### 3. Shore treatment
+
+**The overlay alone will leave a coarse rim.** `LookBase` will automatically substitute the new mean, but the cliff subsequently overwrites it (`PixelArt.cs:1414,1441–1459`).
+
+Retain the existing shoreline geometry, six-pixel southern cliff depth and foam. Replace the cliff’s hash streaks, `%3` stripes and randomly shaded side lip with quiet, coherent rock bands from the new palette. Use broad variation along the face. For genuinely half-pixel cliff detail, render that detail in the high-resolution overlay using the same shoreline mask. The old compositor cannot resolve it.
+
+### 4. Integration checks
+
+- **`LandGround.cs:14–29,52–68,89–100`** — Set `Kinds=9`, map 18 to Crag, extend `Main`, `Other`, `Share`, `Swing`, `Tufts`, `Stones`, and accommodate indices 6–8 in `TurfTone` and `TurfMuch`. Explicitly include Crag in the Turf condition. Map its skin to **18**, otherwise it defaults to ice.
+- Give `Mean(Crag)` approximately `(108,129,75)`.
+- **`SandGroundMap.cs:9–30`** — Existing cache and neighbour comparisons support 8. The nine-element mask represents spatial neighbours. Leave it unchanged.
+- Preserve `SeaGround.cs:79`’s cliff exclusion, `LookSample.cs:175–188,376`’s boulders and `WorldContent.cs:20`’s rough-terrain classification. Add 18 to `GroundShot.cs:22` coverage.
+
+Read-only review. No files changed or Unity rendering tested.

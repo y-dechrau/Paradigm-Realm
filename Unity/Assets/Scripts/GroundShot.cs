@@ -23,6 +23,18 @@ public partial class RealmGame {
   Probe("ground: the village picture is set into its land",VillagePicture()!=null&&VillagePicture().name=="village-camp-set");
   foreach(int z in new[]{128,64,32}){isoWidth=z;FocusTile(mid.x,mid.y);yield return Frames(90);yield return Shot(folder,"ground-"+z+".bmp",20);}
   Probe("ground: tiles were painted ("+sandsPainted+")",sandsPainted>40);
+  // The rocky coast (26 Dec 2026): sea to the west and south, grass, hills and a wood inland.
+  foreach(var a in area){int dx=a.x-mid.x,dy=a.y-mid.y;a.woods=0;a.village=false;a.terrain=dy>=4||dx<=-5&&dy>-4?4:dx<=-2||dy>=2?18:dx<=0&&dy<-2?18:dx==2&&dy<0?1:dx>=4?2:0;}
+  world.units.RemoveAll(u=>area.Contains(world.At(u.x,u.y)));{var at=world.At(mid.x,mid.y+1);if(at!=null)world.Add(0,3,at.x,at.y);}world.Reveal();foreach(var a in area){a.seen=true;a.rememberedTerrain=a.terrain;}LookRangesForget();ClearIso();
+  {// Two tiles side by side, one above the other, and the two ends of a round world must paint the same pixels where they overlap.
+   System.Func<int,int,SandGround.Site> at=(c,r)=>new SandGround.Site{kind=LandGround.Crag,col=c,row=r,width=40,scale=2};var p=LandGround.Paint(at(4,6));int w=SandGround.Wide(at(4,6)),h=SandGround.Tallness(at(4,6)),same=0,other=0,round=0;
+   var q=LandGround.Paint(at(5,6));for(int y=0;y<h;y++)for(int x=128;x<w;x++){uint a=p[y*w+x],b=q[y*w+x-128];if(a==0||b==0)continue;if(a==b)same++;else other++;}
+   q=LandGround.Paint(at(4,7));for(int y=60;y<h;y++)for(int x=64;x<w;x++){uint a=p[y*w+x],b=q[(y-60)*w+x-64];if(a==0||b==0)continue;if(a==b)same++;else other++;}
+   var west=LandGround.Paint(at(0,6));var east=LandGround.Paint(at(40,6));for(int i=0;i<west.Length;i++)if(west[i]!=east[i])round++;
+   var clock=System.Diagnostics.Stopwatch.StartNew();for(int i=0;i<4;i++)LandGround.Paint(at(9+i,9));long rock=clock.ElapsedMilliseconds;clock.Restart();for(int i=0;i<4;i++){var g=at(9+i,9);g.kind=LandGround.Grass;LandGround.Paint(g);}
+   Probe("ground: rocky tiles run on without a seam ("+same+" alike, "+other+" not) and round the world ("+round+" not); "+rock/4f+" ms a tile, grass "+clock.ElapsedMilliseconds/4f,same>300&&other==0&&round*200<west.Length);}
+  Probe("ground: the rocky coast has a painted ground of its own",PixelArt.PaintedKind(18)==LandGround.Crag);
+  foreach(int z in new[]{128,64,32}){isoWidth=z;FocusTile(mid.x-1,mid.y+1);yield return Frames(90);yield return Shot(folder,"rocky-"+z+".bmp",20);}
   Application.Quit();
  }
 }

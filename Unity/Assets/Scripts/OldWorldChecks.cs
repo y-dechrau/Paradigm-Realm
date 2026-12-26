@@ -26,7 +26,9 @@ public static class OldWorldChecks {
   for(int kind=1;kind<=OldWorld.Kinds;kind++){
    var w=Menu(910+kind);var home=w.Found(w.units.First(u=>u.owner==0&&u.type==0));var t=w.tiles.First(a=>a.realm==0&&a.ruin&&a.owner<0);t.oldSite=kind;int tech=TechnologyCatalog.Index(OldWorld.DepthTech(kind));Check(tech>=0&&TechnologyCatalog.Active[tech],"the depths of "+OldWorld.Names[kind]+" wait for a technology in the game");
    w.SelectResearch(w.AvailableTech().First());w.nations[0].tech[tech]=false;w.tech=w.nations[0].tech;
-   var u=w.Add(0,3,t.x,t.y);w.ExploreRuinForCheck(u);Check(t.ruin&&t.oldDepths&&t.oldSite==kind&&w.Valid(),"the surface is searched, the depths stay closed");
+   int told=w.log.Count;Func<string,bool> tells=s=>new[]{" city","cities","station","elevator","vault","power","space","old world","old-world","ruined"}.Any(x=>s.ToLower().Contains(x));
+   Check(!tells(w.OldSiteText(t,true))&&!tells(w.OldSiteText(t,false))&&w.OldSiteText(t,false)=="The "+OldWorld.Folk[kind]&&!tells(w.SiteName(t.y*w.Width+t.x)),"a people that does not know what it is calls it by its look ("+w.OldSiteText(t,true)+")");
+   var u=w.Add(0,3,t.x,t.y);w.ExploreRuinForCheck(u);Check(!w.log.Take(w.log.Count-told).Any(tells),"nor does the first search say what it was");Check(t.ruin&&t.oldDepths&&t.oldSite==kind&&w.Valid(),"the surface is searched, the depths stay closed");
    int gold=w.gold,sci=w.science;w.ExploreRuinForCheck(u);Check(t.oldDepths&&w.gold==gold&&w.science==sci,"a second visit without the technology finds nothing");
    w.nations[0].tech[tech]=true;w.tech=w.nations[0].tech;int keep=w.research,held=w.science;w.research=-1;w.nations[0].research=-1;w.ExploreRuinForCheck(u);Check(t.oldDepths,"with nothing being studied the depths keep their secret");w.research=w.nations[0].research=keep;
    w.ExploreRuinForCheck(u);Check(!t.ruin&&!t.oldDepths&&t.oldSite==kind&&w.science>held&&w.Valid(),"with it the depths are searched and the player's research grows ("+held+" to "+w.science+")");

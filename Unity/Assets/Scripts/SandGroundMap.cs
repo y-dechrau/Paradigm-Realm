@@ -6,7 +6,7 @@ using UnityEngine;
 namespace ParadigmRealm {
 public static partial class PixelArt {
  // What lies under the painted sand, and what sand fades to on a neighbour's tile: the same sand with nothing on it.
- static uint LookBase(int t,int gx,int gy,int frame){if(t==3)return Shade(SandGround.Mean,.97+.06*VNoise(gx/40.0,gy/28.0,949));int k=t>=0&&t!=7?LandGround.Kind(t):0;return k!=0?Shade(LandGround.Mean(k),.97+.06*VNoise(gx/40.0,gy/28.0,949)):Ground(t,gx,gy,frame);}
+ static uint LookBase(int t,int gx,int gy,int frame){if(t==3)return Shade(SandGround.Mean,.97+.06*VNoise(gx/40.0,gy/28.0,949));if(t==18)return LandGround.Bedrock(gx+.25,gy+.25,0);/* the same slabs, coarser: the painted picture thins out over them at the shore */int k=t>=0&&t!=7?LandGround.Kind(t):0;return k!=0?Shade(LandGround.Mean(k),.97+.06*VNoise(gx/40.0,gy/28.0,949)):Ground(t,gx,gy,frame);}
  // The painted ground of a kind of land: -1 none, 0 desert sand, else LandGround's kind (22 Dec 2026).
  public static int PaintedKind(int t){return t==3?0:t<0?-1:LandGround.Kind(t)==0?-1:LandGround.Kind(t);}
 }

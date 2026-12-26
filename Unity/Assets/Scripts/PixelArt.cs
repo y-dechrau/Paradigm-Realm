@@ -1411,7 +1411,7 @@ namespace ParadigmRealm
                     if(mixAt>98&&n!=t&&!IsWater(n)){mixAt=d;mixWith=n;}
                     if(d>4.5&&!water&&!seek&&shore>98&&border>98&&hillEdge<98)break;
                 }
-                uint c=look?LookBase(t,gx,gy,frame):Ground(t,gx,gy,frame);
+                uint c=look?(t==18&&shore>98&&(!seek||mixAt>98)?LandGround.Mean(LandGround.Crag):LookBase(t,gx,gy,frame))/* away from its edges the rock is covered by its painted picture */:Ground(t,gx,gy,frame);
                 // Hills: shaded relief (hillshading, light from the north-west), fading in from the hills' edge so they rise
                 // out of the surrounding grassland instead of sitting on it. Crests catch the light and hollows sit in shade.
                 // Lit from the north-west: faces turned that way are bright, the far side falls into olive shadow, crests catch the
@@ -1452,10 +1452,11 @@ namespace ParadigmRealm
                             int below=0;for(int k=1;k<=6&&below==0;k++)if(IsWater(field[(fy+k)*W+fx]))below=k;
                             if(below>0)
                             {
+                                if(look)c=LandGround.CliffTone(gx,gy,below);else{
                                 double streak=(Hsh(gx,gy>>2,513)-.5)*.25+(gx%3==0?-.08:0);
-                                c=below>=5?RampPick(Rock,below==6?.92:.8):RampPick(Rock,.6-(4-below)*.12+streak);if(below==1)c=Shade(c,.7);
+                                c=below>=5?RampPick(Rock,below==6?.92:.8):RampPick(Rock,.6-(4-below)*.12+streak);if(below==1)c=Shade(c,.7);}
                             }
-                            else if(shore<=2.3)c=MixC(c,RampPick(Rock,.55+(Hsh(gx,gy,515)-.5)*.4),shore<=1.5?.75:.4);
+                            else if(shore<=2.3)c=look?LandGround.CliffTone(gx,gy,shore<=1.5?3:5):MixC(c,RampPick(Rock,.55+(Hsh(gx,gy,515)-.5)*.4),shore<=1.5?.75:.4);
                         }
                     }
                 }

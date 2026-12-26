@@ -134,7 +134,7 @@ public partial class World {
   for(int dj=-3;dj<=3;dj++)for(int di=-3;di<=3;di++){var t=StepIn(holy.x,holy.y,di,dj,3);if(t==null||t.x==holy.x&&t.y==holy.y)continue;int score=t.ruin||t.oldSite>0?5:t.terrain==17?4:t.terrain==5||t.terrain==15?3:t.terrain==6?3:t.terrain==7?2:0;if(score>0&&!faithRecords.Any(o=>o.sites.Contains(t.y*Width+t.x)))found.Add(new KeyValuePair<int,int>(t.y*Width+t.x,score*10-Distance(t.x,t.y,holy.x,holy.y)));}
   foreach(var s in found.OrderByDescending(a=>a.Value).Take(count))f.sites.Add(s.Key);
  }
- public string SiteName(int cell){var t=tiles[cell];return (OldWorld.Is(t.oldSite)?char.ToUpper(OldWorld.Short[t.oldSite][0])+OldWorld.Short[t.oldSite].Substring(1):t.ruin?"Relic site":t.terrain==17?"Fire mountain":t.terrain==5||t.terrain==15?"Sacred mountain":t.terrain==6?"Holy lake":t.terrain==7?"Holy river":"Sacred grove")+" ("+t.x+", "+t.y+")";}
+ public string SiteName(int cell){var t=tiles[cell];return (OldWorld.Is(t.oldSite)?(OldSiteKnown(0,t.oldSite)?char.ToUpper(OldWorld.Short[t.oldSite][0])+OldWorld.Short[t.oldSite].Substring(1):"The "+OldWorld.Folk[t.oldSite]):t.ruin?"Relic site":t.terrain==17?"Fire mountain":t.terrain==5||t.terrain==15?"Sacred mountain":t.terrain==6?"Holy lake":t.terrain==7?"Holy river":"Sacred grove")+" ("+t.x+", "+t.y+")";}
  public int SitesHeld(int r,int owner){var f=Record(r);if(f==null)return 0;return f.sites.Count(s=>s>=0&&s<tiles.Length&&tiles[s].owner==owner);}
  // ---------- institutions and authority ----------
  public int InstitutionLevel(int r){
@@ -286,7 +286,7 @@ public partial class World {
   switch(e.kind){
    case FaithCatalog.ProphetEvent:return "A charismatic teacher of "+faith+" has appeared in "+(c!=null?c.name:"your capital")+". Crowds gather wherever they speak.";
    case FaithCatalog.SchismEvent:return "The clergy of "+faith+" are divided over doctrine. Reformers say the faith has grown rich and forgotten its first teachings. The movement has reached its height: you must decide.";
-   case FaithCatalog.DiscoveryEvent:return "Workers near "+(c!=null?c.name:"your lands")+" have uncovered "+(e.cell>=0?SiteName(e.cell).ToLower():"an ancient temple")+".";
+   case FaithCatalog.DiscoveryEvent:return "Workers near "+(c!=null?c.name:"your lands")+" have uncovered "+(e.cell>=0?char.ToLower(SiteName(e.cell)[0])+SiteName(e.cell).Substring(1):"an ancient temple")+".";
    default:return "Followers of "+faith+" in "+(c!=null?c.name:"one of your cities")+" ("+(c!=null?ShareOf(c,e.religion):0)+"% of its people) protest against the restrictions on their worship.";}
  }
  public string ChoiceReason(FaithEvent e,int choice){

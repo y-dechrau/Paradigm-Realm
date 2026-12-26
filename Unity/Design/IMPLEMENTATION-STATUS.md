@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## The rocky coast's ground and names for the ruins (26 Dec 2026; drawing and words only)
+
+Implemented: the rocky coastline's ground painted as the grass and desert are (`LandGround.Bedrock`); old-world sites called by their look until a people knows the technology that explains them (`OldWorld.Folk`). See `Unity/Design/Rocky-Coast-2026-12-26/README.md`. Checked by csc-built engine checks and `-hudShot` runs only; not Unity playtesting; not hand-played.
+
 ## The old world: ruins, opening page, Year 1 (25 Dec 2026; rules, save version 50)
 
 Implemented: on the home world six works of the old world replace the ancient ruins, stay on the map, are searched on the surface and later in their depths (`OldWorld.cs`); an opening page for new home-world games; years counted from Year 1. See `Unity/Design/Old-World-2026-12-25/README.md`. The fantasy world and the other worlds keep their relic sites.

@@ -11,18 +11,18 @@ namespace ParadigmRealm
 // sand's helpers; lengths are design pixels (a tile is 64 x 40). No Unity types.
 public static class LandGround
 {
- public const int Grass=1,Savanna=2,Bog=3,Tundra=4,Steppe=5,Waste=6,Ice=7,Kinds=8;
+ public const int Grass=1,Savanna=2,Bog=3,Tundra=4,Steppe=5,Waste=6,Ice=7,Crag=8,Kinds=9;
  // Which painted ground a kind of land has: 0 none (the desert is SandGround's own). A river's banks are meadow.
- public static int Kind(int terrain){switch(terrain){case 0:case 7:return Grass;case 16:return Savanna;case 9:return Bog;case 8:return Tundra;case 20:return Steppe;case 10:return Waste;case 14:case 15:return Ice;default:return 0;}}
+ public static int Kind(int terrain){switch(terrain){case 0:case 7:return Grass;case 16:return Savanna;case 9:return Bog;case 8:return Tundra;case 20:return Steppe;case 10:return Waste;case 14:case 15:return Ice;case 18:return Crag;default:return 0;}}
  static uint C(int r,int g,int b){return SandGround.C(r,g,b);}
  static uint Mix(uint a,uint b,double t){int ar=(int)(a>>16&255),ag=(int)(a>>8&255),ab=(int)(a&255),br=(int)(b>>16&255),bg=(int)(b>>8&255),bb=(int)(b&255);return C((int)(ar+(br-ar)*t),(int)(ag+(bg-ag)*t),(int)(ab+(bb-ab)*t));}
  static uint[] Ramp(int r0,int g0,int b0,int r1,int g1,int b1){var o=new uint[7];for(int k=0;k<7;k++){double t=k/6.0;o[k]=C((int)(r0+(r1-r0)*t),(int)(g0+(g1-g0)*t),(int)(b0+(b1-b0)*t));}return o;}
  // From shade to sun, for the land itself and for the second colour that lies on it in places.
- static readonly uint[][] Main={null,Ramp(44,98,40,142,188,68),Ramp(152,130,62,226,206,120),Ramp(46,68,44,100,124,70),Ramp(108,116,96,170,176,148),Ramp(116,108,58,224,210,130),Ramp(98,90,80,168,158,140),Ramp(192,210,226,250,253,255)};
- static readonly uint[][] Other={null,Ramp(78,118,38,166,190,72),Ramp(116,124,54,190,188,94),Ramp(64,58,40,120,112,70),Ramp(150,158,150,214,220,216),Ramp(100,112,58,180,184,102),Ramp(78,74,72,132,126,120),Ramp(168,194,220,226,240,250)};
- public static uint Mean(int kind){return kind>=Grass&&kind<=Steppe?TurfTone[kind][3]:Main[kind][3];}
+ static readonly uint[][] Main={null,Ramp(44,98,40,142,188,68),Ramp(152,130,62,226,206,120),Ramp(46,68,44,100,124,70),Ramp(108,116,96,170,176,148),Ramp(116,108,58,224,210,130),Ramp(98,90,80,168,158,140),Ramp(192,210,226,250,253,255),Ramp(62,98,52,140,170,86)};
+ static readonly uint[][] Other={null,Ramp(78,118,38,166,190,72),Ramp(116,124,54,190,188,94),Ramp(64,58,40,120,112,70),Ramp(150,158,150,214,220,216),Ramp(100,112,58,180,184,102),Ramp(78,74,72,132,126,120),Ramp(168,194,220,226,240,250),Ramp(84,82,78,166,162,150)};
+ public static uint Mean(int kind){return kind>=Grass&&kind<=Steppe||kind==Crag?TurfTone[kind][3]:Main[kind][3];}
  // How much of the land the second colour takes, how strong the broad light is, and how many small things stand on it.
- static readonly double[] Share={0,.34,.3,.38,.36,.3,.3,.28},Swing={0,.36,.46,.44,.4,.46,.42,.5},Tufts={0,0,0,0,0,0,0,0}/* owner, 23 Dec 2026: "i dont like those small triangular like features": no tufts on any land */,Stones={0,.02,.05,.02,.16,.06,.2,.03};
+ static readonly double[] Share={0,.34,.3,.38,.36,.3,.3,.28,.3},Swing={0,.36,.46,.44,.4,.46,.42,.5,.4},Tufts={0,0,0,0,0,0,0,0,0}/* owner, 23 Dec 2026: "i dont like those small triangular like features": no tufts on any land */,Stones={0,.02,.05,.02,.16,.06,.2,.03,.1};
  public static uint[] Paint(SandGround.Site s)
  {
   int kind=s.kind,w=SandGround.Wide(s),h=SandGround.Tallness(s);var o=new uint[w*h];double step=1/s.scale,ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30,round=s.width*64;bool fine=s.scale>=.9;
@@ -32,6 +32,7 @@ public static class LandGround
    double x=(px+.5)*step-FarmFields.Side,y=(py+.5)*step-FarmFields.High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;double gx=SandGround.Snap(ox+x),gy=SandGround.Snap(oy+y),weave=SandGround.Weave(gx,gy);x=gx-ox;y=gy-oy;/* pixel art: one colour to a design pixel (SandGround.Texel) */
    double wx=gx+(SandGround.Noise(gx,gy,64/5.0,10,sd+1,round)-.5)*26,wy=gy+(SandGround.Noise(gx,gy,64/4.0,11,sd+2,round)-.5)*16;
    double fade=1;if(s.room!=null||s.ends!=null){double r=Math.Min(s.room!=null?FarmFields.RoomIn(s.room,x,y):99,SandGround.ToEnd(s.ends,x,y));fade=(r-1.2)/5+(SandGround.Noise(gx,gy,64/11.0,4.5,sd+3,round)-.5)*.5;fade*=r<.5?0:r<2?(r-.5)/1.5:1;if(fade<=.04)continue;if(fade>1)fade=1;}
+   if(kind==Crag){uint rock=Bedrock(gx,gy,round);if(fine)rock=Stone(rock,gx,gy,round,sd,Stones[kind],kind);o[py*w+px]=(rock&0xffffffu)|((uint)(fade*255)<<24);continue;}
    // Broad light and shade, then a closer one; the land rolls a little and no more.
    double light=.5+(SandGround.Noise(wx,wy,64,52,sd+4,round)-.5)*Swing[kind]+(SandGround.Noise(wx,wy,64/2.5,17,sd+5,round)-.5)*.3+(SandGround.Noise(wx,wy,64/7.0,6,sd+6,round)-.5)*.1;
    // Depth (owner, 23 Dec 2026: "the grass and dry steppe needs more depth"): the land has a height that rolls, lit from the upper
@@ -65,7 +66,7 @@ public static class LandGround
    }
    o[py*w+px]=(c&0xffffffu)|((uint)(fade*255)<<24);
   }
-  if(s.skin!=0){int land=kind==Grass?0:kind==Savanna?16:kind==Bog?9:kind==Tundra?8:kind==Steppe?20:kind==Waste?10:14;for(int k=0;k<o.Length;k++)if((o[k]>>24)!=0)o[k]=(o[k]&0xff000000u)|(PixelArt.SkinTone(o[k],land)&0xffffffu);}
+  if(s.skin!=0){int land=kind==Grass?0:kind==Savanna?16:kind==Bog?9:kind==Tundra?8:kind==Steppe?20:kind==Waste?10:kind==Crag?18:14;for(int k=0;k<o.Length;k++)if((o[k]>>24)!=0)o[k]=(o[k]&0xff000000u)|(PixelArt.SkinTone(o[k],land)&0xffffffu);}
   return o;
  }
  // One thing to a cell of a grid that goes round the world: where it stands in the cell and its own numbers.
@@ -91,8 +92,9 @@ public static class LandGround
   Seven(120,104,52, 146,124,58, 176,152,74, 198,172,90, 214,190,106, 232,208,124, 246,228,152),
   Seven(30,52,42, 46,73,53, 60,90,58, 75,106,64, 92,122,70, 139,157,80, 168,182,100),
   Seven(74,92,82, 93,110,95, 113,127,106, 133,143,116, 152,160,126, 181,181,139, 216,216,192),
-  Seven(84,92,44, 105,113,51, 134,134,60, 158,153,68, 180,170,84, 221,193,105, 238,214,138)};
- static readonly double[] TurfMuch={0,1,.6,.7,.35,.5};
+  Seven(84,92,44, 105,113,51, 134,134,60, 158,153,68, 180,170,84, 221,193,105, 238,214,138),null,null,
+  Seven(50,80,44, 64,100,48, 82,120,54, 98,136,58, 114,146,62, 144,168,78, 172,190,98)};
+ static readonly double[] TurfMuch={0,1,.6,.7,.35,.5,0,0,.7};
  // The blades: each a shape two rows high in a box four wide; bit 3 is the left pixel. Top row, then the row it stands on.
  static readonly int[] BladeTop={8,4,10,4,9,0,0,8},BladeFoot={12,14,14,12,15,8,12,8};
  static uint Turf(int kind,double gx,double gy,double round,int sd)
@@ -115,6 +117,52 @@ public static class LandGround
    if(lx>=0&&lx<4&&ly>=0&&ly<2){int bits=ly==0?BladeTop[shape]:BladeFoot[shape];if((bits>>(3-lx)&1)!=0)c=tone[ly==0&&SandGround.Hash(hc,row,sd+93)<.25?6:5];}
   }
   return c;
+ }
+ // The rocky coast (owner, 26 Dec 2026: "heavily pixelated in the background, please apply the same method as you have for the grass
+ // and desert"): salt turf with the bedrock showing through it in low jointed slabs. The land is divided into uneven cells; where
+ // the rock comes to the surface the cells are slabs, close together with dark joints between them, and turf grows over their
+ // outer edges. Each slab is one grey, a paler edge to the upper left and a dark foot to the lower right, now and then lichen.
+ static readonly uint[] RockTone={C(83,81,69),C(103,99,86),C(120,116,101),C(132,127,111),C(143,138,121),C(160,154,134)};static readonly uint LichenA=C(122,126,90),LichenB=C(146,146,108);
+ const double SlabW=64/5.0,SlabH=6.5;
+ // Which slab lies at a place, false for turf. joint: an open crack between two slabs (about one meeting in three; the others have
+ // grown together, or the rock would look like paving); id gives the slab its own numbers.
+ static bool Slab(double gx,double gy,double round,out bool joint,out double id)
+ {
+  double x=gx+(SandGround.Noise(gx,gy,8,5,1401,round)-.5)*7+(SandGround.Noise(gx,gy,2,1.5,1402,round)-.5)*2,y=gy+(SandGround.Noise(gx,gy,8,5,1403,round)-.5)*4+(SandGround.Noise(gx,gy,2,1.5,1404,round)-.5)*1.4;
+  int cx=(int)Math.Floor(x/SlabW),cy=(int)Math.Floor(y/SlabH),n=round>0?(int)Math.Round(round/SlabW):0;double d1=99,d2=99,i2=0;bool r1=false,r2=false;id=0;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
+  {
+   int ix=cx+i,iy=cy+j,hx=n>0?((ix%n)+n)%n:ix;double px=(ix+.5+((iy&1)==0?.25:-.25)+(SandGround.Hash(hx,iy,1405)-.5)*.8)*SlabW,py=(iy+.5+(SandGround.Hash(hx,iy,1406)-.5)*.8)*SlabH,ex=(x-px)/SlabW,ey=(y-py)/SlabH,d=Math.Sqrt(ex*ex+ey*ey);
+   if(d>=d2)continue;double bare=SandGround.Noise(px,py,32,15,1407,round)*.8+SandGround.Hash(hx,iy,1408)*.2;bool rock=bare>.5;double own=SandGround.Hash(hx,iy,1409);
+   if(d<d1){d2=d1;r2=r1;i2=id;d1=d;r1=rock;id=own;}else{d2=d;r2=rock;i2=own;}
+  }
+  double gap=(d2-d1)*SlabH,pair=id+i2;pair=pair*7-Math.Floor(pair*7);joint=r1&&r2&&pair<.36&&gap<.6;return r1&&(r2||gap>1.2);
+ }
+ // One pixel of that ground, from its place in the world. Also what lies under it and beyond its edge (PixelArt.LookBase), so that no other rim shows.
+ public static uint Bedrock(double gx,double gy,double round)
+ {
+  bool joint,j2;double id,i2;
+  if(!Slab(gx,gy,round,out joint,out id))
+  {
+   if(Slab(gx-.5,gy-1,round,out j2,out i2))return TurfTone[Crag][0];/* the slab's shadow on the grass */
+   return Turf(Crag,gx/SandGround.Texel,gy/SandGround.Texel,round/SandGround.Texel,1000+Crag*40);
+  }
+  // Grass has taken hold in the rock's hollows.
+  double qx=gx+(SandGround.Noise(gx,gy,2,1.3,1417,round)-.5)*5+(gy-Math.Floor(gy/3)*3)*.6,qy=gy+(SandGround.Noise(gx,gy,2,1.3,1418,round)-.5)*3;/* pushed about, so that no patch is square */
+  if(SandGround.Noise(qx,qy,4,2,1413,round)*.6+SandGround.Noise(gx,gy,16,7,1414,round)*.4>.7)return TurfTone[Crag][SandGround.Noise(gx,gy,2,1,1415,round)>.5?3:1];
+  if(joint)return RockTone[1];
+  int tone=id<.25?2:id<.8?3:4;double face=SandGround.Noise(gx,gy,8,3.5,1410,round)*.7+SandGround.Noise(gx,gy,3.2,1.5,1416,round)*.3;if(face>.64)tone++;else if(face<.34)tone--;
+  bool up=Slab(gx-.5,gy-.5,round,out j2,out i2)&&!j2,down=Slab(gx+.5,gy+1,round,out j2,out i2),low=Slab(gx,gy+.5,round,out j2,out i2);
+  if(!low)return RockTone[0];if(!down)return RockTone[1];if(!up&&face>.4)tone=5;
+  double moss=SandGround.Noise(qx,qy,3.2,1.8,1411,round)*.5+SandGround.Noise(gx,gy,32,14,1412,round)*.5;
+  if(moss>.64){int hx=(int)Math.Floor(gx/SandGround.Texel),n=round>0?(int)Math.Round(round/SandGround.Texel):0;if(n>0)hx=((hx%n)+n)%n;double fleck=SandGround.Hash(hx,(int)Math.Floor(gy/SandGround.Texel),1419);if(fleck<(moss-.62)*5)return fleck<.12?LichenB:LichenA;}
+  return RockTone[tone];
+ }
+ // The low face of rock where that coast meets the water, below pixels above it: whole tones in broad blocks, lightest at the lip.
+ public static uint CliffTone(double gx,double gy,int below)
+ {
+  double block=SandGround.Noise(gx,gy,9,40,1421,0)*.7+SandGround.Noise(gx,gy,3.5,9,1422,0)*.3;int tone=below>=5?4:below>=3?3:below==2?2:1;if(below>1&&below<6){if(block>.62)tone++;else if(block<.38)tone--;}
+  return RockTone[tone<0?0:tone>5?5:tone];
  }
  // The small marks of growth, pixel by pixel (the owner's picture): short light dashes where the growth is fresh, ragged dark
  // clumps where it is thick, and a stray lighter or darker pixel here and there. Returns the tone to use.

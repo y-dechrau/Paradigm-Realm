@@ -21,6 +21,7 @@ The owner's: humanity collapsed at the height of its technology, and the game st
 | Power station | Electricity |
 | Crashed space station | Flight |
 
+- **Names (26 Dec 2026):** until its technology is known a site is called by its look (the Great Stump, the Fallen Star); see `../Rocky-Coast-2026-12-26/README.md`.
 - When the player's people learn one of these, a notice names the nearest site of that kind they have seen.
 - The tile card says whether a site in sight has been searched; under mist it gives the name only.
 - **An opening page** at the start of a new game on the home world, before the lessons. It does not mention the gateways.
