@@ -1,0 +1,82 @@
+## 1. What reads as space at 50 pixels?
+
+**Darkness, isolated stars and depth.** Purple mist becomes space when there is enough near-black emptiness between luminous structures for individual stars to stand out.
+
+- Keep 55–65% of the opening in very dark tones.
+- Scatter stars unevenly, leaving deliberate empty patches.
+- Give stars different brightnesses and apparent depths.
+- Let luminous folds occasionally obscure stars behind them.
+- Include one particularly bright, unmistakable star.
+
+The impression should be of **the night sky itself hanging like fabric**.
+
+## 2. Three concepts
+
+| Concept | Appearance |
+|---|---|
+| **The Cosmic Veil** ★ | A curtain of deep space, with star clusters behind slowly folding ribbons of luminous nebula. |
+| **The Astral Rift** | Two sheets of darkness continually pulling apart, exposing a glittering seam of distant galaxies. |
+| **The Celestial Tide** | A gently revolving starfield beneath flowing, concentric waves of cosmic dust, like a pool of the universe. |
+
+**My pick is The Cosmic Veil.** It preserves the strongest qualities of Moon Silk while giving the gateway a distinctly astronomical identity.
+
+## 3. The Cosmic Veil — drawing specification
+
+### Palette
+
+| Colour | Purpose |
+|---|---|
+| `#060919` | Deepest space |
+| `#101735` | Background depth |
+| `#242451` | Shadowed folds |
+| `#433778` | Nebula body |
+| `#7656AD` | Violet ridges |
+| `#548EBB` | Blue celestial dust |
+| `#94D9E6` | Illuminated crests |
+| `#EAF7FF` | Brightest stars |
+
+Retain the individual gateway colours as occasional accents.
+
+### Layers at 50 screen pixels wide
+
+| Depth | Contents | Movement |
+|---|---|---|
+| Far | 15–20 dim, 1 px stars | 0.15 px/sec |
+| Middle | 6–9 brighter, 1 px stars | 0.4 px/sec |
+| Near | 2–3 bright, 2 px stars | 0.8 px/sec |
+| Foreground | 3–5 nebula folds | 2–4 px lateral sway |
+
+Give one bright star a tiny 3×3 cross-shaped sparkle. Vary brightness independently in discrete steps over 3–8 seconds. Scale counts with opening area.
+
+### Nebula movement
+
+Keep the existing suspended cloth mathematics. Use value noise to break the folds into irregular astronomical clouds. Let luminous ridges travel slowly along them, gathering and dispersing over 6–12 seconds. Occasionally part the folds to expose deeper starfields.
+
+For flat gateways, anchor the perimeter and let the middle billow across the surface.
+
+Keep the cosmic background opaque until the destination is known.
+
+## 4. Mistakes to avoid
+
+- Filling every available pixel with stars.
+- Uniform purple fog or excessive glow.
+- Rapid twinkling resembling television static.
+- Radial star streaks resembling hyperspace.
+- Moving stars in perfect synchronisation with the cloth.
+- Losing the dark edge contrast against snow or sand.
+
+**References:** `veil-source.html` lines 33–43, 49–74, 82; `CHATGPT-ADVICE.txt` lines 1–13; `gate-01-active.png` and `gate-06-active.png`.
+
+Advice only. No files changed or animation tested.
+
+--- Review of the drawing, same day (both points taken) ---
+**Yes. Cosmic Veil reads as both outer space and shifting cloth.** The galaxy establishes depth, while the luminous folds passing across it sell the veil. Both survive at map scale. It’s still my pick.
+
+Only two issues worth addressing in `space-source.html`:
+
+- **Lines 73–75:** Astral Rift’s calculated width can become negative, potentially breaking the luminous seam. Clamp it to a small positive minimum.
+- **Lines 88–96:** With reduced motion enabled, gateways offscreen when changing designs can retain the previous design when scrolled into view. Redraw newly visible canvases.
+
+I see no compelling artistic reason to delay showing Matt. The galaxy disappearing behind heavier folds is particularly effective.
+
+I reviewed the drawing code and supplied stills, but couldn’t verify live animation smoothness. No files changed.
