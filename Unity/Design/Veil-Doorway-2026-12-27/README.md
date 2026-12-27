@@ -29,5 +29,9 @@ pictures in the game show the world beyond as soon as a gateway is open; the liq
 - Checks: `BlackLiquidChecks` (`-ruleChecks`), `-hudShot <folder> -gateOnly`. `in-game-liquid-all-twelve.png` is painted by the game's code
   over the game's pictures, outside the game.
 
-**State at the first backup (27 Dec, evening):** compiled, 23 rule sets pass; not yet seen in a real game window and not yet installed in
-`BUILDS\0.29`, because the owner was playing.
+**Checked in a real game window** (`-hudShot <folder> -gateOnly`, 60 probes pass; `on-screen-*.png`): the liquid flows on every design in
+sight and stands still out of sight; 15 pictures of it a second; 60 frames a second with the gateway open and shut. That test had drawn
+the Shoreline Iris in place of every design since 20 Dec (one design to a pair) and is mended. Not hand-played.
+
+**Seen and not touched:** in forest and jungle the tall trees of the new look cover a gateway almost wholly (designs 1 and 7; 5 in part),
+sealed or open, so its liquid can hardly be seen there.
