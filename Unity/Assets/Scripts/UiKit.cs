@@ -54,7 +54,29 @@ public partial class RealmGame {
   Fill(new Rect(r.x+i,r.yMax-i-1,len,1),c);Fill(new Rect(r.x+i,r.yMax-i-len,1,len),c);Fill(new Rect(r.xMax-i-len,r.yMax-i-1,len,1),c);Fill(new Rect(r.xMax-i-1,r.yMax-i-len,1,len),c);}
  // Drawn marks: the lettering has no arrows or ticks of its own.
  static void KitArrow(Rect r,bool left,Color c){for(int i=0;i<5;i++){int off=Math.Abs(i-2);Fill(new Rect(r.x+(left?off:2-off)*2f,r.y+i*2f,2.4f,2f),c);}}
- static void KitTick(Rect r,Color c){for(int i=0;i<3;i++)Fill(new Rect(r.x+i*2f,r.y+6+i*2f,3,3),c);for(int i=0;i<5;i++)Fill(new Rect(r.x+6+i*2f,r.y+8-i*2f,3,3),c);}
+ // The tick is one pen stroke, fine at its ends and full at the turn, as the lettering is (owner, 27 Dec 2026: the one built of squares
+ // was "too blocky and doesnt match the new aesthetic"). Painted once in white with soft edges, and tinted where it is used.
+ Texture2D kitTickArt;
+ void KitTick(Rect r,Color c)
+ {
+  if(Event.current.type!=EventType.Repaint)return;
+  if(kitTickArt==null)
+  {
+   const int w=64,h=56;var cv=new PixelCanvas(w,h);
+   for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+   {
+    float best=99;for(int k=0;k<=80;k++)
+    {
+     float t=k/80f;bool down=t<.35f;float s=down?t/.35f:(t-.35f)/.65f,q=1-s;
+     Vector2 a=down?new Vector2(6,29):new Vector2(23,49),m=down?new Vector2(16,34):new Vector2(35,24),b=down?new Vector2(23,49):new Vector2(59,6);
+     var p=q*q*a+2*q*s*m+s*s*b;float half=down?Mathf.Lerp(2.4f,4.6f,s):Mathf.Lerp(4.6f,1.7f,s);best=Mathf.Min(best,(new Vector2(x+.5f,y+.5f)-p).magnitude-half);
+    }
+    cv.p[y*w+x]=((uint)Mathf.RoundToInt(255*Mathf.Clamp01(.5f-best*.7f))<<24)|0xffffffu;
+   }
+   kitTickArt=SoftTexture(cv);themeTextures.Add(kitTickArt);
+  }
+  var keep=GUI.color;GUI.color=new Color(keep.r*c.r,keep.g*c.g,keep.b*c.b,keep.a*c.a);GUI.DrawTexture(r,kitTickArt,ScaleMode.ScaleToFit,true);GUI.color=keep;
+ }
  void KitHeading(Rect r,string text){KitStyles();KitText(r,text,kitHead,KitGold);float w=Mathf.Min(r.width,KitWidth(text,kitHead)+10);if(r.width-w>12)Fill(new Rect(r.x+w,r.center.y,r.width-w,1),KitEdge);}
  // An action. Raised navy face, gold border, ivory label; it sinks when pressed.
  bool KitPrimary(Rect r,string label,bool enabled=true){

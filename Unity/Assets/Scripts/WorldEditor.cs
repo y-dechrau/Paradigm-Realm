@@ -65,7 +65,7 @@ public partial class RealmGame {
   // Foot: the last answer, the world on view, keeping the map uncovered.
   if(edSay!="")KitText(new Rect(x,foot+2,w,18),edSay,kitSmall,KitWarn);
   int here=world.RealmsHere;if(here>0){if(KitPrimary(new Rect(x,foot+24,26,22),"<"))EdWorld(-1);KitText(new Rect(x+30,foot+24,w-60,22),World.RealmNames[Mathf.Clamp(viewRealm,0,World.RealmNames.Length-1)],kitButton,KitIvory);if(KitPrimary(new Rect(x+w-26,foot+24,26,22),">"))EdWorld(1);}
-  var tick=new Rect(x,foot+50,16,16);KitBox(tick,KitSurface,KitEdgeLit);if(edKeep)KitTick(new Rect(tick.x+1,tick.y-1,14,14),KitGood);KitText(new Rect(x+22,foot+48,w-22,20),"Keep the map uncovered when I close",kitSmall,KitIvory);if(KitClick(new Rect(x,foot+48,w,20)))edKeep=!edKeep;
+  var tick=new Rect(x,foot+50,16,16);KitBox(tick,KitSurface,KitEdgeLit);if(edKeep)KitTick(new Rect(tick.x+1,tick.y+1,14,14),KitGood);KitText(new Rect(x+22,foot+48,w-22,20),"Keep the map uncovered when I close",kitSmall,KitIvory);if(KitClick(new Rect(x,foot+48,w,20)))edKeep=!edKeep;
   DrawMiniMap();}
  void EdWorld(int step){int n=world.RealmsHere+1,r=viewRealm;for(int k=0;k<n;k++){r=(r+step+n)%n;if(world.WorldMade(r))break;}ShowRealm(r);}
  float EdLine(float x,float y,float w,string text,Color c){float h=KitHeight(text,kitSmall,w);KitText(new Rect(x,y,w,h+1),text,kitSmall,c);return y+h+3;}

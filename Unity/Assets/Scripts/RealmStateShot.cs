@@ -94,6 +94,9 @@ public partial class RealmGame {
   if(late>=0){researchEra=1;inspectedTech=late;techUnlocksView=true;techUnlockScroll=Vector2.zero;yield return Frames(6);yield return Shot(folder,"tech-3-locked.bmp",20);}
   techUnlocksView=false;inspectedTech=farm;researchEra=TechnologyCatalog.Eras[farm];yield return Frames(4);yield return Shot(folder,"tech-4-overview.bmp",20);
   {int writing=TechnologyCatalog.Index("writing");if(writing>=0){inspectedTech=writing;researchEra=TechnologyCatalog.Eras[writing];yield return Frames(4);yield return Shot(folder,"tech-5-overview-long-lines.bmp",20);}}
+  // A discovered technology whose requirement is ticked (owner report, 27 Dec 2026).
+  {int pre=TechnologyCatalog.Index("bronze");int metal=pre<0?-1:Enumerable.Range(0,TechnologyCatalog.Count).Where(t=>TechnologyCatalog.Active[t]&&World.Requirements[t].Contains(pre)).DefaultIfEmpty(-1).First();
+   if(metal>=0){bool a=world.tech[pre],b=world.tech[metal];world.tech[pre]=world.tech[metal]=true;kitTickArt=null;/* so that only these pages can make it */inspectedTech=metal;researchEra=TechnologyCatalog.Eras[metal];techUnlocksView=true;techUnlockScroll=new Vector2(0,120);yield return Frames(6);yield return Shot(folder,"tech-6-ticks.bmp",20);inspectedTech=pre;yield return Frames(6);yield return Shot(folder,"tech-7-ticks-leads-to.bmp",20);world.tech[pre]=a;world.tech[metal]=b;techUnlocksView=false;}Probe("tech: the page with a ticked requirement was drawn",metal>=0&&kitTickArt!=null);}
   researchScreen=false;
  }
  // A real press at a point given in the centred 1280 x 800 frame the full pages are drawn in (the press itself is sent in
