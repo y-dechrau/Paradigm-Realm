@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## A town stays the same town when a cart comes in (27 Dec 2026; drawing only)
+
+Mended. A flour cart arriving at a river town no longer turns it into another town. See `Town-And-Cart-2026-12-27/README.md`. ChatGPT reviewed. Not hand-played.
+
 ## Smaller figures on the map (27 Dec 2026; drawing only)
 
 Built. People, barbarians and ships are drawn at 80% of their old size, riders and siege engines at 85%, wild animals at 70 to 85%; a little larger when zoomed out. See `Figure-Sizes-2026-12-27/README.md`. ChatGPT advised and reviewed. Not hand-played.

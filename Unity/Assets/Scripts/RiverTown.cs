@@ -10,6 +10,7 @@ public partial class RealmGame {
  // the water and the middle first, never on the water. Drawing only; walls are not drawn yet.
  readonly Dictionary<long,List<Vector3>> riverTownSites=new Dictionary<long,List<Vector3>>();
  readonly List<LookPiece> riverHouses=new List<LookPiece>();
+ readonly Dictionary<int,List<LookPiece>> riverTownDrawn=new Dictionary<int,List<LookPiece>>();/* the houses of each town drawn so, for what is laid over a cart (TownOverCart) */
  // Places for buildings on a river tile, best first: x and y as shares of the tile picture (0..1), z the room to the water.
  List<Vector3> RiverTownSites(Tile t)
  {
@@ -84,7 +85,7 @@ public partial class RealmGame {
  }
  bool DrawRiverTown(City c,Tile t,float sx,float gy,float s,Rect ground)
  {
-  if(!LookOnMap||!world.Hex||!ReliefOn)return false;string age="build-"+ReliefAge(c.owner)+"-";var first=LookArt(age+"0");if(first==null||LookArt(age+"1")==null||LookArt(age+"2")==null||LookArt(age+"3")==null)return false;
+  riverTownDrawn.Remove(c.id);if(!LookOnMap||!world.Hex||!ReliefOn)return false;string age="build-"+ReliefAge(c.owner)+"-";var first=LookArt(age+"0");if(first==null||LookArt(age+"1")==null||LookArt(age+"2")==null||LookArt(age+"3")==null)return false;
   var sites=RiverTownSites(t);if(sites.Count<3)return false;
   bool few=s<1.4f;float unit=(s<=.5f?18f:s<=.75f?17f:s<1.4f?15.6f:12.8f)/Mathf.Max(1,(first.width+LookArt(age+"1").width+LookArt(age+"2").width+LookArt(age+"3").width)/4f);
   int size=ReliefTownSize(c),put=0;riverHouses.Clear();
@@ -100,6 +101,6 @@ public partial class RealmGame {
   }
   if(riverHouses.Count==0)return false;riverHouses.Sort(LookByFeet);var keep=GUI.color;
   foreach(var p in riverHouses){GUI.color=new Color(0,0,0,.42f*keep.a);GUI.DrawTexture(new Rect(p.r.x+p.r.width*.06f,p.r.yMax-p.r.width*.44f,p.r.width*1.12f,p.r.width*.5f),IsoPicture(4,8,0));GUI.color=keep;DrawSharp(p.r,p.tex);}
-  lookSprites+=riverHouses.Count;return true;
+  lookSprites+=riverHouses.Count;riverTownDrawn[c.id]=new List<LookPiece>(riverHouses);return true;
  }
 }}

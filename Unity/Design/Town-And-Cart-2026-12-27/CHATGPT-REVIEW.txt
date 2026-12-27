@@ -1,0 +1,9 @@
+The original fluctuation is correctly diagnosed. I found two remaining faults and one test gap.
+
+- **Town card:** `CardTown.cs:11–16` always draws whole-town artwork, including river and hill towns. `LookSample.cs:447` provides no terrain-specific selection. The bottom-left card still disagrees with the map.
+- **Residual flicker:** `AmbientLife.cs:176–179` redraws translucent building edges over themselves throughout the cart rectangle, including transparent cart pixels. Those edges can darken as the cart passes.
+- **Test gap:** `FigureShot.cs:47–51` fixes zoom at 128 and checks which drawing branch ran. `AmbientLife.cs:178` reports `"houses"` even if no house passed the depth check.
+
+The clip and `pixelOrigin` arithmetic looks correct across scales (`SharpArt.cs:17–18`). River houses refresh before fallback (`RiverTown.cs:88`). Hill towns bypass the overlay (`AmbientLife.cs:174`). I found no additional city-screen substitution.
+
+Static review only. I could not verify Unity rendering or fractional-scale clipping visually. No files changed.

@@ -164,8 +164,21 @@ public partial class RealmGame {
    float size=15.5f*s,jolt=rolling?Mathf.Abs(Mathf.Sin(along*46))*.28f*s:0;var r=new Rect(sx-size/2,sy-size*.89f-jolt,size,size);var old=GUI.color;GUI.color=new Color(1,1,1,solid*Mathf.Clamp01(c.fade));
    var shade=new Color(0,0,0,.2f*GUI.color.a);{var keep=GUI.color;GUI.color=shade;GUI.DrawTexture(new Rect(sx-size*.38f,sy-size*.1f,size*.76f,size*.2f),IsoPicture(4,8,0));GUI.color=keep;}
    if(way.x<-.05f)GUI.DrawTextureWithTexCoords(r,art,new Rect(1,0,-1,1));else GUI.DrawTexture(r,art,ScaleMode.StretchToFill,true);GUI.color=old;Count("cart");
-   if(tile==c.tiles.Count-1){float csx=IsoCentreX+(c.path[c.path.Count-1].x-p.x+X-camI)*isoWidth;var cityRect=ambientCity.ContainsKey(c.city.id)?ambientCity[c.city.id]:default(Rect);if(cityRect.width>0&&sy<cityRect.y+cityRect.height*.82f)DrawCityArt(c.city,cityRect);}
+   if(tile==c.tiles.Count-1){float csx=IsoCentreX+(c.path[c.path.Count-1].x-p.x+X-camI)*isoWidth;var cityRect=ambientCity.ContainsKey(c.city.id)?ambientCity[c.city.id]:default(Rect);if(cityRect.width>0&&sy<cityRect.y+cityRect.height*.82f)TownOverCart(c.city,cityRect,r,sy);}
    if(tile==0&&world.valleyMill==on.y*world.Width+on.x&&ambientMill.width>0&&sy<ambientMill.y+ambientMill.height*.62f)DrawMill(on,ambientMill,s);}}
+ // The houses a cart has driven in behind are laid over it again: the town as it stands on its tile, in the cart's own place only.
+ // Until 27 Dec 2026 the town's one whole picture was laid over all of it, so a river town, which is separate houses, turned into
+ // another town whenever a cart came in (owner: "why does the city sprite fluctuate?"), and any town's shadow darkened.
+ internal string cartTownDrawn="";
+ void TownOverCart(City c,Rect town,Rect cart,float foot){
+  cartTownDrawn="";if(Event.current.type!=EventType.Repaint||LookHillTown(c))return;
+  List<LookPiece> houses=null;var ground=world.At(c.x,c.y);bool river=ground!=null&&ground.terrain==7&&riverTownDrawn.TryGetValue(c.id,out houses);var art=river?null:LookOnMap?LookTownArt(c):null;var origin=pixelOrigin;
+  GUI.BeginClip(cart);pixelOrigin+=cart.position;
+  try{
+   if(river){foreach(var p in houses)if(p.feet>foot)DrawSharp(new Rect(p.r.x-cart.x,p.r.y-cart.y,p.r.width,p.r.height),p.tex);cartTownDrawn="houses";}
+   else{var at=new Rect(town.x-cart.x,town.y-cart.y,town.width,town.height);if(art!=null)DrawSharp(at,art);else GUI.DrawTexture(at,SettlementTexture(CityVisualEra(c.owner),c.pop,SettlementFlags(c),c.id),ScaleMode.ScaleToFit,true);cartTownDrawn="picture";}
+  }finally{pixelOrigin=origin;GUI.EndClip();}
+ }
  readonly Dictionary<int,Rect> ambientCity=new Dictionary<int,Rect>();Rect ambientMill;
  // ---------- the occupied hearth ----------
  readonly Dictionary<int,float> hearthBorn=new Dictionary<int,float>();readonly HashSet<int> hearthKnown=new HashSet<int>();

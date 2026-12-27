@@ -28,6 +28,30 @@ public partial class RealmGame {
    check(AnimalSize(a,1)<64,AnimalCatalog.Names[a]+" is narrower than its tile");
   }
  }
+ // "-hudShot <folder> -cartOnly" (27 Dec 2026): a walled town on a river, then on level ground, with a flour cart away and with one at its
+ // gate. The town must be the same town in both. "-cartSave <file>" also does it for the towns of a save (read only).
+ IEnumerator CartShots(string folder)
+ {
+  Directory.CreateDirectory(folder);tutorialOn=false;tutorialStep=-1;guide=false;
+  string scenario=Path.Combine(Application.temporaryCachePath,"cart-shot.json");File.WriteAllText(scenario,JsonUtility.ToJson(World.ValleyTalkScenario("plenty")));LoadFile(scenario);activeSavePath=null;mainMenu=false;nameSetup=false;viewRealm=0;selected=-1;cityId=-1;
+  var home=world.cities.First(c=>c.owner==0);var at=world.At(home.x,home.y);home.pop=9;home.walls=true;world.units.RemoveAll(u=>world.Distance(u.x,u.y,home.x,home.y)<=3);if(world.animals!=null)world.animals.Clear();
+  for(int k=0;k<6;k++){var t=world.Step(home.x,home.y,World.HexDi[k],World.HexDj[k]);if(t==null)continue;t.terrain=k%3==1?7:0;t.woods=0;t.resource=0;t.village=t.ruin=false;t.owner=0;t.road=true;t.farm=k%3!=1;t.mine=false;}
+  at.road=true;world.Reveal();
+  foreach(bool river in new[]{true,false}){at.terrain=river?7:0;world.ResetRiverLinks();LookRangesForget();ClearIso();foreach(int z in new[]{128,64})yield return CartPair(folder,(river?"river-":"level-")+z,home,river,z);}
+  var args=Environment.GetCommandLineArgs();int from=Array.IndexOf(args,"-cartSave");
+  if(from>0&&from+1<args.Length){string copy=Path.Combine(Application.temporaryCachePath,"cart-save.json");File.Copy(args[from+1],copy,true);LoadFile(copy);activeSavePath=null;mainMenu=false;viewRealm=0;selected=-1;cityId=-1;foreach(var c in world.cities.Where(c=>c.owner==0&&world.At(c.x,c.y).terrain==7).Take(3).ToList())yield return CartPair(folder,"save-"+c.name,c,true,128);}
+  Application.Quit();
+ }
+ IEnumerator CartPair(string folder,string name,City c,bool river,int zoom)
+ {
+  carts.Clear();Quiet();isoWidth=zoom;FocusTile(c.x,c.y);yield return Frames(120);Quiet();var mine=carts.Where(a=>a.city==c&&!a.dying).ToList();Probe("cart: "+name+" has a cart ("+mine.Count+")",mine.Count>0);if(mine.Count==0)yield break;
+  foreach(bool here in new[]{false,true})
+  {
+   cartTownDrawn="";for(int n=0;n<12;n++){foreach(var a in mine)a.start=Time.realtimeSinceStartup-(a.length/CartSpeed+(here?.15f:CartStop+.5f));yield return null;}
+   if(here)Probe("cart: "+name+" is laid over the cart as it stands ("+cartTownDrawn+")",cartTownDrawn==(river?"houses":"picture"));
+   foreach(var a in mine)a.start=Time.realtimeSinceStartup-(a.length/CartSpeed+(here?.05f:CartStop+.5f));yield return Shot(folder,"cart-"+name+(here?"-in":"-away")+".bmp",0);
+  }
+ }
  IEnumerator FigureShots(string folder)
  {
   Directory.CreateDirectory(folder);tutorialOn=false;tutorialStep=-1;guide=false;
