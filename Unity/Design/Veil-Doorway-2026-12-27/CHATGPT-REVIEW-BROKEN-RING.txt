@@ -1,0 +1,12 @@
+ChatGPT (Codex, read-only), 27 Dec 2026, on the Broken Ring held back to the owner's line. Taken: the stricter check. Not taken: the edge blending, since the panels have no see-through pixels.
+
+**The picture looks right.** The liquid sits inside the arch, the foreground stones overlap naturally, and the detached fragment remains clear.
+
+Two findings:
+
+- **BlackLiquidMap.cs:54** — The foreground stones use `Math.Max` for alpha and blend RGB without accounting for destination alpha. Partially transparent edges can therefore differ from the map rendering. Use standard source-over compositing.
+- **BlackLiquidChecks.cs:10** — The containment check permits roughly three pixels beyond the owner's line and tests only full scale. A small spill could pass unnoticed.
+
+No other definite faults found in `GateTrim.cs:16–33`, `BlackLiquid.cs:16`, `GateArt.cs:18–46`, or `BlackLiquidMap.cs:29–53`. Texture readback, 506-pixel panel offsets and waking hooks look consistent.
+
+I couldn't verify animation, fading or rendered edge colours in Unity. No files changed.

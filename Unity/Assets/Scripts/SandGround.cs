@@ -16,6 +16,7 @@ public static class SandGround
   public float[] room;     // FarmFields.RW x RH, how far inside the sand each point is; null where all is sand
   public bool[] ends;      // 0-5 the neighbours E, SE, SW, W, NW, NE that are not sand; null where all are
   public double scale;     // screen pixels to a design pixel
+  public int[] lands;      // 0-5 the painted kind of each neighbour, E, SE, SW, W, NW, NE, -1 where there is none or it is not known; null where all are this tile's own
  }
 internal static double Hash(int x,int y,int s){unchecked{uint h=(uint)(x*374761393+y*668265263+s*1442695041);h=(h^(h>>13))*1274126177u;h^=h>>16;return h/4294967295.0;}}
 internal static double Noise(double gx,double gy,double sx,double sy,int s,double round)
@@ -25,8 +26,7 @@ internal static double Noise(double gx,double gy,double sx,double sy,int s,doubl
  }
 internal static uint C(int r,int g,int b){return 0xff000000u|(uint)(r<<16|g<<8|b);}
  // The ground is pixel art, as the trees and soldiers are (owner, 23 Dec 2026, with a picture: the painted ground "ended up looking
- // too oil painting like"): colour is decided once for each design pixel (Texel), in whole tones, and one tone gives way to the
- // next through a pattern of pixels (Weave), never through a blend.
+ // too oil painting like"): colour is decided once for each pixel of the ground (Texel), in whole tones, never through a blend.
  public const double Texel=.5;/* half a design pixel: at a whole one the owner found the ground "too patchy and pixelated" */
  static readonly int[] Bayer={0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5};
 internal static double Snap(double g){return (Math.Floor(g/Texel)+.5)*Texel;}
@@ -39,29 +39,54 @@ internal static double Weave(double gx,double gy){int ix=(int)Math.Floor(gx/Texe
  public static int Tallness(Site s){return Math.Max(1,(int)Math.Ceiling(2*FarmFields.High*s.scale));}
  // A count of waves that goes round the world a whole number of times.
 internal static double Per(double waves,double round,int by=1){return round>0?Math.Max(1,Math.Round(round*waves/by))*by/round:waves;}
+ // Clean pixel edges (owner, 27 Dec 2026, of "tiny squares in the hatching that shouldnt be there"): where one tone gives way to the
+ // next the line between them wanders in small clumps. Never a chequer or a lone pixel. Weave is the old pattern; only rivers use it.
+internal static double Ragged(double gx,double gy,double round){return Noise(gx,gy,2,1.25,973,round);}
+ // Whose ground a pixel is (the same order: "a blurred portion of the tile this doesnt make sense"): where two painted lands meet, each is
+ // painted whole, right up to one ragged line that wanders over the tiles' edge, instead of both thinning out over the soft old ground.
+ // Worked out from the place in the world and the lands round it, so that both tiles draw the same line.
+ static readonly int[] NearX={64,32,-32,-64,-32,32},NearY={0,30,30,0,-30,-30};
+ static double Gauge(double x,double y){x=Math.Abs(x);return Math.Max(x/32,(Math.Abs(y)+x*10/32)/20);}
+internal static int KindAt(Site s,double gx,double gy,double x,double y,double round)
+ {
+  if(s.lands==null||Gauge(x,y)<.3)return s.kind;double x0=x,y0=y;
+  x+=(Noise(gx,gy,16,9,975,round)-.5)*15+(Noise(gx,gy,4,2,976,round)-.5)*11+(Noise(gx,gy,2,1,979,round)-.5)*5;y+=(Noise(gx,gy,16,9,977,round)-.5)*8+(Noise(gx,gy,4,2,978,round)-.5)*7+(Noise(gx,gy,2,1,980,round)-.5)*3;/* broad bends, then stragglers: small clumps of one land in the edge of the other */
+  int kind=s.kind;double best=Gauge(x,y);for(int k=0;k<6;k++){double d=Gauge(x-NearX[k],y-NearY[k]);if(d<best){best=d;kind=s.lands[k];}}if(kind>=0)return kind;
+  // The line has wandered into land that is not known or not painted here: the tile the place really lies in decides, for both sides alike.
+  kind=s.kind;best=Gauge(x0,y0);for(int k=0;k<6;k++){if(s.lands[k]<0)continue;double d=Gauge(x0-NearX[k],y0-NearY[k]);if(d<best){best=d;kind=s.lands[k];}}return kind;
+ }
+ // Land with growth on it stands a little higher than bare ground, and shades the bare ground at its foot.
+ static bool Grown(int kind){return kind>=LandGround.Grass&&kind<=LandGround.Steppe||kind==LandGround.Crag;}
+ static readonly int[] LandOf={3,0,16,9,8,20,10,14,18};// a land's number in the rules for each kind, for the other worlds' colours
+ // The picture of one tile of any painted land.
  public static uint[] Paint(Site s)
  {
-  int w=Wide(s),h=Tallness(s);var o=new uint[w*h];double step=1/s.scale,ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30,round=s.width*64;
-  double swellX=Per(1/92.0,round,8),rippleX=Per(.35/9.5,round),bandX=Per(1/150.0,round),gap=Math.Max(3.1,4.2/s.scale);bool fine=s.scale>=.9;
+  int w=Wide(s),h=Tallness(s);var o=new uint[w*h];double step=1/s.scale,ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30,round=s.width*64;bool fine=s.scale>=.9;
   for(int py=0;py<h;py++)for(int px=0;px<w;px++)
   {
-   double x=(px+.5)*step-FarmFields.Side,y=(py+.5)*step-FarmFields.High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;double gx=Snap(ox+x),gy=Snap(oy+y),weave=Weave(gx,gy);x=gx-ox;y=gy-oy;double wx=gx+(Noise(gx,gy,64/5.0,10,945,round)-.5)*30,wy=gy+(Noise(gx,gy,64/4.0,11,947,round)-.5)*18;// wx, wy: the place, pushed about, so no tone ends in a straight line
-   double fade=1;if(s.room!=null){double r=Math.Min(FarmFields.RoomIn(s.room,x,y),ToEnd(s.ends,x,y));fade=(r-1.2)/5+(Noise(gx,gy,64/11.0,4.5,951,round)-.5)*.5;fade*=r<.5?0:r<2?(r-.5)/1.5:1;if(fade<=.04)continue;if(fade>1)fade=1;}
-   // Dunes after the owner's picture (23 Dec 2026; ChatGPT set out its colours and shapes): sweeping, broken bands across the
-   // sand, each a long gently lit back, a stepped golden rise, a narrow pale crest and a short dark lee; stretches of a crest fade out.
-   double p=gy/10.0+gx*bandX+.8*Noise(gx,gy,32,18,931,round)+.22*Noise(gx,gy,10,6,933,round),f=p-Math.Floor(p);
-   double shape=f<.55?.5+.1*(f/.55):f<.75?.68:f<.83?.86:.3,size=Smooth((Noise(wx,wy,40,22,935,round)-.3)/.3);
-   double light=.56+(shape-.56)*size+(Noise(wx,wy,64,44,937,round)-.5)*.1;
-   double grain=Hash((int)Math.Floor(gx/Texel),(int)Math.Floor(gy/Texel),943);if(grain>.985)light+=.12;else if(grain<.012)light-=.12;
-   light+=(weave-.5)*.1;
-   int tone=(int)Math.Floor(light*Tones.Length);tone=tone<0?0:tone>=Tones.Length?Tones.Length-1:tone;uint c=Tones[tone];
-   // Pebbles: a few short brown runs lying along the sand.
-   {int by=(int)Math.Floor(gy/7),bx=(int)Math.Floor((gx+(by&1)*8)/16),nb=round>0?(int)Math.Round(round/16):0,hb=nb>0?((bx%nb)+nb)%nb:bx;if(Hash(hb,by,965)<.1){int lx=(int)Math.Floor(gx+(by&1)*8)-bx*16-(int)(Hash(hb,by,967)*9),ly=(int)Math.Floor(gy)-by*7-(int)(Hash(hb,by,969)*5),len=2+(int)(Hash(hb,by,971)*4);if(ly==0&&lx>=0&&lx<len)c=Tones[lx==0?1:0];}}
-   if(fine)c=Stone(c,gx,gy,round);
-   o[py*w+px]=(c&0xffffffu)|((uint)(fade*255)<<24);
+   double x=(px+.5)*step-FarmFields.Side,y=(py+.5)*step-FarmFields.High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;double gx=Snap(ox+x),gy=Snap(oy+y);x=gx-ox;y=gy-oy;/* pixel art: one colour to a pixel of the ground (Texel) */
+   if(s.room!=null||s.ends!=null){double r=Math.Min(s.room!=null?FarmFields.RoomIn(s.room,x,y):99,ToEnd(s.ends,x,y));if(r<1.9+1.8*Ragged(gx,gy,round))continue;}/* by water, woods and hills it ends in a ragged edge too, never thinned out */
+   int kind=KindAt(s,gx,gy,x,y,round);uint c;
+   if(s.lands!=null&&!Grown(kind)&&Grown(KindAt(s,gx,gy-Texel,x,y-Texel,round)))c=kind==0?Tones[1]:LandGround.Foot(kind);
+   else c=kind==0?Sand(gx,gy,round,fine):LandGround.Tone(kind,gx,gy,round,fine);
+   if(s.skin!=0)c=PixelArt.SkinTone(c,LandOf[kind],s.skin);
+   o[py*w+px]=(c&0xffffffu)|0xff000000u;
   }
-  if(s.skin!=0)for(int k=0;k<o.Length;k++)if((o[k]>>24)!=0)o[k]=(o[k]&0xff000000u)|(PixelArt.SkinTone(o[k],3,s.skin)&0xffffffu);
   return o;
+ }
+ // One pixel of desert, from its place in the world.
+ static uint Sand(double gx,double gy,double round,bool fine)
+ {
+  double wx=gx+(Noise(gx,gy,64/5.0,10,945,round)-.5)*30,wy=gy+(Noise(gx,gy,64/4.0,11,947,round)-.5)*18;// the place, pushed about, so no tone ends in a straight line
+  // Dunes after the owner's picture (23 Dec 2026; ChatGPT set out its colours and shapes): sweeping, broken bands across the
+  // sand, each a long gently lit back, a stepped golden rise, a narrow pale crest and a short dark lee; stretches of a crest fade out.
+  double p=gy/10.0+gx*Per(1/150.0,round)+.8*Noise(gx,gy,32,18,931,round)+.22*Noise(gx,gy,10,6,933,round),f=p-Math.Floor(p);
+  double shape=f<.55?.5+.1*(f/.55):f<.75?.68:f<.83?.86:.3,size=Smooth((Noise(wx,wy,40,22,935,round)-.3)/.3);
+  double light=.56+(shape-.56)*size+(Noise(wx,wy,64,44,937,round)-.5)*.1+(Ragged(gx,gy,round)-.5)*.02;
+  int tone=(int)Math.Floor(light*Tones.Length);tone=tone<0?0:tone>=Tones.Length?Tones.Length-1:tone;uint c=Tones[tone];
+  // Pebbles: a few short brown runs lying along the sand.
+  {int by=(int)Math.Floor(gy/7),bx=(int)Math.Floor((gx+(by&1)*8)/16),nb=round>0?(int)Math.Round(round/16):0,hb=nb>0?((bx%nb)+nb)%nb:bx;if(Hash(hb,by,965)<.1){int lx=(int)Math.Floor(gx+(by&1)*8)-bx*16-(int)(Hash(hb,by,967)*9),ly=(int)Math.Floor(gy)-by*7-(int)(Hash(hb,by,969)*5),len=2+(int)(Hash(hb,by,971)*4);if(ly==0&&lx>=0&&lx<len)c=Tones[lx==0?1:0];}}
+  return fine?Stone(c,gx,gy,round):c;
  }
  // How far inside the tile a point is from the sides that face other land: the painted swells must be gone there, because the plain
  // sand that wanders over the line is the neighbour's to draw.

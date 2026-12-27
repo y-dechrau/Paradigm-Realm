@@ -15,7 +15,7 @@ public partial class RealmGame {
  // The ground point of each cut (pixels from its top left), written by the cutting script (Design/Gateways-2026-12-01/gate_meta.json).
  static readonly int[] GateAnchorX={0,95,145,90,92,87,105,138,198,168,165,155,132},GateAnchorY={0,127,155,215,167,148,70,165,225,135,180,120,220};
  readonly Dictionary<string,Texture2D> gateArt=new Dictionary<string,Texture2D>();
- Texture2D GateTex(int design,string part){string key=design+part;Texture2D t;if(!gateArt.TryGetValue(key,out t)){t=Resources.Load<Texture2D>("Gates/gate-"+design.ToString("00")+"-"+part);if(t!=null){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;}gateArt[key]=t;}return t;}
+ Texture2D GateTex(int design,string part){string key=design+part;Texture2D t;if(!gateArt.TryGetValue(key,out t)){if(GateTrim.Trims(design)&&(part=="active"||part=="glow"||part=="front"||part=="panel-active"))t=TrimmedGate(design,part);else t=Resources.Load<Texture2D>("Gates/gate-"+design.ToString("00")+"-"+part);if(t!=null){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;}gateArt[key]=t;}return t;}
  // The whole panel, for the discovery screen and the gate panels.
  public Texture2D GatePanelArt(Tile gate,bool open){var site=world.ShownSite(gate);return site!=null?open?LiquidPanel(site.design):GateTex(site.design,"panel-dormant"):null;}
  // Screen step to each hex neighbour at the normal zoom: E, SE, SW, W, NW, NE.

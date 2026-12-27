@@ -4,6 +4,10 @@ namespace ParadigmRealm {
 public static class BlackLiquidChecks {
  public static void Run(Action<bool,string> check)
  {
+  // The Broken Ring: nothing of the open picture is left beyond the owner's line, all of it on the arch and in its half-circle.
+  check(GateTrim.Trims(4)&&GateTrim.Back(105,125)==1&&GateTrim.Back(150,120)==1&&GateTrim.Back(170,95)==1&&GateTrim.Back(146,60)==1,"the Broken Ring is bare beyond its line");
+  check(GateTrim.Back(90,90)==0&&GateTrim.Back(110,75)==0&&GateTrim.Back(60,60)==0&&GateTrim.Back(120,45)==0,"and open within its arch");
+  foreach(double k in new[]{.4,.8,1.5}){var s=BlackLiquid.Make(4,k);double far=-99;foreach(int p in s.px)far=Math.Max(far,(81*(s.y0+(p/s.w+.5)/k-153)+75*(s.x0+(p%s.w+.5)/k-61))/110.4);check(far<.5+.8/k,"no liquid of the Broken Ring lies beyond the line at "+k+" ("+far+" pixels)");}
   for(int d=1;d<=BlackLiquid.Designs;d++)foreach(double scale in new[]{.28,1.0})
   {
    string who="gateway "+d+" at "+scale+": ";var s=BlackLiquid.Make(d,scale);int n=s.px.Length;check(n>150&&s.w>0&&s.h>0,who+"has an opening to fill");

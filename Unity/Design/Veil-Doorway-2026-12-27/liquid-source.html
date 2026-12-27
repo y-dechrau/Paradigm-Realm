@@ -26,13 +26,13 @@ canvas{image-rendering:pixelated;display:block;max-width:100%}
 <h2>All twelve gateways</h2>
 <div class="all" id="all"></div>
 </main><script>
-const ART=/*ART*/{};const GRASS="/*GRASS*/";
+const ART=/*ART*/{};const RING="/*RING*/",STONES="/*STONES*/";const GRASS="/*GRASS*/";
 const NAMES=["","Broken Arch","Sunken Steps","Mountain Shutter","Broken Ring","Jungle Blades","Shoreline Iris","Old Shaft","Buried Frames","Unsealed Barrow","Drowned Passage","Deep Lift","Weightless Seal"];
 // The opening of each gateway in its own picture's pixels. flat: the opening lies in the ground, so the veil is drawn over it.
 const HOLE={1:[[42,86],[62,80],[84,72],[90,58],[102,52],[122,52],[136,64],[141,84],[141,136],[125,142],[100,146],[60,145],[37,142],[38,112]],
 2:[[70,184],[84,168],[110,159],[156,161],[156,210],[140,232],[100,260],[66,262],[50,240],[56,196]],
 3:[[117,62],[141,88],[141,176],[128,192],[112,200],[84,188],[80,170],[80,98]],
-4:[[58,150],[58,130],[66,100],[84,74],[104,62],[120,58],[134,62],[142,76],[158,86],[168,106],[182,118],[176,134],[160,142],[140,152],[124,162],[98,168],[70,164]],
+4:[[61,153],[57,148],[58,130],[66,100],[84,74],[104,62],[120,58],[134,62],[142,78]],
 5:[[52,63],[148,63],[148,106],[136,124],[136,158],[52,158]],6:[],7:[[84,163],[138,122],[218,152],[152,209]],
 8:[[146,74],[268,150],[290,212],[72,226],[100,160]],9:[[40,82],[156,62],[124,88],[124,106],[204,150],[208,160],[112,178],[62,112]],
 10:[[146,85],[256,37],[256,117],[146,148]],11:[[110,41],[250,75],[190,173],[24,146]],12:[[130,32],[226,56],[226,172],[168,156],[168,72],[130,57]]};
@@ -68,6 +68,7 @@ function paint(g,d,kind,t,ctx){const w=g.w,h=g.h,o=ctx.createImageData(w,h),p=o.
   const up=!flat&&kind<2,a=rx+(up?.50:.52),c=up?(ry+.22)*.75:ry+.60,e=rx-.62,k=up?(ry-.05)*.6:ry-.42,A=a*a+c*c,B=e*e+k*k,l=.40*Math.exp(-A/.012)+.34*Math.exp(-A/.05)+(up?.20:.34)*Math.exp(-A/.30)+.36*Math.exp(-B/.05)+(flat?.24:.15)*Math.exp(-B/.3);
   const n=Math.max(0,Math.min(6,Math.floor(l*7+by*.55)));let T=INK;if(kind===1){const s=P3(q[0]/R*1.6+rx*.7,q[1]/R*1.6+ry*.7-t*.1,t*.12+20)+by*.05;T=OIL[s<-.10?1:s<.14?0:2]}
   const C=T[n],at=(q[1]*w+q[0])*4;p[at]=C[0];p[at+1]=C[1];p[at+2]=C[2];p[at+3]=255}
+ if(g.front)for(let i=0;i<p.length;i+=4){const a=g.front[i+3]/255;if(a>0){for(let c=0;c<3;c++)p[i+c]=p[i+c]*(1-a)+g.front[i+c]*a;p[i+3]=Math.max(p[i+3],g.front[i+3])}}
  ctx.putImageData(o,0,0)}
 // The wetted pixels: the opening and one pixel round it, with how much the liquid climbs where it touches the stone.
 function wet(f,w,h){const W=w+2,far=new Map,key=(x,y)=>(y+1)*W+x+1;for(const q of f.px)far.set(key(q[0],q[1]),9);let edge=[];const out=[];
@@ -75,8 +76,9 @@ function wet(f,w,h){const W=w+2,far=new Map,key=(x,y)=>(y+1)*W+x+1;for(const q o
  const rim=edge.slice();for(let s=1;s<=5;s++){const next=[];for(const q of edge)for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=key(q[0]+i,q[1]+j);if(far.get(k)===9){far.set(k,s);next.push([q[0]+i,q[1]+j])}}edge=next}
  for(const q of f.px.concat(rim)){const s=far.get(key(q[0],q[1]));out.push([q[0],q[1],.16*Math.exp(-s/2.2)*60/f.reach])}return out}
 (async()=>{
- for(let d=1;d<=12;d++){const i=await img(ART[d]),c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const f=field(d,i.width,i.height);let X=0,Y=0,b=[1e9,1e9,0,0];for(const q of f.px){X+=q[0];Y+=q[1];b=[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[0]),Math.max(b[3],q[1])]}
+ for(let d=1;d<=12;d++){const i=await img(d===4?RING:ART[d]),c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const f=field(d,i.width,i.height);let X=0,Y=0,b=[1e9,1e9,0,0];for(const q of f.px){X+=q[0];Y+=q[1];b=[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[0]),Math.max(b[3],q[1])]}
   f.box=b;f.mid=[X/f.px.length,Y/f.px.length];f.reach=Math.sqrt(f.px.length)*.72;G[d]={w:i.width,h:i.height,act:x.getImageData(0,0,i.width,i.height).data,f,off:c,x,lie:new Float32Array((i.width+2)*(i.height+2))};G[d].f.wet=wet(f,i.width,i.height)}
+ {const i=await img(STONES),c=document.createElement("canvas");c.width=i.width;c.height=i.height;const x=c.getContext("2d");x.drawImage(i,0,0);G[4].front=x.getImageData(0,0,i.width,i.height).data}
  const grass=await img(GRASS);const seen=[];const see=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)window.dirty=true;e.target.near=e.isIntersecting}),{rootMargin:'80px'});
  const add=(c,d,k)=>{c.width=G[d].w;c.height=G[d].h;c.near=true;see.observe(c);seen.push({c,x:c.getContext('2d'),d,k})};
  const three=document.getElementById('three');VAR.forEach((v,k)=>{const b=document.createElement('button'),c=document.createElement('canvas'),n=document.createElement('b'),s=document.createElement('span');n.textContent=v.name;s.textContent=v.say;b.append(c,n,s);add(c,3,k);b.onclick=()=>{pick=k;mark()};three.append(b)});

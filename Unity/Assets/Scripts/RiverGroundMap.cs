@@ -7,10 +7,12 @@ namespace ParadigmRealm {
 public partial class RealmGame {
  // The map's side of the painted rivers (RiverGround.cs), kept as the sea is (SeaGroundMap.cs): one picture for each river
  // tile and zoom with its two further frames, painted on a worker thread and laid over the river of the ground picture.
- sealed class RiverShown{public int[] land;/* where its sea lies, for a river that ends at the first sea */public float due,used;public long sig=-1,nextSig,shape;public bool[] water;public double outX,outY;public bool flows;public Texture2D tex;public Texture2D[] more;public double scale;public Task<uint[][]> job;public RiverGround.Site next;}
+ sealed class RiverShown{public int[] land;/* where its sea lies, for a river that ends at the first sea */public float due,used;public long sig=-1,nextSig,shape;public int mask;public bool[] water;public double outX,outY;public bool flows;public Texture2D tex;public Texture2D[] more;public double scale;public Task<uint[][]> job;public RiverGround.Site next;}
  readonly Dictionary<int,RiverShown> rivers=new Dictionary<int,RiverShown>();World riversWorld;float riverSwept;internal int riversPainted,riversDrawn;
  void RiverDrop(RiverShown e){if(e.tex!=null)Destroy(e.tex);e.tex=null;if(e.more!=null)foreach(var t in e.more)if(t!=null)Destroy(t);e.more=null;}
  void ClearRivers(){foreach(var e in rivers.Values)RiverDrop(e);rivers.Clear();}
+ // The turf of a river's tile runs on under the river, whose picture has banks of its own; so it waits until that picture is there.
+ bool RiverReady(int cell){RiverShown e;return riversWorld==world&&rivers.TryGetValue(cell,out e)&&e.tex!=null;}
  void DrawRiver(Tile source,Rect ground,bool visible)
  {
   if(Event.current.type!=EventType.Repaint||PixelArt.Skin==2||IsoKnownTerrain(source)!=7)return;if(riversWorld!=world){ClearRivers();riversWorld=world;}
@@ -21,7 +23,7 @@ public partial class RealmGame {
    if(shape!=e.shape||e.water==null)
    {
     var cv=PixelArt.RiverShape(true,mask,variant);var water=new bool[RiverGround.W*RiverGround.H];for(int wy=0;wy<RiverGround.H;wy++)for(int wx=0;wx<RiverGround.W;wx++)water[wy*RiverGround.W+wx]=(cv.Get(wx,wy)>>24)!=0;
-    int down=((mask>>PixelArt.RiverDownShift)&7)-1;e.flows=down>=0&&down<6;e.outX=e.flows?LookEdgeX[down]:0;e.outY=e.flows?LookEdgeY[down]:0;e.water=water;e.shape=shape;
+    int down=((mask>>PixelArt.RiverDownShift)&7)-1;e.flows=down>=0&&down<6;e.outX=e.flows?LookEdgeX[down]:0;e.outY=e.flows?LookEdgeY[down]:0;e.water=water;e.mask=mask;e.shape=shape;
    }
   }
   if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{RiverDrop(e);var cv=new PixelCanvas(RiverGround.Wide(e.next),RiverGround.Tallness(e.next));Array.Copy(e.job.Result[0],cv.p,cv.p.Length);e.tex=PixelTexture(cv);if(e.job.Result[1]!=null){e.more=new Texture2D[2];for(int k=0;k<2;k++){var cv2=new PixelCanvas(cv.w,cv.h);Array.Copy(e.job.Result[k+1],cv2.p,cv2.p.Length);e.more[k]=PixelTexture(cv2);}}e.scale=e.next.scale;e.sig=e.nextSig;riversPainted++;}e.job=null;}
@@ -30,7 +32,7 @@ public partial class RealmGame {
   Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;bool moving=SeaMoves&&scale>=.7;long sig=((e.shape*1000003+(long)(scale*1000))*7+PixelArt.Skin)*2+(moving?1:0);if(sig==-1)sig=-2;
   if(sig!=e.sig&&e.job==null&&Volatile.Read(ref sandJobs[0])<16)
   {
-   Func<int,RiverGround.Site> site=phase=>new RiverGround.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0,water=e.water,outX=e.outX,outY=e.outY,flows=e.flows,scale=scale,phase=phase};
+   Func<int,RiverGround.Site> site=phase=>new RiverGround.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0,water=e.water,mask=e.mask,outX=e.outX,outY=e.outY,flows=e.flows,scale=scale,phase=phase};
    var land=e.land;var s=site(0);var s1=site(1);var s2=site(2);var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
    e.job=Task.Run(()=>{try{var field=RiverGround.FieldOf(s);var first=RiverGround.Paint(s,field);uint[] second=null,third=null;if(moving){second=RiverGround.Paint(s1,field);third=RiverGround.Paint(s2,field);}if(land!=null)foreach(var p in new[]{first,second,third})if(p!=null)SeaGround.EndAtShore(land,s.col,s.row,s.scale,p,RiverGround.Wide(s));return new[]{first,second,third};}finally{Interlocked.Decrement(ref count[0]);}});
   }

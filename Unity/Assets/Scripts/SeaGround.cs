@@ -18,6 +18,7 @@ public static class SeaGround
   public int skin,col,row,width,mouths;// mouths: sides (E, SE, SW, W, NW, NE) where a river meets the sea; its own art shows there
   public int[] land;                   // Count terrains as the player knows them, -1 unknown; [Centre] is the tile itself
   public double scale;                 // screen pixels to a design pixel
+  public int widths;                  // two bits a side: how wide the river is that comes to each mouth (PixelArt.RiverRadius)
   public bool first;                   // the sea on the map is the game's first one (PixelArt): only the river's mouth is painted, to join the two
   public int phase;                    // 0, 1, 2: the three frames the map plays round, as the first sea had (each wave a third of the way further in)
  }
@@ -78,7 +79,10 @@ public static class SeaGround
    if(s.first&&!Water(t))
    {
     // On the first sea the river itself runs to the shore (EndAtShore); its last pixel is laid over so that no bank crosses the mouth.
-    if(mouth>1.5&&(IsSea(s,x+1.2,y)||IsSea(s,x-1.2,y)||IsSea(s,x,y+1.2)||IsSea(s,x,y-1.2))){uint r=RiverGround.ToneAt(1.6);if(s.skin!=0)r=PixelArt.SkinTone(r,4,s.skin);o[py*w+px]=(r&0xffffffu)|0xff000000u;}
+    // The shore wanders: where it leaves land inside the water's own tile, beyond the river's picture, the river goes on over it to the
+    // water with its own banks and width (owner, 27 Dec 2026: "the river doesnt blend into the lake").
+    if(Water(s.land[Centre])){if(mouth>-1.25){uint r=mouth<=-.55?RiverGround.Bank:mouth<=.05?RiverGround.Shingle:RiverGround.ToneAt(mouth);/* in the river's own colours in every world, as RiverGround paints it */o[py*w+px]=(r&0xffffffu)|0xff000000u;}continue;}
+    if(mouth>1.5&&(IsSea(s,x+1.2,y)||IsSea(s,x-1.2,y)||IsSea(s,x,y+1.2)||IsSea(s,x,y-1.2))){uint r=RiverGround.ToneAt(1.6);o[py*w+px]=(r&0xffffffu)|0xff000000u;}
     continue;
    }
    // A river's mouth (MouthAt): the sea or lake reaches up into the land there, and the river's own colours meet it part of the way.
@@ -150,7 +154,7 @@ public static class SeaGround
   }
   return o;
  }
- static readonly int[] MouthX={32,16,-16,-32,-16,16},MouthY={0,15,15,0,-15,-15};
+ internal static readonly int[] MouthX={32,16,-16,-32,-16,16},MouthY={0,15,15,0,-15,-15};
  // A river's mouth (owner, 24 Dec 2026: where a river met the sea or a lake the two looked like "distinct blocks meeting").
  // The river was painted to its tile's edge and the sea to its wandering shore, with the old enlarged mouth showing between
  // them. Here the mouth is a funnel of water through the shore: as wide as the river MouthUp pixels upstream of the middle of
@@ -167,7 +171,7 @@ public static class SeaGround
    if((s.mouths>>k&1)==0)continue;double ex=MouthX[k],ey=MouthY[k],len=Math.Sqrt(ex*ex+ey*ey),nx=ex/len,ny=ey/len;if(sea){nx=-nx;ny=-ny;}/* out to the open water */
    double qx=x-ex,qy=y-ey,al=qx*nx+qy*ny;if(al<-MouthUp||al>MouthOut)continue;double ac=Math.Abs(qy*nx-qx*ny);if(ac>12)continue;
    double flare=Smooth((al+MouthUp)/26),half=3.2+4.2*flare+(SandGround.Noise(gx,gy,64/8.0,5,2131,round)-.5)*(1+2.6*flare);
-   if(s.first)half=5.4+1.8*flare+(SandGround.Noise(gx,gy,64/5.0,11,2133,round)-.5)*4*flare;/* only the water beyond the shore is painted: at least as wide as the river that comes to it */
+   if(s.first){flare=Smooth((al+2)/20);half=PixelArt.RiverRadius[s.widths>>(2*k)&3]+.55+2.6*flare+(SandGround.Noise(gx,gy,64/8.0,5,2133,round)-.5)*(.6+2*flare);}/* as wide as the river that comes to it, opening a little on its way out */
    if(al>18)half-=(al-18)*(al-18)*.3;
    double f=half-ac;if(f>best){best=f;along=al;}
   }

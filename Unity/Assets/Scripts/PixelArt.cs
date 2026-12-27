@@ -1344,7 +1344,7 @@ namespace ParadigmRealm
         // The mask carries what is needed beside the arms: the outflow side (bits 6-8, side + 1; 0 when not known, which keeps the
         // old drawing) and a width class of 0 to 3 for each arm (two bits each from bit 9), the same on both tiles of a shared edge.
         public const int RiverDownShift=6,RiverWidthShift=9;
-        static readonly double[] RiverRadius={1.45,2.0,2.6,3.2};
+        internal static readonly double[] RiverRadius={1.45,2.0,2.6,3.2};
         public static int RiverWidthClass(int flow){return flow<3?0:flow<7?1:flow<15?2:3;}
         static bool RiverTree(int mask,int dirs){int down=((mask>>RiverDownShift)&7)-1;return down>=0&&down<dirs&&(mask&(1<<down))!=0;}
         static void RiverChannel(PixelCanvas cv,double cx,double cy,double[] ex,double[] ey,int mask,int variant,double squash,uint wet)

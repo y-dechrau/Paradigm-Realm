@@ -16,10 +16,11 @@ public static class RiverGround {
   public double outX,outY;       // where the water leaves the tile, design pixels from its middle
   public bool flows;             // an outflow is known
   public double scale;public int phase;
+  public int mask;               // the sides it runs to and how wide it is there, as PixelArt.RiverShape takes it
  }
  public const int W=64,H=40;
  static uint C(int r,int g,int b){return SandGround.C(r,g,b);}
- static readonly uint[] Tone={C(120,206,198),C(66,176,190),C(42,140,172)};internal static readonly uint Shingle=C(206,214,170);static readonly uint Bank=C(58,92,50),Glint=C(176,228,222);
+ static readonly uint[] Tone={C(120,206,198),C(66,176,190),C(42,140,172)};internal static readonly uint Shingle=C(206,214,170);internal static readonly uint Bank=C(58,92,50);static readonly uint Glint=C(176,228,222);
  // The river's tone a given way in from its bank, for the mouth the sea paints (SeaGround.MouthAt).
  internal static uint ToneAt(double deep){return Tone[deep<.9?0:deep<2.2?1:2];}
  // Inside the water: how far to the nearest land pixel; outside: minus how far to the nearest water. Half a pixel at the edge.
@@ -33,6 +34,17 @@ public static class RiverGround {
  public static int Tallness(Site s){return Math.Max(1,(int)Math.Ceiling(2*FarmFields.High*s.scale));}
  public static uint[] Paint(Site s){return Paint(s,Field(s.water));}
  public static float[] FieldOf(Site s){return Field(s.water);}
+ // Where the river passes into the next tile both tiles paint the same short straight reach across the shared side, as wide as the river
+ // is there, so that no bank of the one stands in the water of the other (27 Dec 2026).
+ static double Joined(int mask,double x,double y)
+ {
+  double best=-99;for(int k=0;k<6;k++)
+  {
+   if((mask>>k&1)==0)continue;double ex=SeaGround.MouthX[k],ey=SeaGround.MouthY[k],qx=x-ex,qy=y-ey;if(qx*qx+qy*qy>144)continue;double len=Math.Sqrt(ex*ex+ey*ey),al=Math.Abs(qx*ex+qy*ey)/len,ac=Math.Abs(qy*ex-qx*ey)/len;
+   double d=PixelArt.RiverRadius[mask>>(PixelArt.RiverWidthShift+2*k)&3]+.75-ac-Math.Max(0,al-3)*.8;if(d>best)best=d;
+  }
+  return best;
+ }
  // f: the site's field, worked out once for all three frames.
  public static uint[] Paint(Site s,float[] f)
  {
@@ -41,7 +53,7 @@ public static class RiverGround {
   {
    double x=(px+.5)*step-FarmFields.Side,y=(py+.5)*step-FarmFields.High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;
    double gx=SandGround.Snap(ox+x),gy=SandGround.Snap(oy+y),weave=SandGround.Weave(gx,gy);
-   double d=At(f,x+32,y+20)+(SandGround.Noise(gx,gy,64/9.0,5,611,round)-.5)*.9+.15;if(d<=-1.25)continue;
+   double d=At(f,x+32,y+20)+(SandGround.Noise(gx,gy,64/9.0,5,611,round)-.5)*.9+.15;d=Math.Max(d,Joined(s.mask,x,y));if(d<=-1.25)continue;
    uint c;
    if(d<=-.55)c=Bank;                                   // the bank's shadowed lip
    else if(d<=.05)c=d<-.3&&weave<.5?Bank:Shingle;       // wet shingle at the water's edge

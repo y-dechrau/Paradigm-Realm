@@ -25,7 +25,7 @@ public partial class RealmGame {
  // The map's side of the painted sea (SeaGround.cs), kept as the sand is (SandGroundMap.cs): one picture for each tile that is water
  // or has water beside it, for the zoom last seen, painted on a worker thread; the one before is shown until the new one is ready.
  // Only what the player knows goes to the painter, so unseen land never shows as shallows.
- sealed class SeaShown{public float due,used;public long sig=-1,nextSig,known;public int mouths;public int[] land;public Texture2D tex;public Texture2D[] more;/* frames 1 and 2 */public double scale;public Task<uint[][]> job;public SeaGround.Site next;}
+ sealed class SeaShown{public float due,used;public long sig=-1,nextSig,known;public int mouths,widths;public int[] land;public Texture2D tex;public Texture2D[] more;/* frames 1 and 2 */public double scale;public Task<uint[][]> job;public SeaGround.Site next;}
  readonly Dictionary<int,SeaShown> seas=new Dictionary<int,SeaShown>();World seasWorld;float seaSwept;internal int seasPainted,seasDrawn;
  void ClearSeas(){foreach(var e in seas.Values)SeaDrop(e);seas.Clear();}
   Tile SeaStep(Tile from,int di,int dj){var t=SeaWalk(from,di,dj,true);return t!=null?t:SeaWalk(from,di,dj,false);}/* either way round, so the edge of a map does not hide a tile that is on it */
@@ -43,7 +43,9 @@ public partial class RealmGame {
    {
     var land=new int[SeaGround.Count];long h=17;for(int k=0;k<SeaGround.Count;k++){int di=k%SeaGround.Cols-3,dj=k/SeaGround.Cols-2;land[k]=di==0&&dj==0?mine:IsoKnownTerrain(SeaStep(source,di,dj));h=h*31+land[k]+2;}
     int mouths=0,mask=RiverMaskOf(source);if(mine==7||PixelArt.IsWater(mine))for(int k=0;k<6;k++)if((mask>>k&1)!=0){int n=IsoKnownTerrain(world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]));if(mine==7?n>=0&&PixelArt.IsWater(n):n==7)mouths|=1<<k;}
-    e.land=land;e.mouths=mouths;e.known=h*31+mouths+1;
+    // How wide the river is that comes to each mouth, by its own tile's reckoning, so that both tiles paint it alike.
+    int widths=0;for(int k=0;k<6;k++)if((mouths>>k&1)!=0){int m=mine==7?mask:RiverMaskOf(world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k])),side=mine==7?k:(k+3)%6;widths|=((m>>(PixelArt.RiverWidthShift+2*side))&3)<<(2*k);}
+    e.land=land;e.mouths=mouths;e.widths=widths;e.known=(h*31+mouths+1)*31+widths;
    }
  }
  // What is known round a tile, looked at again about twice a second. The river asks before the sea is drawn, so that it ends at the shore from the first.
@@ -61,8 +63,8 @@ public partial class RealmGame {
   Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;bool moving=SeaIsPainted&&SeaMoves&&scale>=.7;long sig=((e.known*1000003+(long)(scale*1000))*7+PixelArt.Skin)*2+(moving?1:0);if(sig==-1)sig=-2;
   if(sig!=e.sig&&e.job==null&&Volatile.Read(ref sandJobs[0])<16)
   {
-   var s=new SeaGround.Site{skin=PixelArt.Skin,col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale,land=e.land,mouths=e.mouths,first=!SeaIsPainted};var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
-   e.job=Task.Run(()=>{try{var first=SeaGround.Paint(s);uint[] second=null,third=null;if(moving){second=SeaGround.Paint(new SeaGround.Site{skin=s.skin,col=s.col,row=s.row,width=s.width,scale=s.scale,land=s.land,mouths=s.mouths,phase=1});third=SeaGround.Paint(new SeaGround.Site{skin=s.skin,col=s.col,row=s.row,width=s.width,scale=s.scale,land=s.land,mouths=s.mouths,phase=2});}return new[]{first,second,third};}finally{Interlocked.Decrement(ref count[0]);}});
+   var s=new SeaGround.Site{skin=PixelArt.Skin,col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale,land=e.land,mouths=e.mouths,widths=e.widths,first=!SeaIsPainted};var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
+   e.job=Task.Run(()=>{try{var first=SeaGround.Paint(s);uint[] second=null,third=null;if(moving){second=SeaGround.Paint(new SeaGround.Site{skin=s.skin,col=s.col,row=s.row,width=s.width,scale=s.scale,land=s.land,mouths=s.mouths,widths=s.widths,phase=1});third=SeaGround.Paint(new SeaGround.Site{skin=s.skin,col=s.col,row=s.row,width=s.width,scale=s.scale,land=s.land,mouths=s.mouths,widths=s.widths,phase=2});}return new[]{first,second,third};}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex!=null)
   {

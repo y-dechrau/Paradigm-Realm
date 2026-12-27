@@ -29,7 +29,15 @@ public partial class RealmGame {
  void DrawLiquid(int design,Rect r,float w,bool mirror,bool moving,float alpha=1)
  {
   if(Event.current.type!=EventType.Repaint||alpha<=0||design<1||design>BlackLiquid.Designs)return;float k=r.width/w;var e=LiquidFor(design,k*Mathf.Abs(GUI.matrix.m00),moving);var s=e.shape;
-  float x=s.x0*k,y=s.y0*k,cw=s.cw*k,ch=s.ch*k;var at=new Rect(mirror?r.xMax-x-cw:r.x+x,r.y+y,cw,ch);var was=GUI.color;GUI.color=new Color(was.r,was.g,was.b,was.a*Mathf.Min(1,alpha));DrawGateLayer(e.tex,at,mirror);GUI.color=was;
+  float x=s.x0*k,y=s.y0*k,cw=s.cw*k,ch=s.ch*k;var at=new Rect(mirror?r.xMax-x-cw:r.x+x,r.y+y,cw,ch);var was=GUI.color;GUI.color=new Color(was.r,was.g,was.b,was.a*Mathf.Min(1,alpha));DrawGateLayer(e.tex,at,mirror);if(GateTrim.Trims(design))DrawGateLayer(GateTex(design,"front"),r,mirror);/* stones before the liquid */GUI.color=was;
+ }
+ // The open pictures of a design whose liquid is held back (GateTrim.cs), made once from the sealed and open ones.
+ Texture2D TrimmedGate(int design,string part)
+ {
+  string stem="Gates/gate-"+design.ToString("00")+"-";bool panel=part=="panel-active";var shutArt=Resources.Load<Texture2D>(stem+(panel?"panel-dormant":"dormant"));if(shutArt==null)return null;int w=shutArt.width,h=shutArt.height;uint[] made;
+  if(part=="front")made=GateTrim.Front(ReadArtPixels(shutArt),w,h);
+  else{var art=Resources.Load<Texture2D>(stem+part);if(art==null)return null;if(art.width!=w||art.height!=h)return art;made=ReadArtPixels(art);if(part=="glow")GateTrim.Glow(made,w,h);else GateTrim.Open(made,ReadArtPixels(shutArt),w,h,panel?GateCutX[design]:0,panel?GateCutY[design]:0);}
+  var cv=new PixelCanvas(w,h);Array.Copy(made,cv.p,made.Length);var t=SoftTexture(cv);t.name="gate-"+design.ToString("00")+"-"+part+"-trimmed";themeTextures.Add(t);return t;
  }
  // Where each cut was taken from the owner's whole panel (506 x 506; Design/Gateways-2026-12-01/gate_cut.py).
  static readonly int[] GateCutX={0,160,100,150,170,160,105,120,60,110,70,90,130},GateCutY={0,165,150,120,115,120,185,135,90,165,120,135,80};
@@ -43,6 +51,7 @@ public partial class RealmGame {
   var cv=new PixelCanvas(panel.width,panel.height);Array.Copy(ReadArtPixels(panel),cv.p,cv.p.Length);var s=BlackLiquid.Make(design,1);var tones=new byte[s.px.Length];BlackLiquid.Paint(s,20+design*3.1,new float[s.wide*(s.h+2)],tones);
   int ox=GateCutX[design]+(int)s.x0,oy=GateCutY[design]+(int)s.y0;
   for(int n=0;n<s.px.Length;n++){int x=ox+s.px[n]%s.w,y=oy+s.px[n]/s.w;if(x<0||y<0||x>=cv.w||y>=cv.h)continue;uint c=cv.p[y*cv.w+x],l=BlackLiquid.Tones[tones[n]],a=s.cover[n],o=0;for(int b=0;b<24;b+=8)o|=(((c>>b&255)*(255-a)+(l>>b&255)*a)/255)<<b;cv.p[y*cv.w+x]=Math.Max(c>>24,a)<<24|o;}
+  var stones=GateTrim.Trims(design)?GateTex(design,"front"):null;if(stones!=null){var f=ReadArtPixels(stones);for(int i=0;i<f.Length;i++){int x=GateCutX[design]+i%stones.width,y=GateCutY[design]+i/stones.width;uint a=f[i]>>24;if(a==0||x>=cv.w||y>=cv.h)continue;uint c=cv.p[y*cv.w+x],o=0;for(int b=0;b<24;b+=8)o|=(((c>>b&255)*(255-a)+(f[i]>>b&255)*a)/255)<<b;cv.p[y*cv.w+x]=Math.Max(c>>24,a)<<24|o;}}
   made=SoftTexture(cv);made.name=panel.name+"-liquid";themeTextures.Add(made);liquidPanels[design]=made;return made;
  }
 }

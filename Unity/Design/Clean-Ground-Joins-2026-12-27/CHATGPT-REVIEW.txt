@@ -1,0 +1,12 @@
+ChatGPT (Codex, read-only), 27 Dec 2026. Taken: both faults (the river's own colours at a mouth in the fantasy world; the probe counts each mouth), and checks for corners, unknown land, the world's seam and the map's edge, which found a mismatch beside unknown land and grass that did not meet round worlds 48, 72, 96 or 144 wide; both mended.
+
+**Two faults found.**
+
+- **Skin 1 river mouths.** `SeaGround.cs:84–85` applies the fantasy deep-water palette to the extended river, including its banks. `RiverGround.cs:58–70` paints the approaching river without that palette. Expect a colour discontinuity at the join. `FantasyLand.cs:36–38` also distinguishes deep water from lakes.
+- **The mouth check can falsely pass.** `GroundShot.cs:50–51` counts river tiles in `all`, but matching individual mouths in `open`. A tile with two matching mouths can conceal another failed mouth. Count expected mouths individually.
+
+**No other concrete fault found** in the shared land painter, neighbour handling, worker snapshots or river readiness. Skin changes clear the sand cache (`FantasyLand.cs:96`). Skin 2 deliberately retains the underlying river (`SandGroundMap.cs:36`, `RiverGroundMap.cs:18`).
+
+**Pictures:** The land boundaries look crisp and naturally irregular. I see no obvious checkerboard or blurred transition. The river reaches the lake continuously, although the dark banks terminate rather abruptly against the white shoreline.
+
+**Verification limits:** `SandGroundChecks.cs:19–26` exercises horizontal pairs, without explicitly covering three-land corners, unknown neighbours, wrapping or map edges. I reviewed the diff and supplied pictures only. No Unity execution or file changes.

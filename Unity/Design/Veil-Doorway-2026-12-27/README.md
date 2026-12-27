@@ -35,3 +35,8 @@ the Shoreline Iris in place of every design since 20 Dec (one design to a pair) 
 
 **Left so by the owner (27 Dec: "Leave them hidden"; do not clear these trees unasked):** in forest and jungle the tall trees of the new look cover a gateway almost wholly (designs 1 and 7; 5 in part),
 sealed or open, so its liquid can hardly be seen there.
+
+**The Broken Ring held back** (owner, the same day, with a line drawn on the picture: "the portal animation is too big on the design
+youve shown, the mark up shows how much should be shown"): its liquid fills only the half-circle between the arch and a line from the
+arch's foot to its broken tip (`GateTrim.cs`; map, panel and discovery page). Beyond the line the sealed gateway's own fallen stones and
+the bare ground are put back, and the heaps of stone stand before the liquid. `broken-ring-held-back.png`, `CHATGPT-REVIEW-BROKEN-RING.txt`.

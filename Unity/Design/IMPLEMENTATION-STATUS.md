@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Clean ground, crisp joins between lands, rivers that reach the lake, the Broken Ring held back (27 Dec 2026; drawing only)
+
+Built. No chequer of pixels in sand or dust; two lands meet along one ragged line, each painted whole; a river runs to the water across any land its shore leaves; the Broken Ring's liquid keeps to the owner's line. See `Clean-Ground-Joins-2026-12-27/README.md` and `Veil-Doorway-2026-12-27/README.md`. ChatGPT reviewed. Not hand-played.
+
 ## A smooth tick (27 Dec 2026; drawing only)
 
 Implemented: the tick on the technology page and every other page of the shared kit is a painted stroke. See `Unity/Design/Smooth-Tick-2026-12-27/README.md`. Checked on screen by test pictures from a csc-built DLL; not hand-played.

@@ -64,11 +64,11 @@ public partial class RealmGame {
    var t=k.Key;float cx=k.Value.x,cy=k.Value.y;int mine=IsoKnownTerrain(t);var g=IsoGround(t,t.x,t.y,frame);SheetPut(to,ReadArtPixels(g),g.width,g.height,cx-32*S,cy-PixelArt.HH*S/2f,64*S,PixelArt.HH*S,false,1);
    System.Action<uint[],int,int> lay=(px,w,h)=>SheetPut(to,px,w,h,Mathf.Round(cx-(float)(FarmFields.Side*S)),Mathf.Round(cy-(float)(FarmFields.High*S)),w,h,false,1);
    int kind=PixelArt.PaintedKind(mine),own=mine==7?RiverMaskOf(t):0;
-   if(kind>=0){var no=new bool[9];var ends=new bool[6];for(int q=0;q<9;q++){if(q==4)continue;int l=IsoKnownTerrain(world.Step(t.x,t.y,q%3-1,q/3-1));no[q]=l>=0&&PixelArt.PaintedKind(l)!=kind;}for(int q=0;q<6;q++){int l=IsoKnownTerrain(world.Step(t.x,t.y,World.HexDi[q],World.HexDj[q]));ends[q]=l>=0&&PixelArt.PaintedKind(l)!=kind;}
-    var s=new SandGround.Site{skin=0,kind=kind,river=own,col=t.x,row=t.y,width=wide,scale=S,ends=ends};s.room=PixelArt.FieldRoom(no,t.x,t.y,own);lay(kind==0?SandGround.Paint(s):LandGround.Paint(s),SandGround.Wide(s),SandGround.Tallness(s));}
+   if(kind>=0){int[] lands;int shut=GroundLook(t,kind,out lands);
+    var s=new SandGround.Site{skin=0,kind=kind,river=0,col=t.x,row=t.y,width=wide,scale=S,lands=lands};GroundRoom(s,shut);lay(SandGround.Paint(s),SandGround.Wide(s),SandGround.Tallness(s));}
    if(mine==7){var cv=PixelArt.RiverShape(true,own,(t.x*7+t.y*3)%3);var water=new bool[RiverGround.W*RiverGround.H];for(int q=0;q<water.Length;q++)water[q]=(cv.Get(q%RiverGround.W,q/RiverGround.W)>>24)!=0;int out2=((own>>PixelArt.RiverDownShift)&7)-1;bool flows=out2>=0&&out2<6;
-    var s=new RiverGround.Site{col=t.x,row=t.y,width=wide,water=water,outX=flows?LookEdgeX[out2]:0,outY=flows?LookEdgeY[out2]:0,flows=flows,scale=S,phase=frame};var px=RiverGround.Paint(s,RiverGround.FieldOf(s));SeaShown sh;if(seas.TryGetValue(t.y*world.Width+t.x,out sh)&&sh.mouths!=0)SeaGround.EndAtShore(sh.land,t.x,t.y,S,px,RiverGround.Wide(s));lay(px,RiverGround.Wide(s),RiverGround.Tallness(s));}
-   SeaShown e;if(seas.TryGetValue(t.y*world.Width+t.x,out e)&&e.land!=null&&(SeaIsPainted||e.mouths!=0)){var s=new SeaGround.Site{col=t.x,row=t.y,width=wide,scale=S,land=e.land,mouths=e.mouths,first=!SeaIsPainted,phase=frame};lay(SeaGround.Paint(s),SeaGround.Wide(s),SeaGround.Tallness(s));}
+    var s=new RiverGround.Site{col=t.x,row=t.y,width=wide,water=water,mask=own,outX=flows?LookEdgeX[out2]:0,outY=flows?LookEdgeY[out2]:0,flows=flows,scale=S,phase=frame};var px=RiverGround.Paint(s,RiverGround.FieldOf(s));SeaShown sh;if(seas.TryGetValue(t.y*world.Width+t.x,out sh)&&sh.mouths!=0)SeaGround.EndAtShore(sh.land,t.x,t.y,S,px,RiverGround.Wide(s));lay(px,RiverGround.Wide(s),RiverGround.Tallness(s));}
+   SeaShown e;if(seas.TryGetValue(t.y*world.Width+t.x,out e)&&e.land!=null&&(SeaIsPainted||e.mouths!=0)){var s=new SeaGround.Site{col=t.x,row=t.y,width=wide,scale=S,land=e.land,mouths=e.mouths,widths=e.widths,first=!SeaIsPainted,phase=frame};lay(SeaGround.Paint(s),SeaGround.Wide(s),SeaGround.Tallness(s));}
   }
   foreach(var k in row)
   {
@@ -80,7 +80,7 @@ public partial class RealmGame {
     SheetBoat(to,art,depth,painted,new Rect(cx-size/2,cy+6*S-size*62f/64f+size*ShipDepth(u.type)/128f,size,size),ShipLooksLeft(u.type),true,nations[u.owner],frame);
    }
   }
-  foreach(var k in row){SeaShown e;if(seas.TryGetValue(k.Key.y*world.Width+k.Key.x,out e)&&e.mouths!=0&&S==4&&frame==0){var s=new SeaGround.Site{col=k.Key.x,row=k.Key.y,width=wide,scale=1,land=e.land,mouths=e.mouths,first=true};Debug.Log("PROBE info: mouth tile "+k.Key.x+","+k.Key.y+" land "+IsoKnownTerrain(k.Key)+" sides "+e.mouths+" painted "+SeaGround.Paint(s).Count(c=>c!=0)+" at "+k.Value);}}
+  foreach(var k in row){SeaShown e;if(seas.TryGetValue(k.Key.y*world.Width+k.Key.x,out e)&&e.mouths!=0&&S==4&&frame==0){var s=new SeaGround.Site{col=k.Key.x,row=k.Key.y,width=wide,scale=1,land=e.land,mouths=e.mouths,widths=e.widths,first=true};Debug.Log("PROBE info: mouth tile "+k.Key.x+","+k.Key.y+" land "+IsoKnownTerrain(k.Key)+" sides "+e.mouths+" painted "+SeaGround.Paint(s).Count(c=>c!=0)+" at "+k.Value);}}
   int stride=(to.w*3+3)&~3;var bytes=new byte[54+stride*to.h];System.Action<int,int> put=(at,v)=>{bytes[at]=(byte)v;bytes[at+1]=(byte)(v>>8);bytes[at+2]=(byte)(v>>16);bytes[at+3]=(byte)(v>>24);};
   bytes[0]=(byte)'B';bytes[1]=(byte)'M';put(2,bytes.Length);put(10,54);put(14,40);put(18,to.w);put(22,to.h);bytes[26]=1;bytes[28]=24;put(34,stride*to.h);
   for(int y=0;y<to.h;y++)for(int x=0;x<to.w;x++){uint c=to.p[(to.h-1-y)*to.w+x];int at=54+y*stride+x*3;bytes[at]=(byte)c;bytes[at+1]=(byte)(c>>8);bytes[at+2]=(byte)(c>>16);}
