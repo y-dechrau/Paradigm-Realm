@@ -1,0 +1,49 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+namespace ParadigmRealm {
+// The sizes of figures on the map (FigureSize.cs, 27 Dec 2026): the rule checks, and "-hudShot <folder> -figureOnly", which stands
+// people, riders, engines, a barbarian and wild animals round a town and photographs them at four zooms.
+public partial class RealmGame {
+ static void FigureSizeChecks()
+ {
+  Action<bool,string> check=(ok,what)=>{if(!ok)throw new Exception(what);};Func<float,float,bool> same=(a,b)=>Mathf.Abs(a-b)<.0005f;
+  foreach(int w in new[]{64,96,128,192})
+  {
+   for(int t=0;t<World.UnitNames.Length;t++)
+   {
+    bool big=World.Mounted(t)||World.IsSiege(t)||t==World.TankUnit||t==World.WarWagonUnit;
+    check(same(FigureSize.At(FigureSize.Of(t),w),big?.85f:.80f),World.UnitNames[t]+" is drawn at "+(big?85:80)+"% at a tile width of "+w);
+   }
+   check(same(RaiderSize(w/64f),w*.80f),"a barbarian is drawn at 80%");
+  }
+  check(same(FigureSize.At(.8f,48),.85f)&&same(FigureSize.At(.8f,32),.90f),"zoomed out figures shrink less");
+  for(int a=0;a<AnimalKinds;a++)
+  {
+   float share=AnimalSize(a,1)/(64*AnimalScale[a]);check(share>=.6995f&&share<=.8505f,AnimalCatalog.Names[a]+" is drawn at 70 to 85% ("+share.ToString("0.00")+")");
+   for(int b=0;b<AnimalKinds;b++)foreach(float s in new[]{.5f,.75f,1f,2f})if(AnimalScale[a]<AnimalScale[b])check(AnimalSize(a,s)<AnimalSize(b,s),AnimalCatalog.Names[a]+" stays smaller than "+AnimalCatalog.Names[b]);
+   check(AnimalSize(a,1)<64,AnimalCatalog.Names[a]+" is narrower than its tile");
+  }
+ }
+ IEnumerator FigureShots(string folder)
+ {
+  Directory.CreateDirectory(folder);tutorialOn=false;tutorialStep=-1;guide=false;
+  string scenario=Path.Combine(Application.temporaryCachePath,"figure-shot.json");File.WriteAllText(scenario,JsonUtility.ToJson(World.ValleyTalkScenario("plenty")));LoadFile(scenario);activeSavePath=null;mainMenu=false;nameSetup=false;viewRealm=0;selected=-1;cityId=-1;
+  world.wildlife=true;world.barbarians=true;if(world.animals==null)world.animals=new List<Animal>();world.animals.Clear();if(world.raiders==null)world.raiders=new List<Raider>();
+  var home=world.cities.First(c=>c.owner==0);world.units.RemoveAll(u=>world.Distance(u.x,u.y,home.x,home.y)<=5);
+  Func<Tile,bool> dry=t=>!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&t.gateLink==0&&!world.cities.Any(c=>c.x==t.x&&c.y==t.y);
+  var near=world.tiles.Where(t=>t.realm==0&&world.Distance(t.x,t.y,home.x,home.y)>=1&&world.Distance(t.x,t.y,home.x,home.y)<=4).OrderBy(t=>world.Distance(t.x,t.y,home.x,home.y)).ThenBy(t=>t.y).ThenBy(t=>t.x).ToList();
+  var free=near.Where(dry).ToList();int n=0;
+  foreach(int type in new[]{2,0,1,8,9,World.SwordsmanUnit,World.CavalryUnit,World.TankUnit,4,3})if(n<free.Count){var u=world.Add(0,type,free[n].x,free[n].y);n++;if(type==World.SwordsmanUnit)u.hp=6;}
+  if(n<free.Count){world.raiders.Add(new Raider{id=99501,x=free[n].x,y=free[n].y,camp=-1,hp=7});n++;}
+  foreach(int kind in new[]{5,0,2,3,7,11})if(n<free.Count){world.animals.Add(new Animal{id=99510+kind,kind=kind,x=free[n].x,y=free[n].y,hp=10});n++;}
+  var sea=near.FirstOrDefault(t=>PixelArt.IsWater(t.terrain));if(sea!=null)world.Add(0,World.GalleyUnit,sea.x,sea.y);
+  world.Reveal();Quiet();Probe("figures: "+n+" stand round the town",n>=17);
+  foreach(int zoom in new[]{128,64,48,32}){isoWidth=zoom;FocusTile(home.x,home.y);yield return Frames(60);Quiet();yield return Shot(folder,"figures-"+zoom+".bmp",20);}
+  Application.Quit();
+ }
+}
+}

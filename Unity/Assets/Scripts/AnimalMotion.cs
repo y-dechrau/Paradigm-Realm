@@ -63,9 +63,10 @@ public partial class RealmGame {
  }
  // Draws an animal standing (or striking) with its feet at the tile's ground point; false when it has no painted picture.
  // top is where its health bar goes.
+ static float AnimalSize(int kind,float s){return 64*s*AnimalScale[kind]*FigureSize.At(FigureSize.Animal(AnimalScale[kind]),64*s);}
  bool DrawAnimalStanding(Animal a,float sx,float gy,float s,out float top){
   top=gy;var still=AnimalStill(a.kind);if(still==null)return false;var feet=new Vector2(sx,gy+4*s);var pose=still;Strike st;
-  float size=40*s*1.6f*AnimalScale[a.kind];
+  float size=AnimalSize(a.kind,s);
   if(animalStrikes.TryGetValue(a.id,out st)){var set=AnimalClip(a.kind,true);if(set!=null)pose=set[Mathf.Min(set.Length-1,(int)(st.t*set.Length))];
    Vector2 dir;float len;if(StrikeVector(st,out dir,out len)){if(dir.x<-.05f)animalFacingLeft.Add(a.id);else if(dir.x>.05f)animalFacingLeft.Remove(a.id);feet+=dir*Mathf.Sin(Mathf.Clamp01(st.t)*Mathf.PI)*Mathf.Min(len*.3f,size*.32f);}}
   top=DrawAnimalFigure(a,feet,size,pose);return true;
@@ -74,7 +75,7 @@ public partial class RealmGame {
  bool DrawAnimalWalking(Animal a,Glide g,Vector2 at,float tw,float s){
   if(AnimalStill(a.kind)==null)return false;
   if(g.path.Count>=2){float dx=TileScreen(g.path[1].x,g.path[1].y,tw).x-TileScreen(g.path[0].x,g.path[0].y,tw).x;if(dx<-1&&Mathf.Abs(dx)<tw*3)animalFacingLeft.Add(a.id);else if(dx>1&&Mathf.Abs(dx)<tw*3)animalFacingLeft.Remove(a.id);}
-  DrawAnimalFigure(a,new Vector2(at.x,at.y+4*s),40*s*1.6f*AnimalScale[a.kind],AnimalWalkFrame(a.kind,g.walk));return true;
+  DrawAnimalFigure(a,new Vector2(at.x,at.y+4*s),AnimalSize(a.kind,s),AnimalWalkFrame(a.kind,g.walk));return true;
  }
  // As a unit is drawn: the picture's box with its feet on the floor, mirrored when facing left. Returns the figure's top.
  float DrawAnimalFigure(Animal a,Vector2 feet,float size,Texture2D pic){

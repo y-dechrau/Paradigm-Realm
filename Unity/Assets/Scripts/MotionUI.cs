@@ -99,8 +99,8 @@ public partial class RealmGame {
    DrawUnitArt(u,new Rect(at.x-20*s,at.y-36*s,40*s,40*s),1,SpeciesSprite(u)!=null?SpeciesWalkFrame(u,kv.Value.walk):WalkFrame(u.type,kv.Value.walk));}
   if(world.animals!=null)foreach(var a in world.animals){Glide g;if(!animalGlides.TryGetValue(a.id,out g))continue;Vector2 at;if(!GlidePoint(g,tw,s,out at))continue;
    if(DrawAnimalWalking(a,g,at,tw,s))continue;
-   bool painted=SpriteSlot("animal-"+a.kind)!=null;float size=painted?(AnimalCatalog.Carnivore[a.kind]?34:44):64;
-   GUI.DrawTexture(painted?new Rect(at.x-size/2*s,at.y-(size-6)*s,size*s,size*s):new Rect(at.x-32*s,at.y-42*s,64*s,64*s),IsoPicture(12,a.kind,0),ScaleMode.ScaleToFit,true);}
+   float body=AnimalSize(a.kind,s)/64f;/* the stand-in picture, as it stands (IsoRenderer.cs) */
+   GUI.DrawTexture(new Rect(at.x-32*body,at.y+4*s-46*body,64*body,64*body),IsoPicture(12,a.kind,0),ScaleMode.ScaleToFit,true);}
  }
 }
 }

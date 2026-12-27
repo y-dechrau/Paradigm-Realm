@@ -12,6 +12,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   if(System.Environment.GetCommandLineArgs().Contains("-woodOnly")){yield return WoodlandShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-valleyOnly")){yield return ValleyTalkShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-raiderOnly")){yield return RaiderShots(folder);yield break;}
+  if(System.Environment.GetCommandLineArgs().Contains("-figureOnly")){yield return FigureShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-animalOnly")){yield return AnimalShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-gateOnly")){yield return GateShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-landmarkOnly")){yield return LandmarkShots(folder);yield break;}

@@ -226,7 +226,7 @@ namespace ParadigmRealm {
    // Units face the way they last walked (owner request, 16 Nov 2026; MotionUI keeps unitFacingLeft); the pictures face right.
    Strike strike=null;Texture2D strikeArt=pose==null?StrikePose(u,out strike):null;bool flip=unitFacingLeft.Contains(u.id);
    if(strikeArt!=null){Vector2 dir;float len;if(StrikeVector(strike,out dir,out len)){float lunge=Mathf.Sin(Mathf.Clamp01(strike.t)*Mathf.PI)*r.width*(World.IsRanged(u.type)?.06f:.38f);r=new Rect(r.x+dir.x*lunge,r.y+dir.y*lunge,r.width,r.height);flip=dir.x<-.05f;}}
-   float size=r.width*1.6f;var feet=new Vector2(r.center.x,r.yMax);
+   float size=r.width*1.6f*FigureSize.At(FigureSize.Of(u.type),r.width*1.6f);/* r is five eighths of a tile wide */var feet=new Vector2(r.center.x,r.yMax);
    var baseRect=new Rect(feet.x-size*.3f,feet.y-size*.09f,size*.6f,size*.225f);
    if(ShipLooksLeft(u.type))flip=!flip;bool afloat=ShipOnWater(u);if(!afloat){GUI.DrawTexture(baseRect,IsoPicture(4,8,0));var old=GUI.color;GUI.color=nations[u.owner];GUI.DrawTexture(baseRect,IsoPicture(4,7,0));GUI.color=old;}
    var art=pose!=null?pose:strikeArt??GuardPose(u)??WorkPose(u)??UnitPicture(u);// pose: a walking frame while the unit glides (MotionUI)
@@ -237,7 +237,7 @@ namespace ParadigmRealm {
    // A unit without food shows it: a small red mark at its feet.
    if(u.unfed&&u.owner==0){var mark=new Rect(feet.x-size*.33f,feet.y-size*.32f,size*.16f,size*.16f);Fill(mark,new Color(.75f,.14f,.1f,.95f));GUI.DrawTexture(mark,Icon(PixelArt.IconFood),ScaleMode.ScaleToFit,true);}
    // Health shows above the head, and only when the unit is hurt, so the map stays clean.
-   if(u.hp<10){float h=Mathf.Max(3,r.width*.07f),bar=r.width*.8f,by=feet.y-size*60f/64f-h;
+   if(u.hp<10){float h=Mathf.Max(3,size*.044f),bar=size*.5f,by=feet.y-size*60f/64f-h;
     Fill(new Rect(feet.x-bar/2-1,by-1,bar+2,h+2),new Color(.08f,.1f,.12f,.85f));
     Fill(new Rect(feet.x-bar/2,by,bar*u.hp/10f,h),u.hp>5?new Color(.37f,.8f,.47f):new Color(.95f,.47f,.28f));}
    if(count>1){var badge=new Rect(feet.x+size*.22f,feet.y-size*.92f,18,18);Fill(badge,UiLabelBack);GUI.Label(new Rect(badge.x+3,badge.y,22,18),count.ToString(),small);}

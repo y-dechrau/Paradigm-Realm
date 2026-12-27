@@ -34,9 +34,10 @@ public partial class RealmGame {
    Vector2 at;if(!GlidePoint(g,tw,s,out at))continue;
    DrawRaiderFigure(r,new Vector2(at.x,at.y+4*s),s,RaiderWalkFrame(g.walk)??RaiderPicture());}
  }
- // Drawn as DrawUnitArt draws every unit: 1.6 times its 40-unit box, feet on the box's floor, mirrored when facing left.
+ static float RaiderSize(float s){return 64*s*FigureSize.At(FigureSize.Raider,64*s);}
+ // Drawn as DrawUnitArt draws every unit (FigureSize.cs), feet on the floor of its 40-unit box, mirrored when facing left.
  void DrawRaiderFigure(Raider r,Vector2 feet,float s,Texture2D pic){
-  float size=40*s*1.6f;var at=new Rect(feet.x-size/2,feet.y-size*62f/64f,size,size);
+  float size=RaiderSize(s);var at=new Rect(feet.x-size/2,feet.y-size*62f/64f,size,size);
   if(pic==null){Fill(new Rect(feet.x-5*s,feet.y-24*s,10*s,18*s),new Color(.55f,.2f,.12f));return;}
   if(raiderFacingLeft.Contains(r.id))GUI.DrawTextureWithTexCoords(at,pic,new Rect(1,0,-1,1));else GUI.DrawTexture(at,pic,ScaleMode.ScaleToFit,true);
  }

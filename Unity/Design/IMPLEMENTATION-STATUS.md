@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Smaller figures on the map (27 Dec 2026; drawing only)
+
+Built. People, barbarians and ships are drawn at 80% of their old size, riders and siege engines at 85%, wild animals at 70 to 85%; a little larger when zoomed out. See `Figure-Sizes-2026-12-27/README.md`. ChatGPT advised and reviewed. Not hand-played.
+
 ## Clean ground, crisp joins between lands, rivers that reach the lake, the Broken Ring held back (27 Dec 2026; drawing only)
 
 Built. No chequer of pixels in sand or dust; two lands meet along one ragged line, each painted whole; a river runs to the water across any land its shore leaves; the Broken Ring's liquid keeps to the owner's line. See `Clean-Ground-Joins-2026-12-27/README.md` and `Veil-Doorway-2026-12-27/README.md`. ChatGPT reviewed. Not hand-played.

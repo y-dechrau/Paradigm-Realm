@@ -410,12 +410,12 @@ namespace ParadigmRealm
                 // At sea the ship is drawn, not the units it carries.
                 if(picked==null&&water&&stackAt!=null){var ship=stackAt.Find(a=>World.IsNaval(a.type)&&(a.owner==0||visible));if(ship!=null)first=ship;}
                 var shown=picked??first;
-                if(visible&&world.wildlife){Animal beast;viewAnimals.TryGetValue(cell,out beast);if(beast!=null&&!AnimalGliding(beast.id)){var feet=new Rect(sx-20*s,gy-8*s,40*s,15*s);GUI.DrawTexture(feet,IsoPicture(4,8,0));
+                if(visible&&world.wildlife){Animal beast;viewAnimals.TryGetValue(cell,out beast);if(beast!=null&&!AnimalGliding(beast.id)){float body=AnimalSize(beast.kind,s)/64f;var feet=new Rect(sx-20*body,gy+4*s-12*body,40*body,15*body);GUI.DrawTexture(feet,IsoPicture(4,8,0));
                     // Painted animals stand and strike as units do (AnimalMotion.cs); without a picture, the generated one.
-                    float beastTop;if(!DrawAnimalStanding(beast,sx,gy,s,out beastTop)){GUI.DrawTexture(new Rect(sx-32*s,gy-42*s,64*s,64*s),IsoPicture(12,beast.kind,0),ScaleMode.ScaleToFit,true);beastTop=gy-(AnimalCatalog.Carnivore[beast.kind]?32:42)*s;}
+                    float beastTop;if(!DrawAnimalStanding(beast,sx,gy,s,out beastTop)){GUI.DrawTexture(new Rect(sx-32*body,gy+4*s-46*body,64*body,64*body),IsoPicture(12,beast.kind,0),ScaleMode.ScaleToFit,true);beastTop=gy+4*s-(AnimalCatalog.Carnivore[beast.kind]?36:46)*body;}
                     // An animal's health shows during a fight (owner request, 8 Nov 2026): whenever it is hurt or one of your
                     // units stands within two tiles, a bar over its back, red-edged for a hunter.
-                    if(beast.hp<10||AnimalNearPlayer(beast)){float bh=Mathf.Max(3,2.8f*s),bw=34*s,by=beastTop-bh-2*s;bool hunter=AnimalCatalog.Carnivore[beast.kind];
+                    if(beast.hp<10||AnimalNearPlayer(beast)){float bh=Mathf.Max(3,2.8f*body),bw=34*body,by=beastTop-bh-2*s;bool hunter=AnimalCatalog.Carnivore[beast.kind];
                         Fill(new Rect(sx-bw/2-1,by-1,bw+2,bh+2),hunter?new Color(.45f,.08f,.06f,.9f):new Color(.08f,.1f,.12f,.85f));
                         Fill(new Rect(sx-bw/2,by,bw*Mathf.Clamp01(beast.hp/10f),bh),beast.hp>5?new Color(.37f,.8f,.47f):beast.hp>2?new Color(.95f,.75f,.3f):new Color(.9f,.3f,.25f));}}}
                 if(world.wildlife)DrawDenArt(source.x,source.y,sx,gy,s,visible);

@@ -1,0 +1,47 @@
+ChatGPT (Codex, read-only), 27 Dec 2026. First its opinion on the sizes, then its review of the code. Taken: the stand-in animal pictures follow the new size. Not taken: a smaller count badge (its number must stay readable, as ChatGPT itself first advised).
+
+**Yes, I think the units are too big overall**, particularly the large animals, cavalry and barbarians. Ordinary soldiers are only slightly oversized.
+
+Looking at the four comparisons, **75% is my favourite visually**. The landscape has room to breathe, settlements regain importance, and the figures still have character. At 65%, some individuality starts disappearing. At 85%, the mammoth still dominates the settlement.
+
+### My recommended sizes
+
+| Group | Percentage of today's size |
+|---|---:|
+| Soldiers | 80% |
+| Civilians | 75% |
+| Riders, siege and ships | 75% |
+| Barbarians | 80% |
+| Small animals | 85% |
+| Large animals | 70% |
+
+I'd retain the existing differences between animal species.
+
+### Zoom
+
+Use those percentages at tile widths of 64, 96 and 128. At 48, add five percentage points, and at 32, add ten. This preserves recognition when zoomed out.
+
+### What needs watching
+
+- **Flags:** Shorten poles proportionally while keeping national colours readable.
+- **Health bars:** Reposition above heads and retain minimum thickness.
+- **Ground rings:** Shrink moderately, preserving ownership visibility.
+- **Clicks:** Preserve existing selection areas.
+- **Count badges:** Reposition without shrinking text.
+- **Pixel art:** Check fractional scaling for blur and shimmering during movement.
+
+I'd leave trees alone until seeing the resized units together.
+
+My judgement is based on the supplied comparison and `VisualOverhaul.cs:224–240`, `RaiderMotion.cs:38–42`, `AnimalMotion.cs:19–20,68–83`, and `LookSample.cs:452–454`.
+
+I haven't tested this in Unity. No files changed.
+----
+
+Two faults found.
+
+- **Animal fallback art** — `IsoRenderer.cs:415` and `MotionUI.cs:102–103` retain the old dimensions when painted artwork is unavailable. The shadow and health bar shrink, but the animal does not.
+- **Stack count badge** — `VisualOverhaul.cs:243` moves the badge with the resized figure but retains its fixed 18×18 dimensions and 22×18 text rectangle.
+
+No other definite sizing, grouping or standing-to-walking discrepancies found. The zoom calculation matches the requested percentages.
+
+Static review only. I did not compile, run Unity or visually verify jetty alignment. No files changed.

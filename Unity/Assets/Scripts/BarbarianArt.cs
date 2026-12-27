@@ -33,10 +33,10 @@ public partial class RealmGame {
    if(visible)GUI.DrawTexture(new Rect(sx-w*.62f,foot-w*.42f,w*1.24f,w*.62f),IsoPicture(14,land,0));GUI.color=keep;
    if(visible&&camp.hp<10)barbarianBars.Add(new Vector4(sx,gy-42*s,s,camp.hp));}
   if(!visible)return;var raider=world.RaiderAt(x,y);if(raider==null||RaiderGliding(raider))return;
-  // Drawn as DrawUnitArt draws every unit: 1.6 times its 40-unit box, feet on the box's floor (owner report, 21 Nov 2026: too small).
+  // Drawn as DrawUnitArt draws every unit (FigureSize.cs), feet on the floor of its box.
   DrawRaiderFigure(raider,new Vector2(sx,gy+4*s),s,RaiderPicture());
 
-  if(raider.hp<10)barbarianBars.Add(new Vector4(sx,gy-47*s,s,raider.hp));
+  if(raider.hp<10)barbarianBars.Add(new Vector4(sx,gy+4*s-RaiderSize(s)*.8f,RaiderSize(s)/64f,raider.hp));
  }
  // Health bars go on after the tiles, so taller ground drawn later never hides them.
  readonly List<Vector4> barbarianBars=new List<Vector4>();

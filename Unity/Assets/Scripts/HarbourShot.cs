@@ -76,7 +76,7 @@ public partial class RealmGame {
    if(c!=null){SheetPier(to,c,t,cx,cy,S,true);var art=LookTownArt(c);if(art!=null){var r=ShoreTownRect(c,t,LookTownRect(c,cx,cy,S),S);SheetPut(to,ReadArtPixels(art),art.width,art.height,r.x,r.y,r.width,r.height,false,1);}SheetPier(to,c,t,cx,cy,S,false);}
    foreach(var u in world.units.Where(a=>a.x==t.x&&a.y==t.y&&World.IsNaval(a.type)))
    {
-    var art=UnitPicture(u);bool painted=u.type==World.IroncladUnit||u.type==World.BattleshipUnit;int depth=Mathf.Max(2,Mathf.RoundToInt(ShipDepth(u.type)*art.height/128f));float size=40*S;
+    var art=UnitPicture(u);bool painted=u.type==World.IroncladUnit||u.type==World.BattleshipUnit;int depth=Mathf.Max(2,Mathf.RoundToInt(ShipDepth(u.type)*art.height/128f));float size=64*S*FigureSize.At(FigureSize.Ships,64*S);/* as DrawUnitArt draws her */
     SheetBoat(to,art,depth,painted,new Rect(cx-size/2,cy+6*S-size*62f/64f+size*ShipDepth(u.type)/128f,size,size),ShipLooksLeft(u.type),true,nations[u.owner],frame);
    }
   }
