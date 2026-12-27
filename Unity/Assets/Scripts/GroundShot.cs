@@ -21,6 +21,7 @@ public partial class RealmGame {
   Probe("ground: the glacier pictures load",LookArt("glacier-0")!=null&&LookArt("glacier-1")!=null);
   Probe("ground: every open land has a painted ground and woodland, hills and mountains have none",lands.All(l=>PixelArt.PaintedKind(l)>0)&&PixelArt.PaintedKind(3)==0&&PixelArt.PaintedKind(1)<0&&PixelArt.PaintedKind(2)<0&&PixelArt.PaintedKind(5)<0&&PixelArt.PaintedKind(4)<0);
   Probe("ground: the village picture is set into its land",VillagePicture()!=null&&VillagePicture().name=="village-camp-set");
+  if(System.Environment.GetCommandLineArgs().Contains("-joinsOnly")){yield return JoinShots(folder,mid);Application.Quit();yield break;}
   if(Application.isBatchMode){SheetKnow(mid,9);Sheet(folder,"ground.bmp",mid,8,6,2,0,0);yield return JoinShots(folder,mid);Application.Quit();yield break;}
   foreach(int z in new[]{128,64,32}){isoWidth=z;FocusTile(mid.x,mid.y);yield return Frames(90);yield return Shot(folder,"ground-"+z+".bmp",20);}
   Probe("ground: tiles were painted ("+sandsPainted+")",sandsPainted>40);
@@ -45,13 +46,13 @@ public partial class RealmGame {
  {
   var area=new List<Tile>();for(int dy=-8;dy<=8;dy++)for(int dx=-12;dx<=12;dx++){var a=world.StepIn(mid.x,mid.y,dx,dy,12);if(a==null||a.realm!=0||area.Contains(a))continue;area.Add(a);a.terrain=0;a.woods=0;a.resource=0;a.village=a.ruin=a.oldDepths=false;a.oldSite=0;a.oldWay=0;a.gateLink=0;a.farm=a.road=false;}
   int rivers=0;for(int k=0;k<6;k++){var lake=world.StepIn(mid.x,mid.y,-8+(k%3)*7,k<3?-4:3,12);if(lake==null)continue;lake.terrain=6;var beside=world.Step(lake.x,lake.y,World.HexDi[(k+3)%6],World.HexDj[(k+3)%6]);if(beside!=null)beside.terrain=6;var t=lake;for(int n=0;n<2;n++){t=world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);if(t!=null)t.terrain=7;}rivers++;}
-  world.units.RemoveAll(u=>area.Contains(world.At(u.x,u.y)));if(world.animals!=null)world.animals.Clear();world.ResetRiverLinks();world.seeAll=true;/* a photograph, no turn is played */world.Reveal();foreach(var a in area){a.seen=true;a.rememberedTerrain=a.terrain;}LookRangesForget();ClearIso();yield return Frames(5);
-  if(Application.isBatchMode){SheetKnow(mid,14);Sheet(folder,"mouths.bmp",world.StepIn(mid.x,mid.y,-1,0,12),11,13,2,0,0);foreach(int up in new[]{-4,3})Sheet(folder,"mouths-"+(up<0?"north":"south")+".bmp",world.StepIn(mid.x,mid.y,-1,up,12),8,3,4,0,0);}else{isoWidth=128;foreach(int side in new[]{-6,4}){FocusTile(world.StepIn(mid.x,mid.y,side,0,12).x,mid.y);yield return Frames(90);yield return Shot(folder,"mouths-"+(side<0?"west":"east")+".bmp",20);}}
+  world.units.RemoveAll(u=>area.Contains(world.At(u.x,u.y)));if(world.animals!=null)world.animals.Clear();world.ResetRiverLinks();world.seeAll=true;/* a photograph, no turn is played */world.Reveal();foreach(var a in area){a.seen=true;a.rememberedTerrain=a.terrain;}for(int k=0;k<world.met.Length;k++)world.met[k]=true;Quiet();LookRangesForget();ClearIso();yield return Frames(5);Quiet();SheetKnow(mid,14);
+  if(Application.isBatchMode){Sheet(folder,"mouths.bmp",world.StepIn(mid.x,mid.y,-1,0,12),11,13,2,0,0);foreach(int up in new[]{-4,3})Sheet(folder,"mouths-"+(up<0?"north":"south")+".bmp",world.StepIn(mid.x,mid.y,-1,up,12),8,3,4,0,0);}else{isoWidth=128;foreach(int side in new[]{-6,4}){FocusTile(world.StepIn(mid.x,mid.y,side,0,12).x,mid.y);yield return Frames(90);Quiet();yield return Shot(folder,"mouths-"+(side<0?"west":"east")+".bmp",20);}}
   int open=0,all=0;foreach(var a in area.Where(a=>a.terrain==7)){SeaShown e;var sh=SeaAround(a,7);if(sh.mouths==0)continue;for(int k=0;k<6;k++)if((sh.mouths>>k&1)!=0){all++;var n=world.Step(a.x,a.y,World.HexDi[k],World.HexDj[k]);if(seas.TryGetValue(n.y*world.Width+n.x,out e)&&(e.mouths>>((k+3)%6)&1)!=0&&(e.widths>>(2*((k+3)%6))&3)==(sh.widths>>(2*k)&3))open++;}}
   Probe("mouths: the river's tile and the lake's agree on every mouth and its width ("+open+" of "+all+", "+rivers+" rivers)",all>=6&&open==all);
   foreach(var a in area){int dx=a.x-mid.x,dy=a.y-mid.y;int bend=(int)Mathf.Round(Mathf.Sin(dx*1.3f));a.terrain=dy+bend<-1?20:dy+bend<=1?3:dx<0?10:dx<4?0:16;}for(int k=0;k<9;k++){var a=world.StepIn(mid.x,mid.y,-6,-4+k,12);if(a!=null)a.terrain=7;}
   world.ResetRiverLinks();foreach(var a in area)a.rememberedTerrain=a.terrain;ClearIso();yield return Frames(5);
-  if(Application.isBatchMode){SheetKnow(mid,14);Sheet(folder,"joins.bmp",mid,8,5,3,0,0);}else{isoWidth=128;FocusTile(mid.x,mid.y);yield return Frames(90);yield return Shot(folder,"joins.bmp",20);}
+  if(Application.isBatchMode){SheetKnow(mid,14);Sheet(folder,"joins.bmp",mid,8,5,3,0,0);}else{isoWidth=128;FocusTile(mid.x,mid.y);yield return Frames(90);Quiet();yield return Shot(folder,"joins.bmp",20);}
  }
 }
 }

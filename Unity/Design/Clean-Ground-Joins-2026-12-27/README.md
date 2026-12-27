@@ -26,5 +26,5 @@ ChatGPT reviewed (`CHATGPT-REVIEW.txt`; both faults taken). The checks it asked 
 beside unknown land, and grass blades did not meet where a round world closes on itself. Both mended; the long content check of that
 seam, failing since 23 Dec, passes again. Still failing there and not touched: "grassland is painted in many tones" (out of date).
 
-**State at the first backup:** checked by rule checks and by pictures put together without a window, because the owner was playing; not
-yet seen in a real game window and not yet installed.
+**Installed in both builds and seen in a real game window** (`on-screen-*.png`): `-hudShot <folder> -groundOnly` (add `-joinsOnly` for
+the joins and river mouths alone) and `-gateOnly` (60 probes; 60 frames a second). Not hand-played.
