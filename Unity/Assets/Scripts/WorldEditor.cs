@@ -33,7 +33,7 @@ public partial class RealmGame {
   string bad=world.Valid()?"":world.WhyInvalid();status=bad==""?(edChanged?"World editor closed. The world was changed.":"World editor closed."):"World editor closed. This world can no longer be saved: "+bad;}
  // The map's own input asks this first: true when the editor has taken the event.
  bool EditorMapInput(Event e){
-  if(!editorOn)return false;if(EdPanel.Contains(e.mousePosition))return true;
+  if(!editorOn)return false;if(EdPanel.Contains(e.mousePosition)||OnRealmBanner(e.mousePosition))return true;/* the strip to another world keeps its own presses here too (27 Dec 2026) */
   bool press=e.type==EventType.MouseDown&&e.button==0,drag=e.type==EventType.MouseDrag&&e.button==0&&edTab==1;
   if(e.type==EventType.MouseUp&&e.button==0){edLast=-1;return false;}
   if(!press&&!drag)return false;

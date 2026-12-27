@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## The button to another world works from home (27 Dec 2026; interface only)
+
+Implemented: the "In the home world" strip takes its own presses. See `Unity/Design/World-Strip-Button-2026-12-27/README.md`. Checked by csc-built engine checks only; not Unity play mode, not hand-played.
+
 ## Civilisations begin spread over the land (27 Dec 2026; rules, new games only)
 
 Implemented: on round maps rivals start as far from everyone else as good land on the main landmass allows. See `Unity/Design/Spread-Starts-2026-12-27/README.md`. Checked by csc-built engine checks only; not Unity play mode, not hand-played.

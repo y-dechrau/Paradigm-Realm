@@ -86,15 +86,22 @@ public partial class RealmGame {
   int gates=sum.gates;if(gates>0){GUI.Label(new Rect(panel.x+14,y,panel.width-28,22),"Gateways known: "+gates,small);y+=28;}
   if(GUI.Button(new Rect(panel.x+12,y,panel.width-24,34),"Book of Legends",button)){legendsOpen=true;world.ForgetWorldsFound();legendsScroll=Vector2.zero;GUIUtility.ExitGUI();}
  }
+ // The strip's own place on the screen, for drawing it and for keeping presses on it from the map beneath (BuildHudRects). Owner report,
+ // 27 Dec 2026: at home it was not kept from the map, which took every press, so the button led nowhere. It rises with the tile card,
+ // but holds still while the pointer is on it.
+ float bannerLift;
+ Rect RealmBannerRect{get{return new Rect(472+MidShift,708+BottomShift-bannerLift,336,30);}}
+ bool RealmBannerShown(){return world!=null&&(viewRealm>0||!globeZoom&&QuickRealm()>0);}
+ bool OnRealmBanner(Vector2 p){return RealmBannerShown()&&RealmBannerRect.Contains(p);}
  // A banner on the map while you look at a parallel world.
   void DrawRealmBanner(){
-  if(world==null)return;
+  if(!RealmBannerShown())return;if(!OnRealmBanner(Event.current.mousePosition))bannerLift=tileCardGrow;
   // At home, the same button in the same place leads back to the world last looked at (owner, 21 Dec 2026: "this needs to be
   // applied both ways"), so the pointer need not move to go there and back. It shows once another world is known.
-  if(viewRealm==0){int to=QuickRealm();if(to==0||globeZoom)return;var h=new Rect(472+MidShift,708+BottomShift-tileCardGrow,336,30);
+  if(viewRealm==0){int to=QuickRealm();var h=RealmBannerRect;
    Fill(h,new Color(.06f,.1f,.2f,.92f));Fill(new Rect(h.x,h.y,h.width,2),UiAccent);GUI.Label(new Rect(h.x+8,h.y+4,140,22),"In the home world",hudLabel);
    if(FitButton(new Rect(h.xMax-178,h.y+3,172,24),World.RealmNames[to]))ShowRealm(to);return;}
-  lastOtherRealm=viewRealm;var r=new Rect(472+MidShift,708+BottomShift-tileCardGrow,336,30);
+  lastOtherRealm=viewRealm;var r=RealmBannerRect;
   Fill(r,new Color(.18f,.06f,.2f,.92f));Fill(new Rect(r.x,r.y,r.width,2),UiAccent);
   GUI.Label(new Rect(r.x+8,r.y+4,200,22),"In the "+World.RealmNames[viewRealm],hudLabel);
   if(GUI.Button(new Rect(r.xMax-118,r.y+3,112,24),"Home world",button)){ShowRealm(0);}

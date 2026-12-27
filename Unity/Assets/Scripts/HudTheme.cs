@@ -102,7 +102,7 @@ namespace ParadigmRealm
             // The tutorial panel is drawn in the centred frame, so its box is moved into the map's frame here.
             if(TutorialShown()){var tr=TutorialRect();tr.x+=MidShift;tr.y+=VShift;hudRects.Add(tr);}
             if(NoticeShown())hudRects.Add(NoticeRect);if(CallShown())hudRects.Add(CallRect);
-            if(viewRealm>0)hudRects.Add(new Rect(472+MidShift,708+BottomShift,336,30));
+            if(RealmBannerShown())hudRects.Add(RealmBannerRect);
 
         }
 
@@ -447,6 +447,8 @@ namespace ParadigmRealm
         void DrawTileCard()
         {
             tileCardGrow=0;Tile t=null;int x,y;var mouse=Event.current.mousePosition;
+            // With the pointer on the strip above, the card stays small, so that it never grows up into the strip (RealmsUI.cs).
+            if(OnRealmBanner(mouse)){GUI.Box(TileCard,"");GUI.Label(new Rect(TileCard.x,TileCard.y+15,TileCard.width,22),"Point at the map to inspect a tile",hudCentre);return;}
             if(InMap(mouse)&&MapTileAt(mouse,out x,out y))t=world.KnownTile(world.At(x,y));
             if(t==null){var u=Selected();if(u!=null)t=world.KnownTile(world.At(u.x,u.y));}
             // Units on the tile (owner request): a line each above the tile's own description, growing the card upwards.

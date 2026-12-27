@@ -1,0 +1,11 @@
+**1. Editor input remains a real defect.** `RealmGame.cs:78,320`, `WorldEditor.cs:35–42`, `RealmsUI.cs:94`. The strip still draws in editor mode, but editor input runs before `InMap` and ignores `OverHud`. Clicking the strip can therefore edit the underlying tile. Add `!editorOn` to `RealmBannerShown()`.
+
+**2. The reported cause is correct, and the normal map fix looks sound.** `RealmGame.cs:70,78,324–340`, `HudTheme.cs:105,449–452`, `RealmsUI.cs:92–107`. Drawing and hit-testing share the same rectangle, including `MidShift` and `BottomShift` on wide screens. Freezing `bannerLift` while hovered prevents the strip chasing the pointer as the card shrinks. I see no sustained flicker mechanism.
+
+**3. Hidden states look safe.** `EmpireUI.cs:98` restricts globe view to home, where the strip is suppressed. `RealmGame.cs:75` returns before map input on the city screen.
+
+**4. Other overlays.** I found no confirmed equivalent missing button in the overlays reviewed. The valley and proposal bars have separate input guards (`RealmGame.cs:323`, `ValleyTalksUI.cs:96–98`). However, the expanded tile card itself remains unprotected above its base rectangle (`HudTheme.cs:96,471–472`), allowing map clicks through displayed information.
+
+**Verification gap.** `RuleChecksProbe.cs:21–30` manually sets the lift. `RaiderShot.cs:155–158` tests actual round-trip presses but doesn't explicitly exercise changing card height or multiple aspect ratios.
+
+Static review only. No edits, builds or Unity playtesting.

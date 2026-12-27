@@ -152,6 +152,10 @@ public partial class RealmGame {
   yield return ClickAt(p.x,p.y,1);yield return Frames(5);var home=wideMatrix.MultiplyPoint3x4(new Vector3(menu.x+60,menu.y+6+RealmMenuRow*.5f,0));yield return ClickAt(home.x,home.y);yield return Frames(10);
   Probe("realm menu: the home world is first on the list",viewRealm==0);
   yield return ClickAt(p.x,p.y,1);yield return Frames(5);var away=wideMatrix.MultiplyPoint3x4(new Vector3(MapW/2,400,0));yield return ClickAt(away.x,away.y);yield return Frames(5);Probe("realm menu: a click elsewhere closes it",!realmMenuOpen);
+  // The strip above the tile card, there and back, by real presses (owner report, 27 Dec 2026).
+  System.Func<float,Vector3> strip=dx=>wideMatrix.MultiplyPoint3x4(new Vector3(RealmBannerRect.xMax-dx,RealmBannerRect.center.y,0));
+  {int to=QuickRealm();var s=strip(90);yield return ClickAt(s.x,s.y);yield return Frames(30);Probe("world strip: its button at home shows the other world ("+viewRealm+")",to>0&&viewRealm==to);yield return Shot(folder,"world-strip-there.bmp",30);
+   s=strip(60);yield return ClickAt(s.x,s.y);yield return Frames(30);Probe("world strip: Home world leads back",viewRealm==0);yield return Shot(folder,"world-strip-home.bmp",30);}
   Application.Quit();
  }
 }

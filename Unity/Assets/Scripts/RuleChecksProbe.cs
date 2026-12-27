@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
 using System.Text;
 using UnityEngine;
 namespace ParadigmRealm {
@@ -10,9 +11,23 @@ namespace ParadigmRealm {
 public partial class RealmGame {
  IEnumerator RuleChecksProbe(string folder){
   yield return Frames(3);var log=new StringBuilder();
-  Action<string,Action> run=(name,what)=>{var clock=System.Diagnostics.Stopwatch.StartNew();try{what();log.AppendLine("PASS "+name+" ("+clock.ElapsedMilliseconds+" ms)");}catch(Exception e){log.AppendLine("FAIL "+name+": "+e.Message);}File.WriteAllText(Path.Combine(folder,"rule-checks.txt"),log.ToString());};
+  Action<string,Action> run=(name,what)=>{var clock=System.Diagnostics.Stopwatch.StartNew();try{what();log.AppendLine("PASS "+name+" ("+clock.ElapsedMilliseconds+" ms)");}catch(Exception e){log.AppendLine("FAIL "+name+": "+e.Message+(e is NullReferenceException?" | "+e.StackTrace.Replace("\n"," ; "):""));}File.WriteAllText(Path.Combine(folder,"rule-checks.txt"),log.ToString());};
   run("forces",ForcesChecks.Run);yield return null;run("soldiers stage one",SoldierChecks.Run);yield return null;run("race soldiers",RaceSoldierChecks.Run);yield return null;run("soldier ties",SoldierTieChecks.Run);yield return null;run("late soldiers",LateSoldierChecks.Run);yield return null;run("kingdom units",KingdomUnitChecks.Run);yield return null;run("foreign arms",ForeignArmsChecks.Run);yield return null;run("diplomacy by technology",DiplomacyTechChecks.Run);yield return null;run("infernal depths",InfernalChecks.Run);yield return null;run("world achievements",MasteryChecks.Run);yield return null;run("fantasy creatures",FantasyCreatureChecks.Run);yield return null;run("garrisons",GarrisonChecks.Run);yield return null;run("gateway sites",GateSiteChecks.Run);yield return null;run("statecraft",StatecraftChecks.Run);yield return null;run("hill relief",()=>HillReliefChecks.Run((ok,what)=>{if(!ok)throw new Exception(what);}));yield return null;run("farm fields",()=>FarmFieldsChecks.Run((ok,what)=>{if(!ok)throw new Exception(what);}));yield return null;run("orders of 20 Dec, night",NightChecks.Run);yield return null;run("caravans and town roads",RoadsChecks.Run);yield return null;run("the old world",OldWorldChecks.Run);yield return null;run("fantasy research tree",()=>{string bad=FantasyTechChecks.Run();if(bad!="")throw new System.Exception(bad);});
+  yield return null;run("the strip to another world",WorldStripChecks);
   Application.Quit();
+ }
+ // A press on the "In the home world" strip must reach its button, never the map beneath (owner report, 27 Dec 2026). The map takes
+ // a press only where InMap says so. (Unity ignores made-up mouse events outside the live screen; real presses: "-hudShot -realmMenuOnly".)
+ void WorldStripChecks(){
+  Action<bool,string> check=(ok,what)=>{if(!ok)throw new Exception(what);};var keepWorld=world;int keepRealm=viewRealm,keepOther=lastOtherRealm;float keepGrow=tileCardGrow;
+  try{world=World.New(421,mapSize:1,mapShape:1,hex:true,worlds:World.WorldsInPlay);viewRealm=0;lastOtherRealm=0;quickRealmAt=-99;selected=-1;cityId=-1;globeZoom=false;bannerLift=0;var home=world.units.First(u=>u.owner==0);FocusTile(home.x,home.y);
+   Func<Vector2,bool> left=at=>{BuildHudRects();return !InMap(at);};
+   var on=new Vector2(RealmBannerRect.xMax-90,RealmBannerRect.center.y);check(!left(on),"with no other world known there is no strip, and the map takes the press");
+   int r=Enumerable.Range(1,World.RealmCount).First(k=>world.WorldMade(k));var gate=world.tiles.First(t=>t.realm==r&&t.gateLink>0);foreach(var t in world.tiles)if(t.realm==r&&world.Distance(t.x,t.y,gate.x,gate.y)<=3)t.seen=true;quickRealmAt=-99;
+   check(QuickRealm()==r&&RealmBannerShown(),"once another world is known the strip shows at home");check(left(on),"at home a press on the strip is left for its button");check(!left(on+new Vector2(0,-60)),"a press on the map above it is still the map's");
+   bannerLift=57;check(left(on+new Vector2(0,-57))&&!left(on),"the strip is kept from the map where it stands, also when the tile card has pushed it up");
+   ShowRealm(r);check(viewRealm==r,"its button shows the other world");check(left(on+new Vector2(0,-57)),"there too a press on it is left for the way home");ShowRealm(0);check(viewRealm==0,"and that leads home");
+  }finally{world=keepWorld;viewRealm=keepRealm;lastOtherRealm=keepOther;tileCardGrow=keepGrow;bannerLift=0;quickRealmAt=-99;BuildHudRects();}
  }
 }
 }
