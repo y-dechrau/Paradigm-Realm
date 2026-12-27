@@ -10,7 +10,7 @@ Implemented: the tick on the technology page and every other page of the shared 
 
 Implemented: a jetty and boat for each age, ships cut at the waterline and sailing smoothly, the sea and lakes as before 23 Dec, and workers that ignore wild animals inside any borders. See `Unity/Design/Jetties-Ships-First-Sea-2026-12-27/README.md`. Checked by rule checks and on-screen test pictures from a csc-built DLL; not Unity play mode, not hand-played.
 
-Planned, not implemented: open gateways as a shifting veil, now of space (`space.html` in `Unity/Design/Veil-Doorway-2026-12-27`), awaiting the owner's choice.
+Planned, not implemented: open gateways as flowing black liquid (`liquid.html` in `Unity/Design/Veil-Doorway-2026-12-27`), awaiting the owner's choice.
 
 ## The button to another world works from home (27 Dec 2026; interface only)
 

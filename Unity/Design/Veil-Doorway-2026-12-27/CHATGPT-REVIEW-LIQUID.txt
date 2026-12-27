@@ -1,0 +1,12 @@
+ChatGPT (Codex, read-only), 27 Dec 2026, on the first stills of the black liquid. Both points taken (rounded swells added, pools lit more); it has not seen the result.
+
+**Yes, Black Liquid is the right choice.** Close up, it convincingly reads as thick, glossy black liquid. At map size, the wet sheen survives, although the downward flow is harder to judge from stills.
+
+Two things worth fixing before Matt sees it:
+
+- **Upright gateways occasionally resemble black satin curtains.** Break up the long vertical reflections with a few broader, rounded swells (`liquid-source.html`, lines 53–56).
+- **Horizontal pools become almost featureless black holes.** Broaden their dim reflections slightly, keeping the black dominant (lines 66–69).
+
+**Code:** No obvious animation or rendering error. The source requires its artwork placeholders to be populated before running (lines 29, 78–80).
+
+I couldn't verify motion smoothness from stills. No files changed.

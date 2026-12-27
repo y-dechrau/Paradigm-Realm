@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The open gateway as black liquid</title>
+<style>
+:root{--ink:#e9e6d8;--dim:#a9ab9f;--ground:#14182a;--line:#3a4060;--gold:#d8b563}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 Georgia,'Times New Roman',serif}
+main{max-width:1080px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:28px;font-weight:normal;margin:0 0 6px;text-wrap:balance}h2{font-size:19px;font-weight:normal;color:var(--gold);margin:34px 0 4px}
+p{margin:0 0 14px;max-width:66ch;color:var(--dim)}
+canvas{image-rendering:pixelated;display:block;max-width:100%}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.three button{appearance:none;background:none;border:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;padding:10px;cursor:pointer}
+.three button[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.three button:focus-visible,.pair button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.three canvas{width:100%}.three b{display:block;font-weight:normal;font-size:18px;margin-top:8px}.three span{color:var(--dim);font-size:15px;display:block}
+.pair{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}.pair button{background:none;border:1px solid var(--line);color:var(--ink);font:inherit;padding:8px 14px;cursor:pointer}.pair button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.all{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}.all figure{margin:0}.all canvas{width:100%}.all figcaption{color:var(--dim);font-size:15px;margin-top:4px}
+#map{width:100%}
+@media(max-width:640px){.three{grid-template-columns:1fr}.three canvas{max-width:240px;margin:auto}}
+</style></head><body><main>
+<h1>The open gateway as black liquid</h1>
+<p>A drawing to choose from. Nothing here is in the game yet. Press one of the three to see it on every gateway below.</p>
+<div class="three" id="three"></div>
+<h2>On the map</h2>
+<p>At the size you see a gateway while playing.</p>
+<canvas id="map" width="640" height="240"></canvas>
+<h2>All twelve gateways</h2>
+<div class="all" id="all"></div>
+</main><script>
+const ART=/*ART*/{};const GRASS="/*GRASS*/";
+const NAMES=["","Broken Arch","Sunken Steps","Mountain Shutter","Broken Ring","Jungle Blades","Shoreline Iris","Old Shaft","Buried Frames","Unsealed Barrow","Drowned Passage","Deep Lift","Weightless Seal"];
+// The opening of each gateway in its own picture's pixels. flat: the opening lies in the ground, so the veil is drawn over it.
+const HOLE={1:[[42,86],[62,80],[84,72],[90,58],[102,52],[122,52],[136,64],[141,84],[141,136],[125,142],[100,146],[60,145],[37,142],[38,112]],
+2:[[70,184],[84,168],[110,159],[156,161],[156,210],[140,232],[100,260],[66,262],[50,240],[56,196]],
+3:[[117,62],[141,88],[141,176],[128,192],[112,200],[84,188],[80,170],[80,98]],
+4:[[58,150],[58,130],[66,100],[84,74],[104,62],[120,58],[134,62],[142,76],[158,86],[168,106],[182,118],[176,134],[160,142],[140,152],[124,162],[98,168],[70,164]],
+5:[[52,63],[148,63],[148,106],[136,124],[136,158],[52,158]],6:[],7:[[84,163],[138,122],[218,152],[152,209]],
+8:[[146,74],[268,150],[290,212],[72,226],[100,160]],9:[[40,82],[156,62],[124,88],[124,106],[204,150],[208,160],[112,178],[62,112]],
+10:[[146,85],[256,37],[256,117],[146,148]],11:[[110,41],[250,75],[190,173],[24,146]],12:[[130,32],[226,56],[226,172],[168,156],[168,72],[130,57]]};
+for(let k=0;k<40;k++){const a=k*Math.PI/20;HOLE[6].push([102+82*Math.cos(a),80+45*Math.sin(a)])}
+const FLAT={6:1,7:1,9:1,11:1,2:0};const TINT={1:[120,90,200],2:[240,180,70],3:[80,190,235],4:[150,90,220],5:[235,90,70],6:[40,190,180],7:[190,80,225],8:[245,150,80],9:[170,195,235],10:[120,90,225],11:[240,150,50],12:[245,80,160]};
+const VAR=[{name:"Black Liquid",say:"Thick and glossy, pouring slowly down the doorway, with cold light sliding over its swells. My pick."},{name:"Black Oil",say:"The same slow pour with a faint sheen of violet, teal and bronze in the light."},{name:"Black Mirror",say:"A still, dark surface that swells and sends slow rings across itself."}];
+const hex=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16));
+const INK=["#020205","#07080e","#10131d","#212736","#465069","#8d9ab6","#e4ecf9"].map(hex);
+const OIL=[["#020205","#0a0713","#1a1030","#36205a","#6a48a0","#b095dc","#f0eafc"],["#020205","#050b10","#0b1c26","#12404a","#2b7a80","#7cc4c0","#e6fbf6"],["#020205","#0d0808","#24140f","#4c2c1c","#8c5c38","#d6a878","#fff2dc"]].map(a=>a.map(hex));
+let pick=0;
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(b=>(b+.5)/16-.5);
+// Smooth noise in three directions (place and time), so the surface changes shape as it flows and its slopes have no creases.
+const PM=new Uint8Array(512);{let s=7;const a=[...Array(256).keys()];for(let i=255;i>0;i--){s=(s*16807)%2147483647;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)PM[i]=a[i&255]}
+const fd=t=>t*t*t*(t*(t*6-15)+10),gr=(h,x,y,z)=>{h&=15;const u=h<8?x:y,v=h<4?y:h===12||h===14?x:z;return(h&1?-u:u)+(h&2?-v:v)};
+function P3(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z);x-=X;y-=Y;z-=Z;const u=fd(x),v=fd(y),w=fd(z),i=X&255,j=Y&255,k=Z&255,A=PM[i]+j,B=PM[i+1]+j,a=PM[A]+k,b=PM[A+1]+k,c=PM[B]+k,d=PM[B+1]+k,L=(p,q,t)=>p+(q-p)*t;
+ return L(L(L(gr(PM[a],x,y,z),gr(PM[c],x-1,y,z),u),L(gr(PM[b],x,y-1,z),gr(PM[d],x-1,y-1,z),u),v),L(L(gr(PM[a+1],x,y,z-1),gr(PM[c+1],x-1,y,z-1),u),L(gr(PM[b+1],x,y-1,z-1),gr(PM[d+1],x-1,y-1,z-1),u),v),w)}
+// The height of the liquid. x, y: in units of the opening's own size, so that a swell is the same share of every gateway.
+function pour(x,y,t,flat){const wx=x+.34*P3(x*1.3,y*.9-t*.16,t*.09),wy=y+.30*P3(x*1.5+9,y*1.1-t*.14,t*.08+4);
+ // upright: it runs down in long folds; in the ground: it turns over slowly like a pool
+ if(!flat)return .62*P3(wx*2.3,wy*.85-t*.30,t*.10)+.62*P3(wx*2.5+11,wy*2.0-t*.72,t*.12+3)+.24*P3(wx*4.6+3,wy*2.6-t*1.05,t*.13+7)+.05*P3(wx*7,wy*3.4-t*1.3,t*.2);
+ const a=.35*Math.sin(t*.13);return P3(wx*1.5+a+t*.10,wy*2.1-t*.13,t*.13)+.30*P3(wx*3.0-t*.16,wy*4.0+3+a,t*.17+7)+.03*P3(wx*7,wy*8-t*.4,t*.25)}
+function mirror(x,y,t){let h=.62*P3(x*1.5+t*.06,y*1.5-t*.09,t*.12);for(let k=0;k<3;k++){const q=t/7.5+k/3,n=Math.floor(q),a=q-n,s=n*7+k*31,cx=.75*Math.sin(s*2.3),cy=.75*Math.sin(s*3.7+1),r=Math.hypot(x-cx,y-cy),d=(r-a*2.1)/.17;h+=.17*Math.exp(-d*d)*Math.cos(d*2.6)*Math.sin(Math.PI*a)}return h}
+// Every pixel of the opening knows how far across (u) and how far down from the frame above it (v) it is, so folds hang from the frame.
+function field(d,w,h){const p=HOLE[d],out=[];let x0=1e9,x1=-1e9;for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0])}
+ for(let x=Math.ceil(x0);x<x1;x++){const ys=[];for(let k=0;k<p.length;k++){const a=p[k],b=p[(k+1)%p.length];if((a[0]<=x+.5)!==(b[0]<=x+.5))ys.push(a[1]+(x+.5-a[0])*(b[1]-a[1])/(b[0]-a[0]))}ys.sort((a,b)=>a-b);
+  for(let k=0;k+1<ys.length;k+=2)for(let y=Math.round(ys[k]);y<ys[k+1];y++)if(x>=0&&y>=0&&x<w&&y<h)out.push([x,y,(x-x0)/(x1-x0),(y-ys[k])/(ys[k+1]-ys[k])])}
+ return{px:out,wide:x1-x0}}
+const img=u=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.src=u});const G={};
+function paint(g,d,kind,t,ctx){const w=g.w,h=g.h,o=ctx.createImageData(w,h),p=o.data;p.set(g.act);const flat=FLAT[d],f=g.f,R=f.reach,b=f.box,H=g.lie,sq=flat?1.55:1,W=w+2;
+ for(const q of f.wet){const x=(q[0]-f.mid[0])/R,y=(q[1]-f.mid[1])/R*sq;H[(q[1]+1)*W+q[0]+1]=(kind===2?mirror(x,y,t):pour(x,y,t,flat))+q[2]}
+ for(const q of f.px){const i=(q[1]+1)*W+q[0]+1,by=BAY[(q[1]&3)*4+(q[0]&3)],m=R*(kind===2?.34:flat?.19:.20),gx=(H[i+1]-H[i-1])/2*m,gy=(H[i+W]-H[i-W])/2*m,z=1/Math.sqrt(1+gx*gx+gy*gy),rx=-2*z*z*gx,ry=-2*z*z*gy;
+  // what the surface mirrors: a cold light above to the left, a dim one low on the right, and black
+  const up=!flat&&kind<2,a=rx+(up?.50:.52),c=up?(ry+.22)*.75:ry+.60,e=rx-.62,k=up?(ry-.05)*.6:ry-.42,A=a*a+c*c,B=e*e+k*k,l=.40*Math.exp(-A/.012)+.34*Math.exp(-A/.05)+(up?.20:.34)*Math.exp(-A/.30)+.36*Math.exp(-B/.05)+(flat?.24:.15)*Math.exp(-B/.3);
+  const n=Math.max(0,Math.min(6,Math.floor(l*7+by*.55)));let T=INK;if(kind===1){const s=P3(q[0]/R*1.6+rx*.7,q[1]/R*1.6+ry*.7-t*.1,t*.12+20)+by*.05;T=OIL[s<-.10?1:s<.14?0:2]}
+  const C=T[n],at=(q[1]*w+q[0])*4;p[at]=C[0];p[at+1]=C[1];p[at+2]=C[2];p[at+3]=255}
+ ctx.putImageData(o,0,0)}
+// The wetted pixels: the opening and one pixel round it, with how much the liquid climbs where it touches the stone.
+function wet(f,w,h){const W=w+2,far=new Map,key=(x,y)=>(y+1)*W+x+1;for(const q of f.px)far.set(key(q[0],q[1]),9);let edge=[];const out=[];
+ for(const q of f.px)for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=key(q[0]+i,q[1]+j);if(!far.has(k)){far.set(k,0);edge.push([q[0]+i,q[1]+j])}}
+ const rim=edge.slice();for(let s=1;s<=5;s++){const next=[];for(const q of edge)for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=key(q[0]+i,q[1]+j);if(far.get(k)===9){far.set(k,s);next.push([q[0]+i,q[1]+j])}}edge=next}
+ for(const q of f.px.concat(rim)){const s=far.get(key(q[0],q[1]));out.push([q[0],q[1],.16*Math.exp(-s/2.2)*60/f.reach])}return out}
+(async()=>{
+ for(let d=1;d<=12;d++){const i=await img(ART[d]),c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const f=field(d,i.width,i.height);let X=0,Y=0,b=[1e9,1e9,0,0];for(const q of f.px){X+=q[0];Y+=q[1];b=[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[0]),Math.max(b[3],q[1])]}
+  f.box=b;f.mid=[X/f.px.length,Y/f.px.length];f.reach=Math.sqrt(f.px.length)*.72;G[d]={w:i.width,h:i.height,act:x.getImageData(0,0,i.width,i.height).data,f,off:c,x,lie:new Float32Array((i.width+2)*(i.height+2))};G[d].f.wet=wet(f,i.width,i.height)}
+ const grass=await img(GRASS);const seen=[];const see=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)window.dirty=true;e.target.near=e.isIntersecting}),{rootMargin:'80px'});
+ const add=(c,d,k)=>{c.width=G[d].w;c.height=G[d].h;c.near=true;see.observe(c);seen.push({c,x:c.getContext('2d'),d,k})};
+ const three=document.getElementById('three');VAR.forEach((v,k)=>{const b=document.createElement('button'),c=document.createElement('canvas'),n=document.createElement('b'),s=document.createElement('span');n.textContent=v.name;s.textContent=v.say;b.append(c,n,s);add(c,3,k);b.onclick=()=>{pick=k;mark()};three.append(b)});
+ const all=document.getElementById('all');for(let d=1;d<=12;d++){const f=document.createElement('figure'),c=document.createElement('canvas'),n=document.createElement('figcaption');n.textContent=NAMES[d];f.append(c,n);add(c,d,-1);all.append(f)}
+ function mark(){[...three.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===pick));window.dirty=true}mark();
+ const mc=document.getElementById('map'),map=mc.getContext('2d');mc.near=true;see.observe(mc);const SPOT=[[1,110,150,.64],[5,250,170,.64],[4,400,150,.64],[8,545,165,.46]];
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let last=-1;
+ function draw(t){for(const s of seen)if(s.c.near)paint(G[s.d],s.d,s.k<0?pick:s.k,t+s.d*3.1*(s.k<0),s.x);if(!mc.near)return;map.drawImage(grass,0,0);for(const[d,x,y,k]of SPOT){const g=G[d];paint(g,d,pick,t+d*3.1,g.x);map.fillStyle='rgba(20,30,10,.28)';map.beginPath();map.ellipse(x,y+g.h*k*.30,g.w*k*.4,g.h*k*.1,0,0,7);map.fill();map.drawImage(g.off,x-g.w*k/2,y-g.h*k*.62,g.w*k,g.h*k)}}
+ window.drawAt=draw;window.hold=false;function go(ms){const f=Math.floor(ms/1000*15);if(!window.hold&&f!==last&&!(still&&!window.dirty)){last=f;window.dirty=false;draw(still?6:20+f/15)}requestAnimationFrame(go)}requestAnimationFrame(go);window.ready=true})();
+</script></body></html>
