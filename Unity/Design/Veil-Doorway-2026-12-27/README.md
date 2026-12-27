@@ -33,5 +33,5 @@ pictures in the game show the world beyond as soon as a gateway is open; the liq
 sight and stands still out of sight; 15 pictures of it a second; 60 frames a second with the gateway open and shut. That test had drawn
 the Shoreline Iris in place of every design since 20 Dec (one design to a pair) and is mended. Not hand-played.
 
-**Seen and not touched:** in forest and jungle the tall trees of the new look cover a gateway almost wholly (designs 1 and 7; 5 in part),
+**Left so by the owner (27 Dec: "Leave them hidden"; do not clear these trees unasked):** in forest and jungle the tall trees of the new look cover a gateway almost wholly (designs 1 and 7; 5 in part),
 sealed or open, so its liquid can hardly be seen there.
