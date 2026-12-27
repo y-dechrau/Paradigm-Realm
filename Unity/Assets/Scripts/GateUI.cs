@@ -13,7 +13,7 @@ public partial class RealmGame {
  void DrawOpenGatePanel(Tile gate)
  {
   Fill(FullCanvas,new Color(0,0,0,.72f));var box=new Rect(190,170,900,420);DipPanel(box,.98f);int style=world.GateStyle(gate),realm=world.GateRealm(gate);
-  var art=GatePanelArt(gate,true);var pic=new Rect(box.x+24,box.y+70,230,230);DipPanel(new Rect(pic.x-4,pic.y-4,pic.width+8,pic.height+8),1);if(art!=null)GUI.DrawTexture(pic,art,ScaleMode.ScaleToFit,true);
+  var art=GatePanelArt(gate,true);var pic=new Rect(box.x+24,box.y+70,230,230);DipPanel(new Rect(pic.x-4,pic.y-4,pic.width+8,pic.height+8),1);if(art!=null){GUI.DrawTexture(pic,art,ScaleMode.ScaleToFit,true);DrawPanelLiquid(gate,pic);}
   GUI.Label(new Rect(box.x,box.y+12,box.width,40),"THE "+world.GateDisplayName(gate).ToUpperInvariant(),dipTitle);
   var text=new GUIStyle(dipRow){fontSize=14,wordWrap=true};float x=box.x+280,w=box.width-304,y=box.y+66;
   GUI.Label(new Rect(x,y,w,70),"This gateway stands open to the "+World.RealmNames[realm]+", in both directions. Whoever holds its tile holds the crossing: no one can pass a tile that another civilisation's units stand on, short of fighting for it.",text);y+=78;

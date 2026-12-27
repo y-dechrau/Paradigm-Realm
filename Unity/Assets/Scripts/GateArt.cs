@@ -17,7 +17,7 @@ public partial class RealmGame {
  readonly Dictionary<string,Texture2D> gateArt=new Dictionary<string,Texture2D>();
  Texture2D GateTex(int design,string part){string key=design+part;Texture2D t;if(!gateArt.TryGetValue(key,out t)){t=Resources.Load<Texture2D>("Gates/gate-"+design.ToString("00")+"-"+part);if(t!=null){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;}gateArt[key]=t;}return t;}
  // The whole panel, for the discovery screen and the gate panels.
- public Texture2D GatePanelArt(Tile gate,bool open){var site=world.ShownSite(gate);return site!=null?GateTex(site.design,open?"panel-active":"panel-dormant"):null;}
+ public Texture2D GatePanelArt(Tile gate,bool open){var site=world.ShownSite(gate);return site!=null?open?LiquidPanel(site.design):GateTex(site.design,"panel-dormant"):null;}
  // Screen step to each hex neighbour at the normal zoom: E, SE, SW, W, NW, NE.
  static readonly Vector2[] HexStepOnScreen={new Vector2(64,0),new Vector2(32,PixelArt.HR),new Vector2(-32,PixelArt.HR),new Vector2(-64,0),new Vector2(-32,-PixelArt.HR),new Vector2(32,-PixelArt.HR)};
  // Where a gate's picture goes: its rectangle (drawn mirrored when mirror is set) for a tile centred at sx, gy.
@@ -38,10 +38,12 @@ public partial class RealmGame {
   GUI.color=keep;DrawGateLayer(GateTex(site.design,open?"active":"dormant"),r,mirror);
   // The opening breathes: brighter and dimmer over a few seconds, each gate on its own beat. Only in sight.
   if(open&&visible){float beat=.5f+.5f*Mathf.Sin(Time.realtimeSinceStartup*1.3f+source.x*.7f+source.y*1.3f);GUI.color=new Color(keep.r,keep.g,keep.b,keep.a*(.18f+.32f*beat));DrawGateLayer(GateTex(site.design,"glow"),r,mirror);GUI.color=keep;}
+  // Black liquid fills the opening (owner, 27 Dec 2026; BlackLiquid.cs), over the painted view of the world beyond. It flows in sight only.
+  if(open)DrawLiquid(site.design,r,GateTex(site.design,"dormant").width,mirror,visible);
   return true;}
  // A waking gateway (your people opening it) shows its opening faintly, in the same place.
  bool DrawGateWaking(Tile source,float sx,float gy,float s,float alpha){Rect r;bool mirror;GateSite site;if(!GateSiteRect(source,sx,gy,s,out r,out mirror,out site))return false;
-  var keep=GUI.color;GUI.color=new Color(1,1,1,alpha);DrawGateLayer(GateTex(site.design,"glow"),r,mirror);GUI.color=keep;return true;}
+  var keep=GUI.color;GUI.color=new Color(1,1,1,alpha);DrawGateLayer(GateTex(site.design,"glow"),r,mirror);GUI.color=Color.white;DrawLiquid(site.design,r,GateTex(site.design,"dormant").width,mirror,true,alpha*1.6f);GUI.color=keep;return true;}
  // Designs that lean out over a neighbour drawn after it (the shore and river ones) wait until the land of the view is laid.
  struct LateGate{public Tile tile;public bool visible;public Vector2 at;public Color tint;}
  readonly List<LateGate> lateGates=new List<LateGate>();

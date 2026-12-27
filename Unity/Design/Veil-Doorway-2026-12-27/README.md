@@ -1,4 +1,4 @@
-# The open gateway (27 Dec 2026): drawings, NOT in the game
+# The open gateway as black liquid (27 Dec 2026): the drawings, and what was built
 
 The owner, in turn: "the open portal doorway aesthetic needs to change, it should resemble a constantly shifting veil. confer with gpt and
 draw something up please"; "make the open gate animation more space like."; and of the space drawing: "no i dont think a picture of a
@@ -6,7 +6,7 @@ galaxy will do it. can you make it look like flowing black liquid".
 
 **Third drawing, `liquid.html` (the one to judge):** **Black Liquid** (Claude's and ChatGPT's pick: thick, glossy, pouring slowly down the
 doorway), Black Oil (the same with a faint sheen of violet, teal and bronze), Black Mirror (a still surface with slow rings). The liquid
-hides the far world. **Nothing goes into the game before the owner chooses.**
+hides the far world. **The owner chose Black Liquid the same day and it is in the game** (below); the other two are not.
 
 Turned down: `space.html` (stars, star-clouds, a galaxy). Passed over: `veil.html` (cloth).
 
@@ -17,3 +17,17 @@ coloured by what its slope would mirror: a cold light, a dim one opposite, and b
 the ground (`FLAT`) turn over slowly like a pool. The liquid climbs a little where it meets the stone (`wet`). Seven whole tones (`INK`)
 with a fine 4 x 4 pattern where two meet. **Keep the swells rounded: long upright streaks alone look like satin curtains.** Today's
 pictures in the game show the world beyond as soon as a gateway is open; the liquid would hide it.
+
+## Built
+
+- `BlackLiquid.cs` paints (no Unity types; safe on worker threads), `BlackLiquidMap.cs` keeps the pictures and draws them, `DrawGateSite`
+  lays the liquid over the opening, after the glow that breathes on the stone. No rule or save change.
+- One moving picture for each design and size, about fifteen a second, only while such a gateway is drawn in sight. Out of sight: a still one.
+- Also in the gate panel, the discovery page, the list of gateways (still) and on a gateway your people are waking.
+- **A new or altered gateway cut needs its outline in `BlackLiquid.Holes` and its place in the panel in `GateCutX/Y`.**
+- The plain fallback gateway (old saves whose design no longer fits) keeps its old picture.
+- Checks: `BlackLiquidChecks` (`-ruleChecks`), `-hudShot <folder> -gateOnly`. `in-game-liquid-all-twelve.png` is painted by the game's code
+  over the game's pictures, outside the game.
+
+**State at the first backup (27 Dec, evening):** compiled, 23 rule sets pass; not yet seen in a real game window and not yet installed in
+`BUILDS\0.29`, because the owner was playing.

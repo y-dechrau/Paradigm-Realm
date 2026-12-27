@@ -1,0 +1,13 @@
+ChatGPT (Codex, read-only), 27 Dec 2026, on the code. Taken: 1 (textures join themeTextures), 2 (edge tests only at edges; the first picture is timed), 4 (probes count each design). Not taken: 3, since only the edge pixels and the short fades are see-through, and waking gateways cover the old view as they brighten.
+
+1. **Texture leak — `BlackLiquidMap.cs:21`, `VisualOverhaul.cs:267`.** Moving and still liquid textures are created without joining `themeTextures` or receiving separate destruction. `RealmGame.cs:411` therefore misses them during teardown. Up to 168 textures can accumulate per game instance. The composite panels correctly register at `BlackLiquidMap.cs:46`.
+
+2. **Potential frame stalls — `BlackLiquidMap.cs:20–21,43`, `BlackLiquid.cs:65`.** Every new design/zoom combination synchronously builds the shape and paints its first frame. Sixteen polygon tests per pixel, followed by noise calculations, could noticeably hitch when zooming or opening the gateway list. Subsequent animation uses workers correctly.
+
+3. **Old scenery can bleed through — `GateArt.cs:38–42,46`, `BlackLiquidMap.cs:32`.** Liquid overlays the original active painting. Partially transparent edges and fading GUI tints allow that painting through. Waking gateways explicitly retain the original glow beneath translucent liquid. Check these visually against Matt’s intention.
+
+4. **Misleading animation probes — `GateShot.cs:38,40`.** `liquidPainted` counts uploads globally. Another visible gateway could pass the movement check or fail the fog check incorrectly.
+
+**Otherwise:** No evident worker-buffer race or IMGUI layout mismatch. Mirroring maths looks correct. All twelve panel offsets match `gate_cut.py:11–22`. Zoom levels select separate cached resolutions.
+
+Static review only. I could not verify actual Unity rendering, frame timings, or aperture coverage visually. No files changed.
