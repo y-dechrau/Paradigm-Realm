@@ -18,6 +18,7 @@ public static class SeaGround
   public int skin,col,row,width,mouths;// mouths: sides (E, SE, SW, W, NW, NE) where a river meets the sea; its own art shows there
   public int[] land;                   // Count terrains as the player knows them, -1 unknown; [Centre] is the tile itself
   public double scale;                 // screen pixels to a design pixel
+  public bool first;                   // the sea on the map is the game's first one (PixelArt): only the river's mouth is painted, to join the two
   public int phase;                    // 0, 1, 2: the three frames the map plays round, as the first sea had (each wave a third of the way further in)
  }
  const double YS=64*0.8660254/30;// a tile is seen from above at a slant: distances up the screen count this much more
@@ -51,27 +52,46 @@ public static class SeaGround
  // The shore itself, for anything that must stand on it or keep off it (Shoreline.cs): is a place water, by the same wandering
  // line the sea is painted to? x, y: design pixels from the middle of the site's tile. Only the site's own 35 tiles are known.
  public static bool IsSea(Site s,double x,double y){double e,ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30;return Water(Whose(s,x,y,ox+x,oy+y,out e));}
+ // Takes away what a river's picture paints over the sea or a lake: on the first sea the river ends at the shore and the mouth goes on from there.
+ public static void EndAtShore(int[] land,int col,int row,double scale,uint[] px,int w)
+ {
+  var s=new Site{col=col,row=row,land=land};for(int k=0;k<px.Length;k++)if((px[k]>>24)!=0&&IsSea(s,(k%w+.5)/scale-FarmFields.Side,(k/w+.5)/scale-FarmFields.High))px[k]=0;
+ }
  public static int Wide(Site s){return Math.Max(1,(int)Math.Ceiling(2*FarmFields.Side*s.scale));}
  public static int Tallness(Site s){return Math.Max(1,(int)Math.Ceiling(2*FarmFields.High*s.scale));}
  public static uint[] Paint(Site s)
  {
   int w=Wide(s),h=Tallness(s);var o=new uint[w*h];double step=1/s.scale,ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30,round=s.width*64;bool fine=s.scale>=.7;
-  bool anyLand=false,anyWater=false;for(int k=0;k<Count;k++){int t=s.land[k];if(t<0)continue;if(Water(t))anyWater=true;else anyLand=true;}if(!anyWater)return o;
+  bool anyLand=false,anyWater=false;for(int k=0;k<Count;k++){int t=s.land[k];if(t<0)continue;if(Water(t))anyWater=true;else anyLand=true;}if(!anyWater||s.first&&s.mouths==0)return o;float[] bare=null;/* how far out to sea by the shore as it is without a mouth */
   // How far each place is from the shore, over the tile and a margin round it: out to sea, and a little way up the beach.
   double fs=s.scale<1?1:s.scale>2?2:s.scale,my=Reach/YS,x0=-FarmFields.Side-Reach,y0=-FarmFields.High-my;int fw=0,fh=0;float[] sea=null,shore=null;
   if(anyLand)
   {
-   fw=(int)Math.Ceiling(2*(FarmFields.Side+Reach)*fs)+2;fh=(int)Math.Ceiling(2*(FarmFields.High+my)*fs)+2;sea=new float[fw*fh];shore=new float[fw*fh];
-   for(int y=0;y<fh;y++)for(int x=0;x<fw;x++){double lx=x0+x/fs,ly=y0+y/fs,e;double ma;bool wet=Water(Whose(s,lx,ly,ox+lx,oy+ly,out e))||s.mouths!=0&&MouthAt(s,lx,ly,ox+lx,oy+ly,round,out ma)>0;sea[y*fw+x]=wet?999:0;shore[y*fw+x]=wet?0:999;}
-   Spread(sea,fw,fh,fs);Spread(shore,fw,fh,fs);
+   fw=(int)Math.Ceiling(2*(FarmFields.Side+Reach)*fs)+2;fh=(int)Math.Ceiling(2*(FarmFields.High+my)*fs)+2;sea=new float[fw*fh];shore=new float[fw*fh];if(s.first)bare=new float[fw*fh];
+   for(int y=0;y<fh;y++)for(int x=0;x<fw;x++){double lx=x0+x/fs,ly=y0+y/fs,e;double ma;bool dry=!Water(Whose(s,lx,ly,ox+lx,oy+ly,out e)),wet=!dry||s.mouths!=0&&MouthAt(s,lx,ly,ox+lx,oy+ly,round,out ma)>0;sea[y*fw+x]=wet?999:0;shore[y*fw+x]=wet?0:999;if(bare!=null)bare[y*fw+x]=dry?0:999;}
+   Spread(sea,fw,fh,fs);Spread(shore,fw,fh,fs);if(bare!=null)Spread(bare,fw,fh,fs);
   }
   for(int py=0;py<h;py++)for(int px=0;px<w;px++)
   {
-   double x=(px+.5)*step-FarmFields.Side,y=(py+.5)*step-FarmFields.High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;double gx=ox+x,gy=oy+y,edge;
+   double x=(px+.5)*step-FarmFields.Side,y=(py+.5)*step-FarmFields.High;if(s.first){x=(Math.Floor(x*2)+.5)/2;y=(Math.Floor(y*2)+.5)/2;}/* in the first sea's own pixels */if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;double gx=ox+x,gy=oy+y,edge;
    int t=Whose(s,x,y,gx,gy,out edge);double alpha=1,u=s.phase/3.0,mouth=-99,along=0;if(s.mouths!=0)mouth=MouthAt(s,x,y,gx,gy,round,out along);
+   if(s.first&&!Water(t))
+   {
+    // On the first sea the river itself runs to the shore (EndAtShore); its last pixel is laid over so that no bank crosses the mouth.
+    if(mouth>1.5&&(IsSea(s,x+1.2,y)||IsSea(s,x-1.2,y)||IsSea(s,x,y+1.2)||IsSea(s,x,y-1.2))){uint r=RiverGround.ToneAt(1.6);if(s.skin!=0)r=PixelArt.SkinTone(r,4,s.skin);o[py*w+px]=(r&0xffffffu)|0xff000000u;}
+    continue;
+   }
    // A river's mouth (MouthAt): the sea or lake reaches up into the land there, and the river's own colours meet it part of the way.
    if(mouth>0&&!Water(t)&&sea!=null){alpha=Smooth((along+MouthUp)/6);if(alpha<=.02)continue;t=NearestWater(s,x,y,gx,gy);if(t==12)t=4;}
    uint c;
+   // The first sea lies under this picture and is left to show: only the funnel is filled, with that sea's own pixels, and the
+   // river's colours run out into it. Where the shore's foam and sand would cross the mouth they are covered.
+   if(s.first&&Water(t))
+   {
+    if(mouth<=0||bare==null)continue;double d0=At(bare,fw,fh,(x-x0)*fs,(y-y0)*fs),d1=At(sea,fw,fh,(x-x0)*fs,(y-y0)*fs),out2=d0<=.01?0:Smooth((d0-1)/10),run=1-out2,show=(1-Smooth((d0-6)/6))*Smooth(mouth/(1+2.5*out2));if(show*alpha<=.02)continue;
+    c=Mix(PixelArt.FirstWater(t,(int)Math.Floor(gx),(int)Math.Floor(gy),d1),RiverGround.ToneAt(Math.Min(1.6,mouth+Smooth(d0/3))),run*.8);if(s.skin!=0)c=PixelArt.SkinTone(c,t,s.skin);
+    o[py*w+px]=(c&0xffffffu)|((uint)(alpha*show*255)<<24);continue;
+   }
    if(!Water(t))
    {
     // The first pace of the beach: foam, then wet ground, fading into the land.
@@ -147,6 +167,7 @@ public static class SeaGround
    if((s.mouths>>k&1)==0)continue;double ex=MouthX[k],ey=MouthY[k],len=Math.Sqrt(ex*ex+ey*ey),nx=ex/len,ny=ey/len;if(sea){nx=-nx;ny=-ny;}/* out to the open water */
    double qx=x-ex,qy=y-ey,al=qx*nx+qy*ny;if(al<-MouthUp||al>MouthOut)continue;double ac=Math.Abs(qy*nx-qx*ny);if(ac>12)continue;
    double flare=Smooth((al+MouthUp)/26),half=3.2+4.2*flare+(SandGround.Noise(gx,gy,64/8.0,5,2131,round)-.5)*(1+2.6*flare);
+   if(s.first)half=5.4+1.8*flare+(SandGround.Noise(gx,gy,64/5.0,11,2133,round)-.5)*4*flare;/* only the water beyond the shore is painted: at least as wide as the river that comes to it */
    if(al>18)half-=(al-18)*(al-18)*.3;
    double f=half-ac;if(f>best){best=f;along=al;}
   }

@@ -1,0 +1,68 @@
+ChatGPT (Codex, read-only), 27 Dec 2026. Taken: folds hung from the frame, floating hem, six tones and three thicknesses, one shared palette, all three concepts, fitted openings. Changed: folds made more uneven and quicker; cloth paler and more solid.
+
+## Art direction — The Living Veil
+
+I’d make an open gateway look like **a curtain of impossibly thin, luminous fabric suspended between worlds**, caught in a breeze that the surrounding landscape cannot feel.
+
+### 1. Making it read as fabric
+
+Even at 40 pixels wide, five visual cues will sell it.
+
+- **Suspension.** Pin the fabric beneath the upper frame, following its shape.
+- **Gravity.** Four to six predominantly vertical folds, gathering slightly at the top.
+- **Light.** Narrow luminous ridges beside deeper, translucent troughs.
+- **Weight.** A softly scalloped hem hovering just above the threshold.
+- **Movement.** The top barely moves. The middle billows and the bottom follows slightly later.
+
+The silhouette and folds should remain recognisable when the animation is paused.
+
+### 2. Procedural recipe
+
+Use normalised opening coordinates `u,v`, with `v=0` at the top and time `t` in seconds. Let `S(x)=sin(2πx)` and `N` be continuous signed noise.
+
+```text
+sway = v² × (0.055 S(t/5.7 - 0.22v)
+           + 0.025 S(t/8.3 + 1.3u))
+
+x = u + sway + 0.018 N(3u, 2v - t/9)
+
+fold = 0.75 S(4.5x + 0.08v)
+     + 0.25 S(9x + t/11.3)
+
+sheer = N(4x, 2v + t/7.1)
+
+hem = 0.94 + 0.025 S(4.5x)
+           + 0.022 S(2u + t/4.7)
+```
+
+- Quantise fold lighting into **six solid colour tones**, with three opacity levels around 45%, 65% and 85%.
+- Give the hem a broken one-pixel luminous edge.
+- Let occasional two-pixel glints travel along ridges over 2–3 seconds.
+- Use continuous noise and mismatched periods for effectively endless movement.
+
+### 3. Colour and secrecy
+
+Use a shared **moonlit silver, muted lavender and deep indigo** palette for unknown destinations. Once discovered, introduce restrained destination colours into the folds.
+
+The existing active pictures sometimes reveal entire landscapes. Conceal these behind an anonymous dark backing until discovery. Transparency alone would leak information.
+
+### 4. Three moving concepts to show Matt
+
+| Concept | Appearance |
+|---|---|
+| **A — Moon Silk** | Broad, pearlescent folds, gently breathing apart, with a floating silver hem. |
+| **B — Threadfall** | Dozens of fine hanging luminous strands drifting independently in small groups. |
+| **C — Torn Between Worlds** | Overlapping translucent sheets that occasionally separate into narrow, mysterious dark openings. |
+
+**My pick is A.** It will survive the smallest map scale, feel ancient and magical, and reward closer inspection on the discovery page.
+
+### 5. Practical safeguards
+
+- Keep dark troughs against snow and sand, bright ridges against forests.
+- Avoid circular motion, rising wisps, horizontal ripples and random per-frame sparkle.
+- Cache shared animation frames at 12–16 fps. Use a higher-resolution version for discovery.
+- Use fitted opening masks. The existing glow images also include surrounding illumination.
+
+**Reviewed:** Gate artwork 01, 02, 06, 08, 10 and 12, including 08’s dormant and glow layers, and `Unity/Assets/Scripts/GateArt.cs:32–44`.
+
+Read-only review. No files changed or animation tested.

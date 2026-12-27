@@ -7,7 +7,7 @@ namespace ParadigmRealm {
 // with a small hop for each step; animals glide to where they moved. Only what you can see is animated, long walks play faster,
 // and nothing about the rules changes: the unit is already on its new tile, it is only drawn on the way there.
 public partial class RealmGame {
- sealed class Glide{public readonly List<Vector2Int> path=new List<Vector2Int>();public float t,walk;}
+ sealed class Glide{public readonly List<Vector2Int> path=new List<Vector2Int>();public float t,walk;/* a ship's own (Afloat.cs) */public bool ship,set,hasPrev,hasNext;public Vector2Int prev,next;public Vector2 way;}
  // Walking frames (owner's movement pack, 10 Nov 2026): Visuals/Movement/unit-NN-move-00..05, six 256 x 256 frames per unit type,
  // stepped by distance (4 frames per tile, about 16 a second) only while a unit glides between tiles, so feet keep pace with the
  // ground on long, faster walks; standing units keep their usual picture. Each frame goes
@@ -39,7 +39,7 @@ public partial class RealmGame {
  readonly Dictionary<int,Unit> glideUnits=new Dictionary<int,Unit>();
  float glideClock=-1;World glideWorld;
  // 4 tiles a second (6 before the walking frames), at most twice that on long walks, so the legs can be seen moving.
- const float StepsPerSecond=4f,MaxGlideSpeedUp=2f;
+ const float StepsPerSecond=4f,MaxGlideSpeedUp=2f,ShipPace=.55f;// a ship sails at about half a walker's pace
  bool Gliding(int unitId){return unitGlides.ContainsKey(unitId);}
  // Units whose last step on screen went leftwards, so they are drawn mirrored (not saved; everyone faces right after loading).
  readonly HashSet<int> unitFacingLeft=new HashSet<int>();
@@ -55,8 +55,8 @@ public partial class RealmGame {
     bool seen=world.Visible(from.x,from.y)||world.Visible(to.x,to.y);var u=world.units.Find(a=>a.id==id);if(u==null||!(u.owner==0||seen))continue;
     var tf=world.At(from.x,from.y);if(tf==null||tf.realm!=viewRealm)continue;
     Glide g;if(!unitGlides.TryGetValue(id,out g)){g=new Glide();unitGlides[id]=g;}
-    if(g.path.Count==0||g.path[g.path.Count-1]!=from){g.path.Clear();g.t=0;g.path.Add(from);}
-    g.path.Add(to);if(g.path.Count>12){g.path.RemoveRange(0,g.path.Count-12);g.t=0;}
+    if(g.path.Count==0||g.path[g.path.Count-1]!=from){g.path.Clear();g.t=0;g.set=g.hasPrev=false;g.path.Add(from);}g.ship=World.IsNaval(u.type);
+    g.path.Add(to);if(g.path.Count>12){g.path.RemoveRange(0,g.path.Count-12);g.t=0;g.set=g.hasPrev=false;}
    }
    world.moveLog.Clear();
   }
@@ -71,8 +71,8 @@ public partial class RealmGame {
  static void Advance(Dictionary<int,Glide> glides,float dt){
   List<int> done=null;
   foreach(var kv in glides){var g=kv.Value;int steps=g.path.Count-1;if(steps<=0){(done=done??new List<int>()).Add(kv.Key);continue;}
-   float advance=dt*StepsPerSecond*Mathf.Clamp(steps/3f,1f,MaxGlideSpeedUp);g.t+=advance;g.walk+=advance;
-   while(g.t>=1f&&g.path.Count>1){g.t-=1f;g.path.RemoveAt(0);}
+   float advance=dt*StepsPerSecond*(g.ship?ShipPace:1)*Mathf.Clamp(steps/3f,1f,MaxGlideSpeedUp);g.t+=advance;g.walk+=advance;
+   while(g.t>=1f&&g.path.Count>1){g.t-=1f;g.prev=g.path[0];g.hasPrev=g.hasNext;g.set=false;g.path.RemoveAt(0);}
    if(g.path.Count<=1)(done=done??new List<int>()).Add(kv.Key);}
   if(done!=null)foreach(int k in done)glides.Remove(k);
  }
@@ -92,9 +92,10 @@ public partial class RealmGame {
  void DrawGlides(float tw,float s){
   DrawRaiderGlides(tw,s);if(unitGlides.Count==0&&animalGlides.Count==0)return;
   glideUnits.Clear();foreach(var u in world.units)if(unitGlides.ContainsKey(u.id))glideUnits[u.id]=u;
-  foreach(var kv in unitGlides){Unit u;if(!glideUnits.TryGetValue(kv.Key,out u))continue;Vector2 at;if(!GlidePoint(kv.Value,tw,s,out at))continue;
+  foreach(var kv in unitGlides){Unit u;if(!glideUnits.TryGetValue(kv.Key,out u))continue;Vector2 at;bool ship=World.IsNaval(u.type);if(!(ship?ShipPoint(kv.Value,tw,s,out at):GlidePoint(kv.Value,tw,s,out at)))continue;
    // Turn toward the step being taken; a step straight up or down keeps the facing it had.
    {var g=kv.Value;if(g.path.Count>=2){float dx=TileScreen(g.path[1].x,g.path[1].y,tw).x-TileScreen(g.path[0].x,g.path[0].y,tw).x;if(dx<-1&&Mathf.Abs(dx)<tw*3)unitFacingLeft.Add(u.id);else if(dx>1&&Mathf.Abs(dx)<tw*3)unitFacingLeft.Remove(u.id);}}
+   if(ship){shipGlide=kv.Value;DrawUnitArt(u,new Rect(at.x-20*s,at.y-36*s,40*s,40*s),1,UnitPicture(u));shipGlide=null;continue;}// her own still picture: the six sailing drawings did not agree and flickered
    DrawUnitArt(u,new Rect(at.x-20*s,at.y-36*s,40*s,40*s),1,SpeciesSprite(u)!=null?SpeciesWalkFrame(u,kv.Value.walk):WalkFrame(u.type,kv.Value.walk));}
   if(world.animals!=null)foreach(var a in world.animals){Glide g;if(!animalGlides.TryGetValue(a.id,out g))continue;Vector2 at;if(!GlidePoint(g,tw,s,out at))continue;
    if(DrawAnimalWalking(a,g,at,tw,s))continue;

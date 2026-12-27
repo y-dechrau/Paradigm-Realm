@@ -228,11 +228,11 @@ namespace ParadigmRealm {
    if(strikeArt!=null){Vector2 dir;float len;if(StrikeVector(strike,out dir,out len)){float lunge=Mathf.Sin(Mathf.Clamp01(strike.t)*Mathf.PI)*r.width*(World.IsRanged(u.type)?.06f:.38f);r=new Rect(r.x+dir.x*lunge,r.y+dir.y*lunge,r.width,r.height);flip=dir.x<-.05f;}}
    float size=r.width*1.6f;var feet=new Vector2(r.center.x,r.yMax);
    var baseRect=new Rect(feet.x-size*.3f,feet.y-size*.09f,size*.6f,size*.225f);
-   GUI.DrawTexture(baseRect,IsoPicture(4,8,0));var old=GUI.color;GUI.color=nations[u.owner];GUI.DrawTexture(baseRect,IsoPicture(4,7,0));GUI.color=old;
+   if(ShipLooksLeft(u.type))flip=!flip;bool afloat=ShipOnWater(u);if(!afloat){GUI.DrawTexture(baseRect,IsoPicture(4,8,0));var old=GUI.color;GUI.color=nations[u.owner];GUI.DrawTexture(baseRect,IsoPicture(4,7,0));GUI.color=old;}
    var art=pose!=null?pose:strikeArt??GuardPose(u)??WorkPose(u)??UnitPicture(u);// pose: a walking frame while the unit glides (MotionUI)
    // Armies carry a banner in their owner's colour behind them, as in the owner's mockup.
    if(World.Power[u.type]>0&&!World.IsNaval(u.type))DrawUnitFlag(u,feet,size,flip);/* cloth on a pole (UnitFlag.cs; owner, 23 Dec 2026) */
-   {var figure=new Rect(feet.x-size/2,feet.y-size*62f/64f,size,size);if(flip)GUI.DrawTextureWithTexCoords(figure,art,new Rect(1,0,-1,1));else GUI.DrawTexture(figure,art,ScaleMode.ScaleToFit,true);}
+   if(!afloat||!DrawShip(u,art,feet,size,flip)){var figure=new Rect(feet.x-size/2,feet.y-size*62f/64f,size,size);if(flip)GUI.DrawTextureWithTexCoords(figure,art,new Rect(1,0,-1,1));else GUI.DrawTexture(figure,art,ScaleMode.ScaleToFit,true);}
    if(strikeArt!=null&&World.IsRanged(u.type)&&u.type==4)DrawArrowFlight(strike,feet,size);
    // A unit without food shows it: a small red mark at its feet.
    if(u.unfed&&u.owner==0){var mark=new Rect(feet.x-size*.33f,feet.y-size*.32f,size*.16f,size*.16f);Fill(mark,new Color(.75f,.14f,.1f,.95f));GUI.DrawTexture(mark,Icon(PixelArt.IconFood),ScaleMode.ScaleToFit,true);}

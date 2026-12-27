@@ -1607,7 +1607,7 @@ namespace ParadigmRealm
             if(n9[4]==7)
             {
                 var ov=HexRiver(riverMask,(wx*7+wy*3)%3,frame);
-                for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){uint c=ov.Get(x,y);if((c>>24)!=0&&(cv.Get(x,y)>>24)!=0)cv.Set(x,y,Skin!=0?Skinned(c,6,0,0):c);}
+                for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){uint c=ov.Get(x,y);if((c>>24)!=0&&(cv.Get(x,y)>>24)!=0&&(Skin==2||!IsWater(field[(y+Margin)*W+x+Margin]))/* it ends at the shore; the mouth goes on (SeaGround.MouthAt) */)cv.Set(x,y,Skin!=0?Skinned(c,6,0,0):c);}
                 // Where an arm reaches the sea or a lake, the river opens into it. On the painted sea the mouth is the sea's own
                 // (SeaGround.MouthAt, 24 Dec 2026): this enlarged one showed beside it as blocks. The Depths keep it.
                 if(Skin==2)for(int k=0;k<6;k++)if((riverMask&(1<<k))!=0){int n=n9[(World.HexDj[k]+1)*3+World.HexDi[k]+1];if(n>=0&&n!=7&&IsWater(n))RiverMouth(cv,field,W,HW,HH,HW/2.0+HexEdgeX[k],HH/2.0+HexEdgeY[k],HexEdgeX[k],HexEdgeY[k],ox,oy);}

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The open gateway as a shifting veil</title>
+<style>
+:root{--ink:#e9e6d8;--dim:#a9ab9f;--ground:#14182a;--line:#3a4060;--gold:#d8b563}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 Georgia,'Times New Roman',serif}
+main{max-width:1080px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:28px;font-weight:normal;margin:0 0 6px;text-wrap:balance}h2{font-size:19px;font-weight:normal;color:var(--gold);margin:34px 0 4px}
+p{margin:0 0 14px;max-width:66ch;color:var(--dim)}
+canvas{image-rendering:pixelated;display:block;max-width:100%}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.three button{appearance:none;background:none;border:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;padding:10px;cursor:pointer}
+.three button[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.three button:focus-visible,.pair button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.three canvas{width:100%}.three b{display:block;font-weight:normal;font-size:18px;margin-top:8px}.three span{color:var(--dim);font-size:15px;display:block}
+.pair{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}.pair button{background:none;border:1px solid var(--line);color:var(--ink);font:inherit;padding:8px 14px;cursor:pointer}.pair button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.all{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}.all figure{margin:0}.all canvas{width:100%}.all figcaption{color:var(--dim);font-size:15px;margin-top:4px}
+#map{width:100%}
+@media(max-width:640px){.three{grid-template-columns:1fr}.three canvas{max-width:240px;margin:auto}}
+</style></head><body><main>
+<h1>The open gateway as a shifting veil</h1>
+<p>A drawing to choose from. Nothing here is in the game yet. Press one of the three to see it on every gateway below.</p>
+<div class="three" id="three"></div>
+<h2>What shows through</h2>
+<div class="pair" id="pair"></div>
+<h2>On the map</h2>
+<p>At the size you see a gateway while playing.</p>
+<canvas id="map" width="640" height="240"></canvas>
+<h2>All twelve gateways</h2>
+<div class="all" id="all"></div>
+</main><script>
+const ART=/*ART*/{};const GRASS="/*GRASS*/";
+const NAMES=["","Broken Arch","Sunken Steps","Mountain Shutter","Broken Ring","Jungle Blades","Shoreline Iris","Old Shaft","Buried Frames","Unsealed Barrow","Drowned Passage","Deep Lift","Weightless Seal"];
+// The opening of each gateway in its own picture's pixels. flat: the opening lies in the ground, so the veil is drawn over it.
+const HOLE={1:[[42,86],[62,80],[84,72],[90,58],[102,52],[122,52],[136,64],[141,84],[141,136],[125,142],[100,146],[60,145],[37,142],[38,112]],
+2:[[70,184],[84,168],[110,159],[156,161],[156,210],[140,232],[100,260],[66,262],[50,240],[56,196]],
+3:[[117,62],[141,88],[141,176],[128,192],[112,200],[84,188],[80,170],[80,98]],
+4:[[58,150],[58,130],[66,100],[84,74],[104,62],[120,58],[134,62],[142,76],[158,86],[168,106],[182,118],[176,134],[160,142],[140,152],[124,162],[98,168],[70,164]],
+5:[[52,63],[148,63],[148,106],[136,124],[136,158],[52,158]],6:[],7:[[84,163],[138,122],[218,152],[152,209]],
+8:[[146,74],[268,150],[290,212],[72,226],[100,160]],9:[[40,82],[156,62],[124,88],[124,106],[204,150],[208,160],[112,178],[62,112]],
+10:[[146,85],[256,37],[256,117],[146,148]],11:[[110,41],[250,75],[190,173],[24,146]],12:[[130,32],[226,56],[226,172],[168,156],[168,72],[130,57]]};
+for(let k=0;k<40;k++){const a=k*Math.PI/20;HOLE[6].push([102+82*Math.cos(a),80+45*Math.sin(a)])}
+const FLAT={6:1,7:1,9:1,11:1,2:0};const TINT={1:[120,90,200],2:[240,180,70],3:[80,190,235],4:[150,90,220],5:[235,90,70],6:[40,190,180],7:[190,80,225],8:[245,150,80],9:[170,195,235],10:[120,90,225],11:[240,150,50],12:[245,80,160]};
+const VAR=[{name:"Moon Silk",say:"Broad pale folds, breathing slowly apart, with a floating silver hem. My pick, and ChatGPT's."},{name:"Threadfall",say:"Hundreds of fine hanging threads of light, drifting in small groups."},{name:"Torn Between Worlds",say:"Two thin sheets that part now and then into narrow dark openings."}];
+const TONE=[[24,22,56],[52,50,104],[92,92,154],[142,147,200],[196,204,234],[246,248,255]];
+let pick=0,through=1;
+const hash=(x,y)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967295};
+const sm=t=>t*t*(3-2*t);const N=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=sm(x-i),v=sm(y-j);return((hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v)*2-1};
+const S=x=>Math.sin(2*Math.PI*x),ss=(a,b,x)=>sm(Math.max(0,Math.min(1,(x-a)/(b-a))));
+// Every pixel of the opening knows how far across (u) and how far down from the frame above it (v) it is, so folds hang from the frame.
+function field(d,w,h){const p=HOLE[d],out=[];let x0=1e9,x1=-1e9;for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0])}
+ for(let x=Math.ceil(x0);x<x1;x++){const ys=[];for(let k=0;k<p.length;k++){const a=p[k],b=p[(k+1)%p.length];if((a[0]<=x+.5)!==(b[0]<=x+.5))ys.push(a[1]+(x+.5-a[0])*(b[1]-a[1])/(b[0]-a[0]))}ys.sort((a,b)=>a-b);
+  for(let k=0;k+1<ys.length;k+=2)for(let y=Math.round(ys[k]);y<ys[k+1];y++)if(x>=0&&y>=0&&x<w&&y<h)out.push([x,y,(x-x0)/(x1-x0),(y-ys[k])/(ys[k+1]-ys[k])])}
+ return{px:out,wide:x1-x0}}
+// tone 0-5 and how solid the cloth is there; null: nothing hangs here.
+function silk(u,v,t,n,flat,seed){const slack=flat?S(v/2)*.7:v*v;
+ const sway=slack*(.075*S(t/4.6-.3*v+seed)+.035*S(t/6.7+1.3*u))*(flat?.8:1),x=u+sway+.03*N(3*u+seed*9,2*v-t/6);
+ const at=n*x+1.0*N(x*2.3+seed*5,t/6+v*.25),f=.75*S(at+.08*v)+.25*S(2*at+t/11.3),sheer=N(4*x,2*v+t/7.1);
+ const hem=flat?2:.93+.03*S(at)+.022*S(2*u+t/4.7);if(v>hem)return null;
+ let l=.60+.36*f+.08*sheer-.08*v;l+=ss(.14,0,v)*-.25;const run=(t/2.7+hash(Math.floor(at),7)*5)%5;if(f>.72&&Math.abs(v-run)<.045)l=1;
+ if(hem-v<.028)l=S(at*1.7+t/3)>-.55?1:.5;
+ return{l,a:.66+.26*f+.16*sheer+(hem-v<.028?.3:0)}}
+function veil(kind,u,v,t,n,flat){
+ if(kind===0)return silk(u,v,t,n,flat,0);
+ if(kind===1){const m=n*9,g=N(u*4,t/8)*.05,x=u+(flat?S(v/2):v*v)*(.03*S(t/5.1+u*2)+g),c=Math.floor(x*m),q=hash(c,3),end=flat?2:.80+.2*hash(c,5)+.03*S(t/4+q);if(v>end)return null;
+  const group=.5+.5*N(x*n*1.1,t/6),drop=(v*.9-t/(3.5+3*q)+q*7)%1,p=(drop+1)%1,l=.16+.5*group*(.4+.6*q)+(p>.93?.45:0)+(!flat&&end-v<.03?.4:0);return{l:l+.14,a:.4+.6*group*(.5+.5*q)+(p>.93?.3:0)}}
+ const a=silk(u,v,t,n*.8,flat,0),b=silk(u+.13,v*.97,t*.83+40,n*1.15,flat,.4),gap=N(u*3.2+.2*S(t/7),v*.9+t/9);
+ const slit=Math.abs(gap+.05)<.10+.05*S(t/6.5)&&v>.12;if(slit)return{l:Math.abs(gap+.05)>.085?.98:-1,a:.92};if(!a)return b;if(!b)return a;return{l:Math.max(a.l,b.l*.85)-.06,a:Math.min(.94,a.a*.75+b.a*.4)}}
+const img=u=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.src=u});const G={};
+function paint(g,d,kind,t,ctx){const w=g.w,h=g.h,o=ctx.createImageData(w,h),p=o.data;p.set(g.act);const flat=FLAT[d],n=Math.max(3.2,Math.min(6,g.f.wide/19)),T=TINT[d];
+ for(const q of g.f.px){const at=(q[1]*w+q[0])*4;let R=p[at],Gg=p[at+1],B=p[at+2];
+  if(p[at+3]<60){R=20;Gg=18;B=44}
+  if(through===0){const dk=.5+.5*N(q[2]*3,q[3]*3-t/12);R=16+10*dk;Gg=14+10*dk;B=38+20*dk}else{R=R*.62;Gg=Gg*.62;B=B*.62+10}
+  // whole pixels of two, as the map's own art; six whole tones, three thicknesses
+  const c=veil(kind,q[2],q[3],t,n,flat);if(c){const k=c.l<0?-1:Math.max(0,Math.min(5,Math.floor(c.l*6))),a=c.l<0?.92:[.5,.72,.9][Math.max(0,Math.min(2,Math.floor((c.a-.25)*3.6)))];
+   let C=k<0?[10,8,26]:TONE[k];if(through===1&&k>=0){const m=k>4?.06:.18;C=[C[0]*(1-m)+T[0]*m,C[1]*(1-m)+T[1]*m,C[2]*(1-m)+T[2]*m]}
+   const al=k===5?.95:k===0?Math.max(a,.62):a;R=R*(1-al)+C[0]*al;Gg=Gg*(1-al)+C[1]*al;B=B*(1-al)+C[2]*al}
+  p[at]=R;p[at+1]=Gg;p[at+2]=B;p[at+3]=255}
+ ctx.putImageData(o,0,0)}
+(async()=>{for(let d=1;d<=12;d++){const i=await img(ART[d]),c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);G[d]={w:i.width,h:i.height,act:x.getImageData(0,0,i.width,i.height).data,f:field(d,i.width,i.height),off:c,x}}
+ const grass=await img(GRASS);const seen=[];const add=(c,d,k)=>{c.width=G[d].w;c.height=G[d].h;seen.push({c,x:c.getContext('2d'),d,k})};
+ const three=document.getElementById('three');VAR.forEach((v,k)=>{const b=document.createElement('button'),c=document.createElement('canvas'),n=document.createElement('b'),s=document.createElement('span');n.textContent=v.name;s.textContent=v.say;b.append(c,n,s);add(c,3,k);b.onclick=()=>{pick=k;mark()};three.append(b)});
+ const pair=document.getElementById('pair');[["The far world stays hidden",0],["The far world glimpsed through the cloth",1]].forEach(([w,v])=>{const b=document.createElement('button');b.textContent=w;b.dataset.v=v;b.onclick=()=>{through=v;mark()};pair.append(b)});
+ const all=document.getElementById('all');for(let d=1;d<=12;d++){const f=document.createElement('figure'),c=document.createElement('canvas'),n=document.createElement('figcaption');n.textContent=NAMES[d];f.append(c,n);add(c,d,-1);all.append(f)}
+ function mark(){[...three.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===pick));[...pair.children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===through));window.dirty=true}mark();
+ const map=document.getElementById('map').getContext('2d');map.imageSmoothingEnabled=true;const SPOT=[[1,110,150,.64],[5,250,170,.64],[4,400,150,.64],[8,545,165,.46]];
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let last=-1;
+ function draw(t){for(const s of seen)paint(G[s.d],s.d,s.k<0?pick:s.k,t+s.d*3.1*(s.k<0),s.x);map.drawImage(grass,0,0);for(const[d,x,y,k]of SPOT){const g=G[d];paint(g,d,pick,t+d*3.1,g.x);map.fillStyle='rgba(20,30,10,.28)';map.beginPath();map.ellipse(x,y+g.h*k*.30,g.w*k*.4,g.h*k*.1,0,0,7);map.fill();map.drawImage(g.off,x-g.w*k/2,y-g.h*k*.62,g.w*k,g.h*k)}}
+ window.drawAt=draw;function go(ms){const f=Math.floor(ms/1000*15);if(f!==last&&!(still&&!window.dirty)){last=f;window.dirty=false;draw(still?6:f/15)}requestAnimationFrame(go)}requestAnimationFrame(go)})();
+</script></body></html>

@@ -436,7 +436,7 @@ public partial class RealmGame {
  [System.NonSerialized] internal int lookLateTest=-1;int[] lookLateOf;int lookLateTurn=-1;World lookLateWorld;
  int LookLateAge(int owner){if(lookLateTest>=0)return lookLateTest;if(owner<0||owner>=world.civCount)return 0;if(lookLateOf==null||lookLateWorld!=world||lookLateOf.Length!=world.civCount||lookLateTurn!=world.turn){lookLateWorld=world;lookLateOf=new int[world.civCount];for(int o=0;o<lookLateOf.Length;o++)lookLateOf[o]=-1;lookLateTurn=world.turn;}
   if(lookLateOf[owner]<0){int e=world.Era(owner);lookLateOf[owner]=e>=4?2:e>=3?1:0;}return lookLateOf[owner];}
- string LookAgeName(int owner){int era=CityVisualEra(owner),late=LookLateAge(owner);return late==2&&LookArt("modern-open-0")!=null?"modern-":late>=1&&LookArt("industrial-open-0")!=null?"industrial-":era<=0?"dawn-":era<=2?"classic-":"";}
+ internal static string lookAgeTest;/* screen tests: one age for every town */string LookAgeName(int owner){if(lookAgeTest!=null)return lookAgeTest;int era=CityVisualEra(owner),late=LookLateAge(owner);return late==2&&LookArt("modern-open-0")!=null?"modern-":late>=1&&LookArt("industrial-open-0")!=null?"industrial-":era<=0?"dawn-":era<=2?"classic-":"";}
  internal string LookTownName(City c){string age=LookAgeName(c.owner);bool early=age=="dawn-"||age=="classic-";
   if(c.walls)return age+(c.pop<=3?"walled-0":c.pop<=7?"walled-1":"walled-2");return age+(c.pop<=3?"open-0":c.pop<=7||early?"open-1":"open-2");}
  // A town on a hill is separate buildings standing on the hill as it is (DrawHillTown in HillReliefMap.cs; owner, 17 Dec 2026:

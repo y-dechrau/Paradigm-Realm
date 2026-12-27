@@ -1,0 +1,91 @@
+ChatGPT (Codex, read-only), 27 Dec 2026. First review, second look, and what was done.
+
+Taken: all seven points of the first review (strips cut from 16 to at most 10 for the seventh) and the one point of the second look.
+
+===== FIRST REVIEW =====
+## Read-only review
+
+I found **seven concrete issues**, ranked by severity. The worker recovery logic is the main concern.
+
+### 1. A worker can resume building on the wrong tile
+**High confidence · High severity**  
+`EmpireBalance.cs:167–170`, `World.cs:643–646, 714–718, 803–814`
+
+If the original work tile becomes inaccessible while the worker is fleeing, `Order()` can redirect it to a nearby reachable tile or fail altogether. `ResumeWork()` then restores the saved job and remaining turns without confirming that the worker reached its original tile.
+
+A worker building a road can consequently finish that road on its refuge tile instead.
+
+### 2. A worker can repeatedly flee and resume the same journey
+**High confidence · High severity**  
+`EmpireBalance.cs:143–151, 156–162`, `WorkerArrivalChecks.cs:40`
+
+Consider two separated areas of friendly territory with wilderness between them. A worker travelling between them encounters an animal and retreats into friendly territory.
+
+Because its destination is inside borders, line 159 immediately restores the original order. The worker follows the same route back into danger, flees again and repeats while the animal remains.
+
+The new check verifies restoration of the order but never advances subsequent turns.
+
+### 3. Fleeing loses the second part of a queued job
+**High confidence · Medium severity**  
+`EmpireBalance.cs:121, 147–148`, `World.cs:541, 795, 816`, `SiteCompetition.cs:127–133`
+
+`CancelOrder()` clears `nextJob`. The flight snapshot neither saves nor restores it.
+
+A worker travelling to establish a camp can resume the journey without the instruction to establish the camp. Likewise, a worker interrupted during an eligible two-stage clearing and improvement job loses the follow-up improvement.
+
+This is an existing weakness in the recovery mechanism that the new logic continues to use.
+
+### 4. A river mouth initially renders without its shoreline cut
+**High confidence · Medium severity**  
+`IsoRenderer.cs:436–437`, `RiverGroundMap.cs:17–20, 34–35`, `SeaGroundMap.cs:49–53`
+
+On a newly displayed river tile, `DrawRiver()` runs before `DrawSea()` populates that tile's `SeaShown` entry.
+
+The first river painting job therefore receives `land=null` and skips `EndAtShore()`. The incorrect river can extend over the original water until the next refresh, approximately 0.6–0.96 seconds later, plus painting time.
+
+This also causes unnecessary repainting when first revealing river mouths.
+
+### 5. Ships visibly change position and orientation when entering or leaving harbour
+**High confidence · Medium severity**  
+`Afloat.cs:90–100`, `VisualOverhaul.cs:229–235`
+
+`ShipOnWater()` switches between the two rendering methods halfway through a movement step.
+
+For early ships, `DrawShip()` reverses the picture's facing direction, while the ordinary rendering path does not. The afloat path also lowers the picture by its hull depth.
+
+A galley leaving a harbour can therefore flip horizontally and jump vertically halfway through an otherwise smooth movement curve. At a displayed size of 128 pixels, the vertical jump is eight pixels.
+
+### 6. The afloat cache can return an incorrectly cut ship
+**High confidence · Medium severity in the harbour probe**  
+`Afloat.cs:59–69, 98`, `HarbourShot.cs:34`
+
+The cache key contains only the source texture, although cutting also depends on `depth` and `painted`.
+
+The harbour probe calls `Afloat(UnitPicture(u),8,false)` for every ship. If that call populates the cache first, an ironclad or battleship subsequently reuses the shallow, unpainted cut instead of its proper 13-row, painted-water cut at 128-pixel source resolution.
+
+The probe can also pass while testing a different cut from the one requested by gameplay.
+
+### 7. Stationary ships incur substantial repeated rendering work
+**High confidence on draw count · Performance impact unmeasured**  
+`Afloat.cs:79–83`, `IsoRenderer.cs:389, 397, 423, 654`
+
+Each afloat ship requires 16 hull strips, two foam drawings and an ownership ring. Stationary units are drawn at least twice by the map renderer, with additional redraws possible over city plates and selection rings.
+
+Twenty visible stationary ships consequently require at least **760 GUI texture submissions per repaint**, before health bars or other decorations. Repeated alpha blending also makes their translucent foam and submerged hull more opaque than intended.
+
+## Parts that look sound
+
+- **Jetty ages:** `Shoreline.cs:83–91` uses the same age selector as the towns. All five pier pictures and all five corresponding boat pictures exist.
+- **Painter thread safety:** `SeaGroundMap.cs:59–60` and `RiverGroundMap.cs:33–35` capture managed data before scheduling work. I found no Unity texture or GUI access introduced inside these painting tasks.
+- **Texture ownership:** The new afloat, mirrored-pier and wake textures are registered with `themeTextures`, which `VisualOverhaul.cs:267` releases. I found no definite new texture leak or premature destruction.
+- **Original water:** The full painted sea is disabled. The old painter remains available, and the new branch restricts its output to river mouths.
+- **Workers already inside borders:** `EmpireBalance.cs:130, 143–151` correctly suppresses animal flight regardless of ownership, while retaining the separate enemy-soldier check and its existing guard exceptions.
+
+**Verification limits:** I read the requested diff, both new files and the relevant surrounding code. I did not compile, run Unity, execute checks, profile rendering or visually inspect the resulting coastline. Neighbouring shoreline agreement therefore remains visually unverified.
+
+No files were changed.
+
+===== SECOND LOOK, after the corrections =====
+- **EmpireBalance.cs:162–165 — High confidence.** An idle manual worker fleeing into borders waits indefinitely if an animal remains near its original tile, even though it had no job or destination to resume. `flee=1` also excludes it from idle-worker selection (`Workers.cs:9`).
+
+The other corrections look sound on static inspection. No new exception, stale picture or ship-facing fault found. No files changed or tests run.

@@ -7,7 +7,7 @@ namespace ParadigmRealm {
 public partial class RealmGame {
  // The map's side of the painted rivers (RiverGround.cs), kept as the sea is (SeaGroundMap.cs): one picture for each river
  // tile and zoom with its two further frames, painted on a worker thread and laid over the river of the ground picture.
- sealed class RiverShown{public float due,used;public long sig=-1,nextSig,shape;public bool[] water;public double outX,outY;public bool flows;public Texture2D tex;public Texture2D[] more;public double scale;public Task<uint[][]> job;public RiverGround.Site next;}
+ sealed class RiverShown{public int[] land;/* where its sea lies, for a river that ends at the first sea */public float due,used;public long sig=-1,nextSig,shape;public bool[] water;public double outX,outY;public bool flows;public Texture2D tex;public Texture2D[] more;public double scale;public Task<uint[][]> job;public RiverGround.Site next;}
  readonly Dictionary<int,RiverShown> rivers=new Dictionary<int,RiverShown>();World riversWorld;float riverSwept;internal int riversPainted,riversDrawn;
  void RiverDrop(RiverShown e){if(e.tex!=null)Destroy(e.tex);e.tex=null;if(e.more!=null)foreach(var t in e.more)if(t!=null)Destroy(t);e.more=null;}
  void ClearRivers(){foreach(var e in rivers.Values)RiverDrop(e);rivers.Clear();}
@@ -17,7 +17,7 @@ public partial class RealmGame {
   int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;RiverShown e;if(!rivers.TryGetValue(cell,out e)){e=new RiverShown();rivers[cell]=e;}e.used=now;
   if(now>=e.due)
   {
-   e.due=now+.6f+(cell%13)*.03f;int mask=RiverMaskOf(source),variant=(source.x*7+source.y*3)%3;long shape=(long)mask*4+variant+1;
+   e.due=now+.6f+(cell%13)*.03f;int mask=RiverMaskOf(source),variant=(source.x*7+source.y*3)%3;long shape=(long)mask*4+variant+1;var sh=SeaIsPainted?null:SeaAround(source,7);e.land=sh!=null&&sh.mouths!=0?sh.land:null;if(e.land!=null)foreach(int l in e.land)shape=shape*31+l+2;
    if(shape!=e.shape||e.water==null)
    {
     var cv=PixelArt.RiverShape(true,mask,variant);var water=new bool[RiverGround.W*RiverGround.H];for(int wy=0;wy<RiverGround.H;wy++)for(int wx=0;wx<RiverGround.W;wx++)water[wy*RiverGround.W+wx]=(cv.Get(wx,wy)>>24)!=0;
@@ -31,8 +31,8 @@ public partial class RealmGame {
   if(sig!=e.sig&&e.job==null&&Volatile.Read(ref sandJobs[0])<16)
   {
    Func<int,RiverGround.Site> site=phase=>new RiverGround.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0,water=e.water,outX=e.outX,outY=e.outY,flows=e.flows,scale=scale,phase=phase};
-   var s=site(0);var s1=site(1);var s2=site(2);var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
-   e.job=Task.Run(()=>{try{var field=RiverGround.FieldOf(s);var first=RiverGround.Paint(s,field);uint[] second=null,third=null;if(moving){second=RiverGround.Paint(s1,field);third=RiverGround.Paint(s2,field);}return new[]{first,second,third};}finally{Interlocked.Decrement(ref count[0]);}});
+   var land=e.land;var s=site(0);var s1=site(1);var s2=site(2);var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
+   e.job=Task.Run(()=>{try{var field=RiverGround.FieldOf(s);var first=RiverGround.Paint(s,field);uint[] second=null,third=null;if(moving){second=RiverGround.Paint(s1,field);third=RiverGround.Paint(s2,field);}if(land!=null)foreach(var p in new[]{first,second,third})if(p!=null)SeaGround.EndAtShore(land,s.col,s.row,s.scale,p,RiverGround.Wide(s));return new[]{first,second,third};}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex==null)return;
   Vector2 mid=(a+b)/2;float w=e.tex.width,h=e.tex.height;if(Math.Abs(e.scale-scale)>.0005){w=(float)(w*scale/e.scale);h=(float)(h*scale/e.scale);}

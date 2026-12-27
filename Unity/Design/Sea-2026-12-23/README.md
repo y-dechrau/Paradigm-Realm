@@ -1,5 +1,7 @@
 # The painted sea (23 Dec 2026)
 
+> **Off since 27 Dec 2026** on the owner's order: the first pixel water is back, and this painter only does the mouths of rivers (see `Jetties-Ships-First-Sea-2026-12-27`).
+
 The owner sent a painted coast and asked: "is it possible to make the sea look like that?", then "Start with the sea".
 The picture: pale turquoise shallows, teal, then dark blue far out; white surf following the beach; crests in open
 water; a mottled reef. This also settles the water styles offered on 22 Dec: it is the lively one.

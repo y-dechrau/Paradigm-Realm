@@ -45,22 +45,60 @@ public partial class RealmGame {
   float move=Mathf.Min(over,9),small=Mathf.Clamp01((over-move)/reach)*.9f;var mid=r.center-sea*move*s;float w=r.width*(1-Mathf.Min(.34f,small)),h=r.height*(1-Mathf.Min(.34f,small));
   return new Rect(mid.x-w/2,mid.y-h/2+(r.height-h)*.25f,w,h);
  }
- Texture2D townPier,townBoat;
- void DrawTownPier(City c,Tile source,float sx,float gy,float s)
+ // The jetty of a town (owner, 27 Dec 2026: "the artwork is very blocky rather than matching the same style of each city era"):
+ // one picture for each age of town, with that age's boat afloat beside it (pictures Look/pier-<age> and pierboat-<age>). The
+ // pictures run from the lower left up to the right at the slant of the towns' streets; mirrored, and with the land at either
+ // end, they serve four ways out to sea. Until then planks were laid as plain rectangles, the same in every age.
+ sealed class PierSpot{public long known;public bool found,mirror,behind;public Vector2 corner/* of the picture, from the tile's middle */,boat;/* the boat's middle at the water */}
+ readonly Dictionary<int,PierSpot> pierSpots=new Dictionary<int,PierSpot>();
+ internal const float PierWide=22f;const float PierHigh=PierWide*.9f;
+ // The two ends of the deck where they meet the ground or the water, as shares of the picture.
+ static readonly Vector2 PierNear=new Vector2(.17f,.80f),PierFar=new Vector2(.90f,.42f);
+ PierSpot PierPlace(City c,Tile source)
  {
-  if(!LookOnMap||!world.Hex)return;Vector2 at,sea;float room;if(!ShoreNear(source,out at,out sea,out room))return;
-  if(townPier==null)
+  int cell=source.y*world.Width+source.x;SeaShown e;if(!seas.TryGetValue(cell,out e)||e.land==null)return null;
+  PierSpot hit;if(pierSpots.TryGetValue(cell,out hit)&&hit.known==e.known)return hit.found?hit:null;
+  if(pierSpots.Count>600)pierSpots.Clear();hit=new PierSpot{known=e.known};pierSpots[cell]=hit;
+  var s=new SeaGround.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0,land=e.land,scale=1};if(SeaGround.IsSea(s,0,0))return null;float best=0;
+  Vector2 deck=new Vector2((PierFar.x-PierNear.x)*PierWide,(PierFar.y-PierNear.y)*PierHigh);
+  for(int k=0;k<32;k++)
   {
-   var cv=new PixelCanvas(48,10);for(int y=1;y<9;y++)for(int x=0;x<48;x++)cv.Set(x,y,y==1||y==8?0xff4a3420u:Tone(0xff94703eu,(x/3&1)==0?1.12f:.9f));
-   for(int x=4;x<48;x+=9)for(int e=0;e<2;e++){cv.Set(x+e,0,0xff332210u);cv.Set(x+e,9,0xff332210u);}townPier=SoftTexture(cv);townPier.filterMode=FilterMode.Point;
-   var b=new PixelCanvas(18,8);for(int y=0;y<8;y++)for(int x=0;x<18;x++){int inset=y<2?0:y<5?y-1:y;if(x<inset||x>=18-inset||y>6)continue;b.Set(x,y,y==0?0xff5a3a1eu:y<3?0xff7a5230u:0xff4a2e18u);}
-   for(int x=3;x<15;x++)b.Set(x,1,0xffa88a5cu);townBoat=SoftTexture(b);townBoat.filterMode=FilterMode.Point;
+   float a=k*Mathf.PI/16,dx=Mathf.Cos(a),dy=Mathf.Sin(a)*.62f,len=Mathf.Sqrt(dx*dx+dy*dy);dx/=len;dy/=len;float r=6;while(r<=46&&!SeaGround.IsSea(s,dx*r,dy*r))r+=.75f;if(r>46)continue;var shore=new Vector2(dx*r,dy*r);
+   for(int way=0;way<4;way++)
+   {
+    bool mirror=(way&1)!=0,back=(way&2)!=0;var run=new Vector2(mirror?-deck.x:deck.x,deck.y);if(back)run=-run;// from the land out to sea
+    var land=shore-run.normalized*3.5f;int wet=0;for(int n=1;n<=5;n++)if(SeaGround.IsSea(s,land.x+run.x*(.2f+n*.17f),land.y+run.y*(.2f+n*.17f)))wet++;
+    if(wet<4||SeaGround.IsSea(s,land.x-run.normalized.x*2,land.y-run.normalized.y*2))continue;
+    // The boat lies beside the jetty, before it or behind it, wherever there is water all round it.
+    Vector2 side=new Vector2(-run.y,run.x).normalized;bool berth=false;Vector2 at=Vector2.zero;
+    for(int n=0;n<6&&!berth;n++){float e2=(n&1)==0?1:-1;var off=side*e2;if(off.y<0==((n&1)==0))off=-off;/* before it first */float along=n<2?.62f:n<4?.8f:.95f;at=land+run*along+new Vector2(off.x*8.5f,off.y*7.5f);berth=true;for(int p=0;p<8&&berth;p++)berth=SeaGround.IsSea(s,at.x+Mathf.Cos(p*Mathf.PI/4)*5.5f,at.y+Mathf.Sin(p*Mathf.PI/4)*3f);}
+    float score=60-r+wet*4+dy*8+(berth?14:0)+Vector2.Dot(run.normalized,new Vector2(dx,dy))*8;if(score<=best)continue;
+    best=score;hit.found=true;hit.mirror=mirror;hit.boat=berth?at:new Vector2(float.NaN,0);hit.behind=land.y<-3;
+    // The land end is the near end of the picture unless the jetty runs back down the page.
+    var end=back?PierFar:PierNear;hit.corner=land-new Vector2((mirror?1-end.x:end.x)*PierWide,end.y*PierHigh);
+   }
   }
-  float reach=Mathf.Min(13,room-1),back=4;var from=new Vector2(sx+(at.x-sea.x*back)*s,gy+(at.y-sea.y*back)*s);var keepInk=GUI.color;
-  // Laid plank by plank along its way (no turned picture: a turned one lost its place under the map's own scaling).
-  int planks=Mathf.CeilToInt((reach+back)/1.1f);float wide=3.4f*s;var across=new Vector2(-sea.y,sea.x);
-  for(int k=0;k<planks;k++){var p=from+sea*(k*1.1f*s);bool post=k%5==2;if(post)for(int e=-1;e<=1;e+=2)Fill(new Rect(p.x+across.x*e*wide*.62f-.7f*s,p.y+across.y*e*wide*.62f-.7f*s+.6f*s,1.4f*s,1.9f*s),new Color(.2f,.13f,.07f));Fill(new Rect(p.x-wide/2,p.y-wide*.36f,wide,wide*.72f),(k&1)==0?new Color(.64f,.48f,.28f):new Color(.52f,.38f,.21f));}GUI.color=keepInk;
-  // The boat lies beside the pier's end, level on the water whichever way the pier runs.
-  var end=new Vector2(sx+(at.x+sea.x*(reach-1))*s,gy+(at.y+sea.y*(reach-1))*s);float side=sea.x>=0?-1:1;GUI.DrawTexture(new Rect(end.x-3.5f*s+side*(2.5f+Mathf.Abs(sea.y)*4f)*s,end.y-1.2f*s+Mathf.Abs(sea.x)*2.6f*s,7.5f*s,3.3f*s),townBoat);
+  return hit.found?hit:null;
+ }
+ string PierAge(int owner){string age=LookAgeName(owner);return age==""?"medieval":age.TrimEnd('-');}
+ // behind: the town is about to be drawn, so only a jetty on the far shore of its tile goes in now; the rest follow the town.
+ void DrawTownPier(City c,Tile source,float sx,float gy,float s,bool behind)
+ {
+  if(!LookOnMap||!world.Hex)return;var spot=PierPlace(c,source);if(spot==null||spot.behind!=behind)return;
+  string age=PierAge(c.owner);var pier=LookArt("pier-"+age);if(pier==null)return;var art=LookArt("pierboat-"+age);
+  bool berth=!float.IsNaN(spot.boat.x)&&art!=null;float foot=(spot.corner.y+PierHigh)*s;var box=new Rect(sx+spot.corner.x*s,gy+spot.corner.y*s,PierWide*s,PierWide*s*pier.height/pier.width);box.y+=PierHigh*s-box.height;
+  bool boatFirst=berth&&spot.boat.y<spot.corner.y+PierHigh*.61f;if(boatFirst)DrawPierBoat(art,spot,sx,gy-(art.height<26?3.5f*s:0)/* a small boat would be hidden behind the deck */,s,pier.width,c.id);
+  DrawPierPicture(pier,box,spot.mirror);if(berth&&!boatFirst)DrawPierBoat(art,spot,sx,gy,s,pier.width,c.id);
+ }
+ void DrawPierPicture(Texture2D pier,Rect box,bool mirror)
+ {
+  Texture2D own=pier;if(mirror&&!pierMirrored.TryGetValue(pier,out own)||own==null){var px=ReadArtPixels(pier);var cv=new PixelCanvas(pier.width,pier.height);for(int y=0;y<cv.h;y++)for(int x=0;x<cv.w;x++)cv.p[y*cv.w+x]=px[y*cv.w+cv.w-1-x];own=PixelTexture(cv);themeTextures.Add(own);pierMirrored[pier]=own;}
+  DrawSharp(box,own);
+ }
+ readonly Dictionary<Texture2D,Texture2D> pierMirrored=new Dictionary<Texture2D,Texture2D>();
+ void DrawPierBoat(Texture2D art,PierSpot spot,float sx,float gy,float s,int pierPixels,int id)
+ {
+  var a=Afloat(art,3,false);if(a==null)return;float w=art.width*PierWide/pierPixels*s,h=w*art.height/art.width;float mid=spot.mirror?1-a.midX:a.midX;
+  DrawAfloat(a,new Rect(sx+spot.boat.x*s-w*mid,gy+spot.boat.y*s-h*a.midY,w,h),spot.mirror,.012f,.02f,id*2.3f);
  }
 }}

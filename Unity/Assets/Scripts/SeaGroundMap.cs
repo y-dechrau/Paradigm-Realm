@@ -12,7 +12,16 @@ public static partial class PixelArt {
   oy=((VNoise(gx/26.0,gy/26.0,107)-.5)*2*WarpBroad+(VNoise(gx/7.0,gy/7.0,109)-.5)*2*WarpFine)*.65;
  }
 }
+public static partial class PixelArt {
+ // The first sea's own pixel near the shore (BasePixel, and the shallows of LookGrade), for a river's mouth that opens into it. Thread-safe.
+ public static uint FirstWater(int t,int gx,int gy,double d){uint c=BasePixel(t,gx,gy,0,0);if(d<24){double k=1-d/24.0;c=MixC(c,Rgb(64,206,214),.6*k*Math.Sqrt(k));}return c;}
+}
 public partial class RealmGame {
+ // Which sea the map shows. The owner put the first one back on 27 Dec 2026 ("return the sea and the lakes back to origional look"):
+ // the pixel-art water of PixelArt (BasePixel, LookGrade), stepping through its three frames. The painted sea of 23 Dec stays here,
+ // unused, except for the mouths of rivers. Both follow the same wandering shore, so whatever asks where the shore runs
+ // (SeaGround.IsSea, ShoreNear) is right for either.
+ internal static bool SeaIsPainted=false;
  // The map's side of the painted sea (SeaGround.cs), kept as the sand is (SandGroundMap.cs): one picture for each tile that is water
  // or has water beside it, for the zoom last seen, painted on a worker thread; the one before is shown until the new one is ready.
  // Only what the player knows goes to the painter, so unseen land never shows as shallows.
@@ -24,13 +33,10 @@ public partial class RealmGame {
  // Frames of the sea a second (the first sea stepped at 2.5; these melt into each other, so slower). The sea moves where the living countryside does (Settings), on land in view.
  const float SeaRate=1.25f;void SeaDrop(SeaShown e){if(e.tex!=null)Destroy(e.tex);e.tex=null;if(e.more!=null)foreach(var t in e.more)if(t!=null)Destroy(t);e.more=null;}
  bool SeaMoves{get{return AmbientOn;}}
- void DrawSea(Tile source,Rect ground,bool visible)
+ // What the player knows of the land and water round a tile: the shore for the sea, the jetties and the dunes, and the mouths of rivers.
+ void SeaLook(Tile source,int mine,SeaShown e)
  {
-  if(Event.current.type!=EventType.Repaint||PixelArt.Skin==2)return;int mine=IsoKnownTerrain(source);if(mine<0)return;if(seasWorld!=world){ClearSeas();seasWorld=world;}
-  int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;SeaShown e;if(!seas.TryGetValue(cell,out e)){e=new SeaShown();seas[cell]=e;}e.used=now;
-  if(now>=e.due)
-  {
-   e.due=now+.6f+(cell%13)*.03f;bool wet=PixelArt.IsWater(mine);
+   bool wet=PixelArt.IsWater(mine);
    if(!wet){for(int k=0;k<6&&!wet;k++){int n=IsoKnownTerrain(world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]));if(n>=0&&PixelArt.IsWater(n))wet=true;}}
    if(!wet){e.land=null;e.known=0;}
    else
@@ -39,14 +45,23 @@ public partial class RealmGame {
     int mouths=0,mask=RiverMaskOf(source);if(mine==7||PixelArt.IsWater(mine))for(int k=0;k<6;k++)if((mask>>k&1)!=0){int n=IsoKnownTerrain(world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]));if(mine==7?n>=0&&PixelArt.IsWater(n):n==7)mouths|=1<<k;}
     e.land=land;e.mouths=mouths;e.known=h*31+mouths+1;
    }
-  }
+ }
+ // What is known round a tile, looked at again about twice a second. The river asks before the sea is drawn, so that it ends at the shore from the first.
+ SeaShown SeaAround(Tile source,int mine)
+ {
+  if(seasWorld!=world){ClearSeas();seasWorld=world;}int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;SeaShown e;if(!seas.TryGetValue(cell,out e)){e=new SeaShown();seas[cell]=e;}e.used=now;
+  if(now>=e.due){e.due=now+.6f+(cell%13)*.03f;SeaLook(source,mine,e);}return e;
+ }
+ void DrawSea(Tile source,Rect ground,bool visible)
+ {
+  if(Event.current.type!=EventType.Repaint||PixelArt.Skin==2)return;int mine=IsoKnownTerrain(source);if(mine<0)return;int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;var e=SeaAround(source,mine);
   if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{SeaDrop(e);var cv=new PixelCanvas(SeaGround.Wide(e.next),SeaGround.Tallness(e.next));Array.Copy(e.job.Result[0],cv.p,cv.p.Length);e.tex=PixelTexture(cv);if(e.job.Result[1]!=null){e.more=new Texture2D[2];for(int k=0;k<2;k++){var cv2=new PixelCanvas(cv.w,cv.h);Array.Copy(e.job.Result[k+1],cv2.p,cv2.p.Length);e.more[k]=PixelTexture(cv2);}}e.scale=e.next.scale;e.sig=e.nextSig;seasPainted++;}e.job=null;}
   if(now-seaSwept>5&&seas.Count>900){seaSwept=now;var old=new List<int>();foreach(var f in seas)if(now-f.Value.used>8&&(f.Value.job==null||f.Value.job.IsCompleted))old.Add(f.Key);foreach(int c in old){SeaDrop(seas[c]);seas.Remove(c);}if(!seas.ContainsKey(cell))return;}
-  if(e.land==null){if(e.tex!=null){SeaDrop(e);e.sig=-1;}return;}
-  Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;bool moving=SeaMoves&&scale>=.7;long sig=((e.known*1000003+(long)(scale*1000))*7+PixelArt.Skin)*2+(moving?1:0);if(sig==-1)sig=-2;
+  if(e.land==null||!SeaIsPainted&&e.mouths==0){if(e.tex!=null){SeaDrop(e);e.sig=-1;}return;}
+  Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;bool moving=SeaIsPainted&&SeaMoves&&scale>=.7;long sig=((e.known*1000003+(long)(scale*1000))*7+PixelArt.Skin)*2+(moving?1:0);if(sig==-1)sig=-2;
   if(sig!=e.sig&&e.job==null&&Volatile.Read(ref sandJobs[0])<16)
   {
-   var s=new SeaGround.Site{skin=PixelArt.Skin,col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale,land=e.land,mouths=e.mouths};var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
+   var s=new SeaGround.Site{skin=PixelArt.Skin,col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale,land=e.land,mouths=e.mouths,first=!SeaIsPainted};var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
    e.job=Task.Run(()=>{try{var first=SeaGround.Paint(s);uint[] second=null,third=null;if(moving){second=SeaGround.Paint(new SeaGround.Site{skin=s.skin,col=s.col,row=s.row,width=s.width,scale=s.scale,land=s.land,mouths=s.mouths,phase=1});third=SeaGround.Paint(new SeaGround.Site{skin=s.skin,col=s.col,row=s.row,width=s.width,scale=s.scale,land=s.land,mouths=s.mouths,phase=2});}return new[]{first,second,third};}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex!=null)

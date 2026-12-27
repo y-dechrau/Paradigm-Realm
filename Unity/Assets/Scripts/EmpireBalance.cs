@@ -118,7 +118,10 @@ public partial class World {
   return false;
  }
  City NearestOwnCity(Unit u){City best=null;int least=int.MaxValue;foreach(var c in cities)if(c.owner==u.owner){int d=Distance(u.x,u.y,c.x,c.y);if(d<least||d==least&&best!=null&&c.id<best.id){least=d;best=c;}}return best;}
- void ResumeWork(Unit u){u.flee=0;u.fleeEnemy=false;u.job=u.fleeJob;u.jobTurns=u.fleeJobTurns;u.hasOrder=u.fleeOrder;u.destinationX=u.fleeDX;u.destinationY=u.fleeDY;u.roadOrder=u.fleeRoad;u.autoWork=u.fleeAuto;if(u.owner==0)Note("A Worker has gone back to work.");}
+ // The way to a place, as far as a worker sees ahead: no step of it outside borders has an animal near.
+ bool BeastFreeWay(Unit u,Tile goal){var way=Route(u,goal.x,goal.y);if(way.Count==0)way=Route(u,goal.x,goal.y,true);foreach(var t in way.Take(12))if(t.owner<0&&AnimalNear(t.x,t.y,FleeNear))return false;return goal.owner>=0||!AnimalNear(goal.x,goal.y,FleeNear);}
+ // A job is taken up only on the tile it was begun on: a worker that cannot get back must not finish it somewhere else.
+ void ResumeWork(Unit u){bool back=u.x==u.fleeX&&u.y==u.fleeY;u.flee=0;u.fleeEnemy=false;u.job=back?u.fleeJob:0;u.jobTurns=back?u.fleeJobTurns:0;u.nextJob=back||u.fleeOrder?u.fleeNext:0;u.fleeNext=0;u.hasOrder=u.fleeOrder;u.destinationX=u.fleeDX;u.destinationY=u.fleeDY;u.roadOrder=u.fleeRoad;u.autoWork=u.fleeAuto;if(u.owner==0)Note("A Worker has gone back to work.");}
  // Owner requests, 8 Nov 2026 (modern rules): a worker on its own civilisation's land never runs from animals (they do not cross
  // borders); outside, it runs for the nearest tile of its own land, or of a civilisation it has open borders, friendship or an
  // alliance with, rather than the nearest city. Enemy soldiers (a civilisation at war with it, seen within FleeNear tiles) send it
@@ -144,12 +147,29 @@ public partial class World {
    if(u.flee==0){
     if(!beasts&&!enemies)continue;
     u.fleeEnemy=enemies;if((enemies?NearestOwnCity(u):null)==null&&enemies&&!beasts)continue;
-    u.fleeX=u.x;u.fleeY=u.y;u.fleeJob=u.job;u.fleeJobTurns=u.jobTurns;u.fleeOrder=u.hasOrder;u.fleeDX=u.destinationX;u.fleeDY=u.destinationY;u.fleeRoad=u.roadOrder;u.fleeAuto=u.autoWork;
+    u.fleeX=u.x;u.fleeY=u.y;u.fleeJob=u.job;u.fleeJobTurns=u.jobTurns;u.fleeOrder=u.hasOrder;u.fleeDX=u.destinationX;u.fleeDY=u.destinationY;u.fleeRoad=u.roadOrder;u.fleeAuto=u.autoWork;u.fleeNext=u.nextJob;
     u.roadOrder=false;u.autoWork=false;CancelOrder(u);u.flee=1;if(!RunToRefuge(u)){u.flee=0;ResumeWork(u);continue;}if(owner==0)Note(enemies?"A Worker has stopped work and is running from enemy soldiers.":"A Worker has stopped work and is running from wild animals.");
    }else if(u.flee==1){
     bool still=u.fleeEnemy?EnemyNear(u,FleeFar)&&!Guarded(u):AnimalNear(u.x,u.y,FleeFar);
     if(!u.fleeEnemy&&enemies){u.fleeEnemy=true;RunToRefuge(u);continue;}
-    if(still){if(!u.hasOrder&&!(u.fleeEnemy?Guarded(u):SafeFromBeasts(u)))RunToRefuge(u);continue;}
+    // Inside anybody's borders the running is over (owner, 27 Dec 2026: workers "do not flee from wild animals if they are in their
+    // own or any other civilisations borders"). It used to run on to its refuge and stand idle there while any animal was within
+    // FleeFar of it. A worker on auto takes the next work there; one with a task goes back to it, at once when the task lies inside
+    // borders, and otherwise when no animal is near the place.
+    if(!u.fleeEnemy&&SafeFromBeasts(u)){
+     // Where its task is: the place it was bound for, or where it stood. It goes back only by a way with no animal near it outside
+     // borders, or it would run in, run out and run in again each turn (ChatGPT's review); one on auto takes other work meanwhile.
+     // One with nothing to go back to is free at once, and is offered to the player as idle (ChatGPT's second look).
+     if(!u.fleeOrder&&u.fleeJob==0){CancelOrder(u);ResumeWork(u);continue;}
+     bool there=u.x==u.fleeX&&u.y==u.fleeY;var goal=u.fleeOrder?At(u.fleeDX,u.fleeDY):there?null:At(u.fleeX,u.fleeY);
+     if(goal!=null&&!BeastFreeWay(u,goal)){
+      CancelOrder(u);if(!u.fleeAuto){u.flee=1;continue;}
+      u.flee=0;u.fleeEnemy=false;u.fleeNext=0;u.autoWork=true;if(owner==0)Note("A Worker has gone back to work.");continue;
+     }
+     if(goal!=null&&u.fleeOrder){CancelOrder(u);ResumeWork(u);continue;}
+     still=false;
+    }
+    if(still){if(!u.hasOrder&&!(u.fleeEnemy&&Guarded(u)))RunToRefuge(u);continue;}
     u.flee=2;u.fleeEnemy=false;if(u.x==u.fleeX&&u.y==u.fleeY){ResumeWork(u);continue;}Order(u,u.fleeX,u.fleeY);u.flee=2;if(!u.hasOrder&&!(u.x==u.fleeX&&u.y==u.fleeY))ResumeWork(u);
    }else{
     if(beasts||enemies){u.flee=1;u.fleeEnemy=enemies;RunToRefuge(u);continue;}

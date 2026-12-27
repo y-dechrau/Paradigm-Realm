@@ -572,7 +572,7 @@ static void TenthNovemberChecks(){
     // enlarged mouth of the ground picture is drawn in the Depths only. A sea tile is changed on the river's side alone.
     {Func<int,int,int,int[]> lay=(centre,west,east)=>{var l=new int[SeaGround.Count];for(int k=0;k<SeaGround.Count;k++){int di=k%SeaGround.Cols-3;l[k]=di<0?west:di>0?east:k==SeaGround.Centre?centre:(k/SeaGround.Cols<2?west:east);}return l;};
      Func<int[],int,uint[]> shot=(l,m)=>SeaGround.Paint(new SeaGround.Site{col=10,row=10,width=0,land=l,scale=1,mouths=m});
-     var seaLand=lay(4,0,4);seaLand[SeaGround.Centre-1]=7;var plain=shot(seaLand,0);var mouth=shot(seaLand,1<<3);int wide=SeaGround.Wide(new SeaGround.Site{scale=1}),changed=0,far=0;
+     var seaLand=lay(4,0,4);seaLand[SeaGround.Centre-1]=7;{/* the first sea, back since 27 Dec 2026: only the water at the mouth is painted, and nothing where no river comes */Func<int,int,uint[]> first=(m,row)=>SeaGround.Paint(new SeaGround.Site{col=10,row=row,width=0,land=seaLand,scale=1,mouths=m,first=true});Check(first(0,10).All(p=>p==0),"on the first sea nothing is painted over open water");var ajar=first(1<<3,10);Check(ajar.Any(p=>p!=0)&&ajar.Count(p=>p!=0)<ajar.Length/4,"and a river's mouth covers a small part of the water tile");}var plain=shot(seaLand,0);var mouth=shot(seaLand,1<<3);int wide=SeaGround.Wide(new SeaGround.Site{scale=1}),changed=0,far=0;
      for(int k=0;k<plain.Length;k++)if(plain[k]!=mouth[k]){changed++;if(k%wide>wide/2+10)far++;}
      Check(changed>0&&far==0,"a river flowing in from the west changes the painted sea on the west side of its tile only ("+changed+", "+far+" beyond the middle)");
      var riverLand=lay(7,0,4);var shut=shot(riverLand,0);var open=shot(riverLand,1);int water=0;

@@ -2,6 +2,12 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Jetties by age, ships in the water, the first sea again, workers inside borders (27 Dec 2026; one rule: workers)
+
+Implemented: a jetty and boat for each age, ships cut at the waterline and sailing smoothly, the sea and lakes as before 23 Dec, and workers that ignore wild animals inside any borders. See `Unity/Design/Jetties-Ships-First-Sea-2026-12-27/README.md`. Checked by rule checks and on-screen test pictures from a csc-built DLL; not Unity play mode, not hand-played.
+
+Planned, not implemented: open gateways as a shifting veil (`Unity/Design/Veil-Doorway-2026-12-27`), awaiting the owner's choice.
+
 ## The button to another world works from home (27 Dec 2026; interface only)
 
 Implemented: the "In the home world" strip takes its own presses. See `Unity/Design/World-Strip-Button-2026-12-27/README.md`. Checked by csc-built engine checks only; not Unity play mode, not hand-played.
