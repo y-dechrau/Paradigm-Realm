@@ -483,7 +483,7 @@ namespace ParadigmRealm
         // Varied starts (owner, 21 Dec 2026): set by the menu round its World.New only, so seeded check worlds keep their starts.
         public static bool variedStarts;public const int VariedStartShare=70;
         public static int StartRowFor(int seed,int height){unchecked{uint h=(uint)seed*2654435761u+977u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return (int)(height*(.24+.52*((h&0xFFFFFF)/16777216.0)));}}
-        bool StartClimateOk(int i){return climateTemperature==null||i>=climateTemperature.Length||climateTemperature[i]>=3&&climateTemperature[i]<=6;}
+        internal bool StartClimateOk(int i){return climateTemperature==null||i>=climateTemperature.Length||climateTemperature[i]>=3&&climateTemperature[i]<=6;}
         // Picks one well-spaced start site per civilisation on the largest landmass. Returns false if the world is unsuitable.
         bool ChooseSphereStarts(int[] sx,int[] sy,bool relaxed)
         {
@@ -527,8 +527,34 @@ namespace ParadigmRealm
                 }
                 picked.Add(bestTile);
             }
+            if(variedStarts&&spreadStarts)SpreadStarts(main,picked);
             for(int k=0;k<sx.Length;k++){sx[k]=picked[k]%Width;sy[k]=picked[k]/Width;}
             return true;
+        }
+
+        // Owner, 27 Dec 2026 ("why ... do all the civs start all clustered together"): the sites above are the best on the map with only a
+        // small gap asked for, so on a large map four peoples shared one good region. In the menu's games each rival now takes the good
+        // site farthest from everyone else, and the rivals are then moved in turn while that widens their own gap. The player stays put.
+        public const int SpreadSiteShare=50,SpreadNearly=92;
+        internal static bool spreadStarts=true;// off only in "-startProbe", to compare
+        void SpreadStarts(List<int> main,List<int> picked)
+        {
+            var sites=new List<int>();var scores=new List<int>();int top=int.MinValue;
+            foreach(int i in main){int y=i/Width;if(y<Height*2/10||y>=Height*8/10||!StartClimateOk(i))continue;int sc=SiteScore(i);if(sc<20)continue;sites.Add(i);scores.Add(sc);if(sc>top)top=sc;}
+            int need=Math.Max(20,top*SpreadSiteShare/100);var gaps=new int[sites.Count];var spread=new List<int>{picked[0]};
+            for(int k=1;k<picked.Count;k++){int gap,at=FarthestSite(sites,scores,gaps,need,spread,-1,out gap);if(at<0)return;spread.Add(at);}
+            for(int pass=0;pass<8;pass++){bool moved=false;for(int k=1;k<spread.Count;k++){int gap,at=FarthestSite(sites,scores,gaps,need,spread,k,out gap);if(at>=0&&gap>StartGap(spread,spread[k],k)){spread[k]=at;moved=true;}}if(!moved)break;}
+            if(LeastGap(spread)>LeastGap(picked))for(int k=1;k<picked.Count;k++)picked[k]=spread[k];
+        }
+        int StartGap(List<int> starts,int site,int but){int d=int.MaxValue;for(int k=0;k<starts.Count;k++)if(k!=but)d=Math.Min(d,Distance(site%Width,site/Width,starts[k]%Width,starts[k]/Width));return d;}
+        int LeastGap(List<int> starts){int d=int.MaxValue;for(int k=0;k<starts.Count;k++)d=Math.Min(d,StartGap(starts,starts[k],k));return d;}
+        // The best land among the sites whose nearest neighbour is nearly as far off as can be had. "but" is the start being moved.
+        int FarthestSite(List<int> sites,List<int> scores,int[] gaps,int need,List<int> starts,int but,out int gap)
+        {
+            int far=-1;gap=-1;
+            for(int i=0;i<gaps.Length;i++){if(scores[i]<need){gaps[i]=-1;continue;}gaps[i]=StartGap(starts,sites[i],but);if(gaps[i]>far)far=gaps[i];}
+            int best=-1,bestScore=int.MinValue;for(int i=0;i<gaps.Length;i++)if(gaps[i]>=0&&gaps[i]*100>=far*SpreadNearly&&(scores[i]>bestScore||scores[i]==bestScore&&gaps[i]>gap)){best=sites[i];bestScore=scores[i];gap=gaps[i];}
+            return best;
         }
 
         void GenerateSphere(int[] sx,int[] sy)
@@ -539,6 +565,7 @@ namespace ParadigmRealm
                 BuildClimateWorld(s);if(mapType==4)SmallSeasToLakes(Math.Max(6,tiles.Length/60));RockyCoastsNeedOcean();
                 if(ChooseSphereStarts(sx,sy,attempt==7))return;
             }
+            flatStartSeed=seed;FlatStarts(sx.Length,Width,Height,sx,sy);// no world of the eight had room (not known to happen): spread them evenly, never all on tile 0,0 (ChatGPT's review)
         }
     }
 }

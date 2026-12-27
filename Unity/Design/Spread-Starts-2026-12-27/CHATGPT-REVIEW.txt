@@ -1,0 +1,18 @@
+**Verdict: keep the change.** I found no new crash or endless loop, but there are some worthwhile safeguards.
+
+1. **Existing generation failure risk.** `WorldClimate.cs:559–566`, `World.cs:300–304` — if all eight generation attempts fail, generation silently continues with uninitialised start coordinates for four or more civilisations. Everyone could spawn together at `(0,0)`. The new spread code doesn’t introduce this, but it deserves a fallback.
+
+2. **Colossal performance.** `WorldClimate.cs:544–555`, `World.cs:222–229` — 16 civilisations permit 135 full candidate scans, performing up to 1,920 distance calculations per eligible site. Each scan allocates another gaps array. Bounded, but potentially expensive. Reuse the array and profile Colossal before optimising further.
+
+3. **Gameplay consequences.**
+   - `ResourceBalance.cs:160–164,211–228` — home resources follow the new starts correctly. Frontier prizes can exceed 14 travel turns, which is already handled and logged. Expect later competition.
+   - `World.cs:393–394`, `Diplomacy.cs:265` — wider spacing delays contact and consequently warfare. No immediate proximity requirement found.
+   - `Realms.cs:122–135,156–162` — dispersed starts exclude more potential gateway locations through their eight-tile exclusion zones. Check gateway shortfalls. Native placement appears independent.
+
+4. **Keep the largest landmass.** `WorldClimate.cs:490–493`, `World.cs:319–320` — preserve overland conquest. Archipelago’s tighter spacing is an acceptable consequence. The land-connection code applies only to flat maps.
+
+5. **50/92 is sensible initial tuning.** `WorldClimate.cs:538–555` — favours separation while retaining productive sites. Consider measuring rival versus player fertility, since the player gets a 70% threshold (`:506`).
+
+6. **Checks are sound but incomplete.** `DiplomacyTechChecks.cs:62–65` — good spacing, climate and reachability assertions. Add Archipelago with a realistic threshold, Colossal/16, and same-seed determinism for every rival. `Width/5` is a regression target, not an algorithmic guarantee.
+
+Read-only review. I haven’t run benchmarks, checks or Unity playtests.

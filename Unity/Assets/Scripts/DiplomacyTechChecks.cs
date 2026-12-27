@@ -59,6 +59,12 @@ public static class DiplomacyTechChecks {
    Check(spread>=.25&&rows.Select(r=>(int)(r*10)).Distinct().Count()>=3,"over ten seeds on a globe the player's start is spread over the latitudes (rows "+list+"; before: "+was+")");
    World.variedStarts=true;World a,b;try{a=World.New(55,mapShape:2,hex:true,natives:false,worlds:World.WorldsInPlay);b=World.New(55,mapShape:2,hex:true,natives:false,worlds:World.WorldsInPlay);}finally{World.variedStarts=false;}
    Check(a.units.First(u=>u.owner==0).y==b.units.First(u=>u.owner==0).y&&a.units.First(u=>u.owner==0).x==b.units.First(u=>u.owner==0).x,"the same seed gives the same start");
+   // Spread starts (owner, 27 Dec 2026): on a large round map four peoples must not begin in one corner of it.
+   foreach(int land in new[]{0,1,2,3,4}){World.variedStarts=true;World g,h=null;try{g=World.New(9100+land,"Spread",land,mapSize:3,mapShape:2,civs:4,hex:true,natives:false,worlds:World.WorldsInPlay);if(land==0)h=World.New(9100+land,"Spread",land,mapSize:3,mapShape:2,civs:4,hex:true,natives:false,worlds:World.WorldsInPlay);}finally{World.variedStarts=false;}
+    var at=System.Linq.Enumerable.Range(0,4).Select(o=>{var u=g.units.First(k=>k.owner==o);return g.At(u.x,u.y);}).ToList();int least=int.MaxValue;for(int i=0;i<4;i++)for(int j=0;j<i;j++)least=Math.Min(least,g.Distance(at[i].x,at[i].y,at[j].x,at[j].y));var walk=g.LandTravel(at[0].x,at[0].y);
+    if(h!=null)Check(Enumerable.Range(0,4).All(o=>g.units.First(k=>k.owner==o).x==h.units.First(k=>k.owner==o).x&&g.units.First(k=>k.owner==o).y==h.units.First(k=>k.owner==o).y),"the same seed gives every rival the same start");
+    Check(least>=g.Width/(land==2?8:5),World.LandTypeNames[land]+": four peoples on a large map begin well apart (nearest pair "+least+" of "+g.Width+" columns)");
+    Check(at.All(t=>!World.WetForChecks(t.terrain)&&g.StartClimateOk(t.y*g.Width+t.x))&&at.All(t=>walk[t.y*g.Width+t.x]>=0),World.LandTypeNames[land]+": on habitable land, and all can be reached on foot");}
    var flat=new System.Collections.Generic.List<int>();for(int seed=1;seed<=8;seed++){World.variedStarts=true;World f;try{f=World.New(seed*41,hex:true,natives:false,worlds:World.WorldsInPlay);}finally{World.variedStarts=false;}flat.Add(f.units.First(u=>u.owner==0).y);Check(!World.WetForChecks(f.At(f.units.First(u=>u.owner==0).x,f.units.First(u=>u.owner==0).y).terrain),"flat seed "+seed+": the start is on land");}
    Check(flat.Distinct().Count()>=3,"on flat maps too the player's row varies ("+string.Join(" ",flat.Select(r=>""+r).ToArray())+")");}
  }

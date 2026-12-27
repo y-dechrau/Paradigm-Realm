@@ -1,0 +1,36 @@
+world | nearest pair before | after | rivals from the player, after
+Large round Continents 1 | nearest pair 20 | nearest pair 47 | from you 48 58 61 
+Large round Continents 2 | nearest pair 16 | nearest pair 30 | from you 30 38 40 
+Large round Continents 3 | nearest pair 17 | nearest pair 45 | from you 45 56 59 
+Large round One landmass 1 | nearest pair 20 | nearest pair 41 | from you 41 60 63 
+Large round One landmass 2 | nearest pair 13 | nearest pair 35 | from you 35 35 45 
+Large round One landmass 3 | nearest pair 16 | nearest pair 50 | from you 50 51 65 
+Large round Archipelago 1 | nearest pair 18 | nearest pair 26 | from you 30 54 67 
+Large round Archipelago 2 | nearest pair 11 | nearest pair 20 | from you 28 33 42 
+Large round Archipelago 3 | nearest pair 15 | nearest pair 38 | from you 38 48 50 
+Large round Small continents 1 | nearest pair 12 | nearest pair 39 | from you 39 53 70 
+Large round Small continents 2 | nearest pair 21 | nearest pair 38 | from you 38 61 72 
+Large round Small continents 3 | nearest pair 14 | nearest pair 46 | from you 48 51 54 
+Large round Inland seas 1 | nearest pair 14 | nearest pair 51 | from you 51 53 73 
+Large round Inland seas 2 | nearest pair 18 | nearest pair 46 | from you 46 58 68 
+Large round Inland seas 3 | nearest pair 14 | nearest pair 44 | from you 44 58 68 
+Large flat Continents 1 | nearest pair 66 | nearest pair 66 | from you 66 80 108 
+Large flat One landmass 1 | nearest pair 60 | nearest pair 60 | from you 60 93 95 
+Large flat Archipelago 1 | nearest pair 63 | nearest pair 63 | from you 63 81 106 
+Large flat Small continents 1 | nearest pair 57 | nearest pair 57 | from you 57 93 94 
+Large flat Inland seas 1 | nearest pair 72 | nearest pair 72 | from you 72 77 111 
+Small round Continents 1 | nearest pair 6 | nearest pair 18 | from you 18 23 28 
+Small round Continents 2 | nearest pair 6 | nearest pair 22 | from you 22 25 32 
+Small round One landmass 1 | nearest pair 13 | nearest pair 19 | from you 19 21 31 
+Small round One landmass 2 | nearest pair 9 | nearest pair 20 | from you 20 21 25 
+Medium round Continents 1 | nearest pair 14 | nearest pair 20 | from you 20 25 27 35 42 
+Medium round Continents 2 | nearest pair 9 | nearest pair 17 | from you 17 20 25 32 36 
+Medium round One landmass 1 | nearest pair 12 | nearest pair 15 | from you 19 28 30 36 47 
+Medium round One landmass 2 | nearest pair 8 | nearest pair 20 | from you 20 23 29 32 36 
+Large round Continents 1 | nearest pair 12 | nearest pair 21 | from you 21 25 30 35 35 36 49 58 58 58 72 
+Large round Continents 2 | nearest pair 11 | nearest pair 15 | from you 18 19 21 24 27 28 31 34 38 45 48 
+Large round One landmass 1 | nearest pair 12 | nearest pair 20 | from you 21 22 32 33 41 44 47 47 56 58 64 
+Large round One landmass 2 | nearest pair 12 | nearest pair 18 | from you 18 20 21 27 28 30 32 35 35 36 46 
+Huge round Continents 1 | nearest pair 17 | nearest pair 34 | from you 34 57 68 
+Huge round Continents 2 | nearest pair 34 | nearest pair 58 | from you 58 74 91 
+Colossal round Continents 1 | nearest pair 33 | nearest pair 46 | from you 71 81 87 90 104 113 113 132 141 150 151 164 168 169 186 

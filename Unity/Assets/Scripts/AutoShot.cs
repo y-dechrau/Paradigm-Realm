@@ -27,6 +27,7 @@ namespace ParadigmRealm
             i=Array.IndexOf(args,"-traceFlat");if(i>=0&&i+1<args.Length){Directory.CreateDirectory(args[i+1]);StartCoroutine(TraceFlat(args[i+1]));}
             i=Array.IndexOf(args,"-fullChecks");if(i>=0&&i+1<args.Length){Directory.CreateDirectory(args[i+1]);StartCoroutine(FullChecksProbe(args[i+1]));}
             i=Array.IndexOf(args,"-oldWorldCensus");if(i>=0&&i+1<args.Length){Directory.CreateDirectory(args[i+1]);StartCoroutine(OldWorldCensus(args[i+1]));}
+            i=Array.IndexOf(args,"-startProbe");if(i>=0&&i+1<args.Length){Directory.CreateDirectory(args[i+1]);StartCoroutine(StartProbe(args[i+1]));}
             i=Array.IndexOf(args,"-ruleChecks");if(i>=0&&i+1<args.Length){Directory.CreateDirectory(args[i+1]);StartCoroutine(RuleChecksProbe(args[i+1]));}
             i=Array.IndexOf(args,"-pageProbe");if(i>=0&&i+2<args.Length){probeFolder=autoSaveFolder=args[i+2];Directory.CreateDirectory(probeFolder);StartCoroutine(PageProbe(args[i+1],args[i+2]));}
             i=Array.IndexOf(args,"-goldProbe");if(i>=0&&i+2<args.Length){probeFolder=autoSaveFolder=args[i+2];Directory.CreateDirectory(probeFolder);StartCoroutine(GoldProbe(args[i+1],args[i+2]));}
