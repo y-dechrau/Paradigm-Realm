@@ -15,5 +15,4 @@ barbarians and ships 80%, riders and siege 85%, animals 70-85%"**. Drawing only:
 Checks: "the sizes of figures on the map" (`-ruleChecks`, 25 sets); `-hudShot <folder> -figureOnly` photographs a town with units,
 a barbarian and animals at four zooms. `comparison-mock-up.png` was made before the change and is not a screenshot of it.
 
-**State at the first backup:** rule checks and long checks passed; not yet seen in a real game window and not yet installed, because the
-owner was playing.
+**Installed in both builds and seen in a real game window** at four zooms (`on-screen-*.png`). Not hand-played.
