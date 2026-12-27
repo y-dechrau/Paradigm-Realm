@@ -66,7 +66,7 @@ public static class LandGround
    }
    o[py*w+px]=(c&0xffffffu)|((uint)(fade*255)<<24);
   }
-  if(s.skin!=0){int land=kind==Grass?0:kind==Savanna?16:kind==Bog?9:kind==Tundra?8:kind==Steppe?20:kind==Waste?10:kind==Crag?18:14;for(int k=0;k<o.Length;k++)if((o[k]>>24)!=0)o[k]=(o[k]&0xff000000u)|(PixelArt.SkinTone(o[k],land)&0xffffffu);}
+  if(s.skin!=0){int land=kind==Grass?0:kind==Savanna?16:kind==Bog?9:kind==Tundra?8:kind==Steppe?20:kind==Waste?10:kind==Crag?18:14;for(int k=0;k<o.Length;k++)if((o[k]>>24)!=0)o[k]=(o[k]&0xff000000u)|(PixelArt.SkinTone(o[k],land,s.skin)&0xffffffu);}
   return o;
  }
  // One thing to a cell of a grid that goes round the world: where it stands in the cell and its own numbers.

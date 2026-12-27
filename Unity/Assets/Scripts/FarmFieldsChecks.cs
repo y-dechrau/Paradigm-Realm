@@ -28,6 +28,23 @@ public static class FarmFieldsChecks {
   var none=all(4,6,40);none.farm=new bool[7];check(FarmFields.Paint(none).All(p=>p==0),"nothing is painted where nothing is farmed");
   var shore=all(4,6,40);shore.room=new float[FarmFields.RW*FarmFields.RH];check(FarmFields.Paint(shore).All(p=>p==0),"no field lies on water");
   check(a.Distinct().Count()>12&&a.Count(p=>p>>24==255)>w*h/2,"a farmed tile is covered with fields");
+  RiverShapesTogether(check);
+  // A tile keeps the colours of the world it was asked for in, whichever world is on screen by the time it is painted.
+  int shown=PixelArt.Skin;try{
+   Func<int,uint[][]> tiles=now=>{PixelArt.Skin=now;return new[]{LandGround.Paint(new SandGround.Site{kind=1,skin=1,col=4,row=6,width=40,scale=2}),SandGround.Paint(new SandGround.Site{skin=1,col=4,row=6,width=40,scale=2}),SeaGround.Paint(new SeaGround.Site{skin=1,col=4,row=6,width=40,scale=2,land=Enumerable.Repeat(4,SeaGround.Count).ToArray()})};};
+   var one=tiles(1);var two=tiles(2);for(int k=0;k<3;k++)check(one[k].Any(p=>p!=0)&&one[k].SequenceEqual(two[k]),"a tile keeps its own world's colours when the world on screen changes ("+k+")");
+  }finally{PixelArt.Skin=shown;}
  }
+ // The ground's painters ask for river shapes on several threads at once (26 Dec 2026: the shared list of shapes was damaged by it). Eight
+ // threads here ask for the same six hundred new shapes in step; every one must be given, and be the one shape the map keeps.
+ static void RiverShapesTogether(Action<bool,string> check)
+ {
+  const int Threads=8,Shapes=600;int from=shapeRound++*Shapes;/* new shapes at every run, or a second run would only read the list (ChatGPT's review) */var got=new PixelCanvas[Threads][];var bad=new Exception[Threads];int ready=0;var all=new System.Threading.Thread[Threads];
+  for(int t=0;t<Threads;t++){int me=t;got[me]=new PixelCanvas[Shapes];all[me]=new System.Threading.Thread(()=>{try{System.Threading.Interlocked.Increment(ref ready);while(System.Threading.Volatile.Read(ref ready)<Threads)System.Threading.Thread.SpinWait(20);for(int i=0;i<Shapes;i++)got[me][i]=PixelArt.RiverShape(true,ShapeOf(from+i),i%3);}catch(Exception e){bad[me]=e;}});all[me].IsBackground=true;all[me].Start();}
+  bool done=true;var clock=System.Diagnostics.Stopwatch.StartNew();foreach(var thread in all)done&=thread.Join((int)Math.Max(1,20000-clock.ElapsedMilliseconds));var first=bad.FirstOrDefault(e=>e!=null);int lost=0,wrong=0;
+  if(done&&first==null)for(int i=0;i<Shapes;i++){var kept=PixelArt.RiverShape(true,ShapeOf(from+i),i%3);if(kept==null||kept.p.All(p=>p==0))lost++;for(int t=0;t<Threads;t++)if(!ReferenceEquals(got[t][i],kept))wrong++;}
+  check(done&&first==null&&lost==0&&wrong==0,"rivers' shapes can be asked for on several threads at once ("+(first!=null?first.Message:!done?"a thread never finished":lost+" lost, "+wrong+" not the one kept")+")");
+ }
+ static int shapeRound;static int ShapeOf(int i){int down=i%6;return 63|(down+1)<<PixelArt.RiverDownShift|i*2655%4096<<PixelArt.RiverWidthShift;}
 }
 }

@@ -60,7 +60,7 @@ internal static double Per(double waves,double round,int by=1){return round>0?Ma
    if(fine)c=Stone(c,gx,gy,round);
    o[py*w+px]=(c&0xffffffu)|((uint)(fade*255)<<24);
   }
-  if(s.skin!=0)for(int k=0;k<o.Length;k++)if((o[k]>>24)!=0)o[k]=(o[k]&0xff000000u)|(PixelArt.SkinTone(o[k],3)&0xffffffu);
+  if(s.skin!=0)for(int k=0;k<o.Length;k++)if((o[k]>>24)!=0)o[k]=(o[k]&0xff000000u)|(PixelArt.SkinTone(o[k],3,s.skin)&0xffffffu);
   return o;
  }
  // How far inside the tile a point is from the sides that face other land: the painted swells must be gone there, because the plain

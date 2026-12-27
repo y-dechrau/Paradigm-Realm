@@ -125,7 +125,7 @@ public static class SeaGround
     }
    }
    if(mouth>0&&Water(t)){double fresh=1-Smooth((along+9)/9);if(fresh>0)c=Mix(c,RiverGround.ToneAt(mouth),fresh);}
-   if(s.skin!=0)c=PixelArt.SkinTone(c,Water(t)?t:4);
+   if(s.skin!=0)c=PixelArt.SkinTone(c,Water(t)?t:4,s.skin);
    o[py*w+px]=(c&0xffffffu)|((uint)(alpha*255)<<24);
   }
   return o;

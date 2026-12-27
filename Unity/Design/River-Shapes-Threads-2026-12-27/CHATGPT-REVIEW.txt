@@ -1,0 +1,16 @@
+**1. River cache fix — correct and complete for the reported corruption.** `PixelArt.cs:1798,1802,1826` safely publishes finished canvases and returns the winning instance even when several threads build the same shape. The scratch arrays are thread-local (`PixelArt.cs:1385`).
+
+**2. One remaining shared-state race.** `SandGround.cs:63`, `LandGround.cs:69` and `SeaGround.cs:128` check the captured `s.skin`, but `SkinTone` calls `SkinTo`, which reads the live static `PixelArt.Skin` (`FantasyLand.cs:75,86`). The main thread changes it at `FantasyLand.cs:94`. A realm switch during painting can produce mixed palettes within one canvas. Clearing the caches normally discards those outstanding results (`SandGroundMap.cs:18`, `SeaGroundMap.cs:21`), limiting visible impact. Pass the captured skin through to palette selection.
+
+I found no other unsafe shared-state access across the seven worker paths, including `hexCompose`, lookup tables, hill callbacks and retained Site arrays.
+
+**3. Cached canvases — no mutation found.** Consumers read the cached river and write into separate destinations, including `PixelArt.cs:1609–1610`, `FarmFieldsMap.cs:14–15` and `RiverGroundMap.cs:23`.
+
+**4. Stress check — sound assertions, imperfect regression coverage.**
+
+- `FarmFieldsChecks.cs:38–43` reuses deterministic keys. A second run in the same process can exercise exclusively cache hits, allowing a regression in concurrent insertion to pass.
+- `FarmFieldsChecks.cs:38–39` synchronises only the initial start. Scheduling determines actual overlap, so the broken implementation can occasionally pass. Sequential 20-second joins can also block for up to 160 seconds.
+
+The reference-identity assertion correctly checks `GetOrAdd` semantics. Use a fresh isolated cache per run for reliable insertion coverage.
+
+Read-only source review. I did not rerun the check or Unity. No files changed.

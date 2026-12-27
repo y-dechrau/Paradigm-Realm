@@ -1792,7 +1792,10 @@ namespace ParadigmRealm
             var cv=new PixelCanvas(CW,CH);var ov=River(mask,variant);for(int y=0;y<TH;y++)for(int x=0;x<TW;x++){uint c=ov.Get(x,y);if((c>>24)!=0)cv.Set(x,y,c);}
             return ToDiamond(cv);
         }
-        static readonly Dictionary<int,PixelCanvas> hexRivers=new Dictionary<int,PixelCanvas>();
+        // Shared between threads: the grass and sand painters ask for a river's shape on worker threads while the map draws. A plain
+        // Dictionary here was damaged when two of them added a shape at once, and then failed for good (found 26 Dec 2026 photographing the
+        // gateways). A finished shape is never changed. Any other cache a worker thread comes to use needs the same care.
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<int,PixelCanvas> hexRivers=new System.Collections.Concurrent.ConcurrentDictionary<int,PixelCanvas>();
         // A river's arms run from the centre to the edges in the mask, bending gently and fixed at both ends so that they join.
         static PixelCanvas HexRiver(int mask,int variant,int frame=0)
         {
@@ -1820,7 +1823,7 @@ namespace ParadigmRealm
                 bool rim=(cv.Get(x+1,y)>>24)==0||(cv.Get(x-1,y)>>24)==0||(cv.Get(x,y+1)>>24)==0||(cv.Get(x,y-1)>>24)==0;
                 o.Set(x,y,rim?Rgb(24,70,110):FlowTint(Hsh(x,y,5)>.9?Rgb(86,164,200):((x+y)%7!=0?Rgb(52,128,176):Rgb(64,140,184)),y*HW+x,frame));
             }
-            flowAlong=null;hexRivers[key]=o;return o;
+            flowAlong=null;return hexRivers.GetOrAdd(key,o);
         }
         // n9: the known terrain of the 3 x 3 block centred on this tile (row by row, -1 = unknown); (wx,wy) the tile's map position.
         public static PixelCanvas Compose(int[] n9,int wx,int wy,int frame,int riverMask)

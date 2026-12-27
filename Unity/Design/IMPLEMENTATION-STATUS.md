@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## River shapes asked for by several threads (27 Dec 2026; a fault mended)
+
+Implemented: the shared list of river shapes is safe for the painters' worker threads. See `Unity/Design/River-Shapes-Threads-2026-12-27/README.md`. Checked by csc-built engine checks only; not Unity playtesting; not hand-played.
+
 ## Hills before mountains (26 Dec 2026; drawing only)
 
 Implemented: hills run down before a mountain's foot, so that its trees and rocks are drawn whole. See `Unity/Design/Hills-Before-Mountains-2026-12-26/README.md`. Checked by csc-built engine checks and `-hudShot` runs only; not Unity playtesting; not hand-played.

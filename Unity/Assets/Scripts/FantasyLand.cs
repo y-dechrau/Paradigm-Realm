@@ -71,8 +71,9 @@ public static partial class PixelArt {
   /*20 cinder plains*/new[]{20,16,18, 54,42,44, 118,82,72, 82}};
  // Ember cracks across the Cinder plains: thin red seams where two slow values cross.
  static uint Embers(uint c,int gx,int gy){double n=VNoise(gx/19.0,gy/13.0,611),m=VNoise(gx/5.0,gy/4.0,613);double seam=Math.Abs(n-.5);return seam<.012&&m>.42?MixC(c,Rgb(232,84,30),.7):seam<.03&&m>.5?MixC(c,Rgb(150,40,24),.35):c;}
- static uint SkinTo(uint c,int t){
-  var table=Skin==2?HellTones:SkinTones;var s=t>=0&&t<table.Length?table[t]:null;if(s==null)return c;
+ static uint SkinTo(uint c,int t){return SkinTo(c,t,Skin);}
+ static uint SkinTo(uint c,int t,int skin){
+  var table=skin==2?HellTones:SkinTones;var s=t>=0&&t<table.Length?table[t]:null;if(s==null)return c;
   double l=(R(c)*.3+G(c)*.59+B(c)*.11)/255.0;uint to=l<.5?MixC(Rgb(s[0],s[1],s[2]),Rgb(s[3],s[4],s[5]),l*2):MixC(Rgb(s[3],s[4],s[5]),Rgb(s[6],s[7],s[8]),l*2-1);
   return MixC(c,to,s[9]/100.0);}
  // One ground pixel of the fantasy world. Meadows and downs carry drifts of violet flowers; hills and mountains in dry or cold
@@ -83,7 +84,8 @@ public static partial class PixelArt {
    uint other=MixC(SkinTo(c,20),SkinTo(c,8),cold/(dry+cold));return MixC(own,other,toned*(t==5?.5:1));}
   c=SkinTo(c,t);return t==0||t==7?Drift(c,gx,gy):c;}
  static uint Drift(uint c,int gx,int gy){double n=.7*VNoise(gx/27.0,gy/18.0,977)+.3*VNoise(gx/7.0,gy/5.0,979);return n>.56?MixC(c,Rgb(164,118,204),Math.Min(.55,(n-.56)*2.6)):c;}
- public static uint SkinTone(uint c,int t){return SkinTo(c,t);}// thread-safe: reads only the table
+ // For the painters on worker threads: the skin is the one their tile was asked for in, never the one on screen now (27 Dec 2026).
+ public static uint SkinTone(uint c,int t,int skin){return SkinTo(c,t,skin);}
  // A flat colour (mini-map, hill cover) in the fantasy world.
  public static uint SkinFlat(uint c,int t){return Skin==0?c:SkinTo(c,t);}
 }
