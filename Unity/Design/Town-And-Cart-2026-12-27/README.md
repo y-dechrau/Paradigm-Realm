@@ -16,4 +16,5 @@ Its other point, that the soft edges of a house are laid twice within the cart's
 `-hudShot <folder> -cartOnly` photographs a river town and a level town with the cart away and at the gate, at two zooms
 (`-cartSave <file>` adds the river towns of a copy of a save).
 
-**State at the first backup:** rule checks passed; not yet seen in a real game window and not yet installed, because the owner was playing.
+**Installed in both builds and seen in a real game window** (`on-screen-*.png`): the test towns, and Anarbad itself from a copy of the
+owner's autosave, each with the cart away (left) and arriving (right). Not hand-played.
