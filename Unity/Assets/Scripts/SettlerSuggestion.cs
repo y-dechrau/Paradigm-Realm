@@ -6,6 +6,7 @@ namespace ParadigmRealm { public partial class RealmGame {
  // The search is the settlement adviser's (SettlementOptions) and runs again only when the Settler, the turn or the units change.
  List<SettlementReport> suggestedSites=new List<SettlementReport>();long suggestionKey=long.MinValue;
  List<SettlementReport> SuggestedSites(Unit u){
+  if(tutorialGame)return new List<SettlementReport>();/* the lesson itself says where to settle */
   if(u==null||u.owner!=0||u.type!=0||world.result!=""){suggestedSites.Clear();suggestionKey=long.MinValue;return suggestedSites;}
   long key;unchecked{key=world.turn;key=key*31+u.id;key=key*31+u.x;key=key*31+u.y;key=key*31+world.units.Count;key=key*31+world.cities.Count;}
   if(key!=suggestionKey){suggestionKey=key;suggestedSites=world.SettlementOptions(u,3);}
@@ -45,6 +46,7 @@ namespace ParadigmRealm { public partial class RealmGame {
  }
  // The unit panel line, above "Compare settlement sites".
  void DrawSettlerPrompt(Unit u){
+  if(tutorialGame)return;
   var sites=SuggestedSites(u);
   if(sites.Count==0){GUILayout.Label("No good site found within 12 tiles yet. Explore farther, or found a city by hand.",small);return;}
   var best=sites[0];

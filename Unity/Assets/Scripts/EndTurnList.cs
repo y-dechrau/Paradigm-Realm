@@ -38,7 +38,7 @@ public partial class RealmGame {
   if(turnRunning||world==null||world.result!="")return;if(editorOn){status="Close the world editor (Ctrl+W) to end the turn.";return;}float now=Time.realtimeSinceStartup;
   // A held or doubled press does not end the next turn as well, nor confirm a list that has only just opened.
   if(now-turnBusyAt<.4f)return;
-  if(!endTurnList){if(OutstandingActions(true).Count>0){endTurnList=true;endTurnListAt=now;return;}}
+  if(!endTurnList){if(TutAllows("list")&&OutstandingActions(true).Count>0){endTurnList=true;endTurnListAt=now;return;}}
   else if(now-endTurnListAt<.35f)return;
   endTurnList=false;EndTurn();}
  bool EndTurnListShown(){return endTurnList&&world!=null&&world.result==""&&!turnRunning&&OutstandingActions().Count>0;}

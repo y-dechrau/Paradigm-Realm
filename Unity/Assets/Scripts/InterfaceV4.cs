@@ -114,7 +114,8 @@ namespace ParadigmRealm
              if(GUI.Button(new Rect(780,110,38,34),"◀",button)){OpenCityKeepOrigin(mine[(at-1+mine.Count)%mine.Count]);}
              if(GUI.Button(new Rect(822,110,38,34),"▶",button)){OpenCityKeepOrigin(mine[(at+1)%mine.Count]);}
              GUI.enabled=was;}
-            if(GUI.Button(new Rect(1055,110,180,34),"Back to map",button)){cityScreen=false;moodPanel=false;resourcePanel=false;GUI.FocusControl(null);var origin=world.cities.Find(a=>a.owner==0&&a.id==cityOrigin);if(origin!=null)FocusTile(origin.x,origin.y);cityOrigin=-1;GUIUtility.ExitGUI();}
+            TutMark("city:back",new Rect(1055,110,180,34));
+            if(GUI.Button(new Rect(1055,110,180,34),"Back to map",button)){CloseCityPage();GUIUtility.ExitGUI();}
             BeginCityFrame(c);DrawCityTiles(c,new Rect(40,150,440,520));
             if(moodPanel)DrawMoodPanel(c,new Rect(40,150,440,520));else if(resourcePanel)DrawResourcePanel(c,new Rect(40,150,440,520));
             DrawCityOverview(c,new Rect(495,150,370,520));DrawCityProduction(c,new Rect(880,150,355,520));

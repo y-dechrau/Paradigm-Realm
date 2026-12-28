@@ -119,7 +119,7 @@ public partial class RealmGame {
   GUI.Label(new Rect(110,20,260,26),"PARADIGM REALM",chBrand);GoldRule(110,50,190);
   ShadowLabel(new Rect(340+hdrMid,17,600,36),"THE CHRONICLE OF DISCOVERY",chTitle);GUI.Label(new Rect(340+hdrMid,47,600,24),"Technology & Civilisation",chSub);
   Fill(new Rect(370+hdrMid,59,110,1),NavyEdge);Fill(new Rect(800+hdrMid,59,110,1),NavyEdge);GUI.DrawTexture(new Rect(364+hdrMid,54,11,11),Diamond());GUI.DrawTexture(new Rect(905+hdrMid,54,11,11),Diamond());
-  {var close=new Rect(W-70,26,40,40);GUI.DrawTexture(close,RoundBox("navy",256,48,6,false));GUI.Label(close,"X",new GUIStyle(chTitle){fontSize=20});if(GUI.Button(close,GUIContent.none,GUIStyle.none)){researchScreen=false;techUnlocksView=false;GUIUtility.ExitGUI();}}
+  {var close=new Rect(W-70,26,40,40);TutMark("tech:close",close);GUI.DrawTexture(close,RoundBox("navy",256,48,6,false));GUI.Label(close,"X",new GUIStyle(chTitle){fontSize=20});if(GUI.Button(close,GUIContent.none,GUIStyle.none)){researchScreen=false;techUnlocksView=false;GUIUtility.ExitGUI();}}
   // ---- Age tabs ----
   for(int e=0;e<TechnologyCatalog.EraNames.Length;e++){
    var tab=new Rect(40+e*152,98,142,38);bool open=EraViewable(e),chosen=e==researchEra;
@@ -133,13 +133,13 @@ public partial class RealmGame {
   Fill(new Rect(14,140,W-354,1),new Color(.78f,.62f,.32f,.6f));
   // ---- The tree ----
   var view=new Rect(14,143,W-354,557);GUI.DrawTexture(view,StarFieldCached(),ScaleMode.ScaleAndCrop);
-  {int pending=world.PendingEdict(0);if(pending>=0){var strip=new Rect(view.x+16,view.y+8,view.width-32,30);if(GoldButton(strip,TechnologyCatalog.EraNames[pending]+" complete: choose an edict ▸")){techUnlocksView=true;techUnlockScroll=Vector2.zero;}view=new Rect(view.x,view.y+44,view.width,view.height-44);}}
+  {int pending=world.PendingEdict(0);if(pending>=0){var strip=new Rect(view.x+16,view.y+8,view.width-32,30);TutMark("tech:strip",strip);if(GoldButton(strip,TechnologyCatalog.EraNames[pending]+" complete: choose an edict ▸")){techUnlocksView=true;techUnlockScroll=Vector2.zero;}view=new Rect(view.x,view.y+44,view.width,view.height-44);}}
   var wheel=Event.current;var size=TreeSize();
   if(wheel.type==EventType.ScrollWheel&&wheel.control&&view.Contains(wheel.mousePosition)){float was=techZoom;techZoom=Mathf.Clamp(techZoom*(wheel.delta.y<0?1.12f:1/1.12f),.35f,1.6f);var at=wheel.mousePosition-view.position;researchScroll=new Vector2(Math.Max(0,(researchScroll.x+at.x)*techZoom/was-at.x),Math.Max(0,(researchScroll.y+at.y)*techZoom/was-at.y));wheel.Use();}
   if(wheel.button==2&&view.Contains(wheel.mousePosition)&&wheel.type==EventType.MouseDrag){researchScroll-=wheel.delta;wheel.Use();}
   float z=techZoom;var content=new Rect(0,0,Math.Max(view.width-16,size.x*z),Math.Max(view.height-16,size.y*z));
   float offX=Math.Max(0,(view.width-16-size.x*z)/2),offY=Math.Max(0,(view.height-16-size.y*z)/2);
-  researchScroll=GUI.BeginScrollView(view,researchScroll,content);
+  researchScroll=GUI.BeginScrollView(view,researchScroll,content);tutCardsFrom=view.position-content.position-researchScroll;tutCardsSeen=view;
   Rect Z(Rect q){return new Rect(offX+q.x*z,offY+q.y*z,q.width*z,q.height*z);}
   var shown=EraTechs(researchEra).ToList();
   // Arrows first, under the cards: from the right of a prerequisite to the left of what it opens.
@@ -159,7 +159,7 @@ public partial class RealmGame {
   if(Mathf.Abs(a.y-b.y)<.5f){float x0=Math.Min(a.x,b.x),x1=Math.Max(a.x,b.x);if(!dashed){Fill(new Rect(x0,a.y-th/2,x1-x0,th),ink);return;}for(float x=x0;x<x1;x+=10)Fill(new Rect(x,a.y-th/2,Math.Min(6,x1-x),th),ink);}
   else{float y0=Math.Min(a.y,b.y),y1=Math.Max(a.y,b.y);if(!dashed){Fill(new Rect(a.x-th/2,y0,th,y1-y0),ink);return;}for(float y=y0;y<y1;y+=10)Fill(new Rect(a.x-th/2,y,th,Math.Min(6,y1-y)),ink);}}
  void DrawChronicleCard(int i,Rect r,float z,List<int> available,GUIStyle sName,GUIStyle sPill,GUIStyle sBullet,GUIStyle sItalic,GUIStyle sButton,GUIStyle sBar){
-  bool known=world.tech[i],now=world.research==i,open=available.Contains(i),chosen=inspectedTech==i;
+  bool known=world.tech[i],now=world.research==i,open=available.Contains(i),chosen=inspectedTech==i;if(tutorialGame&&!known&&!now&&world.QueueReason(i)=="")TutMark("techcard:any",r,tutCardsFrom,tutCardsSeen);
   // A glow round the technology being researched.
   if(now)for(int k=4;k>=1;k--)Fill(new Rect(r.x-k*2*z,r.y-k*2*z,r.width+k*4*z,r.height+k*4*z),new Color(.98f,.78f,.35f,.07f*k));
   GUI.Box(r,"");
@@ -179,7 +179,7 @@ public partial class RealmGame {
    GUI.Label(new Rect(tx,r.y+66*z,tw,44*z),lines,sBullet);
    var low=new Rect(r.x+12*z,r.y+114*z,r.width-24*z,30*z);
    if(now)ProgressBar(new Rect(low.x,low.y+3*z,low.width,24*z),TechProgress(i)/(float)Math.Max(1,world.ResearchCost(i)),TechProgress(i)+" / "+world.ResearchCost(i)+" Science  ·  "+TurnsWords(i));
-   else if(open&&world.result==""){if(GoldButton(low,CostAndTurns(i),true,sButton)){world.SelectResearch(i);inspectedTech=i;GUIUtility.ExitGUI();}}
+   else if(open&&world.result==""){TutMark("tech:"+i,low,tutCardsFrom,tutCardsSeen);if(GoldButton(low,CostAndTurns(i),true,sButton)){world.SelectResearch(i);inspectedTech=i;GUIUtility.ExitGUI();}}
    else{Fill(new Rect(low.x,low.y,low.width,1),new Color(.78f,.62f,.32f,.5f));int q=world.ResearchQueue().IndexOf(i);FitLabel(new Rect(low.x,low.y+3*z,low.width,low.height-3*z),world.ResearchCost(i)+" Science  ·  "+(q>=0?"in the queue ("+(q+1)+")":Requires(i)),sItalic,Math.Max(6,(int)(8*z)));}
   }
   // The whole card chooses the technology for the panel on the right (after the buttons, which take the click first).
@@ -233,7 +233,7 @@ public partial class RealmGame {
   if(q.Count>5)GUI.Label(new Rect(qx+5*46,y+8,40,40),"+"+(q.Count-5),chBody);
   float addX=qx+Math.Min(5,q.Count)*46+(q.Count>5?40:0)+(q.Count>0?14:0);
   Fill(new Rect(addX-8,y+8,1,36),new Color(.78f,.62f,.32f,.6f));
-  {string why=inspectedTech<0?"Choose a technology first.":world.QueueReason(inspectedTech);var add=new Rect(addX+6,y+8,200,38);
+  {string why=inspectedTech<0?"Choose a technology first.":world.QueueReason(inspectedTech);var add=new Rect(addX+6,y+8,200,38);TutMark("tech:add",add);
    if(NavyButton(add,"+  Add technology",why=="")){int n=world.QueueTechnology(inspectedTech);status=n>1?"Queued "+World.TechNames[inspectedTech]+" with "+(n-1)+" prerequisite"+(n==2?"":"s")+" before it.":"Queued "+World.TechNames[inspectedTech]+".";}
    if(why!=""&&add.Contains(Event.current.mousePosition))GUI.Label(new Rect(add.x,add.y-22,320,20),why,new GUIStyle(chItalic){alignment=TextAnchor.MiddleLeft,fontSize=13});}
   // Zoom.

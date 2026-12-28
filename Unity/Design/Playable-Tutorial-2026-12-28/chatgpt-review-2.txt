@@ -1,0 +1,15 @@
+**Three remaining defects**
+
+- **Journey** — `TutorialGame.cs:49` accepts a destination one tile beside the marked place (`<=1`). It also accepts a Warrior already beside it with an unrelated order. Require the exact marked tile.
+- **Stopped Workers** — `TutorialGame.cs:73–76,149–151` correctly detects cancellation, and automatic help restarts the job. However, manual guidance can point to Farm or Mine when the Worker has no movement left. Starting work consumes all movement, and cancellation does not restore it (`World.cs:774,792–795`). Direct the player to End Turn first.
+- **Scout wording** — `TutorialGame.cs:92` still overstates its advantage. The Warak'aq matches the Scout’s movement (`World.cs:158`, `CivLore.cs:159,311`). “A Scout walks further than most units on foot” is accurate.
+
+**Other fixes look sound**
+
+- Defeat restarts the chapter while preserving the paused game. The defeat page exits correctly (`TutorialGameUI.cs:16–21,35–46`, `GameEnd.cs:46`).
+- `TutDrop()` is correctly placed in both game transitions (`RealmGame.cs:30,111`).
+- Pending confirmations are cleared (`TutorialGameUI.cs:23–28`).
+- `TutDoIt()` verifies the outcome before awarding completion (`TutorialGameUI.cs:60–61`).
+- Esc closes the town and restores camera focus in ordinary games too (`FoundationUI.cs:40`, `TutorialGameUI.cs:29`).
+
+**No ordinary-game regression identified.** Read-only source and diff review only. No compilation or Unity playtesting.

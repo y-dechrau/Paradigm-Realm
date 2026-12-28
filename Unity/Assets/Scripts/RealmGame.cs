@@ -27,7 +27,7 @@ namespace ParadigmRealm
         bool HasSavedGame(){return File.Exists(SavePath)||NamedSaves().Length>0;}
         string[] NamedSaves(){try{return Directory.GetFiles(Application.persistentDataPath,"earth-named-*.json").OrderByDescending(File.GetLastWriteTimeUtc).ToArray();}catch{return new string[0];}}
         void Load(){var candidates=NamedSaves().Concat(File.Exists(SavePath)?new[]{SavePath}:new string[0]);LoadFile(activeSavePath??candidates.OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault()??SavePath);}
-        void LoadFile(string path){try{var next=SaveCompaction.FromSave(File.ReadAllText(path));if(next!=null)next.UpgradeSave();if(next==null||!next.Valid())throw new Exception("Invalid or incompatible save.");world=next;world.dormantWorlds=true;world.lifeways=true;world.EnableStatecraft();world.EnableDiplomacyTech();world.EnableGarrisons();world.ForgetRumouredGates();world.PartRaiders();world.RetireMegatheriums();world.SettleFauna();world.RetireConcord();world.RebalanceOpinion();world.EnableMaterials();ResetDiplomacyUI();openingStory=false;renameText=world.civilisationName;selected=world.units.Where(u=>u.owner==0).Select(u=>u.id).DefaultIfEmpty(-1).First();cityId=-1;cityScreen=false;researchScreen=false;detailsScreen="";pauseMenu=false;loadScreen=false;Center();hasSession=true;mainMenu=false;activeSavePath=Path.GetFileName(path).StartsWith("earth-auto-")?null:path;status="Game loaded.";}catch(Exception e){status="Could not load: "+e.Message;}}
+        void LoadFile(string path){try{var next=SaveCompaction.FromSave(File.ReadAllText(path));if(next!=null)next.UpgradeSave();if(next==null||!next.Valid())throw new Exception("Invalid or incompatible save.");TutDrop();world=next;world.dormantWorlds=true;world.lifeways=true;world.EnableStatecraft();world.EnableDiplomacyTech();world.EnableGarrisons();world.ForgetRumouredGates();world.PartRaiders();world.RetireMegatheriums();world.SettleFauna();world.RetireConcord();world.RebalanceOpinion();world.EnableMaterials();ResetDiplomacyUI();openingStory=false;renameText=world.civilisationName;selected=world.units.Where(u=>u.owner==0).Select(u=>u.id).DefaultIfEmpty(-1).First();cityId=-1;cityScreen=false;researchScreen=false;detailsScreen="";pauseMenu=false;loadScreen=false;Center();hasSession=true;mainMenu=false;activeSavePath=Path.GetFileName(path).StartsWith("earth-auto-")?null:path;status="Game loaded.";}catch(Exception e){status="Could not load: "+e.Message;}}
         void NextUnit(){idleDue=false;ShowIdle(true);}
         void EndTurn(){if(turnRunning||world.result!="")return;turnRunning=true;StartCoroutine(RunTurn());}
         void Styles(){if(title!=null)return;title=new GUIStyle(GUI.skin.label){fontSize=26,fontStyle=FontStyle.Bold};heading=new GUIStyle(GUI.skin.label){fontSize=17,fontStyle=FontStyle.Bold};body=new GUIStyle(GUI.skin.label){fontSize=14,wordWrap=true};small=new GUIStyle(body){fontSize=12};button=new GUIStyle(GUI.skin.button){fontSize=13,wordWrap=true};}
@@ -39,7 +39,7 @@ namespace ParadigmRealm
         Matrix4x4 wideMatrix=Matrix4x4.identity,centredMatrix=Matrix4x4.identity;
         void Wide(){GUI.matrix=wideMatrix;centredNow=false;}
         void Centred(){GUI.matrix=centredMatrix;centredNow=true;}
-        void OnGUI(){if(Event.current.type!=EventType.Layout&&Event.current.type!=EventType.Repaint)FreezeWatch.Where(Event.current.type+" at "+Event.current.mousePosition+" on "+(cityScreen?"city screen":researchScreen?"research":detailsScreen!=""?detailsScreen:mainMenu?"main menu":"map")+(turnRunning?" during End Turn":"")+", turn "+(world!=null?world.turn:0));guiClock.Start();guiPasses++;try{if(!DrawStill())DrawInterface();}finally{guiClock.Stop();mapClock.Stop();hudClock.Stop();}}
+        void OnGUI(){if(Event.current.type!=EventType.Layout&&Event.current.type!=EventType.Repaint)FreezeWatch.Where(Event.current.type+" at "+Event.current.mousePosition+" on "+(cityScreen?"city screen":researchScreen?"research":detailsScreen!=""?detailsScreen:mainMenu?"main menu":"map")+(turnRunning?" during End Turn":"")+", turn "+(world!=null?world.turn:0));guiClock.Start();guiPasses++;try{if(!DrawStill()){if(tutorialGame&&Event.current.type==EventType.Repaint)tutMarks.Clear();DrawInterface();if(tutorialGame)DrawTutorialGame();}}finally{guiClock.Stop();mapClock.Stop();hudClock.Stop();}}
         void DrawInterface()
         {
             if(world!=null)world.EndVisibilityCache();compositeBudgetOn=false;SyncLandSkin();
@@ -52,6 +52,8 @@ namespace ParadigmRealm
             float scale=Mathf.Min(Screen.width/1280f,Screen.height/800f),wideW=Screen.width/(Screen.height/canvasH);
             if(wideW>1280.5f){scale=Screen.height/canvasH;MapW=Mathf.Floor(wideW);MapH=canvasH;wideMatrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(scale,scale,1));}
             else{MapW=1280;MapH=800;wideMatrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)/2,(Screen.height-800*scale)/2,0),Quaternion.identity,new Vector3(scale,scale,1));}
+            // Under the tutorial a full page leaves a strip at the bottom for the step in hand (TutorialGameUI.cs).
+            if(TutStrip()){float room=Screen.height*TutPageShare,s=Mathf.Min(Screen.width/1280f,room/800f);MapH=800;MapW=Mathf.Max(1280,Mathf.Floor(Screen.width/s));wideMatrix=Matrix4x4.TRS(new Vector3(Mathf.Max(0,(Screen.width-MapW*s)/2),(room-800*s)/2,0),Quaternion.identity,new Vector3(s,s,1));}
             centredMatrix=wideMatrix*Matrix4x4.Translate(new Vector3(MidShift,VShift,0));Wide();
             if(probeEvent!=null&&Event.current.type==EventType.Repaint){var injected=probeEvent;probeEvent=null;var at=injected.mousePosition;Event.current=injected;injected.mousePosition=at;}
             GUI.DrawTexture(FullCanvas,Texture2D.whiteTexture,ScaleMode.StretchToFill,false,0,UiBackground,0,0);
@@ -62,6 +64,7 @@ namespace ParadigmRealm
             if(artGallery){DrawGallery();return;}
             if(nameSetup){DrawNameSetup();return;}
             if(loadScreen){DrawLoadScreen();return;}
+            if(mainMenu&&tutorialPage){DrawTutorialPage();return;}
             if(mainMenu){DrawMainMenu();return;}
             Wide();
             HandleGlobalInput();
@@ -90,7 +93,7 @@ namespace ParadigmRealm
         // inside OnGUI, so the screen never changes between Unity's layout and repaint passes.
         void Update()
         {
-            FreezeWatch.Beat();MenuMusicStep();MapDrift();StillWatch();
+            FreezeWatch.Beat();TutTick();MenuMusicStep();MapDrift();StillWatch();
             if(turnRunning||world==null||editorOn||mainMenu||nameSetup||pauseMenu||guide||confirmNew||pendingUnit!=-1||cityScreen||researchScreen||detailsScreen!=""||world.result!="")return;
             if(gateScene==null&&world.gatesLocked){var found=world.NextNewGate();if(found!=null)StartGateScene(found);}
             // A seal one of your investigators has just read opens the gateway panel.
@@ -105,6 +108,7 @@ namespace ParadigmRealm
 
         void StartGame()
         {
+            TutDrop();
             if(setupCiv>=0&&setupCiv<CivilisationCatalog.Count&&!PeopleOpen(setupCiv)){setupCiv=CivilisationCatalog.Offered(false).First();setupGroup=0;}/* a people whose world is not yet mastered cannot be led (WorldMastery.cs) */int parsed; int chosenSeed=int.TryParse(seedText,out parsed)?parsed:Environment.TickCount&int.MaxValue; bool custom=setupCiv>=CivilisationCatalog.Count;World.variedStarts=true;world=World.New(chosenSeed,custom?proposedName:CivilisationCatalog.Names[setupCiv],setupMap,setupSpeed,1,0,setupSize,setupShape,setupCivs,custom?-1:setupCiv,customLeader,customPortrait,customTraitA,customTraitB,civGroupReal,hex:true,peoplesPerWorld:setupPeoples,level:setupLevel,wild:setupAnimals>0,rations:true,animalShare:World.AnimalShares[setupAnimals],climate:setupClimate,worlds:World.WorldsInPlay,fantasyRivals:setupFantasyRivals);World.variedStarts=false;world.aiProfile=setupProfile;world.religiousVictory=World.ReligiousChoices[Mathf.Clamp(setupFaith,0,World.ReligiousChoices.Length-1)];world.barbarians=setupBarbarians;world.nationalForces=true;world.dormantWorlds=true;world.lifeways=true;world.EnableStatecraft();world.EnableDiplomacyTech();world.EnableGarrisons();world.EnableMaterials();world.EnableDimensions();world.gods=GodsTest;setupPage=0;ResetDiplomacyUI();renameText=world.civilisationName;nameSetup=false;
             selected=world.units.First(u=>u.owner==0).id;cityId=-1;
             sideScroll=Vector2.zero;researchScreen=false;detailsScreen="";cityScreen=false;pauseMenu=false;activeSavePath=null;Center();hasSession=true;mainMenu=false;

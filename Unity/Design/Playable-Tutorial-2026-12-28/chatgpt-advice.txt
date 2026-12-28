@@ -1,0 +1,29 @@
+**I’d approve the playable tutorial, with one major architectural change.** Use nine deterministic chapter starting positions. Trying to repair *any* world state with `Stage(chapter)` is the biggest source of complexity and potential dead ends.
+
+### 1. Where players could get stuck
+
+- **First End Turn.** Outstanding actions require a second confirmation (`EndTurnList.cs:37–43`). Lifeways generates an opening decision during turns 1–3 (`Lifeways.cs:242–245`). Teach both or deliberately suppress them.
+- **Competing prompts.** Research, pantheon and production prompts take priority (`GuidePromptsUI.cs:40–44`). Gate discoveries, first contact and idle-unit selection can independently redirect the player (`RealmGame.cs:94–99`). Coordinate these centrally. Hiding their graphics alone leaves map input blocked (`FoundationUI.cs:139–140`, `TilePrompts.cs:11`).
+- **Full-page screens.** Research, details and city screens return before `DrawTutorial()` (`RealmGame.cs:73–81`). Reserve the instruction strip consistently across drawing, scaling and mouse coordinates.
+- **Ruins.** Searching the surface can leave `ruin=true` until another technology is acquired. Accept `oldDepths` as success (`OldWorld.cs:118–137`).
+- **Combat.** Raising requires service and an eligible town, then creates an order. Deployment needs space (`Forces.cs:88–104,176`). Camp attacks can kill the attacker (`Barbarians.cs:151–155`). Provide replacement troops and retry.
+- **Faith.** Pantheons require faith and may already be chosen (`Religion.cs:76–77`). The separate gods system is command-line gated (`GodsUI.cs:10`, `RealmGame.cs:108`).
+
+### 2. State leakage
+
+- Protect the unsaved session behind Resume (`MainMenuUI.cs:43–48`). Clear `activeSavePath` and isolate loading.
+- Guard Quick Save, Save As, overwrite and background autosave (`FoundationUI.cs:28,47,59–76`, `GuidePromptsUI.cs:32`).
+- Separate chapter progress from existing tutorial preferences, which ordinary new games reset (`Tutorial.cs:109–113`). Prevent permanent mastery unlocks (`WorldMastery.cs:82–88`).
+- Suppress spontaneous camp generation while retaining combat (`Barbarians.cs:60–61`, `BarbarianUI.cs:14`).
+
+### 3. Missing essentials
+
+Teach cancelling mistaken orders, skipping individual units, finding idle units, reopening cities, reading tile yields, escorting settlers, production queues and recovering from disorder (`RealmGame.cs:103,393`). Include **Restart chapter** throughout.
+
+### 4. What I’d cut
+
+Cut automatic completion of arbitrary skipped actions, mandatory hover exercises, compulsory pact acceptance and waiting through an entire age. Stage near-complete research instead.
+
+Keep all nine chapters, gold highlighting and Show Me. Make Continue resume a chapter checkpoint. Explain that keeping the prepared world preserves its unusual starting conditions.
+
+Static review only. I couldn’t verify Unity interaction, layout or save/load behaviour. No files changed.

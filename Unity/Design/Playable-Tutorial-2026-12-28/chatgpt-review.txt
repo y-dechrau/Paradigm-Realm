@@ -1,0 +1,146 @@
+I found **seven defects**, including two that affect the separation between the tutorial and an ordinary game.
+
+Read-only review completed. I changed no files and did not build or run Unity. The sequences below are traced from the source.
+
+All file references are relative to `Unity/Assets/Scripts/`.
+
+## 1. Critical — Defeat bypasses restoration of the paused game
+
+**Files:** `GameEnd.cs:46`, `FoundationUI.cs:125`, `World.cs:880`, `TutorialGameUI.cs:30–34,104`, `RealmGame.cs:30,110–115`.
+
+**Sequence**
+
+1. Play an ordinary game and return to the main menu without saving.
+2. Start tutorial chapter 1.
+3. Select each of the three starting units, open More and disband it permanently.
+4. Disbanding the last unit triggers defeat.
+5. Press **Main menu** on the defeat screen.
+6. Choose Resume, Load or New game.
+
+The defeat button sets `mainMenu=true` directly. It never calls `TutLeave()`.
+
+Consequently, Resume returns to the defeated tutorial. Loading or starting a game replaces `world` while `tutorialGame` remains true. The replacement game inherits the tutorial's saving restrictions and prompt suppression. Leaving the tutorial subsequently restores the original paused world, discarding the replacement game's progress.
+
+The tutorial panel is also hidden whenever `world.result` is nonempty, so its normal recovery buttons disappear at defeat.
+
+## 2. High — Military confirmations survive the tutorial and can act on another world
+
+**Files:** `MilitaryScreenUI.cs:45,71,103,151,180`, `ForcesUI.cs:14,21`, `Forces.cs:104,107,138,142`, `TutorialGameUI.cs:22–24,30–34,114,135–142`.
+
+**Sequence**
+
+1. Pause an ordinary game that has a military production order.
+2. Start chapter 6 and raise a formation.
+3. Click the cancellation button on its production order.
+4. Leave the confirmation unanswered.
+5. Use the tutorial strip's **Chapters** button and return to the ordinary game.
+6. Open Military.
+
+The tutorial's cancellation confirmation is still present. `TutScreensClear()` never clears `forcesConfirm` or `forcesConfirmDo`.
+
+If confirmed, the callback executes against the **currently active world**, using the tutorial order's numeric ID. If that ID matches an ordinary game's order, it cancels the ordinary order and loses its accumulated arms.
+
+The stale confirmation itself is reproducible independently of an ID collision. Actual cancellation of an ordinary order requires matching IDs.
+
+The same problem applies to the disband confirmation, whose callback can remove a matching refit order.
+
+## 3. High — Chapter 2 can advance without founding a town and then throw an exception
+
+**Files:** `TutorialGame.cs:29,56–60`, `TutorialGameUI.cs:47–52`, `RealmGame.cs:106`, `SettlementStrategy.cs:46–51`, `World.cs:460,500,512,517,527`.
+
+**Sequence**
+
+1. Start chapter 2 and select the Settler.
+2. At the Found step, press Space to spend its movement.
+3. Press **Do it for me**.
+4. Press **Do it for me** again at the naming step.
+5. Continue through the town explanation and unit-production step using the assistance buttons.
+6. Press **Do it for me** at the building step.
+
+Founding fails because the Settler has no movement remaining. Both assistance actions nevertheless mark their steps complete.
+
+There is now no town. `TutOpenCity()` silently returns, and `ChooseProject()` returns false. The building assistance then passes a null city to `TechAllows()`, which reaches `HasBuilding()` and dereferences it.
+
+Restart remains available, but the assistance route is broken.
+
+## 4. High — Cancelling a Worker job makes assistance waste turns and falsely report success
+
+**Files:** `TutorialGame.cs:32,72–76,118–119`, `TutorialGameUI.cs:48–52`, `RealmGame.cs:106`, `World.cs:541,792`.
+
+**Sequence**
+
+1. Start chapter 3 and begin the requested farm.
+2. Wait for the instruction to change to finishing the farm.
+3. Select the Worker and press X.
+4. Press **Do it for me**.
+
+The Worker now has no farming job. The assistance runs up to twelve complete turns without restarting it. `TutDoIt()` then unconditionally marks the step complete, even though there is no farm.
+
+The same failure occurs when cancelling the mine, and in chapter 7 when cancelling the road connection. The latter can consume twenty turns.
+
+This is a general defect in `TutDoIt()` at line 52. It records success after executing an action without checking whether the requested outcome was achieved.
+
+## 5. Medium — Chapter 2 teaches an incorrect Escape shortcut
+
+**Files:** `TutorialGame.cs:61,140`, `FoundationUI.cs:30–45`, `RealmGame.cs:70–78`, `InterfaceV4.cs:118`.
+
+**Sequence**
+
+1. Reach chapter 2's instruction to return from the town page.
+2. Follow the instruction to press Escape.
+3. Press Continue.
+
+Escape opens the pause menu. Continue returns to the town page. The lesson has not advanced.
+
+`HandleGlobalInput()` handles Research and other details pages explicitly, but has no corresponding city-screen close branch.
+
+The chapter 9 statement that Escape closes any page is also incorrect for this reason.
+
+## 6. Medium — Chapter 1 accepts the wrong journey
+
+**File:** `TutorialGame.cs:49–51`.
+
+**Sequence**
+
+1. Reach the Warrior's long-distance journey step.
+2. Right-click a different reachable destination sufficiently far away to leave an outstanding order.
+3. Wait for the lesson to advance.
+
+The completion condition accepts any `u.hasOrder`. It never checks whether that order leads to the marked destination.
+
+The following cancellation lesson can also complete automatically if the unintended journey finishes during the next turn. The player can therefore pass both teaching steps without performing the intended exercise.
+
+## 7. Low — The Scout lesson promises that exploration continues indefinitely
+
+**Files:** `TutorialGame.cs:97–98`, `EmpireSystems.cs:91,102,106,112,120,123,125`.
+
+The lesson says:
+
+> A Scout set to explore carries on until you give it another order.
+
+**Sequence**
+
+1. Set a Scout to Explore.
+2. Leave it exploring until it encounters a visible enemy, becomes trapped or exhausts the reachable unexplored land.
+3. Observe that exploration stops without another player order.
+
+The actual implementation explicitly stops exploration in each of these circumstances.
+
+## Areas where I found no separate defect
+
+| Area | Finding |
+|---|---|
+| Ctrl+S | Blocked by `FoundationUI.cs:47` while the tutorial is active. |
+| Autosaving | Guarded at `GuidePromptsUI.cs:32`. |
+| Save As | Absent from the tutorial pause menu, with the underlying save operation also guarded. |
+| Developer menu | The ordinary pause-menu entry is replaced, and Ctrl+W is guarded at `FoundationUI.cs:27`. |
+| Ordinary tutorial exit | `TutorialGameUI.cs:30–34` restores the retained world, save path, selection, camera and tile-yield preference. |
+| Quit | The existing confirmation warns that unsaved progress will be lost. I found no automatic save overwrite on quitting. |
+| Go on in this land | The existing paused-session warning and confirmation are present at `TutorialGameUI.cs:111,137–138`. The retained session is discarded only after confirmation. |
+| Starting a new game through chapter 9 | The tutorial is left before the ordinary new-game confirmation is opened. |
+| Missing named units | The lost-unit message and restart route are present at `TutorialGameUI.cs:49,141–142`. |
+| Ordinary gameplay with no tutorial running | I found no independent regression in the changed tutorial guards. |
+
+**Verification limitation:** I could not verify actual Unity mouse handling, panel overlap, ring placement at different resolutions, serialized save contents or the played tutorial checks. This was a source review only.
+
+I would address **1–4 before release**, particularly the defeat exit and the retained military callbacks.

@@ -92,7 +92,7 @@ public partial class RealmGame {
  bool LookedAround(){return Mathf.Abs(camI-lessonCamI)+Mathf.Abs(camJ-lessonCamJ)>.5f||Mathf.Abs(isoWidth-lessonZoom)>.5f;}
  bool WildInSight(){return world.animals!=null&&world.animals.Any(a=>world.Visible(a.x,a.y))||world.camps!=null&&world.camps.Any(c=>c.seen)||world.raiders!=null&&world.raiders.Any(r=>world.Visible(r.x,r.y));}
  // Called every frame before the screens are drawn: which full screens have been open since the lesson began.
- void NoteTutorialScreens(){if(tutorialStep<1&&tutorialReading<0)return;if(cityScreen){screensSince.Add("City");tutorialCitySeen=true;}if(researchScreen){screensSince.Add("Research");tutorialResearchSeen=true;}if(detailsScreen!="")screensSince.Add(detailsScreen);}
+ void NoteTutorialScreens(){if(tutorialGame)return;if(tutorialStep<1&&tutorialReading<0)return;if(cityScreen){screensSince.Add("City");tutorialCitySeen=true;}if(researchScreen){screensSince.Add("Research");tutorialResearchSeen=true;}if(detailsScreen!="")screensSince.Add(detailsScreen);}
  // ---- Order ----
  int LessonIndex(string id){return Array.FindIndex(Lessons,l=>l.id==id);}
  bool LessonDone(int i){return lessonsDone.Contains(Lessons[i].id);}
@@ -116,7 +116,7 @@ public partial class RealmGame {
  GUIStyle LessonText(){if(lessonText==null)lessonText=new GUIStyle(small){wordWrap=true,fontSize=13,clipping=TextClipping.Overflow};return lessonText;}
  const float PanelW=660,TextX=18;
  void DrawTutorial(){
-  if(world==null||world.result!="")return;
+  if(tutorialGame||world==null||world.result!="")return;/* the playable tutorial has its own panel (TutorialGameUI.cs) */
   bool was=GUI.enabled;GUI.enabled=true;
   if(lessonBook){DrawLessonBook();GUI.enabled=was;return;}
   // A lesson read from the book, whether or not the tutorial is on.
@@ -170,8 +170,8 @@ public partial class RealmGame {
   if(GUI.Button(new Rect(r.x+24,r.yMax-46,200,32),"Close",button))lessonBook=false;
   if(world!=null&&GUI.Button(new Rect(r.xMax-264,r.yMax-46,240,32),"Start the lessons again",button)){lessonBook=false;RestartTutorial();}
  }
- bool TutorialShown(){return (lessonBook||tutorialReading>=0||tutorialOn&&tutorialStep>0)&&world!=null&&world.result==""&&!guide;}
- Rect TutorialRect(){if(lessonBook)return new Rect(-4000,-4000,9000,9000);return tutorialMinimised&&tutorialReading<0?new Rect(384,LessonTop-VShift,132,30):new Rect(384,LessonTop-VShift,PanelW,tutorialPanelH);}
+ bool TutorialShown(){if(tutorialGame)return TutPanelShown();return (lessonBook||tutorialReading>=0||tutorialOn&&tutorialStep>0)&&world!=null&&world.result==""&&!guide;}
+ Rect TutorialRect(){if(tutorialGame)return TutPanelRect();if(lessonBook)return new Rect(-4000,-4000,9000,9000);return tutorialMinimised&&tutorialReading<0?new Rect(384,LessonTop-VShift,132,30):new Rect(384,LessonTop-VShift,PanelW,tutorialPanelH);}
  // Just below the research card (owner rule: no cut text; at y 44 the panel covered the end of the card on most displays).
  const float LessonTop=104;
  void DrawGuideFrame(Rect r){RealmFrame(r,.96f);}// the game's one border (RealmFrame.cs, owner request 4 Dec 2026)

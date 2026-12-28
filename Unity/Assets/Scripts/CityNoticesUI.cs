@@ -8,7 +8,7 @@ public partial class RealmGame {
  Rect NoticeRect{get{return new Rect(452+MidShift,46,380,NoticeDefence()!=""?152:118);}}
  // A unit was finished, that line is idle, and the realm is short of soldiers that no city can train: the advice to give ("" none).
  string NoticeDefence(){if(!NoticeShown())return "";var n=world.buildNotices[0];if(n.building)return "";var c=world.cities.Find(a=>a.id==n.city&&a.owner==0);if(c==null||c.build>=0)return "";return world.DefenceAdvice();}
- bool NoticeShown(){return world!=null&&world.buildNotices!=null&&world.buildNotices.Count>0&&world.result=="";}
+ bool NoticeShown(){return !tutorialGame&&world!=null&&world.buildNotices!=null&&world.buildNotices.Count>0&&world.result=="";}
  void DrawBuildNotice(){
   if(!NoticeShown())return;var n=world.buildNotices[0];var c=world.cities.Find(a=>a.id==n.city&&a.owner==0);if(c==null){world.buildNotices.RemoveAt(0);return;}
   var r=NoticeRect;GUI.Box(r,"");Fill(new Rect(r.x,r.y,r.width,2),UiAccent);var wrap=new GUIStyle(small){wordWrap=true};
@@ -31,7 +31,7 @@ public partial class RealmGame {
  }
  // Another leader calling: the portrait, what they want, and the way to answer.
  static Rect CallRect{get{return new Rect(432+MidShift,170,420,98);}}
- bool CallShown(){return world!=null&&world.result==""&&world.NextRivalCall()!=null;}
+ bool CallShown(){return !tutorialGame&&world!=null&&world.result==""&&world.NextRivalCall()!=null;}
  void DrawRivalCall(){
   var call=world.NextRivalCall();if(call==null||world.result!="")return;var r=CallRect;GUI.Box(r,"");Fill(new Rect(r.x,r.y,r.width,2),GlowGold);
   var n=world.nations[call.from];var face=n.portrait>=0?Portrait(n.portrait):null;if(face!=null)DrawPortrait(new Rect(r.x+8,r.y+8,48,64),face);

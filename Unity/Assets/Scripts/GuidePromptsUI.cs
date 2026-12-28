@@ -7,8 +7,8 @@ namespace ParadigmRealm {
 // can now build something new. They were spoken by the guide character with his picture and toast; the owner had him removed
 // on 12 Dec 2026, so they are plain words from an unnamed adviser.
 public partial class RealmGame {
- bool PantheonDue(){var n=world.nations[0];return n.pantheon<0&&n.faith>=World.PantheonCost&&world.PantheonReason(0)=="";}
- bool GuidePromptOpen(){return world!=null&&!turnRunning&&world.result==""&&!guide&&!confirmNew&&pendingUnit==-1&&((world.researchPrompts!=null&&world.researchPrompts.Count>0)||PantheonDue()||world.NextBuildPrompt()!=null);}
+ bool PantheonDue(){if(!TutAllows("pantheon"))return false;var n=world.nations[0];return n.pantheon<0&&n.faith>=World.PantheonCost&&world.PantheonReason(0)=="";}
+ bool GuidePromptOpen(){return (TutAllows("research")||TutAllows("pantheon"))&&world!=null&&!turnRunning&&world.result==""&&!guide&&!confirmNew&&pendingUnit==-1&&((world.researchPrompts!=null&&world.researchPrompts.Count>0)||PantheonDue()||world.NextBuildPrompt()!=null);}
  // The End Turn button runs the turn a little at a time, so the map keeps moving and never freezes.
  // The turn runs in slices with a frame drawn between them. The interface is locked meanwhile, so a slice grows with how long a
  // frame takes (owner report, 26 Nov 2026: with many animals and barbarians in view the frames between slices made turns long):
@@ -29,13 +29,14 @@ public partial class RealmGame {
     if(StillWanted()){yield return new WaitForEndOfFrame();TakeStill();}else yield return null;slice=stillReady?StillSliceMs:TurnSlice(frame.Elapsed.TotalMilliseconds);clock.Reset();clock.Start();}
   }
   steps.Dispose();turnStep=world.civCount;
-  if(AutoSaveDue()){string path=System.IO.Path.Combine(autoSaveFolder??Application.persistentDataPath,"earth-auto-"+(world.turn%3)+".json");var job=System.Threading.Tasks.Task.Run(()=>AtomicSave(path));while(!job.IsCompleted)yield return null;if(job.Exception!=null)world.Note("Autosave failed: "+job.Exception.GetBaseException().Message);}
+  if(!tutorialGame&&AutoSaveDue()){string path=System.IO.Path.Combine(autoSaveFolder??Application.persistentDataPath,"earth-auto-"+(world.turn%3)+".json");var job=System.Threading.Tasks.Task.Run(()=>AtomicSave(path));while(!job.IsCompleted)yield return null;if(job.Exception!=null)world.Note("Autosave failed: "+job.Exception.GetBaseException().Message);}
   status=world.result!=""?world.result:"Turn "+world.turn+". Choose your orders.";turnRunning=false;IdleTurnBegan();CheckTreasurer();
  }
+ internal float GuideFirstRow;// where the first choice stands, for the tests
  Rect GuidePanel(string line,float height,out float y,float textHeight=62){
   var box=new Rect(370,Mathf.Max(60,170-Mathf.Max(0,height-430)/2),540,height);Fill(FullCanvas,new Color(0,0,0,.35f));DrawGuideFrame(box);
   float tx=box.x+20,tw=box.width-40;GUI.Label(new Rect(tx,box.y+10,tw,24),AdviserName,hudTitle);
-  GUI.Label(new Rect(tx,box.y+36,tw,textHeight),line,new GUIStyle(body){wordWrap=true});y=box.y+44+textHeight;return box;
+  GUI.Label(new Rect(tx,box.y+36,tw,textHeight),line,new GUIStyle(body){wordWrap=true});y=box.y+44+textHeight;GuideFirstRow=y+16;return box;
  }
  void DrawGuidePrompt(){
   GUI.enabled=true;

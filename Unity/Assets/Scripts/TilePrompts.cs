@@ -8,7 +8,7 @@ namespace ParadigmRealm {
 public partial class RealmGame {
  int foundStage,foundUnit=-1;string foundName="",foundProblem="";
  bool tilePicker;int pickerX,pickerY;Vector2 pickerAt;
- bool PromptOpen(){return GameEndOpen()||StoryOpen()||MasteryPanelOpen()||gateScene!=null||gatePanel!=null||CampPanelOpen()||SitePanelOpen()||ValleyTalkOpen()||ComposeOpen()||DebtAdviserOpen()||foundStage>0||tilePicker||GuidePromptOpen()||FaithPromptOpen()||WayPromptOpen()||lessonBook||(tutorialOn&&tutorialStep==0&&!tutorialMinimised&&world!=null&&world.result=="");}
+ bool PromptOpen(){return GameEndOpen()||StoryOpen()||MasteryPanelOpen()||gateScene!=null||gatePanel!=null||CampPanelOpen()||SitePanelOpen()||ValleyTalkOpen()||ComposeOpen()||DebtAdviserOpen()||foundStage>0||tilePicker||GuidePromptOpen()||FaithPromptOpen()||WayPromptOpen()||lessonBook||(!tutorialGame&&tutorialOn&&tutorialStep==0&&!tutorialMinimised&&world!=null&&world.result=="");}
  void Found(){
   var u=Selected();string reason=world.FoundReason(u);
   if(u==null||reason!=""){status=reason==""?"Select a Settler first.":reason;return;}
@@ -24,14 +24,14 @@ public partial class RealmGame {
    // A promise to leave this land unsettled (ValleyTalks.cs): shown so you can knowingly keep or break it.
    {string promise=world.KeepPromiseWarning(0,u.x,u.y);if(promise!="")GUILayout.Label(promise,new GUIStyle(body){normal={textColor=new Color(1f,.55f,.4f)},wordWrap=true});}
    GUILayout.Space(10);
-   GUILayout.BeginHorizontal();if(Button("Yes, settle here")){foundStage=2;foundName=world.NewCityName(0);foundProblem="";GUI.FocusControl(null);}if(Button("No")){foundStage=0;status="Settling cancelled.";}GUILayout.EndHorizontal();
+   GUILayout.BeginHorizontal();if(FoundButton("Yes, settle here",box)){foundStage=2;foundName=world.NewCityName(0);foundProblem="";GUI.FocusControl(null);}if(Button("No")){foundStage=0;status="Settling cancelled.";}GUILayout.EndHorizontal();
   }else{
    GUILayout.Label("Name your city",heading);
    GUI.SetNextControlName("cityfound");foundName=GUILayout.TextField(foundName,32);GUI.FocusControl("cityfound");
    GUILayout.Label(foundProblem,small);GUILayout.Space(6);
    var e=Event.current;bool enter=e.type==EventType.KeyDown&&(e.keyCode==KeyCode.Return||e.keyCode==KeyCode.KeypadEnter);
    GUILayout.BeginHorizontal();
-   if(Button("Found city")||enter){foundProblem=world.CityNameProblem(foundName);if(foundProblem==""){var c=world.Found(u,foundName);foundStage=0;if(c!=null){OpenCity(c);status=c.name+" founded.";}/* owner request 1 Dec 2026: a new city opens its screen */else if(!world.units.Contains(u)){selected=-1;status="Colony founded. It is run from Empire, Gates and colonies.";}else status=world.ColonyGround(u)?world.ColonyReason(u):world.FoundReason(u);if(enter)e.Use();}}
+   if(FoundButton("Found city",box)||enter){foundProblem=world.CityNameProblem(foundName);if(foundProblem==""){var c=world.Found(u,foundName);foundStage=0;if(c!=null){OpenCity(c);status=c.name+" founded.";}/* owner request 1 Dec 2026: a new city opens its screen */else if(!world.units.Contains(u)){selected=-1;status="Colony founded. It is run from Empire, Gates and colonies.";}else status=world.ColonyGround(u)?world.ColonyReason(u):world.FoundReason(u);if(enter)e.Use();}}
    if(Button("Back"))foundStage=1;
    GUILayout.EndHorizontal();
   }

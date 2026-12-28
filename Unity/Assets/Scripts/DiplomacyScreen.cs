@@ -197,6 +197,7 @@ public partial class RealmGame {
   FooterFigure(150,"people",known.Length+" known civilisation"+(known.Length==1?"":"s"),"");FooterRule(330);
   FooterFigure(520,"compass","Influence "+world.nations[0].influence,"(+"+world.InfluencePerTurn(0)+" / turn)");FooterRule(720);
   FooterFigure(860,"people","Envoys "+world.EnvoysOut(0)+" / "+world.EnvoyLimit(0),"");FooterRule(990);
+  TutMark("dip:map",new Rect(1030,758,226,34));
   if(CourtButton(new Rect(1030,758,226,34),"","Return to Map",CourtNavy)){detailsScreen="";GUIUtility.ExitGUI();}
   if(councilHover!=null){var hs=new GUIStyle(courtText){fontSize=14,wordWrap=true,alignment=TextAnchor.UpperLeft};var mp=Event.current.mousePosition;float hw=320,hh=hs.CalcHeight(new GUIContent(councilHover),hw-20)+16;var hb=new Rect(Mathf.Clamp(mp.x+14,8,1272-hw),Mathf.Clamp(mp.y+18,8,740-hh),hw,hh);Fill(hb,new Color(.02f,.03f,.08f,.97f));Fill(new Rect(hb.x,hb.y,hb.width,1),CourtGold);Fill(new Rect(hb.x,hb.yMax-1,hb.width,1),CourtGold);GUI.Label(new Rect(hb.x+10,hb.y+8,hw-20,hh-16),councilHover,hs);}
   if(councilModal){GUI.enabled=true;DrawCouncilConfirm();}
@@ -299,6 +300,7 @@ public partial class RealmGame {
   CourtHeading(new Rect(x,y,w,22),"Latest Contact");y+=26;
   {string said=CurlQuotes(world.Greeting(o));var qs=new GUIStyle(courtItalic){fontSize=14,alignment=TextAnchor.UpperCenter};var qr=new Rect(x,y,w,side.yMax-16-4*38-6-y);while(qs.fontSize>10&&qs.CalcHeight(new GUIContent(said),qr.width)>qr.height)qs.fontSize--;GUI.Label(qr,said,qs);y+=66;}
   float by=side.yMax-16-4*38;bool war=world.AtWar(0,o);
+  TutMark("dip:audience",new Rect(x,by,w,34));
   if(CourtButton(new Rect(x,by,w,34),"handshake","Request Audience",CourtGoldFace)){OpenCourt(o);GUIUtility.ExitGUI();}
   if(CourtAction(new Rect(x,by+38,w,34),"coins",war?"Offer Peace Terms":"Propose Trade",!war&&world.Rivals(0,o)?"No dealings between rivals.":"",war?"Offer peace with gold and resources.":"Exchange gold, payments and resources.",CourtNavy)){OpenCourt(o);customDeal=true;GUIUtility.ExitGUI();}
   if(CourtButton(new Rect(x,by+76,w,34),"scroll","View Agreements",CourtNavy)){councilView=2;councilListScroll=Vector2.zero;}
@@ -457,6 +459,7 @@ public partial class RealmGame {
    // ---- Diplomatic actions ----
    CourtHeading(new Rect(left,y,wide2,22),"Diplomatic Actions");y+=28;float half=(wide2-10)/2;
    {bool has=world.Envoy(0,partner);string reason=world.EnvoyReason(0,partner);
+    TutMark("dip:envoy",new Rect(left,y,half,34));
     if(CourtAction(new Rect(left,y,half,34),"envoy",has?"Recall Envoy":"Send Envoy",has?"":reason,"An envoy at their court adds 1 to their opinion each turn up to +"+Pacts.EnvoyCap+", makes their fear of you fade twice as fast, and lets trust reach "+Pacts.EnvoyTrust+" without any agreement. You have "+world.EnvoyLimit(0)+" envoy"+(world.EnvoyLimit(0)==1?"":"s")+" (more in later ages); "+(world.EnvoyLimit(0)-world.EnvoysOut(0))+" free.",CourtGoldFace))world.SetEnvoy(0,partner,!has);
     bool rival=world.Rival(0,partner);string rr=rival?world.EndRivalReason(0,partner):world.RivalReason(0,partner);
     if(CourtAction(new Rect(left+half+10,y,half,34),"laurel",rival?"End Rivalry":"Name as Rival",rr,rival?"Stop naming them a rival; trade can resume.":"A public declaration: all trade with them stops, you gain 1 influence a turn, both opinions fall by 30, and after "+Pacts.CauseDelay+" turns you have a just cause for war. It stands for at least "+Pacts.MinTurns+" turns.",red)){if(rival)world.EndRivalry(0,partner);else if(world.DeclareRival(0,partner)){dipReply=(string.IsNullOrEmpty(pn.leader)?world.NationName(partner):pn.leader)+": \"A rival? Then we know where we stand.\"";dipReplyPartner=partner;}}
@@ -481,6 +484,7 @@ public partial class RealmGame {
   if(courtContentH>body.height+1)GoldScroll(new Rect(body.xMax-12,body.y,12,body.height),ref courtScroll.y,body.height,courtContentH);
   float bw=(wide2-20)/3;
   if(CourtButton(new Rect(left,by,bw,42),"book","More",navy)){diplomacyDiscuss=true;detailsScroll=Vector2.zero;}
+  TutMark("dip:leave",new Rect(left+bw+10,by,bw,42));
   if(CourtButton(new Rect(left+bw+10,by,bw,42),"gateway","Leave",navy)){diplomacyChooser=true;diplomacyDiscuss=false;claimsView=false;customDeal=false;requestsView=false;}
   {string warReason=world.WarReason(0,partner);string cause=world.CasusBelli(0,partner);var wr=new Rect(left+2*bw+20,by,bw,42);
    if(CourtAction(wr,"swords","Declare War",warReason,warReason!=""?"War is not possible now.":cause!=""?"You have a just cause: "+cause+". Only they will hold it against you.":"You have no just cause. "+(world.CausePending(0,partner)!=""?world.CausePending(0,partner)+" ":"Name them a rival or claim a city, then wait "+Pacts.CauseDelay+" turns. ")+"War without cause makes every civilisation that knows you fear and dislike you.",red)){pendingUnit=-2;pendingWars=new[]{partner};detailsScreen="";cityScreen=false;GUIUtility.ExitGUI();}}

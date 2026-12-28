@@ -81,7 +81,7 @@ public partial class RealmGame {
  // What the game in play has earned and this computer has not yet written down.
  void MasteryWatch()
  {
-  if(world==null||world.masteries==0||masteryShow>=0)return;int have=MasteryUnlocked(),fresh=world.masteries&~have&((1<<Mastery.Count)-1);if(fresh==0)return;
+  if(tutorialGame||world==null||world.masteries==0||masteryShow>=0)return;int have=MasteryUnlocked(),fresh=world.masteries&~have&((1<<Mastery.Count)-1);if(fresh==0)return;
   int which=0;while((fresh&(1<<which))==0)which++;
   if(masteryOverride>=0)masteryOverride|=1<<which;else{PlayerPrefs.SetInt(MasteryPref,have|(1<<which));PlayerPrefs.Save();}
   masteryShow=which;

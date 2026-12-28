@@ -10,7 +10,7 @@ public partial class RealmGame {
  bool faithsView;int waysCity=-1,waysPeople=-1,waysTurns=1,waysPick;Vector2 waysCityScroll,waysChronicleScroll,waysPracticeScroll;
  static readonly Color[] WayInk={new Color(.3f,.62f,.85f),new Color(.78f,.55f,.3f),new Color(.86f,.74f,.32f),new Color(.62f,.5f,.86f)};
  static readonly int[] VowLengths={15,20,30,40};
- bool WayPromptOpen(){return world!=null&&world.lifeways&&!turnRunning&&world.result==""&&!guide&&!confirmNew&&pendingUnit==-1&&!cityScreen&&detailsScreen==""&&!researchScreen&&world.NextWayChoice()!=null;}
+ bool WayPromptOpen(){return !tutorialGame&&world!=null&&world.lifeways&&!turnRunning&&world.result==""&&!guide&&!confirmNew&&pendingUnit==-1&&!cityScreen&&detailsScreen==""&&!researchScreen&&world.NextWayChoice()!=null;}
  void DrawWayPrompt(){
   var e=world.NextWayChoice();if(e==null)return;GUI.enabled=true;var choices=world.WayOptions(e);string text=world.WayChoiceText(e);
   var bodyStyle=new GUIStyle(body){wordWrap=true};var optionStyle=new GUIStyle(button){wordWrap=true,alignment=TextAnchor.MiddleLeft,padding=new RectOffset(12,12,4,4)};

@@ -39,7 +39,7 @@ public partial class World {
 }
 public partial class RealmGame {
  bool debtAdviserOpen;int debtShownArrears=-1,debtShownTurn=-99;
- bool DebtAdviserOpen(){return debtAdviserOpen&&world!=null&&world.result=="";}
+ bool DebtAdviserOpen(){return !tutorialGame&&debtAdviserOpen&&world!=null&&world.result=="";}
  // Called when your turn begins (GuidePromptsUI, after End Turn).
  void CheckTreasurer(){
   if(world==null||world.result!=""||!world.modernRules)return;var n=world.nations[0];

@@ -11,7 +11,7 @@ namespace ParadigmRealm {
 public partial class RealmGame {
  bool? tileYieldsPref;internal int tileYieldsDrawn;readonly Tile yieldScratch=new Tile();GUIStyle yieldDigit;
  internal bool TileYieldsOn{get{if(!tileYieldsPref.HasValue){try{tileYieldsPref=PlayerPrefs.GetInt("RealmTileYields",0)!=0;}catch{tileYieldsPref=false;}}return tileYieldsPref.Value;}
-  set{tileYieldsPref=value;if(!devRun){try{PlayerPrefs.SetInt("RealmTileYields",value?1:0);}catch{}}}}
+  set{tileYieldsPref=value;if(!devRun&&!tutorialGame/* a lesson never changes the saved choice */){try{PlayerPrefs.SetInt("RealmTileYields",value?1:0);}catch{}}}}
  // For test runs: shows or hides them without touching the saved choice.
  internal void TileYieldsForShots(bool on){tileYieldsPref=on;}
  void ToggleTileYields(){TileYieldsOn=!TileYieldsOn;status=TileYieldsOn?(isoWidth<48?"Tile yields are on: zoom in to see them. Press Y to hide them.":"Tile yields shown. Press Y to hide them."):"Tile yields hidden.";}

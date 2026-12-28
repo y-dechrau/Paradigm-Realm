@@ -337,7 +337,10 @@ namespace ParadigmRealm
                 // What the unit is doing, on its own line (owner request), with the time left for jobs and journeys; rank below.
                 string doing=world.Activity(u);if(!u.unfed&&(u.job>0||u.hasOrder))doing+=" — "+world.Remaining(u);if(u.stack!=0)doing=world.StackOf(u).Count+" in stack: "+doing;
                 FitLines(new Rect(tx,r.y+91,tw-8,27),doing,new GUIStyle(hudLabel){fontSize=13,normal={textColor=UiGold}});
-                FitLabel(new Rect(tx,r.y+118,tw-8,16),World.RankText(u)+world.GearText(u)+world.TieText(u),hudSmall,8);
+                // The whole line inside the card: first the short form of the victories, then without plain gear.
+                {string rank=World.RankText(u),gear=world.GearText(u),tie=world.TieText(u);var least=new GUIStyle(hudSmall){fontSize=8,wordWrap=false};Func<string,bool> wide=t=>least.CalcSize(new GUIContent(t)).x>tw-8;
+                 if(wide(rank+gear+tie))rank=rank.Replace("next rank at","next at");if(wide(rank+gear+tie)&&gear.Contains("Common"))gear="";if(wide(rank+gear+tie)&&rank.IndexOf(" (")>0)rank=rank.Substring(0,rank.IndexOf(" ("));
+                 FitLabel(new Rect(tx,r.y+118,tw-8,16),rank+gear+tie,hudSmall,7);}
                 DrawUnitActions(u,new Rect(r.x+10,r.y+136,r.width-20,56));
             }
             else if(c!=null)
@@ -387,6 +390,7 @@ namespace ParadigmRealm
                 var a=actions[i];bool active=a.Value=="Explore"&&u.exploring||a.Value=="Connect"&&u.connectOrder&&u.connectGoal<0||a.Value=="Road"&&u.connectOrder&&u.connectGoal>=0||a.Value=="Wake"||a.Value=="Less"||a.Value=="Move"&&moveMode||a.Value=="Road"&&roadMode||a.Value=="Unstack";
                 int barJob=a.Value=="Road"?1:a.Value=="Farm"?2:a.Value=="Mine"?3:a.Value=="Clear"?5:0;
                 bool enabled=GUI.enabled;GUI.enabled=enabled&&!(cityWorker&&(barJob>1||a.Value=="Skip"||barJob==1&&TownRoadWhy(u)!=""))&&(idle||a.Key==PixelArt.IconMore)&&(barJob==0||world.JobTechMissing(u.owner,barJob)=="");
+                TutMark("act:"+a.Value,new Rect(row.x+i*(w+6),row.y,w,row.height));
                 if(HudButton(new Rect(row.x+i*(w+6),row.y,w,row.height),a.Key,a.Value,active))
                 {
                     switch(a.Value)
@@ -428,7 +432,7 @@ namespace ParadigmRealm
                 GUILayout.Label("All orders",heading);
                 bool enabled=GUI.enabled;GUI.enabled=enabled&&world.result=="";
                 // Auto develop: the worker picks its own jobs each turn (roads, farms, mines, clearing) until told otherwise.
-                if(u.type==1&&Button(u.autoWork?"Stop auto develop":"Auto develop")){bool on=!u.autoWork;world.SetAutoWork(u,on);status=on?"Worker set to auto develop.":"Auto develop stopped.";}
+                if(u.type==1&&Button(u.autoWork?"Stop auto develop":"Auto develop")){bool on=!u.autoWork;world.SetAutoWork(u,on);status=on?"Worker set to auto develop.":"Auto develop stopped.";}if(u.type==1&&tutorialGame&&Event.current.type==EventType.Repaint)TutMark("more:auto",GUILayoutUtility.GetLastRect(),new Vector2(MorePanel.x+14,MorePanel.y+12)-sideScroll,MorePanel);
                 if(world.WorkerInCity(u))GUI.enabled=false;
                 if(u.type==1&&Button("Road to a destination [R, then click; Shift-click bends]"))RoadKey(u);
                 if(u.type==1&&world.WorkerInCity(u)){bool wasR=GUI.enabled;bool laying=u.connectOrder&&u.connectGoal>=0;string whyR=laying?"":TownRoadWhy(u);GUI.enabled=enabled&&world.result==""&&whyR=="";if(Button(laying?"Stop laying the road":"Lay the road into this town")){if(laying){world.CancelActivity(u);status="The worker stops laying the road.";}else{status=world.OrderTownRoad(u);townRoadKey=-1;}}GUI.enabled=wasR;if(whyR!="")GUILayout.Label(whyR,small);}
@@ -470,7 +474,7 @@ namespace ParadigmRealm
             if(tileCardText==null)tileCardText=new GUIStyle(hudCentre){wordWrap=true,clipping=TextClipping.Overflow};
             string described=string.Join("  •  ",features.ToArray());float wrapped=tileCardText.CalcHeight(new GUIContent(described),TileCard.width-16),extra=Mathf.Max(0,wrapped-20);tileCardGrow=extra+unitLines*19;
             {var grown=new Rect(TileCard.x,TileCard.y-tileCardGrow,TileCard.width,TileCard.height+tileCardGrow);
-             GUI.Box(grown,"");GUI.Label(new Rect(TileCard.x+8,TileCard.y+4-extra,TileCard.width-16,20+extra),described,tileCardText);
+             GUI.Box(grown,"");TutMark("hud:tile",grown);GUI.Label(new Rect(TileCard.x+8,TileCard.y+4-extra,TileCard.width-16,20+extra),described,tileCardText);
              float ly=grown.y+4;foreach(var a in present.Take(3)){string line=(a.owner==0?"":world.NationName(a.owner)+" ")+world.UnitName(a)+"  •  Attack "+World.Attack[a.type]+" / Defence "+World.Defence[a.type]+"  •  Health "+a.hp+"/10"+(a.owner==0?"  •  "+world.Activity(a):"");var ink=new GUIStyle(hudCentre);ink.normal.textColor=a.owner==0?UiGold:nations[a.owner];FitLabel(new Rect(grown.x+6,ly,grown.width-12,18),line,ink,8);ly+=19;}
              if(present.Count>3)GUI.Label(new Rect(grown.x,ly,grown.width,18),"and "+(present.Count-3)+" more",hudCentre);}
             float cx=TileCard.center.x-96;

@@ -24,7 +24,7 @@ public partial class RealmGame {
  // Called each frame from Update once no menu, screen or turn is in the way.
  void UpdateIdlePrompt(){
   if(idleWorld!=world){idleWorld=world;idleDue=false;idleWatched=-1;}
-  if(!IdlePrompt||devRun||PromptOpen()||moveMode||roadMode||dragUnit!=-1||dragging)return;
+  if(!IdlePrompt||tutorialGame||devRun||PromptOpen()||moveMode||roadMode||dragUnit!=-1||dragging)return;
   var u=Selected();
   if(u!=null&&NeedsOrders(u)){
    idleLast=new Vector2Int(u.x,u.y);idleWatched=u.id;

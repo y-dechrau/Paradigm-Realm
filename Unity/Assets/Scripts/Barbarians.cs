@@ -58,7 +58,7 @@ public partial class World {
   return moved;}
  void BarbariansTurn(){
   if(!barbarians)return;EnsureBarbarianLists();PartRaiders();BargainsTurn();var r=new Random(seed*53+turn*11);
-  if(turn>=BarbarianRules.CampsFrom&&camps.Count<CampLimit()&&r.Next(3)==0)SpawnCamp(r);
+  if(!keepAnimalsFromSpawning&&turn>=BarbarianRules.CampsFrom&&camps.Count<CampLimit()&&r.Next(3)==0)SpawnCamp(r);
   int era=BarbarianEra();
   foreach(var c in camps){
    c.hp=Math.Min(10,c.hp+1);if(!c.seen&&VisibleTo(0,c.x,c.y)){c.seen=true;Note("Your scouts have found a barbarian camp. Destroy it before its raiders grow bold ("+CampReward()+" gold to whoever burns it). Click the camp to pay it off or hire it.");}

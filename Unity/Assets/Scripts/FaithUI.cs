@@ -149,7 +149,7 @@ public partial class RealmGame {
  // The city screen's faith line: the two largest faiths and the unaffiliated.
  string FaithShareText(City c){var d=world.Demographics(c);var faiths=d.Where(a=>a.Key>=0&&a.Value>0).Take(2).Select(a=>world.FaithName(a.Key)+" "+a.Value+"%").ToList();int none=d.Last().Value;return (faiths.Count==0?"No faith yet":string.Join(", ",faiths.ToArray()))+(none>0&&faiths.Count>0?", none "+none+"%":"")+(world.IsHolyCity(c)?" (holy city)":"");}
  // ---------- the decision panel ----------
- bool FaithPromptOpen(){return world!=null&&world.modernRules&&!turnRunning&&world.result==""&&!guide&&!confirmNew&&pendingUnit==-1&&world.NextFaithEvent()!=null;}
+ bool FaithPromptOpen(){return !tutorialGame&&world!=null&&world.modernRules&&!turnRunning&&world.result==""&&!guide&&!confirmNew&&pendingUnit==-1&&world.NextFaithEvent()!=null;}
  void DrawFaithPrompt(){
   var e=world.NextFaithEvent();if(e==null)return;GUI.enabled=true;var choices=FaithCatalog.EventChoices[e.kind];
   var picture=Art("faith-event-"+e.kind);float ph=picture!=null?212:0;

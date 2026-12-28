@@ -43,7 +43,7 @@ public partial class RealmGame {
   GUI.enabled=was;
   if(FitButton(new Rect(bx+bw+18,by,bw,36),"How it was decided")){gameEndHidden=true;legendsOpen=false;detailsScreen="Victory";detailsScroll=Vector2.zero;researchScreen=false;cityScreen=false;ResetMapGesture();GUIUtility.ExitGUI();}
   if(FitButton(new Rect(bx,by+44,bw,36),"Look at the map")){gameEndHidden=true;status="The game is decided. GAME DECIDED, where End Turn was, brings the choices back.";GUIUtility.ExitGUI();}
-  if(FitButton(new Rect(bx+bw+18,by+44,bw,36),"Main menu")){gameEndHidden=false;mainMenu=true;GUI.FocusControl(null);GUIUtility.ExitGUI();}
+  if(FitButton(new Rect(bx+bw+18,by+44,bw,36),"Main menu")){gameEndHidden=false;if(tutorialGame)TutLeave(false);mainMenu=true;GUI.FocusControl(null);GUIUtility.ExitGUI();}
  }
  // Where End Turn is, once the game is decided: the way back to the choices.
  void DrawGameEndButton(){

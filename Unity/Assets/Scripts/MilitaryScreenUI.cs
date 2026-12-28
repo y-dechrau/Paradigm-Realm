@@ -38,7 +38,7 @@ public partial class RealmGame {
   GUI.matrix=MilMatrix();var e=Event.current;var m=e.mousePosition;
   var bg=Resources.Load<Texture2D>("UI/Military/military-screen");if(bg!=null)GUI.DrawTexture(new Rect(0,48,MilW,893),bg,ScaleMode.StretchToFill,false);
   // Back and the Units tab are the picture's own buttons.
-  bool backHit=SetupBig(new Rect(1378,88,214,36),""),unitsHit=SetupBig(new Rect(384,144,266,34),"");
+  TutMark("mil:back",new Rect(1378,88,214,36));bool backHit=SetupBig(new Rect(1378,88,214,36),""),unitsHit=SetupBig(new Rect(384,144,266,34),"");
   if(backHit){Centred();detailsScreen="";GUIUtility.ExitGUI();}
   if(unitsHit){Centred();militaryTab=1;detailsScroll=Vector2.zero;GUIUtility.ExitGUI();}
   if(!world.nationalForces){SetupWrite(new Rect(76,236,1500,60),"This game began before national forces: soldiers are trained in cities. Start a new game to raise them nationally.",new GUIStyle(setText){fontSize=19});Centred();return;}
@@ -121,6 +121,7 @@ public partial class RealmGame {
    if(why!="")SetupWrite(new Rect(r.x+72,r.y+72,r.width-80,30),why,new GUIStyle(milRed){fontSize=15},10);
    else if(lacks)SetupWrite(new Rect(r.x+72,r.y+72,r.width-80,30),"No connected "+second+": half as much again in arms.",new GUIStyle(milSmall){normal={textColor=ForceBad}},10);else if(at!=null){int lost=world.ConscriptionAfter(at,ForcesRules.Service[t])+world.ConscriptionContent(at);SetupWrite(new Rect(r.x+72,r.y+72,r.width-80,30),"From "+at.name+": "+world.MusterFree(at)+" of its "+world.MusterOf(at)+" service to spare"+(lost>0?"; costs it "+lost+" content":""),lost>0?new GUIStyle(milSmall){normal={textColor=ForceBad}}:milSmall,10);}
    bool w=GUI.enabled;GUI.enabled=w&&why=="";
+   if(why=="")TutMark("mil:raise",new Rect(r.xMax-127,r.y+6,115,33),view.position-forcesRaiseScroll,view);
    if(MilButton(new Rect(r.xMax-127,r.y+6,115,33),"Raise",false)){var res=world.Raise(0,t,at);status=res==""?world.UnitNameFor(0,t)+" ordered for "+at.name+": "+ForcesRules.Service[t]+" service reserved now; upkeep starts when it stands on the map.":res;}
    GUI.enabled=w;
    if(r.Contains(Event.current.mousePosition))forcesTip=world.UnitNameFor(0,t)+" ("+FormationRole(t)+")."+(world.KingdomLine(0,t)!=""?"\nYour kingdom's own: "+world.KingdomUnitOf(0,t).Text:"")+"\nPersonnel: "+ForcesRules.Service[t]+" service point"+(ForcesRules.Service[t]==1?"":"s")+", reserved when you approve.\nEquipment: "+cost+" arms from national output (+"+arms+" a turn), after the orders above it.\nUpkeep: about "+(World.Upkeep[t]+1)/2+"-"+World.Upkeep[t]+" gold a turn (less at home) from the turn it is deployed; national income "+(world.BudgetDetail(0).Net>=0?"+":"")+world.BudgetDetail(0).Net+" now, about "+(world.BudgetDetail(0).Net-(World.Upkeep[t]+1)/2)+" after."+(ForcesRules.Mounted(t)?"\nHorse support: 1 slot while it serves.":"")+(second!=""?"\nSecond material: "+second+(lacks?" is not connected, so it costs half as much again in arms.":" is connected."):"")+"\n"+string.Join("\n",World.CardWords(t).Select(x=>World.CardWordText(x,t)))+(why!=""?"\n"+why:"");

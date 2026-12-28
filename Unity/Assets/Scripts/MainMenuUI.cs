@@ -29,13 +29,15 @@ public partial class RealmGame {
   var side=new Rect(1088,100,552,692);MenuPanel(side);
   SetupHeading(1112,116,"Earth: The First Age");
   Line(new Rect(1108,162,512,1.5f),new Color(.72f,.56f,.3f));Line(new Rect(1108,165,512,1),new Color(.55f,.43f,.24f,.7f));
-  string welcome=hasSession?"Your game is paused. Save in the game to keep it after quitting.":HasSavedGame()?"A saved civilisation awaits your return.":"Found a settlement. Shape a civilisation. Your story begins on Earth.";
+  string welcome=hasSession?"Your game is paused. Save in the game to keep it after quitting.":HasSavedGame()?"A saved civilisation awaits your return.":"New here? The tutorial teaches the game in nine short chapters.";
   SetupWrite(new Rect(1114,180,500,84),welcome,new GUIStyle(setBody){fontSize=21},14);
-  bool load=SetupOption(new Rect(1122,300,484,52),"Load a saved game",false);
-  bool howTo=SetupOption(new Rect(1122,384,484,52),"How to play",false);
-  bool gallery=SetupOption(new Rect(1122,468,484,52),"Artwork gallery",false);
-  bool quit=SetupOption(new Rect(1122,552,484,52),"Quit",false);
-  if(status.StartsWith("Could not load")){var warn=new GUIStyle(setText){fontSize=17};warn.normal.textColor=warn.hover.textColor=new Color(1f,.72f,.6f);SetupWrite(new Rect(1114,630,500,90),status,warn,12);}
+  // The playable tutorial stands first (owner order, 28 Dec 2026); lit until it has been finished once.
+  bool learn=SetupOption(new Rect(1122,284,484,52),"Tutorial",TutFinished!=(1<<TutChapters.Length)-1);
+  bool load=SetupOption(new Rect(1122,354,484,52),"Load a saved game",false);
+  bool howTo=SetupOption(new Rect(1122,424,484,52),"How to play",false);
+  bool gallery=SetupOption(new Rect(1122,494,484,52),"Artwork gallery",false);
+  bool quit=SetupOption(new Rect(1122,564,484,52),"Quit",false);
+  if(status.StartsWith("Could not load")){var warn=new GUIStyle(setText){fontSize=17};warn.normal.textColor=warn.hover.textColor=new Color(1f,.72f,.6f);SetupWrite(new Rect(1114,636,500,90),status,warn,12);}
   {var foot=new GUIStyle(setText){fontSize=16,alignment=TextAnchor.MiddleCenter};foot.normal.textColor=foot.hover.textColor=new Color(.8f,.72f,.55f);SetupWrite(new Rect(1108,740,512,30),"Earth  ·  Pixel Realms Edition",foot,12);}
   // ---------- the foot, as on both New Game pages ----------
   Line(new Rect(32,806,1608,1.5f),new Color(.72f,.56f,.3f));Line(new Rect(32,809,1608,1),new Color(.55f,.43f,.24f,.7f));
@@ -46,6 +48,7 @@ public partial class RealmGame {
   if(open){
    if(start){if(hasSession)confirmNew=true;else nameSetup=true;Centred();GUIUtility.ExitGUI();}
    if(resume){if(hasSession)mainMenu=false;else Load();Centred();GUIUtility.ExitGUI();}
+   if(learn){tutorialPage=true;Centred();GUIUtility.ExitGUI();}
    if(load){Centred();OpenLoadScreen();}
    if(howTo){guide=true;Centred();GUIUtility.ExitGUI();}
    if(gallery){artGallery=true;Centred();GUIUtility.ExitGUI();}

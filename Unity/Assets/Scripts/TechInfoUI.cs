@@ -47,7 +47,7 @@ public partial class RealmGame {
   // Edicts: one to choose when an age is complete, and those already adopted.
   int pending=world.PendingEdict(0);
   if(pending>=0){KitHeading(new Rect(0,y,cw,22),TechnologyCatalog.EraNames[pending]+" complete");y+=26;y+=KitPara(0,y,cw,"Choose one edict. It is permanent.",kitSmall,KitWarn)+6;
-   for(int k=0;k<3;k++){float h=Mathf.Max(64,KitHeight(World.EdictTexts[pending][k],kitSmall,cw-20)+40);if(KitCard(new Rect(0,y,cw,h),null,World.EdictNames[pending][k],World.EdictTexts[pending][k],false)){world.ChooseEdict(0,pending,k);GUIUtility.ExitGUI();}y+=h+6;}y+=6;}
+   for(int k=0;k<3;k++){float h=Mathf.Max(64,KitHeight(World.EdictTexts[pending][k],kitSmall,cw-20)+40);if(k==0)TutMark("tech:edicts",new Rect(0,y,cw,h),area.position-techUnlockScroll,area);if(KitCard(new Rect(0,y,cw,h),null,World.EdictNames[pending][k],World.EdictTexts[pending][k],false)){world.ChooseEdict(0,pending,k);GUIUtility.ExitGUI();}y+=h+6;}y+=6;}
   var adopted=Enumerable.Range(0,TechnologyCatalog.EraCount).Where(e=>n.edicts!=null&&n.edicts[e]>=0).Select(e=>World.EdictNames[e][n.edicts[e]]).ToArray();
   if(adopted.Length>0){KitHeading(new Rect(0,y,cw,22),"Your edicts");y+=26;y+=KitPara(0,y,cw,string.Join(", ",adopted),kitSmall,KitIvory)+10;}
   // The age and what it is.

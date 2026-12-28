@@ -311,14 +311,14 @@ namespace ParadigmRealm
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);
         // This game's own window only (27 Nov 2026): looking a window up by title could find another copy of the game the owner is
         // playing, and send it the probe's clicks. With no window of our own the input is simply not sent.
-        static IntPtr ownWindow;
+        static IntPtr ownWindow;bool probeDouble;// a true double click, as Windows reports one
         static IntPtr OwnWindow(){
             if(ownWindow!=IntPtr.Zero)return ownWindow;uint me=(uint)System.Diagnostics.Process.GetCurrentProcess().Id,pid;
             var h=GetActiveWindow();if(h!=IntPtr.Zero){GetWindowThreadProcessId(h,out pid);if(pid==me)return ownWindow=h;}
             h=System.Diagnostics.Process.GetCurrentProcess().MainWindowHandle;if(h!=IntPtr.Zero){GetWindowThreadProcessId(h,out pid);if(pid==me)return ownWindow=h;}
             return IntPtr.Zero;}
         // Mouse events cannot be injected into OnGUI (groups forget the position), so they go to this game's own window as Windows messages.
-        void PostMouse(Event e){var h=OwnWindow();if(h==IntPtr.Zero)return;var at=new IntPtr(((int)e.mousePosition.y<<16)|((int)e.mousePosition.x&0xffff));PostMessage(h,0x0200,IntPtr.Zero,at);bool left=e.button==0;uint msg=e.type==EventType.MouseDown?(left?0x0201u:0x0204u):(left?0x0202u:0x0205u);PostMessage(h,msg,new IntPtr(e.type==EventType.MouseDown?(left?1:2):0),at);}
+        void PostMouse(Event e){var h=OwnWindow();if(h==IntPtr.Zero)return;var at=new IntPtr(((int)e.mousePosition.y<<16)|((int)e.mousePosition.x&0xffff));PostMessage(h,0x0200,IntPtr.Zero,at);bool left=e.button==0;uint msg=e.type==EventType.MouseDown?(left?(probeDouble&&e.clickCount==2?0x0203u:0x0201u):0x0204u):(left?0x0202u:0x0205u);PostMessage(h,msg,new IntPtr(e.type==EventType.MouseDown?(left?1:2):0),at);}
 #else
         void PostMouse(Event e){probeEvent=e;}
 #endif
@@ -344,8 +344,8 @@ namespace ParadigmRealm
              bool keepSession=hasSession;hasSession=false;mainMenu=true;nameSetup=false;loadScreen=false;guide=false;confirmNew=false;confirmQuit=false;yield return Frames(20);
              yield return Shot(folder,"menu-main.bmp");
              {var p=at(475,858);yield return ClickAt(p.x,p.y);}yield return Frames(3);Probe("New game opens the civilisation page",nameSetup&&setupPage==0);
-             nameSetup=false;mainMenu=true;yield return Frames(3);{var p=at(1364,410);yield return ClickAt(p.x,p.y);}yield return Frames(3);Probe("How to play opens the guide",guide);
-             guide=false;yield return Frames(3);{var p=at(1364,326);yield return ClickAt(p.x,p.y);}yield return Frames(3);Probe("Load a saved game opens the saved games",loadScreen);
+             nameSetup=false;mainMenu=true;yield return Frames(3);{var p=at(1364,450);yield return ClickAt(p.x,p.y);}yield return Frames(3);Probe("How to play opens the guide",guide);
+             guide=false;yield return Frames(3);{var p=at(1364,380);yield return ClickAt(p.x,p.y);}yield return Frames(3);Probe("Load a saved game opens the saved games",loadScreen);
              loadScreen=false;mainMenu=true;hasSession=true;yield return Frames(5);yield return Shot(folder,"menu-session.bmp");
              {var p=at(475,858);yield return ClickAt(p.x,p.y);}yield return Frames(5);Probe("New game in a session asks first",confirmNew);yield return Shot(folder,"menu-confirm.bmp");
              {var p=at(1000,499);yield return ClickAt(p.x,p.y);}yield return Frames(3);Probe("Cancel closes the question",!confirmNew&&mainMenu);
