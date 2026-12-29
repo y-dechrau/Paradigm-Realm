@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## No paint left on the ancient highways (29 Dec 2026; drawing only)
+
+Mended. The pale dashes along the old highways are gone; what is left is cracked and broken slabs. See `Relics-And-Highways-2026-12-26/README.md`. ChatGPT reviewed. Seen in the game window.
+
 ## A playable tutorial on the main menu (28 Dec 2026)
 
 Built. "Tutorial" on the main menu opens nine short chapters, from moving the map to winning, each on a small land of its own with a gold ring showing where to press. Finished chapters are remembered; a paused game is kept safe behind it. Esc now also closes the town page in every game. See `Playable-Tutorial-2026-12-28/README.md`. ChatGPT advised and reviewed twice. Every step played by the automatic test with real presses; not hand-played.

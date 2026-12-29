@@ -23,6 +23,8 @@ Owner: "add the best four and the amendments youve suggested. also look at addin
 - **No rule reads them.** The tile card says "The Giants' Road" until Engineering, then "Highway of the old world". A field hides one; the player's own road is drawn over it; three dunes in four are left off it.
 - Painted in whole tones at the ground's pixel size: two carriageways of slabs with a strip between them. An end beside unexplored land is painted as running on, so it tells nothing.
 
+- 29 Dec 2026, owner: "remove the paint lines on the ancient motor way, paint wouldnt survive a thousand years". The dashes along the middle of each carriageway are removed. The light edge of the slabs is sunlight and stays.
+
 ## Saving
 
 Version 51. `World.oldWorks` (tile * 64 + kind * 2 + depths) replaces `oldSites` (room for seven kinds; still read), `World.oldWays` (tile * 8 + directions). Both tile fields are `[NonSerialized]`; anything that copies a tile must copy both. Older saves keep their sites and are given highways; the four new kinds are for new games.
