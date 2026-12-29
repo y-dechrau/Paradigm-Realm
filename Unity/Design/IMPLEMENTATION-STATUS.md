@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 29 Dec 2026: sharper roads
+
+Owner: "Sharpen the roads". Roads of all six ages are drawn in fine whole pixels, meet without a gap at tile borders and run on unbroken over hills. See `Unity/Design/Road-Sharp-2026-12-29`.
+
 ## 29 Dec 2026: sharper farms
 
 Owner: "i think the farm sprites need to sharpen up as well". Fields, farm tracks and gusts are painted at the screen's own pixels, with crisper furrows, hedges and trees, and the ground no longer shows in dots where tiles meet. See `Unity/Design/Farm-Sharp-2026-12-29`.

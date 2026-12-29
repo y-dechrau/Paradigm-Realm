@@ -80,7 +80,7 @@ namespace ParadigmRealm
             else if(kind==15){}// a tile's whole border, smooth (PixelArt.HexBorder): a is the mask of frontier edges, b 1 the selection outline
             else if(cv!=null&&(kind==2||kind==3||kind==4&&(a<=6||a==9)))cv=hexShape?PixelArt.ToHex(cv):PixelArt.ToDiamond(cv);
             // Icons are drawn at four times their design size and sprites at twice, so they stay sharp on large screens.
-            tex=cv==null?null:kind==8?SoftTexture(PixelArt.Scale2x(PixelArt.Scale2x(cv))):kind==1||kind==6||kind==7||kind==9||kind==12||kind==13||kind==14||kind==5?SoftTexture(PixelArt.Scale2x(cv)):kind==15?BorderTexture(cv):kind==11||kind==4&&(a==7||a==8)?SoftTexture(cv):kind==2||kind==3||kind==4||kind==10?TileTexture(PixelArt.Scale2x(cv)):PixelTexture(cv);isoPictures[key]=tex;return tex;
+            tex=cv==null?null:kind==8?SoftTexture(PixelArt.Scale2x(PixelArt.Scale2x(cv))):kind==1||kind==6||kind==7||kind==9||kind==12||kind==13||kind==14||kind==5?SoftTexture(PixelArt.Scale2x(cv)):kind==15?BorderTexture(cv):kind==11?PixelTexture(cv):kind==4&&(a==7||a==8)?SoftTexture(cv):kind==2||kind==3||kind==4||kind==10?TileTexture(PixelArt.Scale2x(cv)):PixelTexture(cv);isoPictures[key]=tex;return tex;
         }
         bool AnimalNearPlayer(Animal a){foreach(var u in world.units)if(u.owner==0&&world.Distance(u.x,u.y,a.x,a.y)<=2)return true;return false;}
         void ClearIso()
@@ -112,12 +112,14 @@ namespace ParadigmRealm
             // Where river and road leave by the same side into another river tile, the road steps aside along that edge.
             for(int r=0;r<dirs;r++){int k=world.Hex?r:r*2+1;if((roadMask&(1<<k))==0||(riverMask&(1<<r))==0)continue;if(IsoKnownTerrain(world.Step(t.x,t.y,offI[r],offJ[r]))==7){shifted|=1<<k;if(((riverMask>>PixelArt.RiverDownShift)&7)-1==r)shifted|=256<<k;}}
             int era=RoadEra(t),variant=(t.x*7+t.y*3)%3;bool ford=!world.Bridged(t);string key=(world.Hex?"h":"s")+roadMask+"."+era+"."+riverMask+"."+variant+"."+shifted+(ford?"f":"");Texture2D tex;
-            if(!riverRoadPictures.TryGetValue(key,out tex)){var cv=PixelArt.RiverRoad(world.Hex,roadMask,era,riverMask,variant,shifted,ford,world.Hex?PixelArt.RoadFine:1);tex=world.Hex?SoftTexture(cv):TileTexture(PixelArt.Scale2x(PixelArt.ToDiamond(cv)));riverRoadPictures[key]=tex;}
+            if(!riverRoadPictures.TryGetValue(key,out tex)){var cv=PixelArt.RiverRoad(world.Hex,roadMask,era,riverMask,variant,shifted,ford,world.Hex?PixelArt.RoadFine:1);tex=world.Hex?PixelTexture(cv):TileTexture(PixelArt.Scale2x(PixelArt.ToDiamond(cv)));riverRoadPictures[key]=tex;}
             return tex;
         }
         // How the road lies on this tile: one of four wanderings by place, or a straight bridge on a river tile once the land's owner
         // has Bridge Building.
-        int RoadLook(Tile t){if(viewCities!=null&&viewCities.ContainsKey(t.y*world.Width+t.x))return PixelArt.RoadStub;return t.terrain==7&&world.Bridged(t)?PixelArt.RoadBridge:((t.x*73856093^t.y*19349663)&0x7fffffff)%4;}
+        // A town the player does not know of leaves no trace in the roads of land out of sight.
+        bool TownOnRoad(Tile t){City c;bool sees=world.Visible(t.x,t.y);if(viewCities!=null&&viewCities.TryGetValue(t.y*world.Width+t.x,out c)&&(c.owner==0||sees))return true;if(sees)return false;var n=world.At(t.x,t.y);return n!=null&&n.seen&&!string.IsNullOrEmpty(n.rememberedCity);}
+        int RoadLook(Tile t){if(TownOnRoad(t))return PixelArt.RoadStub;return t.terrain==7&&world.Bridged(t)?PixelArt.RoadBridge:((t.x*73856093^t.y*19349663)&0x7fffffff)%4;}
         int[] roadEras;int roadErasTurn=-1,roadEraProbe=-1;World roadErasWorld;
         int RoadEra(Tile t)
         {
@@ -429,7 +431,7 @@ namespace ParadigmRealm
         void DrawTileScene(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,float s,int frame){DrawTileGround(source,t,visible,i,j,sx,sy,s,frame,true);DrawTileUpper(source,t,visible,i,j,sx,sy,s);}
         // The tile's ground, field, road and border. life: the moving marks on the ground are drawn with it. That is always so except in the
         // new look's row-by-row drawing, which adds them with DrawTileLife when the tile's upper part is drawn (13 Dec 2026).
-        void DrawTileGround(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,float s,int frame,bool life)
+        void DrawTileGround(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,float s,int frame,bool life,bool roads=true)
         {
                 int width=world.Width;bool water=PixelArt.IsWater(world.ShownTerrain(source,t.terrain));
                 var old=GUI.color;if(!visible)GUI.color=Remembered;
@@ -439,11 +441,7 @@ namespace ParadigmRealm
                 if(world.Hex&&!water)DrawSand(source,ground);/* desert (SandGround.cs) */if(world.Hex&&!water)DrawRiver(source,ground,visible);/* the painted river (RiverGround.cs) */if(riverHere)DrawSea(source,ground,visible);if(world.Hex&&!water)DrawOldRoad(source,t,ground);/* a highway of the old world (OldRoads.cs) */if(world.Hex&&!water&&source.gateLink==0)DrawFields(source,ground);/* the fields are the farm (FarmFields.cs) */
                 if(!water&&t.farm&&world.Hex){if(visible&&life)DrawWheat(t,i,j,ground,s);}
                 else if(!water&&t.farm){var field=SpriteSlot("field-"+(IsoVariant(t.x,t.y)%3));if(t.terrain==7)GUI.DrawTexture(ground,RiverQuilt(t));else if(t.terrain==2&&ReliefOn){/* terraces on the slopes (HillRelief) */}else if(DrawFarmPicture(t,FarmRect(t,ground,s))){}else if(field!=null){float fw=ground.width*.86f,fh=fw*field.height/Mathf.Max(1,field.width);GUI.DrawTexture(new Rect(ground.center.x-fw/2,ground.center.y-fh/2,fw,fh),field,ScaleMode.StretchToFill,true);}else{var farm=IsoPicture(2,IsoVariant(t.x,t.y),0);if(farm!=null)GUI.DrawTexture(ground,farm);}if(visible&&life)DrawWheat(t,i,j,ground,s);}
-                if(t.road)
-                {
-                    var road=RoadPicture(t);if(road!=null)GUI.DrawTexture(ground,road);
-                }
-                else if(!water&&world.Hex&&world.OldRoadShown(source,t)){int join=OldRoadJoins(source);if(join!=0){var ramp=IsoPicture(11,join,RoadEra(t)|RoadLook(t)<<3);if(ramp!=null)GUI.DrawTexture(ground,ramp);}}/* a road that merges onto an ancient highway */
+                if(roads)DrawTileRoad(source,t,visible,ground);
                 // The living countryside (AmbientLife.cs): marks on the current, and the demonstration valley's mill.
                 if(life&&t.terrain==7){if(visible)DrawCurrent(t,ground,s);}
                 // Grass, sand, snow and water move on every kind of tile (AmbientTerrain.cs).
@@ -478,6 +476,18 @@ namespace ParadigmRealm
                 if(visible&&t.seen&&world.SeaOf(source)==0&&!viewCities.ContainsKey(t.y*width+t.x))DrawGroundLife(t,i,j,ground,sx,sy,s,t.farm||t.road);
                 if(world.valleyMill==source.y*width+source.x&&t.seen&&t.terrain==7){if(visible)ambientMill=ground;DrawMill(t,ground,s);}
                 GUI.color=old;
+        }
+        // The tile's road. The new look lays it once the ground of the row below is down too: that covered the ends of the roads, and left a gap
+        // at every tile's edge (29 Dec 2026).
+        void DrawTileRoad(Tile source,Tile t,bool visible,Rect ground,bool shaded=false)
+        {
+            var road=TileRoad(source,t);if(road==null)return;var old=GUI.color;if(!visible)GUI.color=Remembered;if(shaded)GUI.color*=new Color(.47f,.48f,.49f,1);/* as dark as the shaded ground under it */GUI.DrawTexture(ground,road);GUI.color=old;
+        }
+        Texture2D TileRoad(Tile source,Tile t)
+        {
+            if(t.road)return RoadPicture(t);
+            if(world.Hex&&!PixelArt.IsWater(world.ShownTerrain(source,t.terrain))&&world.OldRoadShown(source,t)){int join=OldRoadJoins(source);if(join!=0)return IsoPicture(11,join,RoadEra(t)|RoadLook(t)<<3);}/* a road that merges onto an ancient highway */
+            return null;
         }
         // Everything that stands on the tile: trees or farmstead, improvements, resource, city and colony.
         void DrawTileUpper(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,float s)

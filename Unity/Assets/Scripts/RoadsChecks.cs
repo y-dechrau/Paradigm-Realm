@@ -22,7 +22,25 @@ public static class RoadsChecks {
    foreach(var t in w.tiles)if(t.owner==0&&!w.cities.Any(q=>q.x==t.x&&q.y==t.y))t.road=false;w.ResetNetworksForChecks();foreach(var t in w.tiles)t.seen=true;
    cap=c;town=second;return w;}
   cap=null;town=null;return null;}
- public static void Run(){
+ // Owner, 29 Dec 2026: "Sharpen the roads". The map's own pictures: whole tones, nothing half clear, and each road reaching the very edge of its
+ // tile with the next tile's going on from it.
+ static void Sharp()
+ {
+  int F=PixelArt.RoadFine,W=PixelArt.HW*F,H=PixelArt.HH*F;var seen=new HashSet<string>();
+  for(int era=0;era<PixelArt.RoadEras;era++)
+  {
+   for(int look=0;look<4;look++)foreach(int mask in new[]{9,18,36,21,63,1})
+   {
+    var road=PixelArt.HexRoad(mask,era,look,F);if(road.w!=W||road.h!=H)throw new Exception("a road is painted at the ground's own grain");
+    if(road.p.Any(p=>p>>24!=0&&p>>24!=255))throw new Exception("age "+era+": a road has no soft edge");int tones=road.p.Where(p=>p!=0).Distinct().Count();if(tones>10)throw new Exception("age "+era+": a road is made of few tones ("+tones+")");
+   }
+   // East into west: the last column of one tile and the first of the next hold the same rows of road.
+   var a=PixelArt.HexRoad(9,era,0,F);var b=PixelArt.HexRoad(9,era,2,F);int apart=0,wide=0;for(int y=0;y<H;y++){bool l=a.p[y*W+W-1]!=0,r=b.p[y*W]!=0;if(l)wide++;if(l!=r)apart++;}if(wide<3||apart>2)throw new Exception("age "+era+": roads meet at the edge of a tile ("+wide+" pixels wide, "+apart+" apart)");
+   seen.Add(string.Join(",",a.p.Where(p=>p!=0).Distinct().OrderBy(p=>p).Select(p=>p.ToString("x")).ToArray()));
+  }
+  if(seen.Count!=PixelArt.RoadEras)throw new Exception("each age has its own road ("+seen.Count+")");
+ }
+ public static void Run(){Sharp();
   // 1. Caravans keep to the roads, and a town with no road to another town builds none.
   {City cap,town;var w=TwoTowns(out cap,out town,401);Check(w!=null,"two towns could be founded for the test");
    Check(!w.RoadToAnotherTown(cap)&&!w.RoadToAnotherTown(town),"with no road neither town leads to the other");

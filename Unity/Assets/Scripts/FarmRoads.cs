@@ -102,7 +102,7 @@ public partial class RealmGame {
   // Each farm's road is its own, so they are made a few to a frame; the ordinary road stands in until then.
   if(Time.frameCount!=farmRoadFrame){farmRoadFrame=Time.frameCount;farmRoadClock.Restart();}else if(farmRoadClock.ElapsedMilliseconds>=8)return null;
   if(farmRoadPictures.Count>1000){foreach(var old in farmRoadPictures.Values)if(old!=null)Destroy(old);farmRoadPictures.Clear();}
-  tex=PixelTexture(FieldPixels(PixelArt.FarmRoad(name,keepOff,mask,era,PixelArt.RoadFine),PixelArt.RoadFine/(int)FarmFields.Texel));/* as crisp as the fields it runs between */farmRoadPictures[key]=tex;return tex;
+  tex=PixelTexture(PixelArt.FarmRoad(name,keepOff,mask,era,PixelArt.RoadFine));/* as crisp as the fields it runs between */farmRoadPictures[key]=tex;return tex;
  }
 }
 }

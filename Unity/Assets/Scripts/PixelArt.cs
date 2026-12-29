@@ -116,7 +116,8 @@ namespace ParadigmRealm
         public const int RoadStub=8;
         static PixelCanvas PaintRoad(int w,int h,double cx,double cy,double[] ex,double[] ey,int mask,int era,double squash,int look=0,PixelCanvas river=null,double[] riverDist=null,Func<int,int,bool> onTile=null,double dryX=0,double dryY=0,bool ford=false,List<List<double[]>> laid=null,double laidX=0,double laidY=0,int fine=1)
         {
-            // fine: how many pixels of the picture to one design pixel. The map's roads are painted at RoadFine and softened
+            // fine: how many pixels of the picture to one design pixel. The map's roads are painted at RoadFine, in whole tones and with a
+            // smooth outline (RoadTexel); until 29 Dec 2026 they were painted finer and softened
             // (owner, 13 Dec 2026, night: "the roads look extremely pixelated"); the checks read the plain 1:1 picture.
             var cv=new PixelCanvas(w*fine,h*fine);var arms=new List<int>();for(int k=0;k<ex.Length;k++)if((mask&(1<<k))!=0)arms.Add(k);
             // Where three or more roads meet, a crossroads (owner, 13 Dec 2026, after Carcassonne, where roads end and meet at a
@@ -158,13 +159,31 @@ namespace ParadigmRealm
                 if(arms.Count>=3&&NewLook.On&&(look&(RoadBridge|RoadStub))==0){hub=true;hx=mx;hy=my;}
                 foreach(int k in arms)if(k!=a0&&k!=a1)curve(ex[k],ey[k],(ex[k]+cx)/2,(ey[k]+cy)/2,mx,my);
             }
+            bool crisp=fine>1,hexagon=squash!=1;double stoneX=0,stoneY=0;
+            if(crisp)
+            {
+                // Each road runs straight on a little past the edge of its tile, where the picture is cut: so its sides meet the next tile's, with no end drawn round.
+                if((look&RoadStub)==0||arms.Count>0){int laidTo=px.Count;foreach(int k in arms){double ux=ex[k]-cx,uy=(ey[k]-cy)*squash,mx=0,my=0;int near=0;for(int i=0;i<laidTo;i++){double dx=ex[k]-px[i],dy=(ey[k]-py[i])*squash;if(dx*dx+dy*dy<9){mx+=dx;my+=dy;near++;}}double turn=mx*ux+my*uy;if(near>2&&turn>0&&turn*turn>.4*(mx*mx+my*my)*(ux*ux+uy*uy)){ux=mx;uy=my;}/* the way it was going, unless it had turned sharply there */double ul=Math.Sqrt(ux*ux+uy*uy);if(ul<1)continue;ux/=ul;uy/=ul;for(int j=1;j<=8;j++){px.Add(ex[k]+ux*j*.5);py.Add(ey[k]+uy*j*.5/squash);pa.Add(j*.5);pt.Add(Math.Atan2(uy,ux));}}}
+                // The milestone stands clear of every road: up and to the right of the crossroads if there is room, or the nearest place that has it.
+                if(hub){double most=-1;foreach(var at in new[]{new[]{3.6,-2.6},new[]{-3.6,-2.6},new[]{0,-3.8},new[]{4.6,2.4},new[]{-4.6,2.4}}){double near=99;for(int i=0;i<px.Count;i++){double dx=hx+at[0]-px[i],dy=(hy+at[1]-py[i])*squash;near=Math.Min(near,Math.Sqrt(dx*dx+dy*dy));}if(near>most+.8){most=near;stoneX=hx+at[0];stoneY=hy+at[1];}}}
+            }
             for(int Y=0;Y<h*fine;Y++)for(int X=0;X<w*fine;X++)
             {
                 int x=X/fine,y=Y/fine;double fx=(X+.5)/fine,fy=(Y+.5)/fine;
-                double best=99,along=0,side=1;
-                for(int i=0;i<px.Count;i++){double dx=fx-px[i],dy=(fy-py[i])*squash,d=dx*dx+dy*dy;if(d<best){best=d;along=pa[i];side=Math.Cos(pt[i])*dy-Math.Sin(pt[i])*dx>=0?1:-1;}}
-                if(best>30)continue;double dd=Math.Sqrt(best)/RoadWidth;uint c=RoadPixel(era,dd,side,along/RoadPattern,X,Y);
-                if(hub)
+                double best=99,along=0,side=1,ox=0,oy=0,way=0;if(crisp&&hexagon&&!InHex(fx-cx,fy-cy,HW,.35))continue;
+                for(int i=0;i<px.Count;i++){double dx=fx-px[i],dy=(fy-py[i])*squash,d=dx*dx+dy*dy;if(d<best){best=d;ox=dx;oy=dy;way=pt[i];along=pa[i];side=Math.Cos(pt[i])*dy-Math.Sin(pt[i])*dx>=0?1:-1;}}
+                if(best>30)continue;double dd=Math.Sqrt(best)/RoadWidth;uint c;
+                if(crisp)
+                {
+                    // The line is known by points: between two of them the distance is taken to the line itself, or thin marks came and went like a bar code.
+                    double run=Math.Cos(way)*ox+Math.Sin(way)*oy;if(Math.Abs(run)<.7){dd=Math.Abs(Math.Cos(way)*oy-Math.Sin(way)*ox)/RoadWidth;along+=run;}
+                    double half=RoadHalf(era,along),inset=half-dd,low=ox*.5+oy*.86;bool plain=false;
+                    if(hub){double qx=fx-hx,qy=(fy-hy)*squash,r=Math.Sqrt(qx*qx+qy*qy)/RoadWidth,round=half+.8-r;plain=r<half+.4;if(round>inset){inset=round;low=qx*.5+qy*.86;}}
+                    c=inset<=0?0:RoadTexel(era,dd,inset,low>0,side,along/RoadPattern,plain,fx,fy);
+                    if(hub){double mx=fx-stoneX,my=fy-stoneY;if(Math.Abs(mx)<.5&&my<=.5&&my>-1.5)c=my<-1?Rgb(240,236,222):mx<0?Rgb(196,192,180):Rgb(150,146,136);else if(mx>=-.5&&mx<1&&my>.5&&my<1)c=Rgb(52,48,44);}
+                }
+                else c=RoadPixel(era,dd,side,along/RoadPattern,X,Y);
+                if(hub&&!crisp)
                 {
                     double qx=fx-hx,qy=(fy-hy)*squash,r=Math.Sqrt(qx*qx+qy*qy)/RoadWidth;
                     // The patch: plain surface inside, the road's own edge (kerb, ditch or ragged earth) round its rim.
@@ -181,26 +200,32 @@ namespace ParadigmRealm
                     else if(c==0)c=era<3?Rgb(150,146,140):Rgb(96,100,108);}}
                 if(c!=0)cv.Set(X,Y,c);
             }
-            return fine>1?Soften(cv,2):cv;
+            return cv;
         }
-        public const int RoadFine=4;
-        // A picture with its hard pixel edges smoothed: each pixel becomes the average of itself and its eight neighbours, by
-        // their opacity, so an edge fades over a pixel or two and speckle becomes grain.
-        static PixelCanvas Soften(PixelCanvas src,int passes)
+        // Two pixels to a design pixel, the size of the ground's own grain (SandGround.Texel). Owner, 29 Dec 2026: "Sharpen the roads", after the
+        // farms; they had been painted at four and smoothed since "the roads look extremely pixelated" (13 Dec), which was the coarse, speckled
+        // picture of one pixel: so no speckle, no holes in an edge and a smooth outline here.
+        public const int RoadFine=2;
+        // Half a road's width in RoadWidths: it wanders gently on the two earth roads.
+        static double RoadHalf(int era,double along){switch(era){case 0:return 1.75+.4*VNoise(along/8.0,1,813);case 1:return 2.7;case 2:return 2.4+.3*VNoise(along/8.0,1,817);case 3:return 2.8;case 4:return 3.0;default:return 2.9;}}
+        // One pixel of a road on the map, in whole tones (ChatGPT advised on the colours). d: how far from the centre line; inset: how far inside
+        // the edge; low: on the side away from the light, which has the dark rim; plain: at a crossroads, where no marks are laid.
+        static uint RoadTexel(int era,double d,double inset,bool low,double side,double along,bool plain,double x,double y)
         {
-            int w=src.w,h=src.h;var cur=src;
-            for(int pass=0;pass<passes;pass++)
+            bool rim=inset<.8;double patch=VNoise(x/3.0,y/2.2,811);
+            switch(era)
             {
-                var o=new PixelCanvas(w,h);
-                for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+                case 0:if(rim)return low?Rgb(112,82,52):Rgb(140,106,68);return !plain&&d<.55||patch>.78?Rgb(184,148,100):Rgb(160,124,80);
+                case 1:
                 {
-                    double a=0,r=0,g=0,b=0;int n=0;
-                    for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){int qx=x+dx,qy=y+dy;if(qx<0||qy<0||qx>=w||qy>=h)continue;uint c=cur.Get(qx,qy);double ca=(c>>24)/255.0;a+=ca;r+=R(c)*ca;g+=G(c)*ca;b+=B(c)*ca;n++;}
-                    if(a<=.02)continue;o.Set(x,y,Rgb((int)(r/a),(int)(g/a),(int)(b/a),(int)(a/n*255)));
+                    if(rim)return low?Rgb(104,100,92):Rgb(206,202,188);if(plain)return Rgb(158,154,144);
+                    double slab=along/2.8+(side>0?.5:0);int id=(int)Math.Floor(slab);if(slab-id<.22)return Rgb(122,119,112);double tone=Hsh(id,side>0?1:0,815);return tone>.6?Rgb(174,170,158):tone>.25?Rgb(158,154,144):Rgb(142,138,130);
                 }
-                cur=o;
+                case 2:if(rim)return low?Rgb(88,66,44):Rgb(120,94,62);if(!plain&&Math.Abs(d-1.0)<.4)return Rgb(98,74,50);return VNoise(along/9.0,3,819)>.55?Rgb(150,136,112):Rgb(146,116,78);
+                case 3:if(rim)return low?Rgb(98,92,80):Rgb(150,142,126);return !plain&&d<.8||patch>.8?Rgb(188,180,162):Rgb(168,160,144);
+                case 4:if(rim)return low?Rgb(176,172,158):Rgb(222,220,206);return !plain&&d<.5&&along/4.2-Math.Floor(along/4.2)<.55?Rgb(232,200,92):low&&inset<1.6?Rgb(48,50,56):Rgb(62,64,70);
+                default:if(rim)return low?Rgb(48,150,184):Rgb(108,226,238);return !plain&&d<.5?Rgb(242,246,252):Rgb(204,212,226);
             }
-            return cur;
         }
         // ---------- roads beside rivers (owner report, 11 Nov 2026: a road was painted along the river, on the water) ----------
         // Road builders keep a road off the water: it runs along the valley on the dry ground beside the river, clear of the bank,

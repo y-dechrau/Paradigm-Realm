@@ -57,7 +57,7 @@ public partial class RealmGame {
  static int LookHash(int x,int y,int salt){unchecked{int h=x*73856093^y*19349663^salt*83492791;h^=h>>13;h*=1274126177;h^=h>>16;return h&0x7fffffff;}}
 
  // ---------- drawing by rows ----------
- struct LookCell{public Tile source,t;public bool visible;public int i,j;public float sx,sy;}
+ struct LookCell{public Tile source,t;public bool visible,shaded;public int i,j;public float sx,sy;}
  struct LookPiece{public Rect r;public Texture2D tex;public float feet;public Color ink;}
  readonly List<LookCell> lookRowA=new List<LookCell>(),lookRowB=new List<LookCell>();readonly List<Vector2> lookUnseen=new List<Vector2>();
  readonly List<LookPiece> lookPieces=new List<LookPiece>(),lookShades=new List<LookPiece>(),lookBorders=new List<LookPiece>();readonly List<LookCell> lookBorderCells=new List<LookCell>();
@@ -73,7 +73,7 @@ public partial class RealmGame {
    next.Clear();if(at<n)at=LookGroundRow(at,next,s,frame,ref pooled);
    if(cur.Count>0)
    {
-    foreach(var c in cur)DrawBorder(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s),1f);/* the ground of the row below is down, so the line may lie over it */
+    foreach(var c in cur)DrawTileRoad(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s));/* so may the ends of its roads */ foreach(var c in cur)DrawBorder(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s),1f);/* the ground of the row below is down, so the line may lie over it */
     foreach(var c in cur)DrawOldBridge(c.source,c.t,c.sx,c.sy,s);/* what is left of the great bridges (OldBridge.cs) */
     foreach(var c in cur)DrawTileLife(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);
     lookPieces.Clear();lookShades.Clear();lookPhase=1;
@@ -105,7 +105,7 @@ public partial class RealmGame {
    if(source.seen&&!visible){if(pooled==knownPool.Count)knownPool.Add(new Tile());t=knownPool[pooled++];world.CopyKnown(source,t);}
    if(!source.seen){var keep=GUI.color;GUI.color=MistDeep;GUI.DrawTexture(TileRect(sx,sy,s),IsoPicture(4,5,0));GUI.color=keep;isoFog.Add(new Vector3(sx,sy,(i*7+j*13)&3));lookUnseen.Add(new Vector2(sx,sy));continue;}
    if(!visible)isoMist.Add(new Vector3(sx,sy,(i*5+j*11)&3));
-   DrawTileGround(source,t,visible,i,j,sx,sy,s,frame,false);
+   DrawTileGround(source,t,visible,i,j,sx,sy,s,frame,false,false);
    int high=0;if(t.owner>=0&&t.owner<nations.Length)for(int k=0;k<6;k++)
    {
     var beside=world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);if(beside!=null&&beside.seen&&world.KnownOwner(beside)==t.owner)continue;
@@ -141,7 +141,7 @@ public partial class RealmGame {
  // by rows as the map's are. The caller draws a row's ground and notes its tiles (LookCityCell); at the start of the next row,
  // and at the end, LookCityRow lays the scenery of the row before, whose row in front has its ground down by then.
  readonly List<LookCell> lookCityA=new List<LookCell>(),lookCityB=new List<LookCell>();
- void LookCityCell(Tile source,Tile t,bool visible,int i,int j,float sx,float sy){lookCityB.Add(new LookCell{source=source,t=t,visible=visible,i=i,j=j,sx=sx,sy=sy});}
+ void LookCityCell(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,bool shaded){lookCityB.Add(new LookCell{source=source,t=t,visible=visible,shaded=shaded,i=i,j=j,sx=sx,sy=sy});}
  void LookCityRow(float s,bool end)
  {
   for(int pass=0;pass<(end?2:1);pass++)
@@ -149,7 +149,7 @@ public partial class RealmGame {
    if(lookCityA.Count>0)
    {
     lookPieces.Clear();lookShades.Clear();lookPhase=1;
-    try{foreach(var c in lookCityA)DrawTileUpper(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);}finally{lookPhase=0;}
+    foreach(var c in lookCityA)DrawTileRoad(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s),c.shaded);try{foreach(var c in lookCityA)DrawTileUpper(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);}finally{lookPhase=0;}
     var keep=GUI.color;foreach(var p in lookShades){GUI.color=p.ink;GUI.DrawTexture(p.r,p.tex);}
     lookPieces.Sort(LookByFeet);foreach(var p in lookPieces){GUI.color=p.ink;GUI.DrawTexture(p.r,p.tex);}GUI.color=keep;
     foreach(var c in lookCityA)DrawTileUpper(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);

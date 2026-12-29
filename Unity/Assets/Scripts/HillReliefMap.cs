@@ -12,7 +12,7 @@ namespace ParadigmRealm { public partial class RealmGame {
  readonly Dictionary<int,ReliefShown> reliefs=new Dictionary<int,ReliefShown>();World reliefWorld;int[] reliefJobs=new int[1];/* paintings under way; each worker counts itself out, so a tile that scrolls off the screen never holds a place. A new array when the pictures are thrown away */float reliefSwept;
  internal int reliefPainted;
  bool ReliefOn{get{return LookOnMap&&LookArt("build-medieval-0")!=null;}}
- void ClearReliefs(){foreach(var e in reliefs.Values)if(e.tex!=null)Destroy(e.tex);reliefs.Clear();reliefJobs=new int[1];}
+ void ClearReliefs(){foreach(var e in reliefs.Values)if(e.tex!=null)Destroy(e.tex);reliefs.Clear();roadPixels.Clear();reliefJobs=new int[1];}
  static int ReliefKindOf(string kind){return kind=="hillsnow-"?HillRelief.Snow:kind=="hilldry-"?HillRelief.Dry:kind=="down-"?HillRelief.Downs:HillRelief.Rock;}
  // The country round a dry hill, which gives its ground: 0 sand, 1 savanna, 2 dry steppe, 3 wasteland (PixelArt.DryCover).
  int ReliefDryLand(Tile t)
@@ -70,15 +70,25 @@ namespace ParadigmRealm { public partial class RealmGame {
   int mineSpot=1+LookHash(t.x,t.y,53)%3;/* the place HillSpot stands the mine at */if(t.mine&&e.town.Count>=4){s.mine=true;s.mineX=e.town[mineSpot].x;s.mineY=e.town[mineSpot].y;}
   // The ground it stands on, exactly as DrawSand paints it.
   double scale=e.want>0?e.want:2;int[] lands;GroundLook(source,GroundKindOf(source),out lands);var gs=new SandGround.Site{skin=PixelArt.Skin,kind=Math.Max(0,GroundKindOf(source)),col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale,lands=lands};s.ground=(x,y,tx,ty)=>SandGround.At(gs,x,y,tx,ty);
-  Texture2D road=t.road?RoadPicture(t):null;
-  unchecked{sig=sig*31+s.street;sig=sig*31+(long)(s.townAt*10);sig=sig*31+s.wall;sig=sig*31+(long)s.wallAt;sig=sig*31+(s.farm?1:0);sig=sig*31+(s.mine?1:0);sig=sig*31+gs.skin;sig=sig*31+gs.kind;sig=sig*31+(long)(scale*1000);if(lands!=null)foreach(int k in lands)sig=sig*31+k;sig=sig*31+(road==null?0:road.GetInstanceID());}
+  if(e.tex==null&&System.Threading.Volatile.Read(ref reliefJobs[0])>=12)return e;
+  // Its own road, and those of the tiles round it: a hill leans out over its neighbours, and had painted their roads out there (29 Dec 2026).
+  bool road=false;var ways=new Texture2D[7];for(int k=0;k<7;k++){var n=k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);if(n==null||!n.seen)continue;ways[k]=TileRoad(n,k==6?t:world.KnownTile(n));if(ways[k]!=null)road=true;}
+  unchecked{sig=sig*31+s.street;sig=sig*31+(long)(s.townAt*10);sig=sig*31+s.wall;sig=sig*31+(long)s.wallAt;sig=sig*31+(s.farm?1:0);sig=sig*31+(s.mine?1:0);sig=sig*31+gs.skin;sig=sig*31+gs.kind;sig=sig*31+(long)(scale*1000);if(lands!=null)foreach(int k in lands)sig=sig*31+k;foreach(var way in ways)sig=sig*31+(way==null?0:way.GetInstanceID());}
   if(sig==e.sig&&e.tex!=null){e.due=now+.6f+(cell%13)*.03f;return e;}
   if(System.Threading.Volatile.Read(ref reliefJobs[0])>=12)return e;
-  if(road!=null){var px=ReadArtPixels(road);int rw=road.width,rh=road.height;s.road=(x,y)=>{int ix=(int)((x+32)/64*rw),iy=(int)((y+20)/40*rh);return ix<0||iy<0||ix>=rw||iy>=rh?0u:px[iy*rw+ix];};}
+  if(road)
+  {
+   var px=new uint[7][];var rw=new int[7];var rh=new int[7];for(int k=0;k<7;k++)if(ways[k]!=null){px[k]=RoadPixels(ways[k]);rw[k]=ways[k].width;rh[k]=ways[k].height;}
+   Func<int,double,double,uint> on=(k,x,y)=>{if(px[k]==null)return 0;int ix=(int)Math.Floor((x+32)/64*rw[k]),iy=(int)Math.Floor((y+20)/40*rh[k]);return ix<0||iy<0||ix>=rw[k]||iy>=rh[k]?0u:px[k][iy*rw[k]+ix];};
+   s.road=(x,y)=>{if(HillRelief.Beyond(x,y)<.97)return on(6,x,y);uint q=on(6,x,y);for(int k=0;k<6&&(q>>24)==0;k++)q=on(k,x-SandGround.NearX[k],y-SandGround.NearY[k]);return q;};
+  }
   var count=reliefJobs;System.Threading.Interlocked.Increment(ref count[0]);e.jobSig=sig;e.jobScale=scale;e.job=Task.Run(()=>{try{return ReliefFit(HillRelief.Paint(s),scale);}finally{System.Threading.Interlocked.Decrement(ref count[0]);}});
   if(now-reliefSwept>5&&reliefs.Count>900){reliefSwept=now;var old=new List<int>();foreach(var p in reliefs)if(now-p.Value.used>8&&p.Value.job==null)old.Add(p.Key);foreach(int k in old){if(reliefs[k].tex!=null)Destroy(reliefs[k].tex);reliefs.Remove(k);}}
   return e;
  }
+ // A road picture's pixels, read back once: hills side by side share the same few.
+ readonly Dictionary<Texture2D,uint[]> roadPixels=new Dictionary<Texture2D,uint[]>();
+ uint[] RoadPixels(Texture2D road){uint[] px;if(roadPixels.TryGetValue(road,out px))return px;if(roadPixels.Count>=256)roadPixels.Clear();return roadPixels[road]=ReadArtPixels(road);}
  // The painter's picture at the screen's own pixels: each takes the painted point it lies on, as the level ground does (SandGround.Snap), never a
  // mean of several, so the two are equally sharp and run on into each other. Its corner lies a whole number of pixels from the ground picture's.
  static int ReliefX0(double scale){return (int)Math.Floor((FarmFields.Side-HillRelief.Left)*scale);}

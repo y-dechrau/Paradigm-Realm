@@ -77,6 +77,22 @@ public partial class RealmGame {
    foreach(var t in picks){isoWidth=128;FocusTile(t.x,t.y);yield return Frames(80);Quiet();Debug.Log("PROBEINFO bridge picture "+z+" ways "+world.OldBridgeWays(t,t)+" terrain "+t.terrain+(z<own?" of the save itself":""));yield return Shot(folder,"bridge-"+(z++)+".bmp",10);}
    Application.Quit();yield break;
   }
+  // "-blurRoads": a net of roads round one place on every kind of ground, over a river and up a hill, in every age, at the zooms the map is played at; in the copy only.
+  if(args.Contains("-blurRoads"))
+  {
+   if(world.animals!=null)world.animals.Clear();if(world.raiders!=null)world.raiders.Clear();world.seeAll=true;foreach(var t in world.tiles)if(t.realm==0)t.seen=true;var picks=new List<Tile>();
+   Func<Tile,IEnumerable<Tile>> ring=t=>Enumerable.Range(0,6).Select(k=>world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k])).Where(n=>n!=null);
+   foreach(int land in new[]{0,3,20,16,8,2,7}){var spot=world.tiles.Where(t=>t.realm==0&&t.terrain==land&&t.oldSite==0&&t.oldWay==0&&t.gateLink==0&&t.y>12&&t.y<world.Height-12&&!world.cities.Any(c=>world.Distance(c.x,c.y,t.x,t.y)<3)&&!picks.Any(p=>world.Distance(p.x,p.y,t.x,t.y)<7)).OrderByDescending(t=>ring(t).Count(n=>n.terrain==land||land==7&&n.terrain==0||land==2&&n.terrain==0)*2+(t.y>=40?1:0)).FirstOrDefault();if(spot==null)continue;picks.Add(spot);
+    foreach(var f in new[]{spot}.Concat(ring(spot)))foreach(var g in new[]{f}.Concat(f==spot?new Tile[0]:new[]{world.Step(f.x,f.y,World.HexDi[(f.x+f.y)%6],World.HexDj[(f.x+f.y)%6])})){if(g==null||PixelArt.IsWater(g.terrain)||World.IsImpassable(g.terrain)||g.oldSite!=0||g.oldWay!=0||g.gateLink!=0)continue;if((LookHash(g.x,g.y,5)&3)==0&&g!=spot)continue;g.road=g.rememberedRoad=true;g.woods=0;g.resource=0;g.farm=g.rememberedFarm=land==0&&g==ring(spot).First();}}
+   world.Reveal();foreach(var a in world.tiles)if(a.seen)a.rememberedTerrain=a.terrain;ClearFields();ClearIso();FocusTile(picks[0].x,picks[0].y);yield return Frames(60);
+   for(int n=0;n<picks.Count;n++)foreach(int zoom in n==0?new[]{48,64,90,128,200}:new[]{90,128}){roadEraProbe=n==5?2:n%6;ClearIso();isoWidth=zoom;FocusTile(picks[n].x,picks[n].y);yield return Frames(60);Quiet();yield return Shot(folder,"road-"+n+"-"+zoom+".bmp",10);}
+   isoWidth=128;FocusTile(picks[0].x,picks[0].y);for(int age=1;age<6;age++){roadEraProbe=age;yield return Frames(40);Quiet();yield return Shot(folder,"age-"+age+".bmp",10);}
+   // Finished bridges once Bridge Building is known, and the roads about the capital, on the map and in the city's own screen.
+   for(int k=0;k<world.nations[0].tech.Length;k++)world.nations[0].tech[k]=true;var home=world.cities.First(c=>c.owner==0);foreach(var f in ring(world.At(home.x,home.y)).Concat(ring(world.At(home.x,home.y)).SelectMany(ring)))if(f.terrain!=1&&!PixelArt.IsWater(f.terrain)&&!World.IsImpassable(f.terrain)&&f.oldSite==0){f.road=f.rememberedRoad=true;f.oldWay=0;}ClearIso();ClearFields();
+   var over=picks.FirstOrDefault(p=>p.terrain==7);if(over!=null)foreach(int age in new[]{0,1,4,5}){roadEraProbe=age;FocusTile(over.x,over.y);yield return Frames(60);Quiet();yield return Shot(folder,"bridge-"+age+".bmp",10);}
+   roadEraProbe=1;FocusTile(home.x,home.y);yield return Frames(60);Quiet();yield return Shot(folder,"home.bmp",10);try{OpenCity(home);}catch(ExitGUIException){}yield return Frames(80);yield return Shot(folder,"city.bmp",10);cityScreen=false;roadEraProbe=-1;
+   Debug.Log("PROBEINFO roads "+string.Join(" ",picks.Select(p=>World.TerrainNames[p.terrain]).ToArray()));Application.Quit();yield break;
+  }
   // "-blurFarm": farmland of seven tiles on every kind of ground, one with a road through it, at the zooms the map is played at; in the copy only.
   if(args.Contains("-blurFarm"))
   {
