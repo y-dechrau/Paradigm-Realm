@@ -3,8 +3,23 @@ using System.Linq;
 namespace ParadigmRealm {
 // The fields' own checks (FarmFields.cs), run from ContentChecks.
 public static class FarmFieldsChecks {
+ // Owner, 29 Dec 2026: "Smooth it". The city screen's shade: a city's own tiles are clear and far land is dark, in one piece, and its edge is a
+ // curve: from one row of pixels to the next it moves a few pixels, where the hexagons' edge jumped half a tile.
+ static void CityShade(Action<bool,string> check)
+ {
+  foreach(double scale in new[]{.5,1,2.4})
+  {
+   int wide=(int)(620*scale),high=(int)(400*scale);var a=new BorderGround.Area{col=9,row=12,width=60,di=-12,dj=-10,cols=25,rows=21,scale=scale,left=-wide/2,top=-high/2,wide=wide,high=high,bright=new bool[25*21]};
+   for(int j=0;j<21;j++)for(int i=0;i<25;i++){int di=i-12,dj=j-10;a.bright[j*25+i]=Math.Max(Math.Max(Math.Abs(di),Math.Abs(dj)),Math.Abs(di+dj))<=3;}
+   var o=BorderGround.Shade(a);bool right=true,whole=true;int jump=0,last=-1;
+   for(int dj=-5;dj<=5;dj++)for(int di=-6;di<=6;di++){int d=Math.Max(Math.Max(Math.Abs(di),Math.Abs(dj)),Math.Abs(di+dj)),x=(int)((di+dj*.5)*64*scale)-a.left,y=(int)(dj*30*scale)-a.top;if(d==4||x<0||y<0||x>=wide||y>=high)continue;if(o[y*wide+x]!=(d<=3?0:255))right=false;}
+   for(int y=0;y<high;y++){int turns=0,first=-1;for(int x=1;x<wide;x++)if(o[y*wide+x]<128!=o[y*wide+x-1]<128){turns++;if(first<0)first=x;}double up=Math.Abs((y+a.top)/scale);if(up<70&&turns!=2||up>150&&turns!=0)whole=false;/* between, the wavering edge itself may cross a row again */if(first>=0&&up<70){if(last>=0)jump=Math.Max(jump,Math.Abs(first-last));last=first;}}
+   check(right,"the city screen shades far land and not the city's own (zoom "+scale+")");check(whole,"the bright land is one piece (zoom "+scale+")");check(jump<=5,"the bright land ends in a curve, not in tiles (zoom "+scale+", "+jump+" pixels)");
+  }
+ }
  public static void Run(Action<bool,string> check)
  {
+  CityShade(check);
   Func<int,int,int,FarmFields.Site> all=(tc,tr,round)=>new FarmFields.Site{col=tc,row=tr,width=round,scale=2,farm=Enumerable.Repeat(true,7).ToArray()};
   // Two neighbours paint the same pixels where their pictures overlap: a tile is 64 x 2 = 128 pixels wide, a picture 132.
   var a=FarmFields.Paint(all(4,6,40));var b=FarmFields.Paint(all(5,6,40));int w=FarmFields.Wide(all(4,6,40)),h=FarmFields.Tallness(all(4,6,40)),same=0,other=0;

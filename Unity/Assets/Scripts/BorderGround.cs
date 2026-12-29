@@ -63,5 +63,44 @@ public static class BorderGround
   }
   return o;
  }
+ // Where the city screen darkens the land outside a city's own (owner, 29 Dec 2026: "Smooth it"): the same curve as the border, so where the
+ // bright land is the kingdom the shade begins on the border's own line. One picture for the whole view: how dark each pixel is, 0 to 255.
+ public sealed class Area
+ {
+  public int col,row,width;      // the city's tile, and the world's width in tiles if it goes round
+  public int di,dj,cols,rows;    // the first tile of the list, counted from the city's in the grid's own steps, and its size
+  public bool[] bright;          // rows of cols
+  public double scale;           // screen pixels to a design pixel
+  public int left,top,wide,high; // the picture, in screen pixels from the middle of the city's tile
+ }
+ public static byte[] Shade(Area s)
+ {
+  const int Mesh=3;int w=s.wide,h=s.high,fw=w/Mesh+2,fh=h/Mesh+2;var f=new float[fw*fh];var o=new byte[w*h];double ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30,round=s.width*64;
+  // The field changes slowly, so it is asked at every third pixel and drawn straight between.
+  System.Threading.Tasks.Parallel.For(0,fh,py=>
+  {
+   double y=(s.top+py*Mesh+.5)/s.scale,gy=oy+y;
+   for(int px=0;px<fw;px++)
+   {
+    double x=(s.left+px*Mesh+.5)/s.scale,gx=ox+x;
+    double X=x+(SandGround.Noise(gx,gy,64,44,2301,round)-.5)*9+(SandGround.Noise(gx,gy,64/3.0,15,2302,round)-.5)*3,Y=(y+(SandGround.Noise(gx,gy,64,44,2303,round)-.5)*5+(SandGround.Noise(gx,gy,64/3.0,15,2304,round)-.5)*1.6)*YS;
+    double mine=0,all=0;int j0=(int)Math.Round(Y/(30*YS));
+    for(int j=j0-2;j<=j0+2;j++){int i0=(int)Math.Round(X/64-j*.5);for(int i=i0-2;i<=i0+2;i++){double ex=X-(i+j*.5)*64,ey=Y-j*30*YS,q=(ex*ex+ey*ey)/(2*Pull*Pull);if(q>12)continue;double v=Math.Exp(-q);all+=v;int a=i-s.di,b=j-s.dj;if(a>=0&&b>=0&&a<s.cols&&b<s.rows&&s.bright[b*s.cols+a])mine+=v;}}
+    f[py*fw+px]=(float)(all<=0?0:mine/all);
+   }
+  });
+  System.Threading.Tasks.Parallel.For(0,h,py=>
+  {
+   int fy=py/Mesh;double v=(py-fy*Mesh)/(double)Mesh;
+   for(int px=0;px<w;px++)
+   {
+    int fx=px/Mesh,p=fy*fw+fx;double u=(px-fx*Mesh)/(double)Mesh,a=f[p],b=f[p+1],c=f[p+fw],d=f[p+fw+1];
+    if(a<.3&&b<.3&&c<.3&&d<.3){o[py*w+px]=255;continue;}if(a>.8&&b>.8&&c>.8&&d>.8)continue;
+    double at=(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v,dx=((b-a)*(1-v)+(d-c)*v)/Mesh,dy=((c-a)*(1-u)+(d-b)*u)/Mesh,slope=Math.Sqrt(dx*dx+dy*dy);
+    double dark=slope<1e-6?(at<Level?1:0):(Level-at)/slope+.5;o[py*w+px]=(byte)(dark<=0?0:dark>=1?255:dark*255);
+   }
+  });
+  return o;
+ }
 }
 }

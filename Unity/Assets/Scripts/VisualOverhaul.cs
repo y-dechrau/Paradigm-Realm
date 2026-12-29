@@ -264,6 +264,6 @@ namespace ParadigmRealm {
    if(GUI.Button(new Rect(230,740,180,38),"Next",button))galleryIndex++;
    if(GUI.Button(new Rect(1045,740,200,38),"Back to menu",button)){artGallery=false;if(galleryImage!=null)Resources.UnloadAsset(galleryImage);galleryImage=null;loadedGallery=-1;}
   }
-  void ReleaseVisuals(){if(unitSprites!=null)foreach(var t in unitSprites)if(t!=null)Destroy(t);foreach(var t in themeTextures)Destroy(t);if(visualSkin!=null)Destroy(visualSkin);if(galleryImage!=null)Resources.UnloadAsset(galleryImage);}
+  void ReleaseVisuals(){if(unitSprites!=null)foreach(var t in unitSprites)if(t!=null)Destroy(t);foreach(var t in themeTextures)Destroy(t);if(cityShade!=null)Destroy(cityShade);if(visualSkin!=null)Destroy(visualSkin);if(galleryImage!=null)Resources.UnloadAsset(galleryImage);}
  }
 }

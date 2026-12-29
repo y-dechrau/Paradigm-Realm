@@ -2,9 +2,9 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
-## 29 Dec 2026: no tile outlines on darkened city land
+## 29 Dec 2026: the city screen's darkened land
 
-Owner: "Remove them". The city screen paints land outside the territory darker instead of laying a dark sheet over each tile, so no hexagon lines show. See `Unity/Design/City-Land-Outlines-2026-12-29`.
+Owner: "Remove them" (hexagon lines), "Smooth it" (the stepped edge of the bright land). The city screen lays one shade over all its ground, with the border's own curve for an edge. See `Unity/Design/City-Land-Outlines-2026-12-29`.
 
 ## 29 Dec 2026: sharper roads
 

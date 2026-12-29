@@ -431,17 +431,17 @@ namespace ParadigmRealm
         void DrawTileScene(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,float s,int frame){DrawTileGround(source,t,visible,i,j,sx,sy,s,frame,true);DrawTileUpper(source,t,visible,i,j,sx,sy,s);}
         // The tile's ground, field, road and border. life: the moving marks on the ground are drawn with it. That is always so except in the
         // new look's row-by-row drawing, which adds them with DrawTileLife when the tile's upper part is drawn (13 Dec 2026).
-        void DrawTileGround(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,float s,int frame,bool life,bool roads=true,bool shaded=false)
+        void DrawTileGround(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,float s,int frame,bool life,bool roads=true)
         {
                 int width=world.Width;bool water=PixelArt.IsWater(world.ShownTerrain(source,t.terrain));
-                var old=GUI.color;if(!visible)GUI.color=Remembered;if(shaded)GUI.color*=LandShade;
+                var old=GUI.color;if(!visible)GUI.color=Remembered;
                 var ground=TileRect(sx,sy,s);
                 bool riverHere=world.Hex&&!water&&IsoKnownTerrain(source)==7;/* a river tile: its mouth is the sea's, laid over the river's end */
                 if(!world.Hex||water||riverHere||!GroundWhole(source))GUI.DrawTexture(ground,IsoGround(t,i,j,frame));if(world.Hex&&water)DrawSand(source,ground);/* the land that wanders into the water's own tile */if(world.Hex&&!riverHere)DrawSea(source,ground,visible);/* the painted sea and its surf (SeaGround.cs) */
                 if(world.Hex&&!water)DrawSand(source,ground);/* desert (SandGround.cs) */if(world.Hex&&!water)DrawRiver(source,ground,visible);/* the painted river (RiverGround.cs) */if(riverHere)DrawSea(source,ground,visible);if(world.Hex&&!water)DrawOldRoad(source,t,ground);/* a highway of the old world (OldRoads.cs) */if(world.Hex&&!water&&source.gateLink==0)DrawFields(source,ground);/* the fields are the farm (FarmFields.cs) */
                 if(!water&&t.farm&&world.Hex){if(visible&&life)DrawWheat(t,i,j,ground,s);}
                 else if(!water&&t.farm){var field=SpriteSlot("field-"+(IsoVariant(t.x,t.y)%3));if(t.terrain==7)GUI.DrawTexture(ground,RiverQuilt(t));else if(t.terrain==2&&ReliefOn){/* terraces on the slopes (HillRelief) */}else if(DrawFarmPicture(t,FarmRect(t,ground,s))){}else if(field!=null){float fw=ground.width*.86f,fh=fw*field.height/Mathf.Max(1,field.width);GUI.DrawTexture(new Rect(ground.center.x-fw/2,ground.center.y-fh/2,fw,fh),field,ScaleMode.StretchToFill,true);}else{var farm=IsoPicture(2,IsoVariant(t.x,t.y),0);if(farm!=null)GUI.DrawTexture(ground,farm);}if(visible&&life)DrawWheat(t,i,j,ground,s);}
-                if(roads)DrawTileRoad(source,t,visible,ground,shaded);
+                if(roads)DrawTileRoad(source,t,visible,ground);
                 // The living countryside (AmbientLife.cs): marks on the current, and the demonstration valley's mill.
                 if(life&&t.terrain==7){if(visible)DrawCurrent(t,ground,s);}
                 // Grass, sand, snow and water move on every kind of tile (AmbientTerrain.cs).
@@ -464,7 +464,7 @@ namespace ParadigmRealm
                     GUI.color=visible?old:Remembered;
                 }
                 // The valley's mill stands on its ground and its border, as the houses do.
-                if((life||shaded)&&world.valleyMill==source.y*width+source.x&&t.seen&&t.terrain==7){if(visible)ambientMill=ground;DrawMill(t,ground,s);}
+                if(life&&world.valleyMill==source.y*width+source.x&&t.seen&&t.terrain==7){if(visible)ambientMill=ground;DrawMill(t,ground,s);}
                 GUI.color=old;
         }
         // The moving marks of the ground part, for the new look's row-by-row drawing: the same calls in the same order.
@@ -477,14 +477,11 @@ namespace ParadigmRealm
                 if(world.valleyMill==source.y*width+source.x&&t.seen&&t.terrain==7){if(visible)ambientMill=ground;DrawMill(t,ground,s);}
                 GUI.color=old;
         }
-        // How dark the city screen paints land outside the city's own. The land itself is painted darker: a dark sheet laid over each tile was
-        // covered along its edge by the next tile's ground, and the hexagons showed as thin bright lines (owner, 29 Dec 2026).
-        static readonly Color LandShade=new Color(.47f,.48f,.49f,1);
         // The tile's road. The new look lays it once the ground of the row below is down too: that covered the ends of the roads, and left a gap
         // at every tile's edge (29 Dec 2026).
-        void DrawTileRoad(Tile source,Tile t,bool visible,Rect ground,bool shaded=false)
+        void DrawTileRoad(Tile source,Tile t,bool visible,Rect ground)
         {
-            var road=TileRoad(source,t);if(road==null)return;var old=GUI.color;if(!visible)GUI.color=Remembered;if(shaded)GUI.color*=LandShade;GUI.DrawTexture(ground,road);GUI.color=old;
+            var road=TileRoad(source,t);if(road==null)return;var old=GUI.color;if(!visible)GUI.color=Remembered;GUI.DrawTexture(ground,road);GUI.color=old;
         }
         Texture2D TileRoad(Tile source,Tile t)
         {

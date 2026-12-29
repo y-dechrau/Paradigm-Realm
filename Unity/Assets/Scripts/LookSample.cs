@@ -57,7 +57,7 @@ public partial class RealmGame {
  static int LookHash(int x,int y,int salt){unchecked{int h=x*73856093^y*19349663^salt*83492791;h^=h>>13;h*=1274126177;h^=h>>16;return h&0x7fffffff;}}
 
  // ---------- drawing by rows ----------
- struct LookCell{public Tile source,t;public bool visible,shaded;public int i,j;public float sx,sy;}
+ struct LookCell{public Tile source,t;public bool visible;public int i,j;public float sx,sy;}
  struct LookPiece{public Rect r;public Texture2D tex;public float feet;public Color ink;}
  readonly List<LookCell> lookRowA=new List<LookCell>(),lookRowB=new List<LookCell>();readonly List<Vector2> lookUnseen=new List<Vector2>();
  readonly List<LookPiece> lookPieces=new List<LookPiece>(),lookShades=new List<LookPiece>(),lookBorders=new List<LookPiece>();readonly List<LookCell> lookBorderCells=new List<LookCell>();
@@ -138,23 +138,24 @@ public partial class RealmGame {
   }
  }
  // The city screen's land view (owner's play report, 13 Dec 2026, night: it "still shows the old artwork"): its tiles are drawn
- // by rows as the map's are. The caller draws a row's ground and notes its tiles (LookCityCell); at the start of the next row,
- // and at the end, LookCityRow lays the scenery of the row before, whose row in front has its ground down by then.
+ // by rows as the map's are. The caller draws all the ground and notes its tiles (LookCityCell); then LookCityLand lays the roads,
+ // the shade over land outside the city's own, and the scenery row by row.
  readonly List<LookCell> lookCityA=new List<LookCell>(),lookCityB=new List<LookCell>();
- void LookCityCell(Tile source,Tile t,bool visible,int i,int j,float sx,float sy,bool shaded){lookCityB.Add(new LookCell{source=source,t=t,visible=visible,shaded=shaded,i=i,j=j,sx=sx,sy=sy});}
- void LookCityRow(float s,bool end)
+ void LookCityCell(Tile source,Tile t,bool visible,int i,int j,float sx,float sy){lookCityB.Add(new LookCell{source=source,t=t,visible=visible,i=i,j=j,sx=sx,sy=sy});}
+ void LookCityLand(City c,float s,float cx,float cy,Rect view,int around)
  {
-  for(int pass=0;pass<(end?2:1);pass++)
+  foreach(var g in lookCityB)DrawTileRoad(g.source,g.t,g.visible,TileRect(g.sx,g.sy,s));foreach(var g in lookCityB)DrawTileLife(g.source,g.t,g.visible,g.i,g.j,g.sx,g.sy,s);/* the mill stands on its road */DrawCityShade(c,s,cx,cy,view,around);lookCityA.Clear();
+  for(int n=0;n<=lookCityB.Count;n++)
   {
-   if(lookCityA.Count>0)
+   if(lookCityA.Count>0&&(n==lookCityB.Count||lookCityB[n].j!=lookCityA[0].j))
    {
     lookPieces.Clear();lookShades.Clear();lookPhase=1;
-    foreach(var c in lookCityA)DrawTileRoad(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s),c.shaded);try{foreach(var c in lookCityA)DrawTileUpper(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);}finally{lookPhase=0;}
+    try{foreach(var g in lookCityA)DrawTileUpper(g.source,g.t,g.visible,g.i,g.j,g.sx,g.sy,s);}finally{lookPhase=0;}
     var keep=GUI.color;foreach(var p in lookShades){GUI.color=p.ink;GUI.DrawTexture(p.r,p.tex);}
     lookPieces.Sort(LookByFeet);foreach(var p in lookPieces){GUI.color=p.ink;GUI.DrawTexture(p.r,p.tex);}GUI.color=keep;
-    foreach(var c in lookCityA)DrawTileUpper(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);
+    foreach(var g in lookCityA)DrawTileUpper(g.source,g.t,g.visible,g.i,g.j,g.sx,g.sy,s);lookCityA.Clear();
    }
-   lookCityA.Clear();lookCityA.AddRange(lookCityB);lookCityB.Clear();
+   if(n<lookCityB.Count)lookCityA.Add(lookCityB[n]);else lookCityB.Clear();
   }
  }
  /* lift: how far up the page the ground is raised there (a hill) */bool LookPut(Texture2D tex,float cx,float feet,float w,float sink=.05f,float lift=0){if(tex==null)return false;float h=w*tex.height/Mathf.Max(1,tex.width);

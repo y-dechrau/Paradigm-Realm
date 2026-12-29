@@ -13,6 +13,32 @@ public partial class RealmGame {
  readonly Dictionary<int,BorderShown> borders=new Dictionary<int,BorderShown>();readonly List<BorderDue> bordersDue=new List<BorderDue>();World bordersWorld;float borderSwept;internal int bordersPainted,bordersDrawn;
  void ClearBorders(){foreach(var e in borders.Values)if(e.tex!=null)Destroy(e.tex);borders.Clear();}
  void FlushBorders(){foreach(var d in bordersDue)DrawBorder(d.source,d.t,d.visible,d.ground,1f);bordersDue.Clear();}
+ // The shade over the land outside a city's own, in the city's screen: one sheet, larger than the view so that a small scroll only moves it.
+ // around: how far round the city the land is bright besides its kingdom's own.
+ Texture2D cityShade;int cityShadeLeft,cityShadeTop;long cityShadeSig;Color32[] cityShadePixels;internal int cityShadesPainted;internal double cityShadeMs;
+ void DrawCityShade(City city,float s,float cx,float cy,Rect view,int around)
+ {
+  if(Event.current.type!=EventType.Repaint||!world.Hex)return;const int Spare=126;/* pixels of scrolling; its half, like every corner, falls on the painter's mesh of three, so the edge never shivers */
+  Vector2 mid=ToPixels(new Vector2(cx,cy)),a=ToPixels(view.min),b=ToPixels(view.max);mid=new Vector2(Mathf.Round(mid.x),Mathf.Round(mid.y));double scale=Math.Round(GUI.matrix.m00*s*1000)/1000;if(scale<=0)return;
+  var r=new BorderGround.Area{col=city.x,row=city.y,width=world.Sphere?world.Width:0,scale=scale,left=cityShadeLeft,top=cityShadeTop,wide=Mathf.CeilToInt(b.x-a.x)+Spare+4,high=Mathf.CeilToInt(b.y-a.y)+Spare+4};
+  // The sheet stays where it is while it covers the view, and is laid anew with the view in its middle.
+  if(cityShade==null||mid.x+r.left>a.x||mid.y+r.top>a.y||mid.x+r.left+r.wide<b.x||mid.y+r.top+r.high<b.y){r.left=Mathf.FloorToInt((a.x-mid.x)/3)*3-Spare/2;r.top=Mathf.FloorToInt((a.y-mid.y)/3)*3-Spare/2;}cityShadeLeft=r.left;cityShadeTop=r.top;
+  double low=r.top/scale/30,deep=(r.top+r.high)/scale/30,west=r.left/scale/64,east=(r.left+r.wide)/scale/64;r.dj=(int)Math.Floor(low)-3;r.rows=(int)Math.Ceiling(deep)+4-r.dj;r.di=(int)Math.Floor(west-Math.Max(r.dj+r.rows,0)*.5)-3;r.cols=(int)Math.Ceiling(east-Math.Min(r.dj,0)*.5)+4-r.di;
+  r.bright=new bool[r.cols*r.rows];long sig=17;unchecked{sig=sig*31+city.id;sig=sig*31+(long)(scale*1000);sig=sig*31+r.left;sig=sig*31+r.top;sig=sig*31+r.wide;sig=sig*31+r.high;sig=sig*31+world.seed;sig=sig*31+city.y*world.Width+city.x;}
+  for(int j=0;j<r.rows;j++)for(int i=0;i<r.cols;i++)
+  {
+   int di=r.di+i,dj=r.dj+j;double at=di+dj*.5;if(at<west-3||at>east+3)continue;bool lit=Math.Max(Math.Max(Math.Abs(di),Math.Abs(dj)),Math.Abs(di+dj))<=around;
+   if(!lit){var t=world.StepIn(city.x,city.y,di,dj,9999);lit=t!=null&&t.seen&&world.KnownOwner(t)==city.owner;}
+   r.bright[j*r.cols+i]=lit;unchecked{sig=sig*31+(lit?1:2);}
+  }
+  if(cityShade==null||sig!=cityShadeSig)
+  {
+   if(cityShade==null||cityShade.width!=r.wide||cityShade.height!=r.high){if(cityShade!=null)Destroy(cityShade);cityShade=new Texture2D(r.wide,r.high,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};cityShadePixels=new Color32[r.wide*r.high];}
+   var clock=System.Diagnostics.Stopwatch.StartNew();var dark=BorderGround.Shade(r);for(int y=0;y<r.high;y++)for(int x=0;x<r.wide;x++)cityShadePixels[(r.high-1-y)*r.wide+x]=new Color32(255,255,255,dark[y*r.wide+x]);
+   cityShade.SetPixels32(cityShadePixels);cityShade.Apply(false);cityShadeSig=sig;cityShadesPainted++;cityShadeMs=Math.Max(cityShadeMs,clock.Elapsed.TotalMilliseconds);
+  }
+  Vector2 p=FromPixels(new Vector2(mid.x+r.left,mid.y+r.top)),q=FromPixels(new Vector2(mid.x+r.left+r.wide,mid.y+r.top+r.high));var was=GUI.color;GUI.color=new Color(.04f,.05f,.08f,.55f);GUI.DrawTexture(Rect.MinMaxRect(p.x,p.y,q.x,q.y),cityShade);GUI.color=was;
+ }
  void DrawBorder(Tile source,Tile t,bool visible,Rect ground,float strength)
  {
   if(Event.current.type!=EventType.Repaint||!world.Hex||t.owner<0||t.owner>=nations.Length)return;if(bordersWorld!=world){ClearBorders();bordersWorld=world;}
