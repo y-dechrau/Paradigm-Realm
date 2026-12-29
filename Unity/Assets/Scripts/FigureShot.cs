@@ -16,11 +16,11 @@ public partial class RealmGame {
    for(int t=0;t<World.UnitNames.Length;t++)
    {
     bool big=World.Mounted(t)||World.IsSiege(t)||t==World.TankUnit||t==World.WarWagonUnit;
-    check(same(FigureSize.At(FigureSize.Of(t),w),big?.85f:.80f),World.UnitNames[t]+" is drawn at "+(big?85:80)+"% at a tile width of "+w);
+    check(same(FigureSize.At(FigureSize.Of(t),w),World.IsNaval(t)?.56f:big?.85f:.80f),World.UnitNames[t]+" is drawn at "+(World.IsNaval(t)?56:big?85:80)+"% at a tile width of "+w);
    }
    check(same(RaiderSize(w/64f),w*.80f),"a barbarian is drawn at 80%");
   }
-  check(same(FigureSize.At(.8f,48),.85f)&&same(FigureSize.At(.8f,32),.90f),"zoomed out figures shrink less");
+  check(same(FigureSize.At(FigureSize.Ships,32),.63f),"zoomed out ships stay seven tenths of a figure on foot");check(same(FigureSize.At(.8f,48),.85f)&&same(FigureSize.At(.8f,32),.90f),"zoomed out figures shrink less");
   for(int a=0;a<AnimalKinds;a++)
   {
    float share=AnimalSize(a,1)/(64*AnimalScale[a]);check(share>=.6995f&&share<=.8505f,AnimalCatalog.Names[a]+" is drawn at 70 to 85% ("+share.ToString("0.00")+")");

@@ -29,7 +29,7 @@ namespace ParadigmRealm
             if(e.keyCode==KeyCode.Escape&&editorOn){CloseEditor();e.Use();return;}
             if(e.keyCode!=KeyCode.Escape)return;
             if(miniResOpen){miniResOpen=false;e.Use();return;}// the mini-map's resource list closes first (MiniMapResources.cs)
-            if(foundStage>0)foundStage=0;
+            if(foundStage>0)foundStage=0;else if(oldRoadUnit!=-1)oldRoadUnit=-1;
             else if(tilePicker)tilePicker=false;
             else if(devScreen)devScreen=false;
             else if(pauseQuit)pauseQuit=false;

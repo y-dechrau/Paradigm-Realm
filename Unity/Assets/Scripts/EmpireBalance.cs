@@ -201,12 +201,14 @@ public partial class World {
  public int RoadUpkeep(int owner){return (RoadTiles(owner)+RoadTilesPerGold-1)/RoadTilesPerGold;}
  // ---------- plotting a road ----------
  // The way a road would run from one tile to another, for a worker of this civilisation; existing roads are followed where they help.
- public List<Tile> RoadCourse(int owner,int fromX,int fromY,int toX,int toY){var probe=new Unit{id=-1,owner=owner,type=1,x=fromX,y=fromY,moves=4};return Route(probe,toX,toY,true);}
- public int NewRoadTiles(IEnumerable<Tile> course,int owner=0){int n=0;foreach(var t in course)if(!t.road&&!IsWater(t.terrain))n+=t.terrain==7&&HasBridges(owner)?BridgeTiles:1;return n;}
+ public List<Tile> RoadCourse(int owner,int fromX,int fromY,int toX,int toY){var probe=new Unit{id=-1,owner=owner,type=1,x=fromX,y=fromY,moves=4};roadPlanning=true;try{return Route(probe,toX,toY,true);}finally{roadPlanning=false;}}
+ public int NewRoadTiles(IEnumerable<Tile> course,int owner=0){int n=0;foreach(var t in course)n+=NewRoadTile(t,owner);return n;}
+ // Land its owner has not explored counts as plain ground: a plotted road must not betray a highway, a river or a sea nobody has seen.
+ public int NewRoadTile(Tile t,int owner=0){if(!nations[owner].known[t.y*Width+t.x])return 1;return Paved(t)||IsWater(t.terrain)?0:t.terrain==7&&HasBridges(owner)?BridgeTiles:1;}
  public string PlanRoad(Unit u,List<Tile> course){
   if(u==null||u.type!=1)return "Only workers build roads.";if(!HasTech(u.owner,"wheel"))return "Requires "+TechnologyCatalog.Called("wheel")+".";if(course==null||course.Count==0)return "No land route to that destination.";
   var last=course[course.Count-1];foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.connectOrder=false;a.connectGoal=-1;a.roadOrder=true;a.roadX=last.x;a.roadY=last.y;if(a.roadPath==null)a.roadPath=new List<int>();a.roadPath.Clear();foreach(var t in course)a.roadPath.Add(t.y*Width+t.x);}
-  foreach(var a in WorkerTeam(u))RoadStep(a);return "Road ordered: "+NewRoadTiles(course)+" new tiles.";
+  foreach(var a in WorkerTeam(u))RoadStep(a);return "Road ordered: "+NewRoadTiles(course,u.owner)+" new tiles.";
  }
  // ---------- sealed gateways the player has found ----------
  public List<int> gatesFound=new List<int>();

@@ -55,7 +55,7 @@ namespace ParadigmRealm {
    if(u.owner!=0&&aiCityRoadOk&&aiCityRoads.Count>0&&!hungerNow(u.owner)){
     var claimed=new HashSet<int>();foreach(var a in units)if(a.owner==u.owner&&a.type==1&&a.id!=u.id){if(a.job>0)claimed.Add(a.y*Width+a.x);if(a.hasOrder)claimed.Add(a.destinationY*Width+a.destinationX);}
     foreach(int cell in aiCityRoads.Where(i=>!claimed.Contains(i)).OrderBy(i=>Distance(tiles[i].x,tiles[i].y,u.x,u.y)).Take(4).ToList()){var t=tiles[cell];
-     if(t.road){aiCityRoads.Remove(cell);continue;}
+     if(Paved(t)){aiCityRoads.Remove(cell);continue;}
      if(u.x==t.x&&u.y==t.y){if(StartJob(u,1)){u.autoJob=1;return;}aiCityRoads.Remove(cell);continue;}
      if(Distance(u.x,u.y,t.x,t.y)>12)break;
      if(Order(u,t.x,t.y)){u.autoJob=1;SendToJob(u,t,1);return;}aiCityRoads.Remove(cell);}
@@ -76,6 +76,7 @@ namespace ParadigmRealm {
     int noWay;if(u.owner==0&&autoNoWay!=null&&autoNoWay.TryGetValue(tile.y*Width+tile.x,out noWay)&&noWay>turn)continue;
     if(enemies&&threats.Any(a=>Distance(tile.x,tile.y,a.x,a.y)<=2))continue;
     var probe=new Unit{owner=u.owner,type=1,x=tile.x,y=tile.y,moves=u.moves};
+    // A field over an ancient highway would put it out of use: a rival lays one only for a deposit, your own Worker only when told to.
     // Each job is scored first; the costly check that it is allowed is made only for one that would beat the best so far.
     foreach(int job in WorkerJobs){
      // Roads cost upkeep, so they are built only where they pay: to a port or an improved resource, while the treasury can bear it.
@@ -94,7 +95,7 @@ namespace ParadigmRealm {
      // Grow the existing road network rather than scattering isolated road tiles.
      if(job==1&&nearNet.Contains(tile.y*Width+tile.x))value+=10;
      value-=Distance(u.x,u.y,tile.x,tile.y)*2;
-     if(value<=best||JobReason(probe,job)!="")continue;
+     if(value<=best||job==2&&Desert(tile)&&!HasTech(u.owner,DesertFarmTech)||job==2&&OldRoadHere(tile)&&(u.owner==0||!improvement)||JobReason(probe,job)!="")continue;
      best=value;target=tile;chosenJob=job;
     }
    }

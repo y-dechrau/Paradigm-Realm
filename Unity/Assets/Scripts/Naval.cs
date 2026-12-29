@@ -74,7 +74,7 @@ namespace ParadigmRealm
                 {
                     var n=Step(t.x,t.y,dx,dy);if(n==null||!seen.Add(n.y*Width+n.x))continue;
                     if(n.x==port.x&&n.y==port.y)return true;
-                    if(!n.road||EnemyOn(c.owner,n)||Distance(c.x,c.y,n.x,n.y)>4)continue;
+                    if(!Paved(n)||EnemyOn(c.owner,n)||Distance(c.x,c.y,n.x,n.y)>4)continue;
                     queue.Enqueue(n);
                 }
             }

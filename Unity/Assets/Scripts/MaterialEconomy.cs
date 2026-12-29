@@ -110,7 +110,7 @@ public partial class World {
   var lines=new List<string>();
   foreach(var c in cities){if(c.owner!=owner)continue;int t=MaterialRules.CityTimber,s=MaterialRules.CityStone,wt=0,hs=0,rt=0,rs=0;
    foreach(var tile in Worked(c)){if(Wooded(tile))wt+=MaterialRules.WoodedTile;if(tile.terrain==2)hs+=MaterialRules.HillTile;
-    if(tile.resource==MaterialRules.TimberResource&&ResourceKnown(owner,tile.resource))rt+=MaterialRules.ResourceTile+(tile.road?MaterialRules.DevelopedBonus:0);
+    if(tile.resource==MaterialRules.TimberResource&&ResourceKnown(owner,tile.resource))rt+=MaterialRules.ResourceTile+(Paved(tile)?MaterialRules.DevelopedBonus:0);
     if(tile.resource==MaterialRules.StoneResource&&ResourceKnown(owner,tile.resource))rs+=MaterialRules.ResourceTile+(tile.mine?MaterialRules.DevelopedBonus:0);}
    var parts=new List<string>{"town "+MatText(t,s)};if(wt>0)parts.Add("woodland "+wt+" timber");if(hs>0)parts.Add("hills "+hs+" stone");if(rt>0)parts.Add("timber stands "+rt);if(rs>0)parts.Add("quarries "+rs);
    lines.Add(c.name+": "+MatText(t+wt+rt,s+hs+rs)+" ("+string.Join(", ",parts.ToArray())+")");}

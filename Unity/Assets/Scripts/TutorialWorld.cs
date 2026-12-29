@@ -55,6 +55,7 @@ public partial class World {
    // The neighbour is set down at its place with a town and one guard.
    w.units.RemoveAll(u=>u.owner==1);w.cities.RemoveAll(c=>c.owner==1);w.nations[1].capital=-1;w.TutorialLevel(p.rival,0);var seat=w.Found(w.Add(1,0,p.rival.x,p.rival.y));if(seat==null)continue;w.Add(1,2,p.rival.x,p.rival.y);
    // Nothing else of note within sight of the lessons.
+   foreach(var t in w.tiles)t.oldWay=0;/* no ancient highway: it changes how far units walk and asks before a field is laid (OldRoadRules.cs) */
    foreach(var t in w.tiles){if(t.realm!=0||w.Distance(t.x,t.y,p.home.x,p.home.y)>9)continue;t.village=false;t.villageOwner=-1;if(t.ruin||t.oldSite>0){t.ruin=false;t.oldSite=0;t.oldDepths=false;}}
    w.TutorialLevel(p.field,0);w.TutorialLevel(p.step,0);w.TutorialLevel(p.home,0);w.TutorialLevel(p.hill,2);w.TutorialLevel(p.wood,1);w.TutorialLevel(p.site,0);w.TutorialLevel(p.band,0);w.TutorialLevel(p.beast,0);w.TutorialLevel(p.camp,3);
    w.TutorialLevel(p.village,0);p.village.village=true;w.TutorialLevel(p.ruin,0);p.ruin.ruin=true;p.ruin.oldSite=OldWorld.Elevator;

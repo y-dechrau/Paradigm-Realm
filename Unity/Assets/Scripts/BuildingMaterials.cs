@@ -53,7 +53,7 @@ public partial class World {
   foreach(var c in cities){if(c.owner!=owner)continue;timber+=MaterialRules.CityTimber;stone+=MaterialRules.CityStone;
    foreach(var t in Worked(c)){
     if(Wooded(t))timber+=MaterialRules.WoodedTile;if(t.terrain==2)stone+=MaterialRules.HillTile;
-    if(t.resource==MaterialRules.TimberResource&&ResourceKnown(owner,t.resource))timber+=MaterialRules.ResourceTile+(t.road?MaterialRules.DevelopedBonus:0);
+    if(t.resource==MaterialRules.TimberResource&&ResourceKnown(owner,t.resource))timber+=MaterialRules.ResourceTile+(Paved(t)?MaterialRules.DevelopedBonus:0);
     if(t.resource==MaterialRules.StoneResource&&ResourceKnown(owner,t.resource))stone+=MaterialRules.ResourceTile+(t.mine?MaterialRules.DevelopedBonus:0);}}
   // Outlying camps (SiteCompetition.cs) send their timber or stone home while the way is open.
   {var camp=OutpostIncome(owner,null);timber+=camp[0];stone+=camp[1];}

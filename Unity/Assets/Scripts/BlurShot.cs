@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
@@ -24,6 +25,56 @@ public partial class RealmGame {
     var edge=of.OrderByDescending(dry).ThenBy(t=>t.y*1000+t.x).First();var clump=of.OrderByDescending(same).ThenBy(t=>t.y*1000+t.x).First();int z=0;
     foreach(var t in new[]{edge,clump}){z++;world.Reveal();foreach(var a in world.tiles)if(a.seen){a.rememberedTerrain=a.terrain;}isoWidth=128;FocusTile(t.x,t.y);yield return Frames(70);Quiet();yield return Shot(folder,"land-"+land+(z==1?"-edge":"-clump")+".bmp",10);}
    }
+   Application.Quit();yield break;
+  }
+  // "-blurDesert": farms on the widest desert of the home world, one beside a road, one with a deposit of dates; in the copy only.
+  if(args.Contains("-blurDesert"))
+  {
+   if(world.animals!=null)world.animals.Clear();if(world.raiders!=null)world.raiders.Clear();for(int k=0;k<world.nations[0].tech.Length;k++)world.nations[0].tech[k]=true;world.seeAll=true;foreach(var t in world.tiles)if(t.realm==0)t.seen=true;
+   Func<Tile,List<Tile>> round=t=>Enumerable.Range(0,6).Select(k=>world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k])).Where(n=>n!=null).ToList();var sand=world.tiles.Where(t=>t.realm==0&&World.Desert(t)&&t.y>8&&t.y<world.Height-8&&t.oldSite==0).ToList();
+   var picks=new[]{sand.Where(t=>LookMood(t,47.1f,13.3f)<.42f).OrderByDescending(t=>round(t).Count(World.Desert)).First(),sand.OrderByDescending(t=>LookMood(t,47.1f,13.3f)).ThenByDescending(t=>round(t).Count(World.Desert)).First(),sand.OrderByDescending(t=>round(t).Count(n=>PixelArt.IsWater(n.terrain))*10+round(t).Count(World.Desert)).First()};int dates=ResourceRegistry.All.ToList().FindIndex(r=>r.name=="Dates")+1;
+   foreach(var t in picks){int n=0;foreach(var f in new[]{t}.Concat(round(t).Where(World.Desert).Take(3))){f.farm=f.rememberedFarm=true;f.mine=false;f.resource=n==1?dates:0;if(n==2)f.road=f.rememberedRoad=true;n++;}}world.Reveal();foreach(var a in world.tiles)if(a.seen)a.rememberedTerrain=a.terrain;ClearFields();ClearIso();
+   int z=0;foreach(var t in picks){z++;foreach(int w in new[]{128,64}){isoWidth=w;FocusTile(t.x,t.y);yield return Frames(100);Quiet();yield return Shot(folder,"desert-"+z+"-"+w+".bmp",10);}}
+   Application.Quit();yield break;
+  }
+  // "-blurMine": mines on every kind of land that takes one, half of them on a deposit, round the capital and out on the map; in the copy only.
+  if(args.Contains("-blurMine"))
+  {
+   if(world.animals!=null)world.animals.Clear();if(world.raiders!=null)world.raiders.Clear();for(int k=0;k<world.nations[0].tech.Length;k++)world.nations[0].tech[k]=true;world.seeAll=true;foreach(var t in world.tiles)if(t.realm==0)t.seen=true;
+   var land=world.tiles.Where(t=>t.realm==0&&t.gateLink==0&&t.oldSite==0&&!t.village&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&!world.cities.Any(c=>c.x==t.x&&c.y==t.y)&&!world.units.Any(u=>u.x==t.x&&u.y==t.y)).ToList();
+   int ironKind=ResourceRegistry.All.ToList().FindIndex(r=>r.name=="Iron")+1;var seen=new List<Tile>();var home=world.CapitalCity(0);
+   foreach(int kind in new[]{0,2,3,7,8,16,20,10}){var at=land.Where(t=>t.terrain==kind&&t.y>8&&t.y<world.Height-8).OrderBy(t=>world.Distance(t.x,t.y,home.x,home.y)).FirstOrDefault();if(at!=null)seen.Add(at);}
+   foreach(var t in land.Where(t=>seen.Any(q=>world.Distance(q.x,q.y,t.x,t.y)<=2)||world.Distance(home.x,home.y,t.x,t.y)<=2))if((LookHash(t.x,t.y,7)&1)==0||seen.Contains(t)){t.mine=t.rememberedMine=true;t.farm=t.rememberedFarm=false;t.woods=0;t.resource=t.rememberedResource=(LookHash(t.x,t.y,9)&1)==0?ironKind:0;}
+   world.Reveal();foreach(var a in world.tiles)if(a.seen)a.rememberedTerrain=a.terrain;ClearFields();ClearIso();
+   foreach(int w in new[]{128,64}){isoWidth=w;FocusTile(home.x,home.y);yield return Frames(100);Quiet();yield return Shot(folder,"mine-home-"+w+".bmp",10);}
+   foreach(var t in seen){isoWidth=128;FocusTile(t.x,t.y);yield return Frames(60);Quiet();yield return Shot(folder,"mine-"+t.terrain+".bmp",10);}
+   // The mini-map's ruins and landmarks, with its key and its list.
+   miniKeyAlways=true;MiniLayer=PlacesLayer;miniBuilt=-99;yield return Frames(20);Quiet();yield return Shot(folder,"places-key.bmp",10);miniLayerOpen=true;yield return Frames(5);yield return Shot(folder,"places-list.bmp",10);
+   Application.Quit();yield break;
+  }
+  // "-blurWays": roads that run into an ancient highway from its sides and its end, and the question asked before a farm is built on one; in the copy only.
+  if(args.Contains("-blurWays"))
+  {
+   if(world.animals!=null)world.animals.Clear();if(world.raiders!=null)world.raiders.Clear();for(int k=0;k<world.nations[0].tech.Length;k++)world.nations[0].tech[k]=true;world.seeAll=true;foreach(var t in world.tiles)if(t.realm==0)t.seen=true;
+   Func<Tile,int,Tile> go=(t,k)=>t==null?null:world.Step(t.x,t.y,World.HexDi[k%6],World.HexDj[k%6]);Func<Tile,bool> dry=t=>t!=null&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&t.oldSite==0&&t.gateLink==0&&!world.OldRoadHere(t);
+   Func<Tile,int> axisOf=t=>(t.oldWay&1)!=0?0:(t.oldWay&2)!=0?1:2;var way=world.tiles.Where(t=>world.OldRoadHere(t)&&t.y>10&&t.y<world.Height-10).ToList();var picks=new List<Tile>();
+   for(int ax=0;ax<3;ax++){var pick=way.Where(t=>axisOf(t)==ax&&world.OldRoadHere(go(t,ax))&&world.OldRoadHere(go(t,ax+3))).OrderByDescending(t=>new[]{1,2,4,5}.Count(k=>dry(go(t,ax+k))&&dry(go(go(t,ax+k),ax+k)))).FirstOrDefault();if(pick!=null)picks.Add(pick);}
+   foreach(var t in picks){int ax=axisOf(t);foreach(int k in new[]{1,4}){var r=t;for(int n=0;n<3;n++){r=go(r,ax+k);if(!dry(r))break;r.road=r.rememberedRoad=true;}}var end=t;for(int n=0;n<20&&world.OldRoadHere(go(end,ax));n++)end=go(end,ax);var e2=end;for(int n=0;n<2;n++){e2=go(e2,ax);if(!dry(e2))break;e2.road=e2.rememberedRoad=true;}}
+   world.Reveal();foreach(var a in world.tiles)if(a.seen)a.rememberedTerrain=a.terrain;ClearFields();ClearIso();int z=0;foreach(var land in new[]{3,0,8,10,16,20}){var t=way.Where(q=>q.terrain==land&&!picks.Contains(q)).OrderByDescending(q=>Enumerable.Range(0,6).Count(k=>world.OldRoadHere(go(q,k)))*10+Enumerable.Range(0,6).Count(k=>go(q,k)!=null&&go(q,k).terrain==land)).FirstOrDefault();if(t!=null)picks.Add(t);}FocusTile(picks[0].x,picks[0].y);yield return Frames(60);foreach(var t in picks){isoWidth=128;FocusTile(t.x,t.y);yield return Frames(90);Debug.Log("PROBEINFO highway picture "+z+" terrain "+t.terrain+" axis "+axisOf(t));Quiet();yield return Shot(folder,"way-"+(z++)+".bmp",10);}
+   var at=picks[0];at.owner=0;var hand=world.Add(0,1,at.x,at.y);hand.moves=4;Quiet();selected=hand.id;Debug.Log("PROBE "+(OldRoadAsks(hand,2)?"pass":"FAIL")+": a farm on a highway is asked about first");yield return Frames(6);yield return Shot(folder,"way-ask.bmp",10);oldRoadUnit=-1;
+   Application.Quit();yield break;
+  }
+  // "-blurBridge": highways that end at the water, and what is left of their bridges, each way round; first how many a new world has.
+  if(args.Contains("-blurBridge"))
+  {
+   for(int n=0;n<6;n++){var w=World.New(900+n*37,"Verdant Union",0,1,2,0,2,1,5,0,hex:true,natives:false,rations:true,worlds:World.WorldsInPlay);foreach(var t in w.tiles)t.seen=t.realm==0;foreach(var t in w.tiles)t.rememberedTerrain=t.terrain;int one=0,two=0,ways2=w.tiles.Count(t=>t.oldWay!=0);foreach(var t in w.tiles){int b=w.OldBridgeWays(t,t);if(b==0)continue;if((b&(b-1))!=0)two++;else one++;}Debug.Log("PROBEINFO world "+n+": "+ways2+" tiles of highway, "+one+" broken bridges, "+two+" across");}
+   if(world.animals!=null)world.animals.Clear();world.seeAll=true;foreach(var t in world.tiles)if(t.realm==0)t.seen=true;var picks=new List<Tile>();
+   foreach(var t in world.tiles.Where(t=>t.realm==0&&world.OldBridgeWays(t,t)!=0).Take(3))picks.Add(t);int own=picks.Count;
+   Func<Tile,int,Tile> go=(t,k)=>t==null?null:world.Step(t.x,t.y,World.HexDi[k%6],World.HexDj[k%6]);Func<Tile,bool> bed=t=>t!=null&&t.realm==0&&OldRoads.Ground(t.terrain)&&t.oldSite==0&&t.gateLink==0&&!t.farm&&t.owner<0;
+   for(int k=0;k<6;k++){var w=world.tiles.Where(t=>t.realm==0&&t.y>12&&t.y<world.Height-12&&(PixelArt.IsWater(t.terrain)||t.terrain==7&&k<3)&&!t.road&&t.gateLink==0&&world.OldBridgeWays(t,t)==0&&bed(go(t,k+3))&&bed(go(go(t,k+3),k+3))&&(k>=3?PixelArt.IsWater(go(t,k)==null?0:go(t,k).terrain):bed(go(t,k))&&bed(go(go(t,k),k)))&&!picks.Any(p=>world.Distance(p.x,p.y,t.x,t.y)<5)).OrderBy(t=>(t.x*31+t.y*17)%97).FirstOrDefault();if(w==null)continue;
+    foreach(int e in k<3?new[]{k,k+3}:new[]{k+3}){var a=w;for(int n=0;n<4;n++){a=go(a,e);if(!bed(a))break;a.oldWay=1<<(k%3);a.woods=0;}}picks.Add(w);}
+   world.Reveal();foreach(var a in world.tiles)if(a.seen)a.rememberedTerrain=a.terrain;ClearFields();ClearIso();ClearOldRoads();int z=0;FocusTile(picks[0].x,picks[0].y);yield return Frames(60);
+   foreach(var t in picks){isoWidth=128;FocusTile(t.x,t.y);yield return Frames(80);Quiet();Debug.Log("PROBEINFO bridge picture "+z+" ways "+world.OldBridgeWays(t,t)+" terrain "+t.terrain+(z<own?" of the save itself":""));yield return Shot(folder,"bridge-"+(z++)+".bmp",10);}
    Application.Quit();yield break;
   }
   // "-blurOre": two river tiles and the two tallest hills of the player's land are given a farm and a deposit, in the copy only.

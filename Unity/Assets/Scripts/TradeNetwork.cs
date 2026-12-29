@@ -48,7 +48,7 @@ public partial class World {
      if(!harbour&&!HasHarbour(other)&&Distance(here.x,here.y,other.x,other.y)>TradeRules.SeaReach)continue;set.Add(cell);q.Enqueue(tiles[cell]);}}
    for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){
     var n=Step(t.x,t.y,dx,dy);if(n==null||!TradeRules.RoadJoins(plan.owner,n.owner))continue;int at=n.y*Width+n.x;
-    if(!n.road&&!plan.cityAt.ContainsKey(at)&&!(plan.sailing&&n.terrain==7))continue;
+    if(!Paved(n)&&!plan.cityAt.ContainsKey(at)&&!(plan.sailing&&n.terrain==7))continue;
     if(plan.blocked!=null&&plan.blocked.Contains(at))continue;if(set.Add(at))q.Enqueue(n);}}
   return set;}
  // A town that could be joined to its capital and is not: it keeps half its Trade and has one content citizen fewer.

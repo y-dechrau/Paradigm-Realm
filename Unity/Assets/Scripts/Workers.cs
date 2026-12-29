@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 namespace ParadigmRealm {
 // Worker orders (owner request, 31 Oct 2026): a road route builds a road on every tile of the cheapest way to a destination
@@ -11,7 +12,7 @@ public partial class World {
  public string RoadRoute(Unit u,int x,int y){
   if(u==null||u.type!=1)return "Only workers build roads.";if(!HasTech(u.owner,"wheel"))return "Requires "+TechnologyCatalog.Called("wheel")+".";
   var goal=At(x,y);if(goal==null)return "That is beyond the edge of the world.";
-  if(!(u.x==goal.x&&u.y==goal.y)&&Route(u,goal.x,goal.y).Count==0)return "No land route to that destination.";
+  if(goal.oldSite>0&&!goal.road&&nations[u.owner].known[goal.y*Width+goal.x])return OldSiteBlocks;if(!(u.x==goal.x&&u.y==goal.y)&&RoadCourse(u.owner,u.x,u.y,goal.x,goal.y).Count==0)return "No land route to that destination.";
   foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.connectOrder=false;a.connectGoal=-1;a.roadOrder=true;a.roadX=goal.x;a.roadY=goal.y;}
   foreach(var a in WorkerTeam(u))RoadStep(a);
   return "Road ordered: the worker builds along the way.";
@@ -20,13 +21,14 @@ public partial class World {
  public void RoadStep(Unit u){
   if(!u.roadOrder||u.job>0)return;
   var here=At(u.x,u.y);
-  if(!here.road){if(JobReason(u,1)=="")StartJob(u,1);else u.roadOrder=false;return;}
+  if(!Paved(here)&&here.oldSite==0){if(JobReason(u,1)=="")StartJob(u,1);else u.roadOrder=false;return;}/* an ancient highway is a road already, and beside a ruin the Worker walks on */
   if(u.x==u.roadX&&u.y==u.roadY){u.roadOrder=false;if(u.roadPath!=null)u.roadPath.Clear();if(u.owner==0)NoteAt(u,"Road finished.");return;}
   // A plotted road is followed tile by tile; anything else takes the cheapest way.
-  Tile next=null;if(u.roadPath!=null&&u.roadPath.Count>0){int here2=u.y*Width+u.x;int at=u.roadPath.IndexOf(here2);if(at>=0)u.roadPath.RemoveRange(0,at+1);if(u.roadPath.Count>0){var wanted=tiles[u.roadPath[0]];if(Distance(u.x,u.y,wanted.x,wanted.y)==1)next=wanted;}}
-  if(next==null){var path=Route(u,u.roadX,u.roadY);if(path.Count==0){u.roadOrder=false;if(u.owner==0)NoteAt(u,"Road stopped: no route.");return;}next=path[0];}
-  if(u.moves<StepCost(u,u.x,u.y,next)||!Move(u,next.x,next.y))return;
-  if(!At(u.x,u.y).road&&u.moves>0&&JobReason(u,1)=="")StartJob(u,1);
+  Tile next=null;if(u.roadPath!=null&&u.roadPath.Count>0){int here2=u.y*Width+u.x;int at=u.roadPath.IndexOf(here2);if(at>=0)u.roadPath.RemoveRange(0,at+1);if(u.roadPath.Count>0){var wanted=tiles[u.roadPath[0]];if(Distance(u.x,u.y,wanted.x,wanted.y)==1)next=wanted;}
+   /* a ruin or water come to light on the way since it was plotted: the way round is looked for */if(next!=null&&nations[u.owner].known[next.y*Width+next.x]&&(next.oldSite>0&&!next.road||!Passable(u,next,next.terrain))){next=null;u.roadPath.Clear();}}
+  if(next==null){List<Tile> path;roadPlanning=true;try{path=Route(u,u.roadX,u.roadY);}finally{roadPlanning=false;}if(path.Count==0){u.roadOrder=false;if(u.owner==0)NoteAt(u,"Road stopped: no route.");return;}next=path[0];}
+  if(u.moves<StepCost(u,u.x,u.y,next))return;if(!Move(u,next.x,next.y)){if(u.roadPath!=null)u.roadPath.Clear();return;}/* barred: another way next turn, or the order ends with a note */
+  if(!Paved(At(u.x,u.y))&&u.moves>0&&JobReason(u,1)=="")StartJob(u,1);
  }
  public void SetAutoWork(Unit u,bool on){if(u==null||u.type!=1)return;foreach(var a in WorkerTeam(u)){CancelOrder(a);a.roadOrder=false;a.connectOrder=false;a.connectGoal=-1;a.autoWork=on;}if(on&&u.moves>0)ImproveAI(u);}
 }

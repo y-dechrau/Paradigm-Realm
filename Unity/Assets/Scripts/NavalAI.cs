@@ -35,7 +35,8 @@ namespace ParadigmRealm
                 {
                     int dx=Math.Sign(DeltaX(x,port.x)),dy=Math.Sign(port.y-y);var t=Hex?StepToward(x,y,port.x,port.y):At(x+dx,y+dy);if(t==null)break;x=t.x;y=t.y;
                     if(x==port.x&&y==port.y)break;
-                    if(!t.road&&!Barren(t.terrain))needs.Add(t.y*Width+t.x);
+                    if(t.oldSite>0&&!t.road){/* the straight way runs into a ruin: the way round it */foreach(var r in RoadCourse(owner,c.x,c.y,port.x,port.y))if(r!=port&&!Paved(r)&&!Barren(r.terrain))needs.Add(r.y*Width+r.x);break;}
+                    if(!Paved(t)&&!Barren(t.terrain))needs.Add(t.y*Width+t.x);
                 }
             }
             return needs;

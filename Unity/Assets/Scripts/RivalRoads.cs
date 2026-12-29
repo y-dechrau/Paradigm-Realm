@@ -14,7 +14,7 @@ public partial class World {
  bool hungerNow(int owner){return aiHunger;}
  public HashSet<int> CityRoadNeeds(int owner){
   if(cityRoads==null){cityRoads=new Dictionary<int,HashSet<int>>();cityRoadsTurn=new Dictionary<int,int>();}
-  HashSet<int> have;int when;if(cityRoads.TryGetValue(owner,out have)&&cityRoadsTurn.TryGetValue(owner,out when)&&turn-when<CityRoadEvery){have.RemoveWhere(i=>tiles[i].road);return have;}
+  HashSet<int> have;int when;if(cityRoads.TryGetValue(owner,out have)&&cityRoadsTurn.TryGetValue(owner,out when)&&turn-when<CityRoadEvery){have.RemoveWhere(i=>Paved(tiles[i]));return have;}
   var needs=new HashSet<int>();cityRoads[owner]=needs;cityRoadsTurn[owner]=turn;
   if(!HasTech(owner,"wheel"))return needs;
   var own=cities.Where(c=>c.owner==owner).OrderBy(c=>c.id).ToList();if(own.Count<2)return needs;
@@ -24,7 +24,7 @@ public partial class World {
    var course=RoadCourse(owner,to.x,to.y,c.x,c.y);if(course==null||course.Count==0)continue;
    // Only a road wholly on its own land joins the town, so a course that leaves its borders is not worth starting.
    if(course.Any(t=>t.owner!=owner))continue;
-   foreach(var t in course)if(!t.road&&!IsWater(t.terrain))needs.Add(t.y*Width+t.x);}
+   foreach(var t in course)if(!Paved(t)&&!IsWater(t.terrain))needs.Add(t.y*Width+t.x);}
   return needs;
  }
 }

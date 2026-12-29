@@ -15,7 +15,7 @@ namespace ParadigmRealm {
 //    this order is about the road. It ends when that one road is laid (Unit.connectGoal; ConnectTowns.cs does the walking).
 public partial class World {
  public const int CaravanUnit=11;
- bool CaravanGround(Tile t){return t!=null&&(t.road||CityCentres().Contains(t.y*Width+t.x));}
+ bool CaravanGround(Tile t){return t!=null&&(Paved(t)||CityCentres().Contains(t.y*Width+t.x));}
  bool CaravanMayEnter(Unit u,Tile t){if(CaravanGround(t))return true;if(IsWater(t.terrain))return false;/* off the road already (an older save), or aboard a ship: it may walk on land until it reaches a road */var on=At(u.x,u.y);return on!=null&&(IsWater(on.terrain)||!CaravanGround(on));}
  [NonSerialized] Dictionary<int,bool> caravanMemo;[NonSerialized] object caravanMemoFor;[NonSerialized] int caravanMemoTurn=-1;
  // Does a road a caravan could walk lead from this town to another town?
@@ -30,7 +30,7 @@ public partial class World {
      /* a foreign town is traded with from the road beside it; one of your own is walked into, and through */
      if(other.owner!=c.owner){if(!AtWar(c.owner,other.owner)){found=true;break;}continue;}
      found=true;break;}
-    if(!n.road||IsWater(n.terrain)||!CanEnter(c.owner,n))continue;seen.Add(at);q.Enqueue(n);}}
+    if(!Paved(n)||IsWater(n.terrain)||!CanEnter(c.owner,n))continue;seen.Add(at);q.Enqueue(n);}}
   caravanMemo[c.id]=found;return found;}
  public string CaravanReason(City c){return RoadToAnotherTown(c)?"":"Requires a road from "+c.name+" to another town: caravans keep to the roads";}
  // How a town is joined to the rest, in a few words; "" when there is nothing to say yet (one town, or no Wheel and no Sailing).

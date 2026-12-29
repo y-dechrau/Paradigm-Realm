@@ -14,8 +14,8 @@ namespace ParadigmRealm {
 // Saved on the unit: connectOrder and connectCity. Everything else is worked out again whenever the worker is free, so a
 // pillaged road, a captured town or a loaded game needs no repair. The rivals plan their own town roads (RivalRoads.cs).
 public partial class World {
- bool RoadGround(int owner,Tile t){return t!=null&&!IsWater(t.terrain)&&!Barren(t.terrain)&&SeaOf(t)==0&&CanEnter(owner,t);}
- bool CarriesTrade(int owner,Tile t,bool sailing){return t.road||sailing&&t.terrain==7&&t.owner==owner||cities.Any(c=>c.x==t.x&&c.y==t.y&&c.owner==owner);}
+ bool RoadGround(int owner,Tile t){return t!=null&&!IsWater(t.terrain)&&!Barren(t.terrain)&&SeaOf(t)==0&&(t.oldSite==0||t.road)&&CanEnter(owner,t);}
+ bool CarriesTrade(int owner,Tile t,bool sailing){return Paved(t)||sailing&&t.terrain==7&&t.owner==owner||cities.Any(c=>c.x==t.x&&c.y==t.y&&c.owner==owner);}
  // The cheapest way from a cut-off town to the capital's network, town first; empty when it is joined, null when there is none.
  public List<Tile> ConnectCourse(City town){
   if(town==null)return null;var net=Network(town.owner);if(net.Contains(town.y*Width+town.x))return new List<Tile>();return CourseTo(town,net,HasTech(town.owner,"sailing"));}

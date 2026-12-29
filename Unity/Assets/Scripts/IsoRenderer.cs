@@ -407,8 +407,10 @@ namespace ParadigmRealm
                 if(cell==noteFlashCell){float since=Time.realtimeSinceStartup-noteFlashAt;if(since>2f)noteFlashCell=-1;else{float k=1.25f+.25f*Mathf.Sin(since*9f);var old=GUI.color;GUI.color=new Color(1f,.86f,.35f,Mathf.Clamp01(2f-since));GUI.DrawTexture(new Rect(sx-20*s*k,gy-8*s*k+2*s,40*s*k,15*s*k),IsoPicture(4,8,0));GUI.color=old;}}
                 Unit first=null,picked=null;int count=0;List<Unit> stackAt;
                 if(viewStacks.TryGetValue(cell,out stackAt))foreach(var a in stackAt){if(!(a.owner==0||visible)||Gliding(a.id))continue;count++;if(first==null)first=a;if(a.id==selected)picked=a;}
-                // At sea the ship is drawn, not the units it carries.
-                if(picked==null&&water&&stackAt!=null){var ship=stackAt.Find(a=>World.IsNaval(a.type)&&(a.owner==0||visible));if(ship!=null)first=ship;}
+                // At sea the ship is drawn, not the units it carries. One still sailing to this tile is drawn on her way and nowhere else
+                // (DrawGlides), and so are the people aboard her: a second boat used to wait for her at the end of every voyage (owner, 29 Dec 2026).
+                if(water&&stackAt!=null){Unit ship=null;bool coming=false;foreach(var a in stackAt)if(World.IsNaval(a.type)&&(a.owner==0||visible)){if(Gliding(a.id))coming=true;else if(ship==null)ship=a;}
+                    if(picked==null&&ship!=null)first=ship;else if(coming&&ship==null){first=null;if(picked!=null&&!World.IsNaval(picked.type))picked=null;}}
                 var shown=picked??first;
                 if(visible&&world.wildlife){Animal beast;viewAnimals.TryGetValue(cell,out beast);if(beast!=null&&!AnimalGliding(beast.id)){float body=AnimalSize(beast.kind,s)/64f;var feet=new Rect(sx-20*body,gy+4*s-12*body,40*body,15*body);GUI.DrawTexture(feet,IsoPicture(4,8,0));
                     // Painted animals stand and strike as units do (AnimalMotion.cs); without a picture, the generated one.
@@ -441,6 +443,7 @@ namespace ParadigmRealm
                 {
                     var road=RoadPicture(t);if(road!=null)GUI.DrawTexture(ground,road);
                 }
+                else if(!water&&world.Hex&&world.OldRoadShown(source,t)){int join=OldRoadJoins(source);if(join!=0){var ramp=IsoPicture(11,join,RoadEra(t)|RoadLook(t)<<3);if(ramp!=null)GUI.DrawTexture(ground,ramp);}}/* a road that merges onto an ancient highway */
                 // The living countryside (AmbientLife.cs): marks on the current, and the demonstration valley's mill.
                 if(life&&t.terrain==7){if(visible)DrawCurrent(t,ground,s);}
                 // Grass, sand, snow and water move on every kind of tile (AmbientTerrain.cs).
@@ -528,7 +531,7 @@ namespace ParadigmRealm
                 // On a river tile they are drawn smaller and to the drier side, so the river still runs past them (owner request, 10 Nov 2026).
                 // On a river tile the picture's footing (about two thirds of the way down it) is set on the dry spot.
                 bool riverTile=t.terrain==7;if(riverTile)improvement=new Rect(improvement.x+dry.x,improvement.y+dry.y+8*s,improvement.width,improvement.height);
-                if(t.mine){var art=SpriteSlot("improve-mine");float hx,hf;if(art!=null&&raised&&HillSpot(source,t,sx,sy,s,out hx,out hf))DrawHillImprovement(art,0,hx,hf,s,HillImprovementArt.MineFit);else if(art!=null)DrawImprovementArt(art,sx,gy,s,dry,dryScale,riverTile,MineFit);else DrawArt("mine",improvement);}
+                if(t.mine&&!DrawMine(source,t,sx,sy,gy,s,dry,dryScale,riverTile,raised)){var art=SpriteSlot("improve-mine");float hx,hf;if(art!=null&&raised&&HillSpot(source,t,sx,sy,s,out hx,out hf))DrawHillImprovement(art,0,hx,hf,s,HillImprovementArt.MineFit);else if(art!=null)DrawImprovementArt(art,sx,gy,s,dry,dryScale,riverTile,MineFit);else DrawArt("mine",improvement);}
                 if(visible||t.seen){var camp=world.OutpostAt(t.x,t.y);float hx=sx,hf=0;bool onHill=camp!=null&&raised&&HillSpot(source,t,sx,sy,s,out hx,out hf);if(camp!=null)DrawOutpost(camp,hx,onHill?hf:gy+TileHalf()*s,s,onHill);}
                 if(t.fort){var art=SpriteSlot("improve-fort");float hx,hf;if(art!=null&&raised&&HillSpot(source,t,sx,sy,s,out hx,out hf))DrawHillImprovement(art,1,hx,hf,s,HillImprovementArt.FortFit);else if(art!=null)DrawImprovementArt(art,sx,gy,s,dry,dryScale,riverTile,FortFit);else DrawArt("fort",improvement);}
                 if(source.oldSite>0){if(!townHere)DrawOldSite(source,sx,gy,s,dry,dryScale,riverTile);}else if(source.ruin&&!(townHere&&LookOnMap)){var ruinArt=SpriteSlot("ruin-"+RuinStyle(t));float size=RuinSize*s*Mathf.Max(.7f,dryScale);if(ruinArt!=null)GUI.DrawTexture(riverTile?new Rect(sx+dry.x-size/2,gy+dry.y-size*.7f,size,size):new Rect(sx-size/2,gy+TileHalf()*s*.55f-size*.86f,size,size),ruinArt,ScaleMode.ScaleToFit,true);else{if(ruinTexture==null)ruinTexture=PixelTexture(PixelArt.Ruins());GUI.DrawTexture(new Rect(sx-PixelArt.AX*s,gy-PixelArt.AY*s,64*s,64*s),ruinTexture);}}
@@ -545,7 +548,7 @@ namespace ParadigmRealm
                 int cell=t.y*width+t.x;City c;viewCities.TryGetValue(cell,out c);if(c!=null&&!(c.owner==0||visible))c=null;
                 // A resource is drawn with its own tile (owner report, 11 Nov 2026): the trees of the tiles in front of it cover it, and the
                 // animals and units on its tile stand in front of it. It used to go on after every tile, over trees and animals alike.
-                if(t.resource>0&&!(townHere&&LookOnMap)){/* no marker under a town: the resource is still there and still counts */var resInk=GUI.color;if(!visible)GUI.color=Remembered;float rx=sx+dry.x,ry=gy+dry.y-(t.terrain==7?10*s:0);if(raised&&OreInField(source)&&HillField(source))ry+=ReliefStand(source,t)*s;/* a hill's fields are laid out on the page (HillRelief), so their open patch is where it would be on level land */DrawResource(t,new Rect(rx-36*s,ry+15*s-61*s,61*s,61*s));GUI.color=resInk;}
+                if(t.resource>0&&!(townHere&&LookOnMap)){/* no marker under a town: the resource is still there and still counts */var resInk=GUI.color;if(!visible)GUI.color=Remembered;float rx=sx+dry.x,ry=gy+dry.y-(t.terrain==7?10*s:0);if(raised&&OreInField(source)&&HillField(source))ry+=ReliefStand(source,t)*s;/* a hill's fields are laid out on the page (HillRelief), so their open patch is where it would be on level land */if(t.terrain!=7&&OreBesideMine(t,raised)){rx-=11*s;ry+=4*s;}DrawResource(t,new Rect(rx-36*s,ry+15*s-61*s,61*s,61*s));GUI.color=resInk;}
                 // A city founded on a river tile is built round the river (owner request, 11 Nov 2026): the town on the drier bank, an
                 // outlying quarter on the other where there is room, and the water left open between them.
                 if(c!=null&&t.terrain==7&&DrawRiverTown(c,t,sx,gy,s,ground)){if(visible)DrawHearths(c,new Rect(sx-24*s,gy-26*s,48*s,44*s),s,i,j);isoCityNames.Add(c.name);isoCityPos.Add(new Vector2(sx,gy+8*s));isoCityInk.Add(nations[c.owner]);isoCityRefs.Add(c);}
@@ -606,7 +609,7 @@ namespace ParadigmRealm
             if(key!=roadPlotKey){roadPlotKey=key;roadPlotted=world.At(x,y)!=null?RoadCourseTo(u,x,y):new List<Tile>();}
             var gold=new Color(1f,.82f,.3f,.95f);float ax,ay;RouteAnchor(u.x,u.y,out ax,out ay);var at=new Vector2(ax,ay);
             foreach(var t in roadPlotted){RouteAnchor(t.x,t.y,out ax,out ay);var to=new Vector2(ax,ay);float length=(to-at).magnitude;if(length<=2*isoWidth&&length>0)for(float d=0;d<length;d+=3){var p=at+(to-at)*(d/length);Fill(new Rect(p.x-2.5f,p.y-2.5f,5,5),new Color(.1f,.07f,.02f,.7f));Fill(new Rect(p.x-1.5f,p.y-1.5f,3,3),gold);}at=to;
-                if(!t.road){var old=GUI.color;GUI.color=new Color(1f,.82f,.3f,.8f);GUI.DrawTexture(TileRect(ax,ay,s),SelectionPicture());GUI.color=old;}}
+                if(world.NewRoadTile(t)>0){var old=GUI.color;GUI.color=new Color(1f,.82f,.3f,.8f);GUI.DrawTexture(TileRect(ax,ay,s),SelectionPicture());GUI.color=old;}}
             foreach(var bend in roadBends){RouteAnchor(bend.x,bend.y,out ax,out ay);Fill(new Rect(ax-6,ay-6,12,12),new Color(.1f,.07f,.02f,.9f));Fill(new Rect(ax-4,ay-4,8,8),gold);}
             int fresh=world.NewRoadTiles(roadPlotted),team=Math.Max(1,world.WorkerTeam(u).Count),turns=Math.Max(1,(fresh*3+team-1)/team+roadPlotted.Count/2),upkeep=(world.RoadTiles(u.owner)+fresh+World.RoadTilesPerGold-1)/World.RoadTilesPerGold-world.RoadUpkeep(u.owner);
             var panel=new Rect(mouse.x+18,mouse.y+14,280,70);if(panel.xMax>MapW-4)panel.x=mouse.x-298;if(panel.yMax>MapH-4)panel.y=mouse.y-84;DrawGuideFrame(panel);

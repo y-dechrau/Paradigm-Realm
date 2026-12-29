@@ -29,7 +29,7 @@ public partial class World {
  public int CampKind(int owner,Tile t){if(t==null||IsWater(t.terrain)||IsImpassable(t.terrain))return -1;
   if(t.resource==MaterialRules.StoneResource&&ResourceKnown(owner,t.resource)||t.terrain==2&&!Wooded(t))return HasTech(owner,"mining")?1:-1;
   if(Wooded(t)||t.resource==MaterialRules.TimberResource&&ResourceKnown(owner,t.resource))return HasTech(owner,"toolmaking")?0:-1;return -1;}
- public int CampYield(int owner,Tile t,int kind){int y=2;if(kind==0&&t.resource==MaterialRules.TimberResource&&ResourceKnown(owner,t.resource))y++;if(kind==1&&t.resource==MaterialRules.StoneResource&&ResourceKnown(owner,t.resource))y++;if(t.road)y++;return y;}
+ public int CampYield(int owner,Tile t,int kind){int y=2;if(kind==0&&t.resource==MaterialRules.TimberResource&&ResourceKnown(owner,t.resource))y++;if(kind==1&&t.resource==MaterialRules.StoneResource&&ResourceKnown(owner,t.resource))y++;if(Paved(t))y++;return y;}
  // The way home: steps to our own land, a river without Bridge Building counting double; who blocks it if nobody lets us pass.
  public int HomeSteps(int owner,Tile from,bool ignoreBorders,out int blocker){
   blocker=-1;var dist=new Dictionary<int,int>{{from.y*Width+from.x,0}};var open=new List<Tile>{from};int realm=from.realm;
@@ -140,7 +140,7 @@ public partial class World {
  // is farming at home. A woodland lies unclaimed between you, with the way home crossing a river (Bridge Building unknown).
  // The neighbour (who also knows Bronze Working) is building a Workshop, also short of timber, and has a Worker of its own. Neither of you knows Sailing.
  public static World WoodlandScenario(int seed=2612){
-  for(int attempt=0;attempt<12;attempt++){int at=seed+attempt;var w=World.WithOldResources(()=>World.New(at,"Woodland",0,1,1,0,1,2,2,hex:true,natives:false,rations:true));w.EnableMaterials();
+  for(int attempt=0;attempt<12;attempt++){int at=seed+attempt;var w=World.WithOldResources(()=>World.New(at,"Woodland",0,1,1,0,1,2,2,hex:true,natives:false,rations:true));foreach(var t in w.tiles)t.oldWay=0;/* a prepared land: no highway to carry timber home for one side */w.EnableMaterials();
    var cap=w.Found(w.units.First(u=>u.owner==0&&u.type==0));if(cap==null)continue;
    Tile wood=null,rivalSpot=null;
    foreach(var t in w.tiles.Where(t=>t.realm==0&&Wooded(t)&&t.owner<0&&w.Distance(t.x,t.y,cap.x,cap.y)>=4&&w.Distance(t.x,t.y,cap.x,cap.y)<=5).OrderBy(t=>t.y*w.Width+t.x)){

@@ -16,6 +16,18 @@ public partial class RealmGame {
   hillCuts[art]=cut;return cut!=null?cut:art;}
  bool HillSpot(Tile source,Tile t,float sx,float sy,float s,out float x,out float foot){
   x=sx;foot=sy;var e=ReliefOf(source,t);if(e==null||e.tex==null||e.town.Count<4)return false;var at=e.town[1+LookHash(t.x,t.y,53)%3];x=sx+at.x*s;foot=sy+(at.y-at.z)*s;return true;}
+ // The mine of 29 Dec 2026 (owner: "the mine sprite is too blurry, oversized and doesnt keep with the current aesthetic"): a low
+ // outcrop with a timbered mouth in the towns' own fine pixels, with no plate of painted ground under it, so the land shows right up to
+ // it, about half a tile wide, and laid pixel for pixel on the screen as the towns are (SharpArt.cs). The old picture is the fallback.
+ public const float MineWide=33f,MineWideHill=25f;
+ // On level ground a deposit lies to the left of its mine and the mine a little to the right, so neither covers the other;
+ // on a river tile the deposit keeps its dry spot and the mine stands on its far side from the water.
+ bool OreBesideMine(Tile t,bool raised){return t.mine&&t.resource>0&&world.ResourceSeen(0,t.resource)&&!raised&&LookArtOf("mine-0")!=null;}
+ bool DrawMine(Tile source,Tile t,float sx,float sy,float gy,float s,Vector2 dry,float dryScale,bool river,bool raised){
+  var art=LookArtOf("mine-0");if(art==null)return false;float x=sx,foot=gy+11*s,w=MineWide*s,hx,hf;
+  if(raised&&HillSpot(source,t,sx,sy,s,out hx,out hf)){x=hx;w=MineWideHill*s;foot=hf+4*s;}
+  else if(river){w*=Mathf.Clamp(dryScale,.6f,.8f);x=sx+dry.x;foot=gy+dry.y+w*.3f;}
+  if(OreBesideMine(t,raised))x+=river?(dry.x<0?-13:13)*s:8*s;float h=w*art.height/art.width;DrawSharp(new Rect(x-w/2,foot-h,w,h),art);return true;}
  void DrawHillImprovement(Texture2D art,int kind,float x,float foot,float s,float fit){
   var cut=HillCut(art,kind);float w=64*s*fit,h=w*art.height/Mathf.Max(1,art.width);GUI.DrawTexture(new Rect(x-w/2,foot-h*.86f,w,h),cut,ScaleMode.StretchToFill,true);}
  void DrawImprovementArt(Texture2D art,float sx,float gy,float s,Vector2 dry,float dryScale,bool river,float fit){

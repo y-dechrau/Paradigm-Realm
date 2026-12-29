@@ -221,12 +221,12 @@ namespace ParadigmRealm {
   }
   // r is the unit's box on the tile. The figure is drawn 1.6 times its width (64 px at the default zoom, so pixels stay
   // whole), standing on a soft ground shadow inside a ring in its owner's colour.
-  void DrawUnitArt(Unit u,Rect r,int count,Texture2D pose=null){
+  List<Vector4> unitDrawLog;/* development runs only: frame, unit and place of every figure drawn (HarbourShot.cs) */ void DrawUnitArt(Unit u,Rect r,int count,Texture2D pose=null){
    // A unit striking plays its attack clip, lunging toward what it struck and facing it (CombatMotion.cs).
    // Units face the way they last walked (owner request, 16 Nov 2026; MotionUI keeps unitFacingLeft); the pictures face right.
    Strike strike=null;Texture2D strikeArt=pose==null?StrikePose(u,out strike):null;bool flip=unitFacingLeft.Contains(u.id);
    if(strikeArt!=null){Vector2 dir;float len;if(StrikeVector(strike,out dir,out len)){float lunge=Mathf.Sin(Mathf.Clamp01(strike.t)*Mathf.PI)*r.width*(World.IsRanged(u.type)?.06f:.38f);r=new Rect(r.x+dir.x*lunge,r.y+dir.y*lunge,r.width,r.height);flip=dir.x<-.05f;}}
-   float size=r.width*1.6f*FigureSize.At(FigureSize.Of(u.type),r.width*1.6f);/* r is five eighths of a tile wide */var feet=new Vector2(r.center.x,r.yMax);
+   float size=r.width*1.6f*FigureSize.At(FigureSize.Of(u.type),r.width*1.6f);/* r is five eighths of a tile wide */var feet=new Vector2(r.center.x,r.yMax);if(unitDrawLog!=null&&Event.current.type==EventType.Repaint)unitDrawLog.Add(new Vector4(Time.frameCount,u.id,feet.x,feet.y));
    var baseRect=new Rect(feet.x-size*.3f,feet.y-size*.09f,size*.6f,size*.225f);
    if(ShipLooksLeft(u.type))flip=!flip;bool afloat=ShipOnWater(u);if(!afloat){GUI.DrawTexture(baseRect,IsoPicture(4,8,0));var old=GUI.color;GUI.color=nations[u.owner];GUI.DrawTexture(baseRect,IsoPicture(4,7,0));GUI.color=old;}
    var art=pose!=null?pose:strikeArt??GuardPose(u)??WorkPose(u)??UnitPicture(u);// pose: a walking frame while the unit glides (MotionUI)

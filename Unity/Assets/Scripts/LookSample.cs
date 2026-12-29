@@ -74,6 +74,7 @@ public partial class RealmGame {
    if(cur.Count>0)
    {
     foreach(var c in cur)DrawBorder(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s),1f);/* the ground of the row below is down, so the line may lie over it */
+    foreach(var c in cur)DrawOldBridge(c.source,c.t,c.sx,c.sy,s);/* what is left of the great bridges (OldBridge.cs) */
     foreach(var c in cur)DrawTileLife(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);
     lookPieces.Clear();lookShades.Clear();lookPhase=1;
     try{foreach(var c in cur)DrawTileUpper(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);}finally{lookPhase=0;}

@@ -42,11 +42,11 @@ public partial class RealmGame {
   EditorClick(t,cell);e.Use();return true;}
  void EditorClick(Tile t,int cell){
   edTile=cell;
-  if(edTab==1&&t.oldSite>0&&!edErase&&(edLand==1||edLand>=3)){edSay=World.OldSiteBlocks;return;}
+  if(edTab==1&&t.oldSite>0&&!edErase&&edLand>=1){edSay=World.OldSiteBlocks;return;}
   if(edTab==1){
    if(edLand==0){t.terrain=edTerrain;t.woods=0;if(World.WetForChecks(edTerrain)){t.road=t.farm=t.mine=t.fort=false;t.oldWay=0;}if(t.oldSite>0&&World.WetForChecks(edTerrain)!=(t.oldSite==OldWorld.Sunken)){t.ruin=t.oldDepths=false;t.oldSite=0;}}
    else if(edLand==1)t.resource=edErase?0:edResource;
-   else if(edLand==2)t.road=!edErase;else if(edLand==3){t.farm=!edErase;if(t.farm)t.mine=false;}else if(edLand==4){t.mine=!edErase;if(t.mine)t.farm=false;}else t.fort=!edErase;
+   else if(edLand==2){if(!edErase&&world.OldRoadHere(t)){edSay=world.OldRoadTaken(0);return;}t.road=!edErase;}else if(edLand==3){t.farm=!edErase;if(t.farm)t.mine=false;}else if(edLand==4){t.mine=!edErase;if(t.mine)t.farm=false;}else t.fort=!edErase;
    edChanged=true;world.EndVisibilityCache();ClearIso();}
   else if(edTab==2){
    if(edErase){int n=world.units.RemoveAll(u=>u.x==t.x&&u.y==t.y);edSay=n==0?"No unit stands there.":n+" unit"+(n==1?"":"s")+" removed.";if(n>0)edChanged=true;}

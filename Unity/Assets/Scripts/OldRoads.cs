@@ -6,7 +6,7 @@ namespace ParadigmRealm {
 // symbolise ancient highways"). Nothing else on the map is straight, so a dead straight broken line of pale slabs says that somebody
 // built it. Tile.oldWay holds the directions in which one crosses the tile: bit 0 west-east, bit 1 north-west to south-east, bit 2
 // north-east to south-west. A line leaves an old-world city where there is one, lies only on level open land and is missing under
-// woods, hills and water, so that its pieces point at each other. It is there to be seen: no rule reads it. Hexagon maps of the
+// woods, hills and water, so that its pieces point at each other. Its rules (owner, 29 Dec 2026) are in OldRoadRules.cs. Hexagon maps of the
 // kingdoms' home world only. Saved as World.oldWays (OldWorld.cs); painted by OldRoadGround.cs.
 public static class OldRoads {
  public const string Folk="The Giants' Road",Name="Highway of the old world",Tech="engineering";

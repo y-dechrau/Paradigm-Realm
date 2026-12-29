@@ -18,6 +18,11 @@ namespace ParadigmRealm
         public static bool Barren(int t){return IsImpassable(t)||t==14||t==15;}
         public static bool Wooded(int t){return t==1||t==11||t==13||t==19;}
         public static bool RoughTerrain(int t){return Wooded(t)||t==2||t==7||t==9||t==17||t==18;}
+        // Desert is farmed only once Engineering can bring water to it (owner order, 29 Dec 2026); until then neither fields nor pastures.
+        // In the Depths the same number is brimstone, which nobody farms.
+        public const string DesertFarmTech="engineering";
+        public static bool Desert(Tile t){return t!=null&&t.terrain==3&&t.realm!=Infernal.Realm;}
+        public string DesertFarmMissing(int owner){return HasTech(owner,DesertFarmTech)?"":"Too dry to farm. "+TechnologyCatalog.Called(DesertFarmTech)+" brings water to the "+LandName(3).ToLower()+".";}
         public static bool Farmable(int t){return t==0||t==1||t==2||t==7||t==8||t==11||t==16||t==20;}
         // Climate bands and broad seeded patches; starting clearings and land links are restored afterwards.
         void GenerateBiomes(){
@@ -126,7 +131,7 @@ namespace ParadigmRealm
                 case "wheel":benefits.Add("Workers can build roads");benefits.Add("Roads join towns to your capital: a joined town pays gold by its size, a town left cut off keeps only half its trade");break;
                 case "sailing":benefits.Add("Rivers through your land and the sea between your coastal towns join them to your capital, with no road to keep up");break;
                 case "mining":benefits.Add("Workers can build mines");break;
-                case "engineering":benefits.Add("Workers can build forts");break;
+                case "engineering":benefits.Add("Workers can build forts");benefits.Add("Workers can build farms / pastures on "+(TechnologyCatalog.Skin==1?FantasyTerrainNames:TerrainNames)[3].ToLower());break;
                 case "fire":benefits.Add("Found cities in tundra / arctic forest");break;
                 case "electricity":benefits.Add("+3 science per city");break;
                 case "irrigation":benefits.Add("+1 food per worked farm beside a river");break;

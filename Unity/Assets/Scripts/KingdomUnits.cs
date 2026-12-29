@@ -125,7 +125,7 @@ public partial class World {
  // Movement: woodland or hills at the cost of open land.
  public bool KingdomEasyStep(Unit u,Tile t){int r=KingdomRule(u);return r==KingdomUnits.Woodsman?Wooded(t.terrain):r==KingdomUnits.HillWalker&&t.terrain==2;}
  // The movement a unit is given for this turn by where it begins it (kept on the unit, so its movement is never above its limit).
- public int KingdomStartMoves(Unit u){var t=At(u.x,u.y);if(t==null)return 0;switch(KingdomRule(u)){case KingdomUnits.CoastStart:return NextToWater(t)?2:0;case KingdomUnits.RoadStart:return t.road?2:0;}return 0;}
+ public int KingdomStartMoves(Unit u){var t=At(u.x,u.y);if(t==null)return 0;switch(KingdomRule(u)){case KingdomUnits.CoastStart:return NextToWater(t)?2:0;case KingdomUnits.RoadStart:return Paved(t)?2:0;}return 0;}
  public int KingdomSight(Unit u,Tile here){if(here==null)return 0;switch(KingdomRule(u)){case KingdomUnits.DesertSight:return here.terrain==3?1:0;case KingdomUnits.GrassSight:return here.terrain==0||here.terrain==20?1:0;}return 0;}
  public int KingdomHeal(Unit u){var t=At(u.x,u.y);return KingdomRule(u)==KingdomUnits.HealsAtHome&&t!=null&&t.owner==u.owner?1:0;}
  public bool KingdomNoFortify(Unit u){return KingdomRule(u)==KingdomUnits.NoFortify;}

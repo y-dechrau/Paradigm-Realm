@@ -36,6 +36,17 @@ public partial class RealmGame {
   // Under way: a course of several tiles, photographed as it goes.
   {Unit boat=ships[0];Tile way=null;foreach(var u in ships){way=open.FirstOrDefault(a=>{if(world.units.Any(o=>o.x==a.x&&o.y==a.y))return false;u.moves=9;int n=world.Route(u,a.x,a.y).Count;return n>=3&&n<=5;});if(way!=null){boat=u;break;}}Probe("ships: one of them has open water to sail",way!=null);isoWidth=128;FocusTile(boat.x,boat.y);yield return Frames(60);
    if(way!=null){boat.moves=9;world.moveLog=world.moveLog??new List<int[]>();world.Order(boat,way.x,way.y);world.ContinueOrder(boat);for(int k=0;k<4;k++){Quiet();if(Application.isBatchMode)yield return Frames(8);else yield return Shot(folder,"sailing-"+k+".bmp",8);}Debug.Log("PROBE info: boat "+boat.x+","+boat.y+" for "+way.x+","+way.y+" order "+boat.hasOrder+" moves "+boat.moves+" of type "+boat.type);Probe("ships: a sailing boat is on its way or has come to its place",boat.x==way.x&&boat.y==way.y);}}
+  // One boat, not two (owner, 29 Dec 2026): a Boat with a settler aboard sails, and every frame is asked where she was drawn.
+  if(!Application.isBatchMode)foreach(bool chosen in new[]{false,true}){
+   Unit boat=null;Tile way=null;foreach(var u in ships){way=open.FirstOrDefault(a=>{if(world.units.Any(o=>o.x==a.x&&o.y==a.y))return false;u.moves=9;int n=world.Route(u,a.x,a.y).Count;return n>=3&&n<=5;});if(way!=null&&World.CargoSpace(u.type)>0){boat=u;break;}}
+   if(boat==null){Probe("ships: a boat with room aboard has a way to sail",false);break;}
+   var guest=world.Cargo(boat).FirstOrDefault()??world.Add(0,0,boat.x,boat.y);FocusTile(boat.x,boat.y);yield return Frames(60);Quiet();if(chosen)selected=boat.id;boat.moves=9;unitDrawLog=new List<Vector4>();world.Order(boat,way.x,way.y);world.ContinueOrder(boat);
+   for(int k=0;k<6;k++){yield return Frames(6);if(chosen)selected=boat.id;yield return Shot(folder,"one-"+(chosen?"chosen-":"")+k+".bmp",1);}yield return Frames(200);
+   var log=unitDrawLog;unitDrawLog=null;var frames=log.Where(v=>(int)v.y==boat.id).GroupBy(v=>(int)v.x).OrderBy(g=>g.Key).ToList();int twice=frames.Count(g=>g.Any(v=>Mathf.Abs(v.z-g.First().z)+Mathf.Abs(v.w-g.First().w)>1)),guests=log.Count(v=>(int)v.y==guest.id&&!chosen);
+   float jump=0,back=0;var end=frames.Last().First();for(int k=1;k<frames.Count;k++){Vector2 a=new Vector2(frames[k-1].First().z,frames[k-1].First().w),b=new Vector2(frames[k].First().z,frames[k].First().w);jump=Mathf.Max(jump,(b-a).magnitude);}
+   for(int k=1;k<frames.Count;k++)if(frames[k].Key-frames[k-1].Key>1)back++;
+   Debug.Log("PROBE info: boat drawn in "+frames.Count+" frames, longest step "+jump.ToString("0.0")+" pixels, frames without her "+back+", chosen "+chosen);
+   Probe("ships: she is drawn in one place in every frame ("+twice+" frames with two)",twice==0&&frames.Count>60);Probe("ships: nobody aboard is drawn ahead of her ("+guests+")",guests==0);Probe("ships: she never leaps",jump<40);Probe("ships: she is never out of sight on her way",back==0);}
   lookAgeTest=null;Application.Quit();
  }
  void Quiet(){while(world.NextNewGate()!=null){}gateScene=null;gateScenePicture=null;world.newContacts.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();cityScreen=false;detailsScreen="";selected=-1;}

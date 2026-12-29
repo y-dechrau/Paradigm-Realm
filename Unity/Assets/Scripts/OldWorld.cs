@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ParadigmRealm {
 // What is left of the old world (owner order, 25 Dec 2026: "get rid of all the ancient ruins, and replace with old world ruined
 // cities, crashed space station etc"). The game begins a thousand years after humanity's machines fell silent. On the home world a
-// ruin is one of ten works of that age (Tile.oldSite, 0 none). It stays on the map for good; nothing but a road is built on it.
+// ruin is one of ten works of that age (Tile.oldSite, 0 none). It stays on the map for good; nothing is built on it, not even a road (owner, 29 Dec 2026).
 // Four were added on 26 Dec 2026 (owner: "add the best four"): the last garden (one to a world), a drowned city, which stands in the
 // sea and is searched by ships alone, the great excavation and the glasslands. The number of sites in a world stayed the same.
 // It is searched twice: the first unit to enter takes what lies on the surface, as with the old ruins; the depths stay closed
@@ -66,7 +66,7 @@ public partial class World : ISerializationCallbackReceiver {
   if(oldWorks!=null)foreach(int s in oldWorks){var t=at(s>>6);if(t!=null){t.oldSite=(s>>1)&31;t.oldDepths=(s&1)!=0;}}
   if(oldWays!=null)foreach(int s in oldWays){var t=at(s>>3);if(t!=null)t.oldWay=s&7;}}
  bool OldSitesValid(){foreach(var t in tiles)if(t!=null&&t.oldWay!=0&&(t.oldWay<0||t.oldWay>7||t.realm!=0))return false;foreach(var t in tiles)if(t!=null&&(t.oldSite!=0||t.oldDepths)&&(!OldWorld.Is(t.oldSite)||t.realm!=0||t.oldDepths&&!t.ruin))return false;return true;}
- public const string OldSiteBlocks="The ruins of the old world stand here; only a road can be laid through them.";
+ public const string OldSiteBlocks="The ruins of the old world stand here; nothing can be built on them.";
  // Land an old-world site may be placed on in a new game: open ground whose own picture it can take the place of.
  static bool OldSiteGround(Tile t){return t.resource==0&&t.woods==0&&t.terrain!=7&&t.terrain!=9&&t.terrain!=17&&t.terrain!=18&&t.terrain!=19;}
  // Gives every home-world ruin that has none its kind: by its land and place, never drawing on the world's own random numbers, and

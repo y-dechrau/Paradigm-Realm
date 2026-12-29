@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Desert farms, mine, discoveries layer, ancient roads and boats (29 Dec 2026; no save change)
+
+Built. Desert is farmed from Engineering; a new sharp mine picture; a mini-map layer for discovered ruins, gateways and landmarks; nothing is built on ruins; ancient roads work as roads, give +3 movement to a unit that begins its turn on one, and new roads join them; the ancient road is repainted after ChatGPT's design, stops at the shore, and where its line meets water the ruin of a great bridge stands (`OldBridge.cs`); ships are 30% smaller and no second boat waits at the end of a voyage. See `Mine-Desert-Discoveries-2026-12-29/README.md`.
+
 ## An idle city never holds up the turn (29 Dec 2026; no save change)
 
 Built. A city that is making nothing is no longer listed or counted when End Turn is pressed, and its switch in Settings is gone (`EndTurnList.cs`). The Empire and Cities pages still say which cities make nothing. The question after a discovery that lets an idle city build something new (6 Nov request) is unchanged. ChatGPT reviewed. `-stageOneOnly` checks it; seen in the game window, not hand-played.

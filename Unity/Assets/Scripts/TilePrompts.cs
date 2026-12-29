@@ -8,7 +8,7 @@ namespace ParadigmRealm {
 public partial class RealmGame {
  int foundStage,foundUnit=-1;string foundName="",foundProblem="";
  bool tilePicker;int pickerX,pickerY;Vector2 pickerAt;
- bool PromptOpen(){return GameEndOpen()||StoryOpen()||MasteryPanelOpen()||gateScene!=null||gatePanel!=null||CampPanelOpen()||SitePanelOpen()||ValleyTalkOpen()||ComposeOpen()||DebtAdviserOpen()||foundStage>0||tilePicker||GuidePromptOpen()||FaithPromptOpen()||WayPromptOpen()||lessonBook||(!tutorialGame&&tutorialOn&&tutorialStep==0&&!tutorialMinimised&&world!=null&&world.result=="");}
+ bool PromptOpen(){return GameEndOpen()||StoryOpen()||MasteryPanelOpen()||gateScene!=null||gatePanel!=null||CampPanelOpen()||SitePanelOpen()||ValleyTalkOpen()||ComposeOpen()||DebtAdviserOpen()||foundStage>0||oldRoadUnit!=-1||tilePicker||GuidePromptOpen()||FaithPromptOpen()||WayPromptOpen()||lessonBook||(!tutorialGame&&tutorialOn&&tutorialStep==0&&!tutorialMinimised&&world!=null&&world.result=="");}
  void Found(){
   var u=Selected();string reason=world.FoundReason(u);
   if(u==null||reason!=""){status=reason==""?"Select a Settler first.":reason;return;}
@@ -16,11 +16,12 @@ public partial class RealmGame {
  }
  void DrawFoundPrompt(){
   var u=world.units.Find(a=>a.id==foundUnit);if(u==null||world.FoundReason(u)!=""){foundStage=0;return;}
-  GUI.enabled=true;Fill(FullCanvas,new Color(0,0,0,.45f));var box=new Rect(420,280,440,foundStage==1?190:220);GUI.Box(box,"");
+  GUI.enabled=true;Fill(FullCanvas,new Color(0,0,0,.45f));var box=new Rect(420,280,440,foundStage==1?(world.OldRoadHere(world.At(u.x,u.y))?250:190):220);GUI.Box(box,"");
   GUILayout.BeginArea(new Rect(box.x+24,box.y+18,box.width-48,box.height-30));
   if(foundStage==1){
    GUILayout.Label("Are you sure you want to settle here?",heading);
    var t=world.At(u.x,u.y);GUILayout.Label(world.LandName(t.terrain,t.x,t.y)+". The Settler becomes the new city.",body);
+   if(world.OldRoadHere(t))GUILayout.Label(world.OldRoadTold(0)+" The town will stand beside it and the road stays.",new GUIStyle(body){wordWrap=true});
    // A promise to leave this land unsettled (ValleyTalks.cs): shown so you can knowingly keep or break it.
    {string promise=world.KeepPromiseWarning(0,u.x,u.y);if(promise!="")GUILayout.Label(promise,new GUIStyle(body){normal={textColor=new Color(1f,.55f,.4f)},wordWrap=true});}
    GUILayout.Space(10);

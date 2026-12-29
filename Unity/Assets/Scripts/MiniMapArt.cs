@@ -91,7 +91,7 @@ public partial class RealmGame {
  Texture2D MiniMark(string kind){
   Texture2D t;if(miniMarks.TryGetValue(kind,out t)&&t!=null)return t;const int n=32;t=new Texture2D(n,n,TextureFormat.RGBA32,true){filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp};var px=new Color32[n*n];
   for(int y=0;y<n;y++)for(int x=0;x<n;x++){float cover=0;for(int s=0;s<4;s++){float fx=(x+.25f+.5f*(s&1)-n/2f)/(n/2f),fy=(y+.25f+.5f*(s>>1)-n/2f)/(n/2f);if(kind.StartsWith("arrow")){float turn=(kind[5]-'0')*Mathf.PI/4,lx=fx*Mathf.Cos(turn)-fy*Mathf.Sin(turn),ly=fx*Mathf.Sin(turn)+fy*Mathf.Cos(turn);fx=lx;fy=ly;}float d=Mathf.Sqrt(fx*fx+fy*fy);bool on=false;
-    switch(kind.StartsWith("arrow")?"arrow":kind){case "dot":on=d<=.95f;break;case "ring":on=d<=.95f&&d>=.68f;break;case "diamond":on=Mathf.Abs(fx)+Mathf.Abs(fy)<=.95f;break;
+    switch(kind.StartsWith("arrow")?"arrow":kind){case "dot":on=d<=.95f;break;case "square":on=Mathf.Abs(fx)<=.86f&&Mathf.Abs(fy)<=.86f;break;case "ring":on=d<=.95f&&d>=.68f;break;case "diamond":on=Mathf.Abs(fx)+Mathf.Abs(fy)<=.95f;break;
      case "star":{float a=Mathf.Atan2(fx,fy);float w=Mathf.Abs(Mathf.Cos(a*2.5f));on=d<=Mathf.Lerp(.42f,.98f,w*w*w);break;}
      case "arrow":on=fy<=.95f&&fy>=-.1f&&Mathf.Abs(fx)<=(.95f-fy)*.75f||fy<-.1f&&fy>=-.95f&&Mathf.Abs(fx)<=.2f;break;}
     if(on)cover+=.25f;}
@@ -100,7 +100,7 @@ public partial class RealmGame {
  void Mark(string kind,Vector2 at,float size,Color ink){var old=GUI.color;GUI.color=ink;GUI.DrawTexture(new Rect(at.x-size/2,at.y-size/2,size,size),MiniMark(kind),ScaleMode.StretchToFill,true);GUI.color=old;}
  Vector2 MiniPoint(Rect drawn,int x,int y){float sx=drawn.width/world.Width,sy=drawn.height/ViewRows;return new Vector2(drawn.x+(x+.5f+MiniShift(y))*sx,drawn.y+(y-ViewTop+.5f)*sy);}
  // drawn: the whole world in the current group; seen: the part of the group that shows.
- void DrawMiniMarks(Rect drawn,Rect seen){DrawMiniMarksUnder(drawn,seen);/* a chosen resource lies over the cities, so one under a town is found */if(Event.current.type==EventType.Repaint&&MiniLayer==7&&miniResFilter!=0)DrawMiniResources(drawn,seen);}
+ void DrawMiniMarks(Rect drawn,Rect seen){DrawMiniMarksUnder(drawn,seen);/* a chosen resource lies over the cities, so one under a town is found */if(Event.current.type==EventType.Repaint&&MiniLayer==7&&miniResFilter!=0)DrawMiniResources(drawn,seen);if(Event.current.type==EventType.Repaint&&MiniLayer==PlacesLayer)DrawMiniPlaces(drawn,seen);}
  void DrawMiniMarksUnder(Rect drawn,Rect seen){
   if(Event.current.type!=EventType.Repaint)return;
   var dark=new Color(0,0,0,.85f);
@@ -122,7 +122,7 @@ public partial class RealmGame {
   var m=Event.current.mousePosition;if(!drawn.Contains(m)||!MiniInner.Contains(m)||miniLayerOpen)return;int row=Mathf.Clamp((int)((m.y-drawn.y)/(drawn.height/ViewRows)),0,ViewRows-1),y=ViewTop+row;int x=Mathf.FloorToInt((m.x-drawn.x)/(drawn.width/world.Width)-MiniShift(y));if(x<0||x>=world.Width)return;
   var t=world.KnownTile(world.tiles[y*world.Width+x]);string s=!t.seen?"Unexplored":t.owner<0?world.LandName(t.terrain,t.x,t.y):t.owner==0||world.met[t.owner]?world.NationName(t.owner):"An unknown people";
   var city=t.seen?world.cities.Find(c=>(c.owner==0||world.At(c.x,c.y).seen)&&world.At(c.x,c.y).realm==viewRealm&&(MiniPoint(drawn,c.x,c.y)-m).sqrMagnitude<30):null;if(city!=null)s=city.name+" • "+(city.owner==0||world.met[city.owner]?world.NationName(city.owner):"An unknown people");
-  var st=new GUIStyle(hudSmall){fontSize=12,wordWrap=false,alignment=TextAnchor.MiddleLeft};if(MiniLayer==7)s=MiniResTip(s,drawn,m,st);var size=st.CalcSize(new GUIContent(s));var r=new Rect(Mathf.Min(m.x-size.x/2-6,MiniMap.xMax-size.x-12),MiniMap.yMax-23,size.x+12,20);r.x=Mathf.Max(MiniMap.x,r.x);
+  var st=new GUIStyle(hudSmall){fontSize=12,wordWrap=false,alignment=TextAnchor.MiddleLeft};if(MiniLayer==7)s=MiniResTip(s,drawn,m,st);if(MiniLayer==PlacesLayer)s=MiniPlaceTip(s,drawn,m,st);var size=st.CalcSize(new GUIContent(s));var r=new Rect(Mathf.Min(m.x-size.x/2-6,MiniMap.xMax-size.x-12),MiniMap.yMax-23,size.x+12,20);r.x=Mathf.Max(MiniMap.x,r.x);
   Fill(r,new Color(.03f,.05f,.1f,.92f));GUI.Label(new Rect(r.x+6,r.y,size.x+4,r.height),s,st);
  }
  // The gold hover lists where the money goes (owner request, 9 Nov 2026: road upkeep must be visible).

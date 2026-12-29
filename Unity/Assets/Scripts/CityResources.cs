@@ -28,7 +28,7 @@ namespace ParadigmRealm {
    if(t==null||t.resource<=0)return false;
    if(IsSeaResource(t.resource))return HasBuilding(c,43)||c.portLinked;
    // Minerals need a mine; others a farm or pasture, or, on wooded land, a road (a plantation or hunting track: the woods stay).
-   if(t.resource>=ResourceRegistry.Count)return false;return ResourceRegistry.Mined[t.resource]?t.mine:t.farm||Wooded(t)&&t.road;
+   if(t.resource>=ResourceRegistry.Count)return false;return ResourceRegistry.Mined[t.resource]?t.mine:t.farm||Wooded(t)&&Paved(t);
   }
   // The extra yield a worked resource gives (added to EffectiveTileYield so the Governor favours resource tiles).
   void ResourceTileBonus(City c,Tile t,int[] v){
