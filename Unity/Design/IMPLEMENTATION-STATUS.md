@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## Crisp ground everywhere (29 Dec 2026; drawing only)
+
+Mended. Hills, mountains, volcanoes, woods and shores now have the same crisp painted ground as open land; hills are painted in whole steps with real fields; drifting cloud shadows are off; the Depths' magma fields have the painted volcano. See `Crisp-Ground-Everywhere-2026-12-29/README.md`. ChatGPT reviewed twice. Seen in the game window.
+
 ## No paint left on the ancient highways (29 Dec 2026; drawing only)
 
 Mended. The pale dashes along the old highways are gone; what is left is cracked and broken slabs. See `Relics-And-Highways-2026-12-26/README.md`. ChatGPT reviewed. Seen in the game window.

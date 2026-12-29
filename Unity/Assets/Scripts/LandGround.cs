@@ -11,18 +11,20 @@ namespace ParadigmRealm
 // sand's helpers; lengths are design pixels (a tile is 64 x 40). No Unity types.
 public static class LandGround
 {
- public const int Grass=1,Savanna=2,Bog=3,Tundra=4,Steppe=5,Waste=6,Ice=7,Crag=8,Kinds=9;
+ public const int Grass=1,Savanna=2,Bog=3,Tundra=4,Steppe=5,Waste=6,Ice=7,Crag=8,Wood=9,Jungle=10,Snowwood=11,Mangrove=12,Downs=13,Peak=14,Kinds=15;/* 9 to 14 since 29 Dec 2026: the floor of the woods, and hill and mountain land in the other worlds; no land is left on the old soft ground */
  // Which painted ground a kind of land has: 0 none (the desert is SandGround's own). A river's banks are meadow.
- public static int Kind(int terrain){switch(terrain){case 0:case 7:return Grass;case 16:return Savanna;case 9:return Bog;case 8:return Tundra;case 20:return Steppe;case 10:return Waste;case 14:case 15:return Ice;case 18:return Crag;default:return 0;}}
+ public static int Kind(int terrain){switch(terrain){case 0:case 7:return Grass;case 16:return Savanna;case 9:return Bog;case 8:return Tundra;case 20:return Steppe;case 10:return Waste;case 14:case 15:return Ice;case 18:return Crag;case 1:return Wood;case 11:return Jungle;case 13:return Snowwood;case 19:return Mangrove;default:return 0;}}
  static uint C(int r,int g,int b){return SandGround.C(r,g,b);}
  static uint Mix(uint a,uint b,double t){int ar=(int)(a>>16&255),ag=(int)(a>>8&255),ab=(int)(a&255),br=(int)(b>>16&255),bg=(int)(b>>8&255),bb=(int)(b&255);return C((int)(ar+(br-ar)*t),(int)(ag+(bg-ag)*t),(int)(ab+(bb-ab)*t));}
  static uint[] Ramp(int r0,int g0,int b0,int r1,int g1,int b1){var o=new uint[7];for(int k=0;k<7;k++){double t=k/6.0;o[k]=C((int)(r0+(r1-r0)*t),(int)(g0+(g1-g0)*t),(int)(b0+(b1-b0)*t));}return o;}
  // From shade to sun, for the land itself and for the second colour that lies on it in places.
  static readonly uint[][] Main={null,Ramp(44,98,40,142,188,68),Ramp(152,130,62,226,206,120),Ramp(46,68,44,100,124,70),Ramp(108,116,96,170,176,148),Ramp(116,108,58,224,210,130),Ramp(98,90,80,168,158,140),Ramp(192,210,226,250,253,255),Ramp(62,98,52,140,170,86)};
  static readonly uint[][] Other={null,Ramp(78,118,38,166,190,72),Ramp(116,124,54,190,188,94),Ramp(64,58,40,120,112,70),Ramp(150,158,150,214,220,216),Ramp(100,112,58,180,184,102),Ramp(78,74,72,132,126,120),Ramp(168,194,220,226,240,250),Ramp(84,82,78,166,162,150)};
- public static uint Mean(int kind){return kind>=Grass&&kind<=Steppe||kind==Crag?TurfTone[kind][3]:Main[kind][3];}
+ // Ground with growth on it, drawn by Turf; the others are bare.
+ public static bool Turfy(int kind){return kind>=Grass&&kind<=Steppe||kind>=Crag&&kind<Kinds;}
+ public static uint Mean(int kind){return Turfy(kind)?TurfTone[kind][3]:Main[kind][3];}
  // How much of the land the second colour takes, how strong the broad light is, and how many small things stand on it.
- static readonly double[] Share={0,.34,.3,.38,.36,.3,.3,.28,.3},Swing={0,.36,.46,.44,.4,.46,.42,.5,.4},Stones={0,.02,.05,.02,.16,.06,.2,.03,.1};
+ static readonly double[] Share={0,.34,.3,.38,.36,.3,.3,.28,.3},Swing={0,.36,.46,.44,.4,.46,.42,.5,.4},Stones={0,.02,.05,.02,.16,.06,.2,.03,.1,.03,.02,.05,.02,.04,.12};
  public static uint[] Paint(SandGround.Site s){return SandGround.Paint(s);}
  // The shade at the foot of growth, on the bare lands.
  internal static uint Foot(int kind){return Main[kind][1];}
@@ -31,7 +33,7 @@ public static class LandGround
  {
   int sd=1000+kind*40;uint c;
   if(kind==Crag){c=Bedrock(gx,gy,round);return fine?Stone(c,gx,gy,round,sd,Stones[kind],kind):c;}
-  if(kind<=Steppe)
+  if(Turfy(kind))
   {
    c=Turf(kind,gx/SandGround.Texel,gy/SandGround.Texel,round/SandGround.Texel,sd);/* its lengths are pixels of the ground, not design pixels */
    // The steppe shows its dust in ragged patches, a little paler in their middle.
@@ -66,8 +68,14 @@ public static class LandGround
   Seven(30,52,42, 46,73,53, 60,90,58, 75,106,64, 92,122,70, 139,157,80, 168,182,100),
   Seven(74,92,82, 93,110,95, 113,127,106, 133,143,116, 152,160,126, 181,181,139, 216,216,192),
   Seven(84,92,44, 105,113,51, 134,134,60, 158,153,68, 180,170,84, 221,193,105, 238,214,138),null,null,
-  Seven(50,80,44, 64,100,48, 82,120,54, 98,136,58, 114,146,62, 144,168,78, 172,190,98)};
- static readonly double[] TurfMuch={0,1,.6,.7,.35,.5,0,0,.7};
+  Seven(50,80,44, 64,100,48, 82,120,54, 98,136,58, 114,146,62, 144,168,78, 172,190,98),
+  Seven(26,58,34, 36,74,40, 48,90,44, 60,106,48, 74,122,52, 104,146,60, 138,170,76),
+  Seven(20,62,34, 28,80,38, 38,98,42, 50,116,46, 64,132,50, 96,156,58, 130,180,72),
+  Seven(118,132,130, 146,160,158, 172,184,184, 196,206,208, 214,222,224, 228,234,236, 244,248,250),
+  Seven(24,52,38, 34,66,42, 44,80,46, 56,94,50, 70,108,54, 98,130,62, 126,152,78),
+  Seven(43,87,40, 59,110,42, 76,128,44, 94,145,47, 112,157,49, 148,177,60, 184,199,80),
+  Seven(66,82,58, 82,100,64, 98,116,70, 114,132,76, 130,146,84, 156,168,100, 182,190,122)};
+ static readonly double[] TurfMuch={0,1,.6,.7,.35,.5,0,0,.7,.8,.9,.35,.7,1,.8};
  // The blades: each a shape two rows high in a box four wide; bit 3 is the left pixel. Top row, then the row it stands on.
  static readonly int[] BladeTop={8,4,10,4,9,0,0,8},BladeFoot={12,14,14,12,15,8,12,8};
  static uint Turf(int kind,double gx,double gy,double round,int sd)

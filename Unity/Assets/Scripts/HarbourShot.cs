@@ -63,7 +63,7 @@ public partial class RealmGame {
   {
    var t=k.Key;float cx=k.Value.x,cy=k.Value.y;int mine=IsoKnownTerrain(t);var g=IsoGround(t,t.x,t.y,frame);SheetPut(to,ReadArtPixels(g),g.width,g.height,cx-32*S,cy-PixelArt.HH*S/2f,64*S,PixelArt.HH*S,false,1);
    System.Action<uint[],int,int> lay=(px,w,h)=>SheetPut(to,px,w,h,Mathf.Round(cx-(float)(FarmFields.Side*S)),Mathf.Round(cy-(float)(FarmFields.High*S)),w,h,false,1);
-   int kind=PixelArt.PaintedKind(mine),own=mine==7?RiverMaskOf(t):0;
+   int kind=GroundKindOf(t),own=mine==7?RiverMaskOf(t):0;
    if(kind>=0){int[] lands;int shut=GroundLook(t,kind,out lands);
     var s=new SandGround.Site{skin=0,kind=kind,river=0,col=t.x,row=t.y,width=wide,scale=S,lands=lands};GroundRoom(s,shut);lay(SandGround.Paint(s),SandGround.Wide(s),SandGround.Tallness(s));}
    if(mine==7){var cv=PixelArt.RiverShape(true,own,(t.x*7+t.y*3)%3);var water=new bool[RiverGround.W*RiverGround.H];for(int q=0;q<water.Length;q++)water[q]=(cv.Get(q%RiverGround.W,q/RiverGround.W)>>24)!=0;int out2=((own>>PixelArt.RiverDownShift)&7)-1;bool flows=out2>=0&&out2<6;

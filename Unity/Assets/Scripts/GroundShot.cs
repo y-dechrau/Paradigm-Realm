@@ -19,7 +19,7 @@ public partial class RealmGame {
   world.units.RemoveAll(u=>area.Contains(world.At(u.x,u.y)));if(world.animals!=null)world.animals.Clear();foreach(int dx in new[]{-6,-3,0,3,6})foreach(int dy in new[]{-3,3}){var at=world.StepIn(mid.x,mid.y,dx,dy,7);if(at!=null&&at.terrain!=15)world.Add(0,3,at.x,at.y);}
   world.Reveal();foreach(var a in area){a.seen=true;a.rememberedTerrain=a.terrain;}LookRangesForget();ClearIso();
   Probe("ground: the glacier pictures load",LookArt("glacier-0")!=null&&LookArt("glacier-1")!=null);
-  Probe("ground: every open land has a painted ground and woodland, hills and mountains have none",lands.All(l=>PixelArt.PaintedKind(l)>0)&&PixelArt.PaintedKind(3)==0&&PixelArt.PaintedKind(1)<0&&PixelArt.PaintedKind(2)<0&&PixelArt.PaintedKind(5)<0&&PixelArt.PaintedKind(4)<0);
+  Probe("ground: every open land has a painted ground and so have the woods; the sea has none",lands.All(l=>PixelArt.PaintedKind(l)>0)&&PixelArt.PaintedKind(3)==0&&new[]{1,11,13,19}.All(l=>PixelArt.PaintedKind(l)>0)&&PixelArt.PaintedKind(4)<0);
   Probe("ground: the village picture is set into its land",VillagePicture()!=null&&VillagePicture().name=="village-camp-set");
   if(System.Environment.GetCommandLineArgs().Contains("-joinsOnly")){yield return JoinShots(folder,mid);Application.Quit();yield break;}
   if(Application.isBatchMode){SheetKnow(mid,9);Sheet(folder,"ground.bmp",mid,8,6,2,0,0);yield return JoinShots(folder,mid);Application.Quit();yield break;}

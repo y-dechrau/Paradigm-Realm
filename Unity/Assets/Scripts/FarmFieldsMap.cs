@@ -30,16 +30,22 @@ public partial class RealmGame {
   if(n==null||!n.seen||n.gateLink>0)return false;int land=IsoKnownTerrain(n);if(land<0||land==2||land==5||land==17||PixelArt.IsWater(land))return false;bool inView=world.Visible(n.x,n.y);
   return (inView?n.farm:n.rememberedFarm)&&!(inView?viewCities.ContainsKey(n.y*world.Width+n.x):!string.IsNullOrEmpty(n.rememberedCity));
  }
+ // A hill's farm has the same fields, laid over its slopes (HillReliefMap.cs); where they reach over its edge the level tiles draw them.
+ bool HillField(Tile n)
+ {
+  if(n==null||!n.seen||n.gateLink>0||IsoKnownTerrain(n)!=2||!ReliefOn)return false;bool inView=world.Visible(n.x,n.y);
+  return (inView?n.farm:n.rememberedFarm)&&!(inView?viewCities.ContainsKey(n.y*world.Width+n.x):!string.IsNullOrEmpty(n.rememberedCity));
+ }
  FieldShown FieldsOf(Tile source)
  {
   if(fieldsWorld!=world){ClearFields();fieldsWorld=world;}int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;FieldShown e;if(!fields.TryGetValue(cell,out e)){e=new FieldShown();fields[cell]=e;}e.used=now;if(now<e.due)return e;e.due=now+.6f+(cell%13)*.03f;
-  var site=new FarmFields.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0};bool any=false;long shape=7;for(int k=0;k<7;k++){var n=k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);site.farm[k]=FieldTile(n);site.road[k]=n!=null&&n.seen&&n.road;any|=site.farm[k];shape=shape*4+(site.farm[k]?1:0)+(site.road[k]?2:0);}
+  var site=new FarmFields.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0};bool any=false;long shape=7;for(int k=0;k<7;k++){var n=k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);site.farm[k]=FieldTile(n)||HillField(n);site.road[k]=n!=null&&n.seen&&(world.Visible(n.x,n.y)?n.road:n.rememberedRoad);/* never a road built out of sight */any|=site.farm[k];shape=shape*4+(site.farm[k]?1:0)+(site.road[k]?2:0);}
   if(!any||PixelArt.IsWater(IsoKnownTerrain(source))){e.site=null;e.sig=0;if(e.tex!=null){Destroy(e.tex);e.tex=null;}return e;}
-  var shut=new bool[9];for(int k=0;k<9;k++){var n=world.Step(source.x,source.y,k%3-1,k/3-1);int land=n==null?0:k==4?IsoKnownTerrain(source):IsoKnownTerrain(n);shut[k]=n!=null&&(land<0||land==2||land==5||land==17||PixelArt.IsWater(land)||land==7&&!FieldTile(n)||n.gateLink>0);shape=shape*2+(shut[k]?1:0);}
+  var shut=new bool[9];for(int k=0;k<9;k++){var n=world.Step(source.x,source.y,k%3-1,k/3-1);int land=n==null?0:k==4?IsoKnownTerrain(source):IsoKnownTerrain(n);shut[k]=n!=null&&!HillField(n)&&(land<0||land==2||land==5||land==17||PixelArt.IsWater(land)||land==7&&!FieldTile(n)||n.gateLink>0);shape=shape*2+(shut[k]?1:0);}
   int river=IsoKnownTerrain(source)==7&&site.farm[6]?RiverMaskOf(source):0;shape=shape*1000003+river;
   if(e.site==null||shape!=e.shape){site.room=PixelArt.FieldRoom(shut,source.x,source.y,river);e.site=site;e.shape=shape;}return e;
  }
- int FieldCrop(Tile t,float x,float y){var s=FieldsOf(world.At(t.x,t.y)).site;int grows=s==null?-1:FarmFields.Grows(s,x,y);return grows==0||grows==1?grows:-1;}
+ int FieldCrop(Tile t,float x,float y){if(IsoKnownTerrain(world.At(t.x,t.y))==2)return -1;var s=FieldsOf(world.At(t.x,t.y)).site;int grows=s==null?-1:FarmFields.Grows(s,x,y);return grows==0||grows==1?grows:-1;}
  void DrawFields(Tile source,Rect ground)
  {
   if(Event.current.type!=EventType.Repaint)return;var e=FieldsOf(source);

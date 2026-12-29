@@ -13,17 +13,36 @@ public static partial class PixelArt {
 public partial class RealmGame {
  // The map's side of the desert sand (SandGround.cs), kept as the fields are (FarmFieldsMap.cs): one picture for each desert tile looked
  // at, for the zoom last seen, painted on a worker thread; the one before is shown until the new one is ready.
- sealed class SandShown{public float due,used;public int shut=-1,round;public int[] lands;public long sig;public Texture2D tex;public double scale;public Task<uint[]> job;public SandGround.Site next;public long nextSig;}
+ sealed class SandShown{public float due,used;public int shut=-1,round,kind=-1;public int[] lands;public long sig;public Texture2D tex;public double scale;public Task<uint[]> job;public SandGround.Site next;public long nextSig;}
  readonly Dictionary<int,SandShown> sands=new Dictionary<int,SandShown>();World sandsWorld;int[] sandJobs=new int[1];float sandSwept;internal int sandsPainted,sandsDrawn;
  void ClearSands(){foreach(var e in sands.Values)if(e.tex!=null)Destroy(e.tex);sands.Clear();sandJobs=new int[1];}
  // What the player knows round a tile of painted ground. shut: the neighbours that are not painted land (bits 0-8 the nine tiles, 9-14
  // the six sides); lands: the painted kind of each side, for SandGround.KindAt, null where all are this tile's own. Land not yet known says
  // nothing, so it ends nothing.
+ // The painted ground of a tile. A hill or a mountain stands on the ground of the country round it (29 Dec 2026: "there are areas of tiles
+ // that are blurry"; until then they, and the woods, lay on the old soft ground).
+ int GroundKindOf(Tile n)
+ {
+  int t=IsoKnownTerrain(n);if(t<0)return -1;if(t==17)return LandGround.Waste;if(t!=2&&t!=5)return PixelArt.PaintedKind(t);
+  int climate=LookClimate(n);
+  if(t==2){if(climate==2)return LandGround.Ice;if(climate==1)return DryKind(n);int woods=KnownHillWoods(n);if(woods>0)return woods==2?LandGround.Jungle:LandGround.Wood;return PixelArt.Skin==0?LandGround.Grass:LandGround.Downs;}
+  // A mountain: the commonest land beside it.
+  if(PixelArt.Skin!=0)return LandGround.Peak;int best=-1,most=0;var count=new int[LandGround.Kinds];for(int k=0;k<6;k++){int a=Beside(n,k);if(a>=0)count[a]++;}for(int a=0;a<count.Length;a++)if(count[a]>most){most=count[a];best=a;}
+  return best>=0?best:climate==2?LandGround.Ice:climate==1?DryKind(n):LandGround.Grass;
+ }
+ // The trees on a hill as the player last saw them: 0 none, 1 forest, 2 jungle. A hill cleared out of sight keeps its woods until it is seen
+ // again (ChatGPT's review; World.LearnTile notes them). Not saved: a loaded game begins from the hill as it is.
+ int KnownHillWoods(Tile n)
+ {
+  var at=world.At(n.x,n.y);if(at==null)return 0;if(at.woodsKnown==0||world.Visible(at.x,at.y))at.woodsKnown=1+World.HillWoodsOf(at);return at.woodsKnown-1;
+ }
+ int DryKind(Tile n){int d=ReliefDryLand(n);return d==0?0:d==1?LandGround.Savanna:d==2?LandGround.Steppe:LandGround.Waste;}
+ int Beside(Tile n,int k){int t=IsoKnownTerrain(world.Step(n.x,n.y,World.HexDi[k],World.HexDj[k]));if(t<0||t==2||t==5||t==17||PixelArt.IsWater(t)&&t!=7)return -1;int a=PixelArt.PaintedKind(t);return a==LandGround.Bog||a==LandGround.Mangrove||a==LandGround.Crag?LandGround.Grass:a;}
  int GroundLook(Tile source,int mine,out int[] lands)
  {
   int bits=0;lands=null;var kinds=new int[6];bool other=false;
-  for(int k=0;k<9;k++){if(k==4)continue;var n=world.Step(source.x,source.y,k%3-1,k/3-1);if(n==null)continue;int land=IsoKnownTerrain(n);if(land>=0&&PixelArt.PaintedKind(land)<0)bits|=1<<k;}
-  for(int k=0;k<6;k++){kinds[k]=-1;var n=world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);if(n==null)continue;int land=IsoKnownTerrain(n);if(land<0)continue;kinds[k]=PixelArt.PaintedKind(land);if(kinds[k]<0)bits|=1<<(9+k);else if(kinds[k]!=mine)other=true;}
+  for(int k=0;k<9;k++){if(k==4)continue;var n=world.Step(source.x,source.y,k%3-1,k/3-1);if(n==null)continue;if(IsoKnownTerrain(n)>=0&&GroundKindOf(n)<0)bits|=1<<k;}if(mine<0)bits|=1<<4;/* a water tile, for the land that wanders into it */
+  for(int k=0;k<6;k++){kinds[k]=-1;var n=world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);if(n==null)continue;int land=IsoKnownTerrain(n);if(land<0)continue;kinds[k]=GroundKindOf(n);if(kinds[k]<0){if(!PixelArt.IsWater(land))bits|=1<<(9+k);/* the shore wanders over the sides of the tiles, and the ground goes with it (29 Dec 2026) */}else if(kinds[k]!=mine)other=true;}
   if(other)lands=kinds;return bits;
  }
  // The tile as the painter needs it; the room is worked out here, so call it off the main thread on the map.
@@ -31,16 +50,21 @@ public partial class RealmGame {
  {
   var no=new bool[9];for(int k=0;k<9;k++)no[k]=(shut>>k&1)!=0;s.room=PixelArt.FieldRoom(no,s.col,s.row,s.river);if(shut>>9!=0){s.ends=new bool[6];for(int k=0;k<6;k++)s.ends[k]=(shut>>(9+k)&1)!=0;}
  }
+ // The kind of ground of a tile being drawn. For a hill or a mountain it is worked out no oftener than its picture is looked to.
+ int GroundKindNow(Tile source)
+ {
+  int t=IsoKnownTerrain(source);if(t!=2&&t!=5)return GroundKindOf(source);SandShown e;if(sandsWorld==world&&sands.TryGetValue(source.y*world.Width+source.x,out e)&&e.kind>=0&&Time.realtimeSinceStartup<e.due)return e.kind;return GroundKindOf(source);
+ }
  void DrawSand(Tile source,Rect ground)
  {
-  if(Event.current.type!=EventType.Repaint)return;int mine=PixelArt.PaintedKind(IsoKnownTerrain(source));if(mine<0)return;bool stream=IsoKnownTerrain(source)==7,painted=stream&&PixelArt.Skin!=2;/* the Depths keep the old river, which is part of the ground beneath: the turf ends at its banks */int own=stream&&!painted?RiverMaskOf(source):0;if(sandsWorld!=world){ClearSands();sandsWorld=world;}
+  if(Event.current.type!=EventType.Repaint)return;int mine=GroundKindNow(source);if(mine<0&&(!PixelArt.IsWater(IsoKnownTerrain(source))||PixelArt.Skin==2))return;bool stream=IsoKnownTerrain(source)==7,painted=stream&&PixelArt.Skin!=2;/* the Depths keep the old river, which is part of the ground beneath: the turf ends at its banks */int own=stream&&!painted?RiverMaskOf(source):0;if(sandsWorld!=world){ClearSands();sandsWorld=world;}
   int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;SandShown e;if(!sands.TryGetValue(cell,out e)){e=new SandShown();sands[cell]=e;}e.used=now;
-  if(now>=e.due){e.due=now+.6f+(cell%13)*.03f;e.shut=GroundLook(source,mine,out e.lands);e.round=0;if(e.lands!=null)foreach(int k in e.lands)e.round=e.round*10+k+1;}
+  if(now>=e.due){e.due=now+.6f+(cell%13)*.03f;e.kind=mine;e.shut=GroundLook(source,mine,out e.lands);e.round=0;if(e.lands!=null)foreach(int k in e.lands)e.round=e.round*17+k+1;}
   if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{if(e.tex!=null)Destroy(e.tex);var cv=new PixelCanvas(SandGround.Wide(e.next),SandGround.Tallness(e.next));Array.Copy(e.job.Result,cv.p,cv.p.Length);e.tex=PixelTexture(cv);e.scale=e.next.scale;e.sig=e.nextSig;sandsPainted++;}e.job=null;}
   Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;long sig=((e.shut+1L)*1000003+(long)(scale*1000))*31+mine+own*37L+e.round*7368787L;
   if(sig!=e.sig&&e.job==null&&Volatile.Read(ref sandJobs[0])<16)
   {
-   var s=new SandGround.Site{skin=PixelArt.Skin,kind=mine,river=own,col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale,lands=e.lands};int shut=e.shut;var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
+   if(mine<0&&e.lands==null){if(e.tex!=null){Destroy(e.tex);e.tex=null;}e.sig=sig;return;}/* open water */var s=new SandGround.Site{skin=PixelArt.Skin,kind=mine,river=own,col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale,lands=e.lands};int shut=e.shut;var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
    e.job=Task.Run(()=>{try{GroundRoom(s,shut);return SandGround.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex!=null&&(!painted||RiverReady(cell)))

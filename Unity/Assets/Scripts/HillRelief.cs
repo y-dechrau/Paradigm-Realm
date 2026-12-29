@@ -12,7 +12,9 @@ namespace ParadigmRealm
 //    dominant direction: ridges along it are high, those across it are low spurs or passes (ChatGPT's review: summits joined
 //    evenly to every neighbour would show the hexagons). (Ridges climbed towards mountains until 26 Dec 2026; now the land runs down before them: Site.peak.)
 //  - The form: the fall of the ground is bent by noise and cut by gullies; rock country breaks into crags, sandstone into ledges,
-//    downs stay smooth. Height runs out to nothing at the foot and the picture fades into the ground there: no outline.
+//    downs stay smooth. Height runs out to nothing at the foot.
+//  - The ground on it is the level land's own (Site.ground), pixel for pixel, under light in whole steps. At the foot the light is that
+//    of level land, so the two are the same picture and nothing need fade (owner, 29 Dec 2026: "areas of tiles that are blurry").
 //  - The light comes from the north-west, as everywhere on the map; rock shows only where the ground is steep.
 // No Unity types, no world: the caller (HillReliefMap.cs) says what stands round the tile. Lengths are design pixels (a tile is
 // 64 x 40); the picture is painted at twice that.
@@ -34,7 +36,7 @@ public static class HillRelief
   public int wall;public double wallAt; // 0 none, 1 palisade, 2 stone; how far from the town's middle it runs
   public bool mine;public double mineX,mineY;// a mine on the hill and the ground point it stands at: the painter digs it in (colour only, never height)
   public uint street;public double townAt;// the trodden earth or paving between a town's buildings, and how far it reaches
-  public uint wash;                 // the owner's colour, laid on as faintly as on level ground
+  public Func<double,double,double,double,uint> ground;// the colour of the land at a ground point, with the marks of a place on the page (SandGround.At); null: the cover alone
  }
  static readonly double[] EX={64,32,-32,-64,-32,32},EY={0,48,48,0,-48,-48};// neighbours' middles on level ground (rows are drawn at 30 of 48)
  const double Flat=1.6;// level ground to the drawn map: 1.6 down the page is 1
@@ -154,7 +156,7 @@ public static class HillRelief
   {
    double x=(xi+.5)/Fine-Left;int last=int.MinValue;
    if(s.road!=null){Array.Clear(roadless,0,H);int run=-1;
-    for(int yi=0;yi<=rowsN;yi++){bool on=false;if(yi<rowsN){double y=gy0+1+(yi+.5)/Fine;topOf[yi]=(int)Math.Round((Top+y-at(x,y)*Lift)*Fine);on=(s.road(x,y)>>24)>40;}
+    for(int yi=0;yi<=rowsN;yi++){bool on=false;if(yi<rowsN){double y=gy0+1+(yi+.5)/Fine;topOf[yi]=(int)Math.Floor((Top+y-at(x,y)*Lift)*Fine);on=(s.road(x,y)>>24)>40;}
      if(on){if(run<0)run=yi;continue;}if(run<0)continue;
      int n=yi-run,lo=run>0?Math.Min(topOf[run],topOf[run-1]+1):topOf[run],hi=topOf[yi-1];
      if(n<=RoadAcross&&hi-lo+1>n+1){int mid=(lo+hi)/2,a=mid-n/2,b=a+n-1;for(int r=lo;r<=hi;r++)if((r<a||r>b)&&r>=0&&r<H)roadless[r]=true;}
@@ -162,60 +164,48 @@ public static class HillRelief
    for(int yi=0;yi<(gh-3)*Fine;yi++)
    {
     double y=gy0+1+(yi+.5)/Fine,ly=y*Flat;
-    double h=at(x,y);double skirt=Skirt(s,x,ly);if(h<=.012&&skirt<=0){last=int.MinValue;continue;}
-    int top=(int)Math.Round((Top+y-h*Lift)*Fine),from=last==int.MinValue||top<=last?top:last+1;last=top;// a steep face is drawn down to the sample before it, whoever's that was
+    double h=at(x,y);if(h<=.012){last=int.MinValue;continue;}
+    int top=(int)Math.Floor((Top+y-h*Lift)*Fine),from=last==int.MinValue||top<=last?top:last+1;last=top;// a steep face is drawn down to the sample before it, whoever's that was
     // Whose ground this is: the nearest of the hills and mountains round it.
     double mine=x*x+ly*ly;bool own=true;for(int k=0;k<6&&own;k++)if(s.what[k]!=None){double dx=x-EX[k],dy=ly-EY[k];if(dx*dx+dy*dy<mine-110)own=false;}// each picture runs a pixel under its neighbour's, so smoothing leaves no line
     if(!own)continue;
-    double wy=f.oy/Flat+y,wx=f.ox+x;uint c=Colour(f,at,x,y,wx,wy,h,f.oy/Flat+top/(double)Fine,skirt,top<0||top>=H||!roadless[top]);
-    for(int r=from;r<=top;r++)if(r>=0&&r<H)px[r*W+xi]=from==top?c:Colour(f,at,x,y-(top-r)*.5/Math.Max(1,top-from+1),wx,wy,h,f.oy/Flat+r/(double)Fine,skirt,!roadless[r]);
+    double wy=f.oy/Flat+y,wx=f.ox+x;uint c=Colour(f,at,x,y,wx,wy,h,top,top<0||top>=H||!roadless[top]);
+    for(int r=from;r<=top;r++)if(r>=0&&r<H)px[r*W+xi]=from==top?c:Colour(f,at,x,y-(top-r)*.5/Math.Max(1,top-from+1),wx,wy,h,r,!roadless[r]);
     // A town's wall stands on the land as it finds it: the land itself is never changed by a town.
     if(s.wall>0){double up,side;bool gate;if(WallOver(f,x,ly,out up,out side,out gate)){int head=top-(int)Math.Round(up*Fine);for(int r=head;r<=top;r++)if(r>=0&&r<H)px[r*W+xi]=WallColour(s.wall,x,r-head,top-r,side,gate,(int)Math.Round(f.oy/Flat*Fine)+r);}}
    }
   }
   return px;
  }
- // Two hills side by side may stand on different ground (sand against grass). Along the side they share the picture stays solid down
- // to level ground, so the one colour runs into the other instead of ending at the tile's edge. 0 to 1.
- static double Skirt(Site s,double x,double ly)
- {
-  double best=0;for(int k=0;k<6;k++){if(s.what[k]!=Hill||s.cover[k]==s.cover[6])continue;double p=32-(x*EX[k]+ly*EY[k])/64;if(p>=15)continue;double a=1-Smooth(3,15,Math.Abs(p));
-   for(int j=0;j<6;j++)if(s.what[j]!=Hill){double q=32-(x*EX[j]+ly*EY[j])/64;a*=Smooth(-2,11,q);}if(a>best)best=a;}
-  return best;
- }
- static uint Colour(Frame f,Func<double,double,double> at,double x,double y,double wx,double wy,double h,double page,double skirt,bool road=true)
+ internal static double Beyond(double x,double y){x=Math.Abs(x);return Math.Max(x/32,(Math.Abs(y)+x*10/32)/20);}// over 1 outside the tile
+ static uint Colour(Frame f,Func<double,double,double> at,double x,double y,double wx,double wy,double h,int row,bool road=true)
  {
   var s=f.s;double hx=(at(x+1,y)-at(x-1,y))*Lift/2,hy=(at(x,y+.8)-at(x,y-.8))*Lift/(1.6*Flat);
-  double steep=Math.Sqrt(hx*hx+hy*hy),ly=y*Flat;
-  // Light from the north-west, and a little from the open sky.
-  double n=1/Math.Sqrt(1+hx*hx+hy*hy),light=(hx*.50+hy*.42+.76)*n;
+  double steep=Math.Sqrt(hx*hx+hy*hy),ly=y*Flat,down=(row+.5)/Fine-Top,page=f.oy/Flat+row/(double)Fine;/* down: the same place on the page, from the tile's middle */
+  // Light from the north-west, and a little from the open sky, in whole steps: 0 is level land.
+  double n=1/Math.Sqrt(1+hx*hx+hy*hy),light=(hx*.50+hy*.42+Level)*n;
   double hollow=(at(x-5,y)+at(x+5,y)+at(x,y-3)+at(x,y+3))/4-h;// in a hollow there is less sky
   light-=Math.Max(-.1,Math.Min(.16,hollow*1.1));
-  double grain=Noise(wx,wy*Flat,4,81)*.6+Noise(wx,wy*Flat,2,82)*.4;
-  double band=light+(grain-.5)*.17;band=Math.Floor(band*9+.5)/9;
+  double grain=Noise(wx,page*Flat,4,81)*.6+Noise(wx,page*Flat,2,82)*.4;// the line between two steps wanders in small clumps
+  int step=(int)Math.Floor((light-Level+(grain-.5)*.13*Math.Min(1,steep*3))/Step+.5);step=step<-5?-5:step>3?3:step;light=Level+step*Step;
+  // Past the tile's own edge and by the water, ground no light has touched is the level land's to draw, with its fields and its shore.
+  if(step==0&&h<.2&&(Beyond(x,y)>.97||ByWater(s,x,ly)))return 0;
   double rock=Share(f,x,ly,Rock),dry=Share(f,x,ly,Dry),snow=Share(f,x,ly,Snow);
-  // The cover: the land's own ground, each tile's colour fading into the next.
-  double cr=0,cg=0,cb=0,sum=0;for(int k=0;k<7;k++){if(s.what[k]!=Hill)continue;double cx=k==6?0:EX[k],cy=k==6?0:EY[k],w=Math.Exp(-((x-cx)*(x-cx)+(ly-cy)*(ly-cy))/900.0);uint q=s.cover[k];cr+=w*(q>>16&255);cg+=w*(q>>8&255);cb+=w*(q&255);sum+=w;}
-  uint cover=C((int)(cr/sum),(int)(cg/sum),(int)(cb/sum));
-  double tone=.62*Noise(wx,wy*Flat,64,91)+.38*Noise(wx,wy*Flat,16,92);cover=Lit(cover,.93+.14*tone);
-  /* higher ground is drier and paler, as on a relief map */if(snow<.5)cover=Mix(cover,C(176,172,92),Smooth(.35,1.1,h)*.26);uint c=Lit(cover,.44+.74*band);if(band>.9)c=Mix(c,snow>.5?C(255,255,255):C(214,208,110),(band-.9)*.7);else if(band<.62)c=Mix(c,snow>.5?C(120,142,190):C(44,74,50),(.62-band)*.6);
-  // Tufts and stones a pixel or two across, so a slope is drawn as finely as the trees on it.
-  if(snow<.5){int gx=(int)Math.Floor(wx*Fine),gy=(int)Math.Floor(wy*Fine);if(wrap>0){int round=wrap*Fine;gx=((gx%round)+round)%round;}double tuft=Hash(gx>>1,gy,97),patch=Noise(wx,wy*Flat,8,98);if(tuft<.05+.12*patch)c=Lit(c,.86);else if(tuft>.965-.05*patch)c=Lit(c,1.13);}
-  if(s.townAt>0){double tx=x-f.sx[6]*.5,ty=ly-f.sy[6]*.5,d=Math.Sqrt(tx*tx+ty*ty);c=Mix(c,Lit(s.street,.5+.62*band),.82*(1-Smooth(s.townAt-5,s.townAt+3,d+(grain-.5)*9)));}
+  if(snow>.5)step=step<=-4?-4:step<=-2?-2:step==-1?0:step;/* snow in few steps: many pale blues side by side look like haze */
+  int shade=snow>.5?1:dry>.5?2:0;uint c=Under(s.ground!=null?s.ground(x,y,x,down):s.cover[6],step,shade);
+  if(s.townAt>0){double tx=x-f.sx[6]*.5,ty=ly-f.sy[6]*.5,d=Math.Sqrt(tx*tx+ty*ty);if(d+(grain-.5)*9<s.townAt){int gx=(int)Math.Floor(wx*Fine);double luck=Hash(gx>>1,row,97);c=Under(luck<.1?Lit(s.street,.88):luck>.92?Lit(s.street,1.1):s.street,step,0);}}
   // Bare rock on the steep faces.
-  double bare=steep+(Noise(wx,wy*Flat,8,83)-.5)*.5,limit=rock+snow>.5?.95:dry>.5?.84:1.5;
+  double bare=steep+(Noise(wx,wy*Flat,8,83)-.5)*.5+(grain-.5)*.2,limit=(rock+snow>.5?1.0:dry>.5?1.05:1.5)+(s.farm?.5:0);/* the plough has the easier slopes */
   if(bare>limit)
   {
    uint[] ramp=snow>.5?Cold:dry>.5?Sandstone:Grey;double v;
-   if(dry>.5){double z=page+Noise(wx,wy,16,84)*7;v=Blocks(wx,page*1.5)*.62+.2+.07*Math.Sin(z*1.1)+(Noise(wx,wy,8,85)-.5)*.2;}else v=Blocks(wx,page);
-   uint r=Pick(ramp,v*.6+light*.44+.06);c=Mix(c,r,(dry>.5?.8:1)*(.45+.55*Smooth(limit,limit+.22,bare)));
+   if(dry>.5)c=Pick(ramp,Ledge(wx,page)+(light-Level)*.7);
+   else{v=Blocks(wx,page);c=Pick(ramp,v*.6+light*.44+.06);}
   }
-  // Fields on a farmed hill follow the contours: ledges of crops with a dark bank below each.
-  // Owner, 23 Dec 2026: "farmland on hills should not stretch, they should maintain the same aesthetic as farmland on flatter
-  // ground": where the caller hands over the level land's own fields (FarmFields) they are laid over the hill as they are, hedges
-  // and all, lit by the slope and left off the bare rock; the ledges below stay only for a caller that has none.
-  if(s.farm&&s.field!=null){if(bare<=limit){uint q=s.field(x,y);if((q>>24)>0)c=Mix(c,Lit(q|0xff000000u,.78+.3*light),(q>>24)/255.0);}}
-  else if(s.farm&&h>.1){double inX=x/27,inY=ly/30;if(inX*inX+inY*inY<.9+(grain-.5)*.2){double lv=h*5.2+.2*Noise(wx,wy*Flat,32,95),i=Math.Floor(lv),r=lv-i;int crop=(int)(Hash((int)i,(int)(Math.Floor((x+40+i*9)/30)),s.col[6]*13+s.row[6])*4);uint[] crops={C(190,170,78),C(120,150,60),C(146,134,72),C(164,168,76)};uint q=Lit(crops[crop],.6+.5*band);if(((int)Math.Floor(ly*.9+x*.15)&1)==0)q=Lit(q,.93);c=r<.16?Lit(q,.62):q;}}
+  // Fields on a farmed hill are the level land's own (FarmFields; owner, 23 Dec 2026: "farmland on hills should not stretch, they should
+  // maintain the same aesthetic as farmland on flatter ground"): laid by the place on the page, so that no crop row or hedge is drawn out
+  // down a slope, lit by the slope and left off the bare rock.
+  else if(s.farm&&s.field!=null){uint q=s.field(x,down);if((q>>24)>127)c=Under(q|0xff000000u,step,0);}
   // A mine is dug into its hill (owner, 23 Dec 2026: improvements "paste" onto the land "rather than conform to it"; a prototype):
   // a ledge of trodden earth cut level where the works stand, the dark face of the cut above it, and a tip of pale spoil
   // spilling down the slope below. Whole tones, pixel by pixel; the height of the land is not touched.
@@ -227,10 +217,21 @@ public static class HillRelief
    else{double tx=mx-5-my*.25,spread=4+(my-3)*.75;if(my>=3&&my<11.5+rag&&Math.Abs(tx)<spread+rag*.7)c=Lit(luck<.14?C(116,106,94):luck>.8?C(182,170,150):C(150,138,120),.84+.26*light);}
   }
   if(road&&s.road!=null){uint q=s.road(x,y);if((q>>24)>0)c=Mix(c,Lit(q|0xff000000u,.7+.36*light),(q>>24)/255.0);}
-  if(s.wash!=0)c=Mix(c,s.wash|0xff000000u,.13);
-  // At the foot the picture fades into the ground it rises from.
-  double a=Math.Max(skirt,Smooth(.012,.15,h+(grain-.5)*.05));return (c&0xffffffu)|(uint)(a*255)<<24;
+  return c|0xff000000u;
  }
+ const double Level=.76,Step=.1;// the light of level land, and one step of it
+// Sandstone in beds: each a lit lip, a face and a dark foot, broken by a joint here and there; the beds dip and swell a little.
+ static double Ledge(double x,double y)
+ {
+  double z=(y+(Noise(x,y,32,86)-.5)*9+(Noise(x,y,8,87)-.5)*2.4)/4.5;int bed=(int)Math.Floor(z);double r=z-bed,tone=.42+.26*Hash(bed,3,88);if(r<.24)tone+=.24;else if(r>.76)tone-=.3;
+  double w=9+6*Hash(bed,5,89),u=(x+(Noise(x,y,8,90)-.5)*2)/w+Hash(bed,7,91);if(u-Math.Floor(u)<.07)tone-=.22;return tone;
+ }
+ static uint Under(uint c,int step,int shade)/* shade: what the dark is made of, 0 growth, 1 snow, 2 dry earth */
+ {
+  bool snow=shade==1;if(step==0)return c;if(step>0)return snow?Mix(c,C(255,255,255),.3*step):Mix(Lit(c,1+.07*step),C(226,222,130),.05*step);
+  return Mix(Lit(c,1+.085*step),snow?C(112,134,182):shade==2?C(96,58,44):C(38,62,52),-.07*step);
+ }
+ static bool ByWater(Site s,double x,double ly){if(s.wet==0)return false;for(int k=0;k<6;k++)if((s.wet&(1<<k))!=0){double dx=x-EX[k],dy=ly-EY[k];if(dx*dx+dy*dy<2500)return true;}return false;}
  // The ring of a town's wall round its middle, with a round tower at every seventh of the way and a gate in front.
  static bool WallOver(Frame f,double x,double ly,out double up,out double side,out bool gate)
  {

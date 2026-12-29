@@ -8,6 +8,8 @@ namespace ParadigmRealm {
 public partial class World {
  public const int HillWoodsShields=1;
  public static bool HillWoods(Tile t){return t!=null&&t.terrain==2&&t.woods>0&&!t.cleared;}
+ // 0 none, 1 forest, 2 jungle.
+ public static int HillWoodsOf(Tile t){return HillWoods(t)?t.woods==2?2:1:0;}
  internal void PlaceHillWoods(){
   var r=new System.Random(seed*61+17);
   foreach(var t in tiles){

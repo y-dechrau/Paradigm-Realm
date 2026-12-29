@@ -21,7 +21,7 @@ public partial class RealmGame {
   world.units.RemoveAll(u=>area.Contains(world.At(u.x,u.y)));if(world.animals!=null)world.animals.Clear();foreach(int dx in new[]{-2,1,4}){var at=world.StepIn(mid.x,mid.y,dx,2,5);if(at!=null)world.Add(0,3,at.x,at.y);}
   world.Reveal();foreach(var a in area){a.seen=true;a.rememberedTerrain=a.terrain;}LookRangesForget();ClearIso();
   Probe("volcano: its pictures load",LookArt("volcano-0")!=null&&LookArt("volcano-1")!=null);
-  Probe("volcano: a volcano at home has its picture, Magma fields in the Depths do not",LookVolcanoHere(mid,mid)==(lookVolcanoArt==1)&&!LookVolcanoHere(new Tile{terrain=17,realm=3},new Tile{terrain=17,realm=3}));
+  Probe("volcano: a volcano at home has its picture, and so have the Magma fields in the Depths",LookVolcanoHere(mid,mid)==(lookVolcanoArt==1)&&LookVolcanoHere(new Tile{terrain=17,realm=3},new Tile{terrain=17,realm=3})==(lookVolcanoArt==1));
   {var r=LookVolcanoRect(mid,0,0,1);Probe("volcano: it is about as wide as a lone mountain and stands on its tile ("+r.width.ToString("0")+" x "+r.height.ToString("0")+", foot "+r.yMax.ToString("0")+")",r.width>64&&r.width<90&&r.yMax>10&&r.yMax<24);}
   foreach(int z in new[]{128,96,48}){isoWidth=z;FocusTile(mid.x+1,mid.y);yield return Frames(40);yield return Shot(folder,"volcano-"+z+".bmp",20);}
   Application.Quit();

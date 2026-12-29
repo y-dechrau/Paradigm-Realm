@@ -1423,7 +1423,7 @@ namespace ParadigmRealm
                     c=MixC(c,Rgb(118,130,64),.22*m);if(hc>.8)c=MixC(c,Grass[4],.25);
                     if(shade<1)c=MixC(c,Rgb(84,96,52),Math.Min(.3,(1-shade)*.9));c=Shade(c,Math.Max(.72,Math.Min(1.3,shade)));}
                 else if(t==5)c=MountainPixel(n9,wx,wy,gx,gy,hillEdge);
-                else if(t==17&&!(look&&VolcanoPainted&&Skin!=2))c=VolcanoPixel(n9,wx,wy,gx,gy,hillEdge);/* with its painted picture the ground is plain rock (22 Dec 2026); the Depths keep their magma */
+                else if(t==17&&!(look&&VolcanoPainted))c=VolcanoPixel(n9,wx,wy,gx,gy,hillEdge);/* with its painted picture the ground is plain rock (22 Dec 2026); in the Depths too since 29 Dec) */
                 if(!water)
                 {
                     // Dithered blend into the neighbouring biome, strongest at the border.

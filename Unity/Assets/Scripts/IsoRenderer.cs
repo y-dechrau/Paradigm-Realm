@@ -367,7 +367,7 @@ namespace ParadigmRealm
             // thick dark banks (the cloud puffs, darkened) over unexplored land, spilling a little over the known world's edge.
             DrawLateGates(s);lateGates.Clear();// before the mist, so unexplored land hides what stands on it
             DrawGlides(tw,s);DrawNewsPings(s);
-            DrawCloudShadows(s);
+            if(CloudsDrift)DrawCloudShadows(s);
             float clock=Time.realtimeSinceStartup;var before=GUI.color;
             if(mistBank==null){mistBank=SoftPicture(PixelArt.MistBank());mistWisp=SoftPicture(PixelArt.MistWisp());}
             foreach(var f in isoMist){float drift=Mathf.Sin(clock*.35f+f.z*1.7f+f.x*.013f)*5*s;GUI.color=MistThin;GUI.DrawTexture(new Rect(f.x-64*s+drift,f.y-44*s,128*s,88*s),mistBank);}
@@ -433,7 +433,7 @@ namespace ParadigmRealm
                 var old=GUI.color;if(!visible)GUI.color=Remembered;
                 var ground=TileRect(sx,sy,s);
                 bool riverHere=world.Hex&&!water&&IsoKnownTerrain(source)==7;/* a river tile: its mouth is the sea's, laid over the river's end */
-                GUI.DrawTexture(ground,IsoGround(t,i,j,frame));if(world.Hex&&!riverHere)DrawSea(source,ground,visible);/* the painted sea and its surf (SeaGround.cs) */
+                GUI.DrawTexture(ground,IsoGround(t,i,j,frame));if(world.Hex&&water)DrawSand(source,ground);/* the land that wanders into the water's own tile */if(world.Hex&&!riverHere)DrawSea(source,ground,visible);/* the painted sea and its surf (SeaGround.cs) */
                 if(world.Hex&&!water)DrawSand(source,ground);/* desert (SandGround.cs) */if(world.Hex&&!water)DrawRiver(source,ground,visible);/* the painted river (RiverGround.cs) */if(riverHere)DrawSea(source,ground,visible);if(world.Hex&&!water)DrawOldRoad(source,t,ground);/* a highway of the old world (OldRoads.cs) */if(world.Hex&&!water&&source.gateLink==0)DrawFields(source,ground);/* the fields are the farm (FarmFields.cs) */
                 if(!water&&t.farm&&world.Hex){if(visible&&life)DrawWheat(t,i,j,ground,s);}
                 else if(!water&&t.farm){var field=SpriteSlot("field-"+(IsoVariant(t.x,t.y)%3));if(t.terrain==7)GUI.DrawTexture(ground,RiverQuilt(t));else if(t.terrain==2&&ReliefOn){/* terraces on the slopes (HillRelief) */}else if(DrawFarmPicture(t,FarmRect(t,ground,s))){}else if(field!=null){float fw=ground.width*.86f,fh=fw*field.height/Mathf.Max(1,field.width);GUI.DrawTexture(new Rect(ground.center.x-fw/2,ground.center.y-fh/2,fw,fh),field,ScaleMode.StretchToFill,true);}else{var farm=IsoPicture(2,IsoVariant(t.x,t.y),0);if(farm!=null)GUI.DrawTexture(ground,farm);}if(visible&&life)DrawWheat(t,i,j,ground,s);}
@@ -560,7 +560,9 @@ namespace ParadigmRealm
                     var pole=new Rect(sx+9*s,gy-24*s,Mathf.Max(1,1.5f*s),13*s);Fill(pole,new Color(.3f,.22f,.14f));Fill(new Rect(pole.xMax,pole.y,8*s,5*s),nations[col.owner]);isoCityNames.Add(col.name);isoCityPos.Add(new Vector2(sx,gy));isoCityInk.Add(nations[col.owner]);isoCityRefs.Add(null);}}
                 GUI.color=old;
         }
-        // Soft cloud shadows drift slowly across the map so the world feels alive. They move with the map as it scrolls.
+        // Soft cloud shadows used to drift across the map. Off since 29 Dec 2026: over the crisp ground they were blurred smears (owner: "there are
+        // areas of tiles that are blurry"), and the owner's rule is no weather, because a turn is many years.
+        static readonly bool CloudsDrift=false;
         Texture2D cloudTexture;
         void DrawCloudShadows(float s)
         {

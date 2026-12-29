@@ -45,7 +45,7 @@ internal static double Ragged(double gx,double gy,double round){return Noise(gx,
  // Whose ground a pixel is (the same order: "a blurred portion of the tile this doesnt make sense"): where two painted lands meet, each is
  // painted whole, right up to one ragged line that wanders over the tiles' edge, instead of both thinning out over the soft old ground.
  // Worked out from the place in the world and the lands round it, so that both tiles draw the same line.
- static readonly int[] NearX={64,32,-32,-64,-32,32},NearY={0,30,30,0,-30,-30};
+ internal static readonly int[] NearX={64,32,-32,-64,-32,32},NearY={0,30,30,0,-30,-30};
  static double Gauge(double x,double y){x=Math.Abs(x);return Math.Max(x/32,(Math.Abs(y)+x*10/32)/20);}
 internal static int KindAt(Site s,double gx,double gy,double x,double y,double round)
  {
@@ -53,11 +53,21 @@ internal static int KindAt(Site s,double gx,double gy,double x,double y,double r
   x+=(Noise(gx,gy,16,9,975,round)-.5)*15+(Noise(gx,gy,4,2,976,round)-.5)*11+(Noise(gx,gy,2,1,979,round)-.5)*5;y+=(Noise(gx,gy,16,9,977,round)-.5)*8+(Noise(gx,gy,4,2,978,round)-.5)*7+(Noise(gx,gy,2,1,980,round)-.5)*3;/* broad bends, then stragglers: small clumps of one land in the edge of the other */
   int kind=s.kind;double best=Gauge(x,y);for(int k=0;k<6;k++){double d=Gauge(x-NearX[k],y-NearY[k]);if(d<best){best=d;kind=s.lands[k];}}if(kind>=0)return kind;
   // The line has wandered into land that is not known or not painted here: the tile the place really lies in decides, for both sides alike.
-  kind=s.kind;best=Gauge(x0,y0);for(int k=0;k<6;k++){if(s.lands[k]<0)continue;double d=Gauge(x0-NearX[k],y0-NearY[k]);if(d<best){best=d;kind=s.lands[k];}}return kind;
+  kind=s.kind;best=Gauge(x0,y0);for(int k=0;k<6;k++){if(s.lands[k]<0)continue;double d=Gauge(x0-NearX[k],y0-NearY[k]);if(d<best){best=d;kind=s.lands[k];}}
+  if(kind<0){best=99;for(int k=0;k<6;k++){if(s.lands[k]<0)continue;double d=Gauge(x0-NearX[k],y0-NearY[k]);if(d<best){best=d;kind=s.lands[k];}}}/* a water tile: land that wanders into it is the nearest land's */return kind;
  }
  // Land with growth on it stands a little higher than bare ground, and shades the bare ground at its foot.
- static bool Grown(int kind){return kind>=LandGround.Grass&&kind<=LandGround.Steppe||kind==LandGround.Crag;}
- static readonly int[] LandOf={3,0,16,9,8,20,10,14,18};// a land's number in the rules for each kind, for the other worlds' colours
+ static bool Grown(int kind){return LandGround.Turfy(kind);}
+ static readonly int[] LandOf={3,0,16,9,8,20,10,14,18,1,11,13,19,2,5};// a land's number in the rules for each kind, for the other worlds' colours
+ // One pixel of the ground: whose land it is goes by where it lies (x, y from the tile's middle), its marks by tx, ty. On level land the
+ // two are the same; on a hill (HillRelief.cs) the marks go by the place on the page, so that a slope is never drawn with stretched ones.
+ public static uint At(Site s,double x,double y,double tx,double ty)
+ {
+  double ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30,round=s.width*64;bool fine=s.scale>=.9;double gx=Snap(ox+x),gy=Snap(oy+y),mx=Snap(ox+tx),my=Snap(oy+ty);x=gx-ox;y=gy-oy;int kind=KindAt(s,gx,gy,x,y,round);if(kind<0)kind=Math.Max(0,s.kind);uint c;
+  if(s.lands!=null&&!Grown(kind)&&Grown(KindAt(s,gx,gy-Texel,x,y-Texel,round)))c=kind==0?Tones[1]:LandGround.Foot(kind);
+  else c=kind==0?Sand(mx,my,round,fine):LandGround.Tone(kind,mx,my,round,fine);
+  return s.skin!=0?PixelArt.SkinTone(c,LandOf[kind],s.skin)|0xff000000u:c;
+ }
  // The picture of one tile of any painted land.
  public static uint[] Paint(Site s)
  {
@@ -65,14 +75,17 @@ internal static int KindAt(Site s,double gx,double gy,double x,double y,double r
   for(int py=0;py<h;py++)for(int px=0;px<w;px++)
   {
    double x=(px+.5)*step-FarmFields.Side,y=(py+.5)*step-FarmFields.High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;double gx=Snap(ox+x),gy=Snap(oy+y);x=gx-ox;y=gy-oy;/* pixel art: one colour to a pixel of the ground (Texel) */
-   if(s.room!=null||s.ends!=null){double r=Math.Min(s.room!=null?FarmFields.RoomIn(s.room,x,y):99,ToEnd(s.ends,x,y));if(r<1.9+1.8*Ragged(gx,gy,round))continue;}/* by water, woods and hills it ends in a ragged edge too, never thinned out */
-   int kind=KindAt(s,gx,gy,x,y,round);uint c;
-   if(s.lands!=null&&!Grown(kind)&&Grown(KindAt(s,gx,gy-Texel,x,y-Texel,round)))c=kind==0?Tones[1]:LandGround.Foot(kind);
-   else c=kind==0?Sand(gx,gy,round,fine):LandGround.Tone(kind,gx,gy,round,fine);
-   if(s.skin!=0)c=PixelArt.SkinTone(c,LandOf[kind],s.skin);
-   o[py*w+px]=(c&0xffffffu)|0xff000000u;
+   if(s.room!=null||s.ends!=null){double r=s.room!=null?FarmFields.RoomIn(s.room,x,y):99,end=ToEnd(s.ends,x,y);double lip=1.9+1.8*Ragged(gx,gy,round);if(Math.Min(r,end)<lip){if(end<lip||r<.5||s.river!=0||s.skin==2)continue;/* the last half pixel is the surf's */uint wet=Shore(s,KindAt(s,gx,gy,gx-ox,gy-oy,round),r<lip-1.3,gx,gy);if(wet!=0)o[py*w+px]=wet;continue;}}/* by water it ends in a ragged edge, never thinned out */
+   o[py*w+px]=At(s,x,y,x,y);
   }
   return o;
+ }
+// The water's edge (29 Dec 2026): a narrow beach in two whole tones, damp by the water; it was the old soft ground showing through. The
+ // rocky coast has its own low face of rock and keeps it.
+ static uint Shore(Site s,int kind,bool damp,double gx,double gy)
+ {
+  if(kind<0||kind==LandGround.Crag)return 0;bool cold=kind==LandGround.Snowwood||kind==LandGround.Tundra,mud=kind==LandGround.Mangrove||kind==LandGround.Bog||kind==LandGround.Waste;double fleck=Hash((int)Math.Floor(gx),(int)Math.Floor(gy/Texel),981);
+  uint c=kind==LandGround.Ice?(damp?C(168,194,220):C(206,224,238)):cold?(damp?C(150,156,156):fleck<.12?C(150,156,156):C(186,192,192)):mud?(damp?C(96,86,62):fleck<.12?C(96,86,62):C(126,112,80)):damp?C(178,150,98):fleck<.1?C(178,150,98):C(212,186,128);return s.skin!=0?PixelArt.SkinTone(c,LandOf[kind],s.skin)|0xff000000u:c;
  }
  // One pixel of desert, from its place in the world.
  static uint Sand(double gx,double gy,double round,bool fine)

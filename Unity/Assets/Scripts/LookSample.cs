@@ -468,12 +468,12 @@ namespace ParadigmRealm{
  // volcano"). Mountains had pictures in the new look and the volcano did not: it was still the cone painted into the ground, so
  // the raised hills beside it (HillRelief.cs counts it as high ground) were painted over it. It now stands on its tile as a lone
  // mountain does, in the row order, so only land in front of it can cover it; the ground under it is plain rock
- // (PixelArt.VolcanoPainted). The Depths' Magma fields share the terrain number and are left as they are.
+ // (PixelArt.VolcanoPainted). The Depths' Magma fields share the terrain number and have had it too since 29 Dec 2026: their cones lay blurred in the old soft ground.
  public partial class RealmGame{
   internal const float VolcanoWide=1.22f;/* tile widths: a little under a lone mountain (MountAlone 1.26) */
   int lookVolcanoArt=-1;
   bool LookVolcanoReady(){if(lookVolcanoArt<0){lookVolcanoArt=LookArt("volcano-0")!=null?1:0;PixelArt.VolcanoPainted=lookVolcanoArt==1;}return lookVolcanoArt==1;}
-  bool LookVolcanoHere(Tile source,Tile t){return t.terrain==17&&LookOnMap&&source.realm!=3&&LookVolcanoReady();}
+  bool LookVolcanoHere(Tile source,Tile t){return t.terrain==17&&LookOnMap&&LookVolcanoReady();}
   void LookVolcanoPlan(Tile t,float s,out Texture2D tex,out float w,out float dx,out float dy){int h=LookHash(t.x,t.y,17);tex=LookArt("volcano-"+(h&1))??LookArt("volcano-0");w=64*s*VolcanoWide*(.95f+((h>>6)%11)/100f)*(s<=.5f?1.1f:1f);dx=((h>>10)%5-2)*s;dy=(17+(h>>14)%3)*s;}
   Rect LookVolcanoRect(Tile t,float sx,float gy,float s){Texture2D tex;float w,dx,dy;LookVolcanoPlan(t,s,out tex,out w,out dx,out dy);float h=tex==null?w:w*tex.height/tex.width;return new Rect(sx+dx-w/2,gy+dy-h+h*.02f,w,h);}
   void LookVolcano(Tile t,float sx,float gy,float s){Texture2D tex;float w,dx,dy;LookVolcanoPlan(t,s,out tex,out w,out dx,out dy);LookShade(sx+dx+w*.1f,gy+dy-w*.06f,w*1.02f,w*.36f,.5f);LookPut(tex,sx+dx,gy+dy,w,.02f);}
