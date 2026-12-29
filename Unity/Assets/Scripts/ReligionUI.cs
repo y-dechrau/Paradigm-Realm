@@ -2,10 +2,10 @@ using System;
 using System.Linq;
 using UnityEngine;
 namespace ParadigmRealm {
-// The Religion screen (owner request, 31 Oct 2026): faith, the pantheon, founding a faith from the real living and ancient
-// religions, the faiths of the world, and missionaries.
+// The Religion screen (owner request, 31 Oct 2026): faith, the pantheon, founding a faith, the faiths of the world,
+// and missionaries.
 public partial class RealmGame {
- bool religionAncient;
+ bool religionElder;
  // The faith tree: six ages across, three lines down. Devotion from faith fills the chosen doctrine, alongside science.
  void DrawFaithTree(){
   var me=world.nations[0];if(!world.modernRules)return;
@@ -38,18 +38,18 @@ public partial class RealmGame {
   GUILayout.Space(6);GUILayout.Label("Your faith",heading);
   if(me.founded>=0){int r=me.founded;var holy=world.cities.Find(c=>c.id==me.holyCity);
    GUILayout.Label(world.FaithName(r)+" — holy city "+(holy!=null?holy.name+(holy.owner!=0?" (held by "+world.NationName(holy.owner)+")":""):"lost")+" — followed in "+world.Followers(r)+(world.Followers(r)==1?" city":" cities")+" — tithe +"+world.ReligionTithe(0)+" gold",body);
-   GUILayout.Label(ReligionCatalog.TenetName(r)+": "+ReligionCatalog.TenetText(r)+" Your own cities that follow it also gain +1 content citizen.",small);}
+   GUILayout.Label(world.FaithGift(r)+" Your own cities that follow it also gain +1 content citizen.",small);}
   else GUILayout.Label(world.FoundingReason(0,-1) is var general&&general!=""?general:"Choose a faith below to found it.",small);
-  // The catalogue of faiths, living and ancient, with what history records of each.
+  // The catalogue of faiths, in two pages: those about the old world (home world only) and those of ancestors, land and life.
   GUILayout.Space(6);GUILayout.BeginHorizontal();GUILayout.Label("Faiths of the world",heading,GUILayout.Width(300));
-  if(GUILayout.Button((religionAncient?"":"▸ ")+"Living faiths",button,GUILayout.Width(170)))religionAncient=false;if(GUILayout.Button((religionAncient?"▸ ":"")+"Faiths of the ancient world",button,GUILayout.Width(240)))religionAncient=true;GUILayout.EndHorizontal();
-  for(int r=0;r<ReligionCatalog.FoundableCount;r++){bool ancient=r>=12;if(ancient!=religionAncient)continue;
+  if(world.FantasyLand)religionElder=false;else{if(GUILayout.Button((religionElder?"":"▸ ")+"Ancestors, land and life",button,GUILayout.Width(230)))religionElder=false;if(GUILayout.Button((religionElder?"▸ ":"")+"The old works and the great loss",button,GUILayout.Width(280)))religionElder=true;}GUILayout.EndHorizontal();
+  for(int r=0;r<ReligionCatalog.FoundableCount;r++){if(ReligionCatalog.HomeOnly(r)!=religionElder&&!(world.FantasyLand&&world.ReligionFounder(r)!=""))continue;
    string founder=world.ReligionFounder(r);string reason=world.FoundingReason(0,r);
-   GUILayout.BeginHorizontal();GUILayout.Label(world.FaithName(r)+"  ("+ReligionCatalog.Tradition(r)+")",body,GUILayout.Width(330));
+   GUILayout.BeginHorizontal();GUILayout.Label(world.FaithName(r)+"  ("+world.FaithFamily(r)+")",body,GUILayout.Width(330));
    GUILayout.Label(founder!=""?"Founded by "+founder+" • "+world.Followers(r)+(world.Followers(r)==1?" city":" cities"):"Not yet founded • needs "+World.TechNames[TechnologyCatalog.Index(ReligionCatalog.Tech(r))],small,GUILayout.Width(380));
    if(founder==""&&me.founded<0){bool was=GUI.enabled;GUI.enabled=was&&reason=="";if(GUILayout.Button("Found",button,GUILayout.Width(110)))world.FoundReligion(0,r);GUI.enabled=was;}
    GUILayout.EndHorizontal();
-   GUILayout.Label(ReligionCatalog.History(r)+" Followers today: "+ReligionCatalog.Adherents(r)+". Tenet — "+ReligionCatalog.TenetName(r)+": "+ReligionCatalog.TenetText(r),small);GUILayout.Space(4);}
+   GUILayout.Label(world.FaithStory(r)+" Gift — "+world.FaithGift(r),small);GUILayout.Space(4);}
   // Priests: any of your cities that follows a faith and has a Temple can train one, or buy one here for faith.
   {var temples=world.cities.Where(c=>c.owner==0&&c.religion>=0&&world.HasBuilding(c,36)).OrderBy(c=>c.name).ToList();GUILayout.Space(6);GUILayout.Label("Priests ("+World.PriestFaithCost+" faith, or 40 production in the city)",heading);
    GUILayout.Label("A priest carries its city's faith. Preach in or next to a city for +"+World.PreachPressure+" pressure (two sermons, halved where a priest of another faith resides). In one of your cities it keeps a citizen content, and it heals your units beside it by 2 a turn.",small);
@@ -58,7 +58,7 @@ public partial class RealmGame {
   if(me.founded>=0){GUILayout.Space(6);GUILayout.Label("Missionaries ("+World.MissionCost+" faith each, +150 pressure)",heading);
    var targets=world.cities.Where(c=>c.religion!=me.founded&&world.At(c.x,c.y).seen&&world.MissionReason(0,c)!="Too far from your faithful cities (12 tiles).").OrderBy(c=>c.owner==0?0:1).ThenBy(c=>c.name).Take(16).ToList();
    if(targets.Count==0)GUILayout.Label("No known city within 12 tiles of your faithful cities needs converting.",small);
-   foreach(var c in targets){GUILayout.BeginHorizontal();GUILayout.Label(c.name+" ("+world.NationName(c.owner)+") — "+(c.religion>=0?"follows "+world.FaithName(c.religion):"no majority faith"),body,GUILayout.Width(560));bool was=GUI.enabled;GUI.enabled=was&&world.MissionReason(0,c)=="";if(GUILayout.Button("Send missionaries",button,GUILayout.Width(200)))world.SendMissionaries(0,c);GUI.enabled=was;GUILayout.EndHorizontal();}}
+   foreach(var c in targets){GUILayout.BeginHorizontal();GUILayout.Label(c.name+" ("+world.NationName(c.owner)+") — "+(c.religion>=0?"follows "+world.TheFaith(c.religion):"no majority faith"),body,GUILayout.Width(560));bool was=GUI.enabled;GUI.enabled=was&&world.MissionReason(0,c)=="";if(GUILayout.Button("Send missionaries",button,GUILayout.Width(200)))world.SendMissionaries(0,c);GUI.enabled=was;GUILayout.EndHorizontal();}}
  }
 }
 }

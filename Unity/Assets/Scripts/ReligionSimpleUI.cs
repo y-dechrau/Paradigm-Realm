@@ -11,7 +11,7 @@ namespace ParadigmRealm {
 // reached with "Full details" (the earlier Beliefs & Traditions and Organised Faiths screens); nothing on this page needs them.
 // Doctrines are already learned automatically; a founded faith takes its usual beliefs (DefaultBeliefs) when founded here.
 public partial class RealmGame {
- bool religionDetail;Vector2 religionCityScroll;
+ bool religionDetail;Vector2 religionCityScroll,religionFaithScroll;
  void DrawSimpleReligion(){
   DiplomacyStyles();CourtStyles();waysHover=null;
   if(CourtChrome("Religion","Faith and the ways of your people")){detailsScreen="";GUIUtility.ExitGUI();}
@@ -20,7 +20,7 @@ public partial class RealmGame {
   var a=new Rect(8,72,624,372);GoldFrame(a);{float x=a.x+44,w=a.width-88,y=a.y+26;
    CourtHeading(new Rect(x,y,w,22),"Your faith");y+=30;
    int state=world.StateReligion(0);bool god=world.GodsOn(0);float godTop=a.yMax-14-GodBandHeight;if(god)DrawGodBand(new Rect(x,godTop,w,GodBandHeight));float bottom=god?godTop-6:a.yMax-12;
-   WayLabel(new Rect(x,y,w,22),"Faith "+me.faith+"  (+"+world.FaithPerTurn(0)+" a turn)"+(state>=0?"   ·   Your people follow "+world.FaithName(state):me.pantheon>=0?"   ·   Pantheon: "+ReligionCatalog.PantheonNames[me.pantheon]:""),courtText,15,11);y+=28;
+   WayLabel(new Rect(x,y,w,22),"Faith "+me.faith+"  (+"+world.FaithPerTurn(0)+" a turn)"+(state>=0?"   ·   Your people follow "+world.TheFaith(state):me.pantheon>=0?"   ·   Pantheon: "+ReligionCatalog.PantheonNames[me.pantheon]:""),courtText,15,11);y+=28;
    var step=new Rect(x,y,w,52);Fill(step,new Color(.03f,.05f,.1f,.92f));Fill(new Rect(step.x,step.y,3,step.height),CourtGold);
    WayLabel(new Rect(step.x+12,step.y+6,step.width-20,step.height-10),"Next: "+world.FaithNextStep(0),courtItalic,15,11);y+=62;
    if(me.pantheon<0){
@@ -32,7 +32,11 @@ public partial class RealmGame {
     var open=Enumerable.Range(0,ReligionCatalog.FoundableCount).Where(r=>world.FoundingReason(0,r)=="").ToList();
     if(open.Count==0){WayLabel(new Rect(x,y,w,Math.Min(60,bottom-y)),"Pantheon: "+ReligionCatalog.PantheonNames[me.pantheon]+" — "+ReligionCatalog.PantheonText[me.pantheon],courtText,13,10);}
     else{WayLabel(new Rect(x,y,w,20),"Found a faith for "+world.FoundingCost()+" faith (its holy city will be your best temple city):",courtText,14,11);y+=24;
-     float bw=(w-16)/3;for(int k=0;k<open.Count&&k<(god?6:9);k++){int r=open[k];if(WayButton(new Rect(x+(k%3)*(bw+8),y+(k/3)*(god?30:34),bw,god?26:28),ReligionCatalog.Name(r))){if(world.FoundReligion(0,r))status=ReligionCatalog.Name(r)+" founded.";}}}}
+     // Each with what its people believe and the gift it brings: these are not faiths a player knows by name (29 Dec 2026).
+     var list=new Rect(x,y,w,bottom-y);float RowH=list.height/Math.Max(1,Mathf.Floor(list.height/54));/* whole rows only: none is cut at the edge */bool longer=open.Count*RowH>list.height;float lw=longer?w-18:w;religionFaithScroll=GUI.BeginScrollView(list,religionFaithScroll,new Rect(0,0,lw,Math.Max(list.height,open.Count*RowH)));
+     for(int k=0;k<open.Count;k++){int r=open[k];var row=new Rect(0,k*RowH,lw,RowH-4);Fill(row,new Color(.06f,.09f,.17f,.9f));if(WayButton(new Rect(4,row.y+11,146,28),ReligionCatalog.Name(r))){if(world.FoundReligion(0,r))status="You founded "+world.TheFaith(r)+".";}
+      WayLabel(new Rect(158,row.y+2,lw-164,30),ReligionCatalog.History(r),courtText,12,9);WayLabel(new Rect(158,row.y+32,lw-164,16),ReligionCatalog.TenetName(r)+": "+ReligionCatalog.TenetText(r),courtItalic,12,9);}
+     GUI.EndScrollView();}}
    else{
     WayLabel(new Rect(x,y,w,bottom-y),(me.pantheon>=0?"Pantheon: "+ReligionCatalog.PantheonNames[me.pantheon]+" — "+ReligionCatalog.PantheonText[me.pantheon]+"\n":"")+
      "Doctrines are learned for you as faith comes in ("+world.DoctrineCount(0)+" so far). Temples raise faith and spread it to nearby cities; Missionaries carry it further.",courtText,14,10);}

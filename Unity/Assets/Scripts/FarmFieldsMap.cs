@@ -43,7 +43,20 @@ public partial class RealmGame {
   if(!any||PixelArt.IsWater(IsoKnownTerrain(source))){e.site=null;e.sig=0;if(e.tex!=null){Destroy(e.tex);e.tex=null;}return e;}
   var shut=new bool[9];for(int k=0;k<9;k++){var n=world.Step(source.x,source.y,k%3-1,k/3-1);int land=n==null?0:k==4?IsoKnownTerrain(source):IsoKnownTerrain(n);shut[k]=n!=null&&!HillField(n)&&(land<0||land==2||land==5||land==17||PixelArt.IsWater(land)||land==7&&!FieldTile(n)||n.gateLink>0);shape=shape*2+(shut[k]?1:0);}
   int river=IsoKnownTerrain(source)==7&&site.farm[6]?RiverMaskOf(source):0;shape=shape*1000003+river;
-  if(e.site==null||shape!=e.shape){site.room=PixelArt.FieldRoom(shut,source.x,source.y,river);e.site=site;e.shape=shape;}return e;
+  int ore=site.farm[6]&&OreInField(source)?1+((source.x*73+source.y*151)&0x7fffffff)%6:0;shape=shape*7+ore;
+  if(e.site==null||shape!=e.shape){site.room=PixelArt.FieldRoom(shut,source.x,source.y,river);if(ore>0)site.room=OrePatch(site.room,ore-1,ResourceRegistry.Scale[source.resource],source.x*31+source.y*17,river>0||IsoKnownTerrain(source)==7?RiverOre(source):Vector2.zero);e.site=site;e.shape=shape;}return e;
+ }
+ // Stone and ore are not ploughed over (owner, 29 Dec 2026: a lump of copper lay across the crops of a farm): the fields leave the patch
+ // it stands on (DrawResourceArt) as open ground with a hedge round it, as they do a river's bank.
+ bool OreInField(Tile t){return t.resource>0&&t.resource<ResourceRegistry.Count&&ResourceRegistry.All[t.resource-1].develop==ResourceRegistry.Develop.Mine&&world.ResourceSeen(0,t.resource);}
+ // On a river tile the marker stands on the dry bank, a little up (DrawTileUpper), so its patch does too.
+ Vector2 RiverOre(Tile t){double fx,fy,wide;PixelArt.DrySpot(world.Hex,RiverMaskOf(t),(t.x*7+t.y*3)%3,out fx,out fy,out wide);return new Vector2((float)(fx-.5)*64,(float)(fy-.5)*PixelArt.HH-10);}
+ internal static float[] OrePatch(float[] room,int spot,float size,int turn,Vector2 shift)
+ {
+  int W=FarmFields.RW,H=FarmFields.RH;if(room==null){room=new float[W*H];for(int p=0;p<room.Length;p++)room[p]=99;}
+  float cx=(spot%3-1)*9+shift.x,cy=(spot/3%2)*4+6-9.5f*size+shift.y,rx=10.5f*size,ry=7.5f*size;
+  for(int j=0;j<H;j++)for(int i=0;i<W;i++){float x=i-FarmFields.Room-32+.5f-cx,y=j-FarmFields.Room-20+.5f-cy,a=Mathf.Atan2(y/ry,x/rx),edge=1+.15f*Mathf.Sin(a*2+turn)+.13f*Mathf.Sin(a*3+turn*2.3f)+.07f*Mathf.Sin(a*5+turn*4.1f)/* no plain oval */,d=(Mathf.Sqrt(x*x/(rx*rx)+y*y/(ry*ry))-edge)*ry;room[j*W+i]=Math.Min(room[j*W+i],Math.Max(0,d));}
+  return room;
  }
  int FieldCrop(Tile t,float x,float y){if(IsoKnownTerrain(world.At(t.x,t.y))==2)return -1;var s=FieldsOf(world.At(t.x,t.y)).site;int grows=s==null?-1:FarmFields.Grows(s,x,y);return grows==0||grows==1?grows:-1;}
  void DrawFields(Tile source,Rect ground)

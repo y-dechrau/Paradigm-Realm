@@ -12,12 +12,13 @@ public partial class RealmGame {
   Directory.CreateDirectory(folder);tutorialOn=false;tutorialStep=-1;guide=false;
   string scenario=Path.Combine(Application.temporaryCachePath,"stage-one-shot.json");File.WriteAllText(scenario,JsonUtility.ToJson(World.ValleyTalkScenario("plenty")));LoadFile(scenario);activeSavePath=null;mainMenu=false;nameSetup=false;viewRealm=0;
   selected=-1;cityId=-1;var home=world.cities.First(c=>c.owner==0);isoWidth=96;FocusTile(home.x,home.y);
-  for(int k=0;k<4;k++)SetRemind(k,true);
-  // 1. Things waiting: no research, a city making nothing, a unit with no orders.
+  for(int k=0;k<4;k++)if(RemindLabels[k]!=null)SetRemind(k,true);
+  // 1. Things waiting: no research, a unit with no orders; and a city making nothing, which is not one of them.
   world.research=-1;world.nations[0].research=-1;home.autoManage=false;home.build=-1;home.queue.Clear();home.buildingProject=-1;home.buildingQueue.Clear();
   var warrior=world.Add(0,2,home.x,home.y);warrior.moves=world.MaxMoves(warrior);
   yield return Frames(20);var texts=OutstandingTexts();foreach(var t in texts)Debug.Log("STAGE1 waiting: "+t);
-  Probe("the list names research, the city and the unit",texts.Any(t=>t.StartsWith("Choose research"))&&texts.Any(t=>t.StartsWith(home.name))&&texts.Any(t=>t.Contains("awaiting orders")));
+  Probe("the list names research and the unit, never the city that is making nothing",texts.Any(t=>t.StartsWith("Choose research"))&&!texts.Any(t=>t.StartsWith(home.name))&&texts.Any(t=>t.Contains("awaiting orders")));
+  {int was=world.research;world.research=world.AvailableTech(0)[0];foreach(var u in world.units)if(u.owner==0)turnDismissed.Add("u"+u.id);var left=OutstandingTexts();Probe("with only an idle city left nothing holds up the turn: "+string.Join("; ",left.ToArray()),home.build<0&&home.buildingProject<0&&left.Count==0);world.research=was;turnDismissed.Clear();}
   yield return Shot(folder,"stage1-1-count.bmp",5);
   int turnBefore=world.turn;RequestEndTurn();
   Probe("the first press opens the list and does not end the turn",endTurnList&&!turnRunning&&world.turn==turnBefore);
@@ -26,7 +27,7 @@ public partial class RealmGame {
   // Leaving one line until next turn takes it off the list and the count.
   {int n=OutstandingTexts().Count;turnDismissed.Add("u"+warrior.id);Probe("a line put aside leaves the list",OutstandingTexts().Count==n-1);turnDismissed.Clear();}
   // A kind of reminder switched off in Settings is not listed.
-  {SetRemind(2,false);Probe("a reminder switched off is not listed",!OutstandingTexts().Any(t=>t.StartsWith(home.name)));SetRemind(2,true);}
+  {SetRemind(0,false);Probe("a reminder switched off is not listed",!OutstandingTexts().Any(t=>t.StartsWith("Choose research")));SetRemind(0,true);}
   endTurnList=false;settingsScreen=true;pauseMenu=true;yield return Frames(20);yield return Shot(folder,"stage1-3-settings.bmp",5);settingsScreen=false;pauseMenu=false;
   // 2. The route preview: a journey of more than one turn, then a place the unit cannot go.
   selected=warrior.id;cityId=-1;

@@ -7,7 +7,7 @@ namespace ParadigmRealm {
 public partial class RealmGame {
  bool civLoreOpen;Vector2 civLoreScroll;
  static string CivRules(CivEntry e){return "Ability — "+e.Ability+": "+e.AbilityText+"\nUnique unit — "+e.Unit+": "+e.UnitText+"\nUnique building — "+e.Building+": "+e.BuildingText+"\nWeakness — "+e.Weakness+": "+e.WeaknessText;}
- static string CivFaiths(CivEntry e){return e.Faiths.Length==0?"No traditional faith: it adopts whatever faith it meets.":string.Join(", ",e.Faiths.Select(ReligionCatalog.Name).ToArray());}
+ string CivFaiths(CivEntry e){bool playing=world!=null&&!mainMenu&&!nameSetup;/* a saved game may hold an older name */return e.Faiths.Length==0?"No traditional faith: it adopts whatever faith it meets.":string.Join(", ",e.Faiths.Select(r=>playing?world.TheFaith(r):"the "+ReligionCatalog.Name(r)).ToArray())+".";}
  void DrawCivilisationSummary(int civ){
   var e=CivLore.Of(civ);var traits=CivilisationCatalog.Traits[civ];
   GUI.Label(new Rect(68,440,880,30),CivilisationCatalog.Names[civ]+" — led by "+CivilisationCatalog.Leaders[civ]+(e!=null?"  ·  "+e.Epithet:""),heading);
@@ -25,8 +25,8 @@ public partial class RealmGame {
   GUILayout.BeginArea(new Rect(408,80,792,600));civLoreScroll=GUILayout.BeginScrollView(civLoreScroll);
   GUILayout.Label(CivilisationCatalog.Names[civ],title);GUILayout.Label(e.Epithet,heading);
   if(detail<2)GUILayout.Label("Little more than a name and a face. Closer friendship or agents would tell you more.",body);
-  if(detail>=2){GUILayout.Label("Background",heading);GUILayout.Label(e.Background,body);
-  GUILayout.Label("History",heading);GUILayout.Label(e.History,body);}
+  if(detail>=2){bool begins=CivilisationCatalog.NativeRealm(civ)==0&&!CivilisationCatalog.IsReal(civ);/* a people of the home world begins with nothing */GUILayout.Label(begins?"What they will build":"Background",heading);GUILayout.Label(e.Background,body);
+  GUILayout.Label(begins?"Before the first year":"History",heading);GUILayout.Label(e.History,body);}
   if(detail==2)GUILayout.Label("Their strengths, ways of war and intentions are still hidden. Closer friendship or agents would tell you more.",body);
   if(detail>=3){GUILayout.Label("Strengths",heading);GUILayout.Label(e.Strengths,body);GUILayout.Label("Weaknesses",heading);GUILayout.Label(e.Weaknesses,body);
   GUILayout.Label("In play",heading);var traits=CivilisationCatalog.Traits[civ];GUILayout.Label("Traits — "+CivilisationCatalog.TraitLine(traits)+"\n"+CivRules(e)+(KingdomUnits.Of(civ)!=null?"\nOwn soldiers — "+string.Join("\n",KingdomUnits.Of(civ).Select(k=>k.Name+": "+k.Text).ToArray()):""),body);
@@ -39,7 +39,8 @@ public partial class RealmGame {
  // The player's own civilisation, for the Identity screen.
  void DrawOwnCivilisationLore(){
   var me=world.nations[0];var e=CivLore.Of(me.civ);if(e==null)return;
-  GUILayout.Label(e.Epithet,heading);GUILayout.Label(e.Background,body);GUILayout.Label(e.History,body);GUILayout.Label(CivRules(e),small);
+  bool begins=CivilisationCatalog.NativeRealm(me.civ)==0&&!CivilisationCatalog.IsReal(me.civ);
+  GUILayout.Label(e.Epithet,heading);GUILayout.Label(begins?"What they will build":"Background",heading);GUILayout.Label(e.Background,body);GUILayout.Label(begins?"Before the first year":"History",heading);GUILayout.Label(e.History,body);GUILayout.Label(CivRules(e),small);
   GUILayout.Label("Strengths: "+e.Strengths+"   Weaknesses: "+e.Weaknesses,small);
  }
 }

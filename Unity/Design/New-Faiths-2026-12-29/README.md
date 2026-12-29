@@ -1,6 +1,6 @@
-# New faiths for a world that began again (draft, 29 Dec 2026)
+# New faiths for a world that began again (29 Dec 2026)
 
-**Status: a draft to read. Nothing in the game has been changed.**
+**Status: in the game since 29 Dec 2026, by the owner's order, without the truth event. How it was built is at the end.**
 
 The owner asked whether religion still belongs now that the game is about humanity rebuilding. Claude and ChatGPT both said yes, but not with real-world faiths. The owner then asked for this draft.
 
@@ -111,3 +111,13 @@ For the eight faiths about old remains, the people may one day learn what their 
 - **Taken:** the fantasy map had no faith that gives food and none that spreads fast, so Saved Seed and Found Kin were retold without the collapse and moved into its groups; New Shoot became Skyroot ("Old New Shoot" sounded comic); Second Morning became Open Letter ("Second Morning of the New Dawn"); Fair Scale is about the debt to the land, not market weights, and is no longer the favourite of the desert and gold-trading peoples; two "truths" that claimed more than the game says were made careful.
 - **Not taken:** its favourites table, which was today's list with the names swapped (the new pairings are meant); "Returning Gift" for Fair Scale (passing wealth on to other households is closer to the almsgiving it would replace); "Witness Chain".
 - **It found no** faith that parodies a real one, and no clear clash with a well-known game. Neither of us can promise that no other game uses one of these names.
+
+## How it was built (29 Dec 2026)
+
+- **The table** (`Religion.cs`): each new faith stands in the number slot of the one it replaces, so gifts, technologies and rules are as they were. `HomeOnly` marks the 12 faiths of the old works and the great loss; `FoundingReason` refuses them on the fantasy map, for the player and for rivals alike.
+- **Saved games** (`OlderFaiths.cs`, save version 52): on loading an older save, every faith already founded, and its branches, is marked and keeps its old name, with no "the" before it. A faith nobody had founded yet is the new one.
+- **Sentences** use `World.TheFaith` ("the Long Road"); buttons, lists and titles use `FaithName` ("Long Road").
+- **The Religion page** lists each faith that can be founded with what its people believe and its gift, in whole rows; before, there were only names. The Beliefs tab under Full details fits its page, with no sideways scrolling and no cut letters.
+- **The peoples** (`CivLore.cs`, `FantasyKingdoms.cs`): the ten home peoples and the Zarevan Crown have a story of the wandering years. Their page is headed "What they will build" and "Before the first year". The twelve real peoples, not offered since 26 Nov 2026, keep their texts.
+- **Not built:** the truth event.
+- **Checks:** `NewFaithChecks.cs` (`-ruleChecks <folder> -only faiths`), pictures with `-hudShot <folder> -faithOnly [-faithSave <save>]`.

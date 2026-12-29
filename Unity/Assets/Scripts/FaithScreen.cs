@@ -14,7 +14,7 @@ public partial class RealmGame {
  Color FaithColour(int r){if(r<0)return new Color(.55f,.55f,.58f);if(r==world.StateReligion(0))return new Color(.93f,.68f,.18f);float h=(r*0.381966f+.58f)%1f;if(Mathf.Abs(h-.11f)<.06f)h+=.12f;return Color.HSVToRGB(h%1f,.62f,.85f);}
  void FaithFrame(Rect r,float alpha=.95f){RealmFrame(r,alpha);}// the game's one border (RealmFrame.cs, owner request 4 Dec 2026)
  void FaithTitle(Rect r,string text){GUI.Label(new Rect(r.x+14,r.y+8,r.width-28,26),text,new GUIStyle(hudTitle){fontSize=17,alignment=TextAnchor.MiddleLeft});Fill(new Rect(r.x+14,r.y+36,r.width-28,1),new Color(FaithGold.r,FaithGold.g,FaithGold.b,.6f));}
- GUIStyle FaithText(int size,TextAnchor anchor=TextAnchor.MiddleLeft,bool italic=false,Color? ink=null){var s=new GUIStyle(hudLabel){fontSize=size,alignment=anchor,wordWrap=true,fontStyle=italic?FontStyle.Italic:FontStyle.Normal};s.normal.textColor=ink??FaithInk;return s;}
+ GUIStyle FaithText(int size,TextAnchor anchor=TextAnchor.MiddleLeft,bool italic=false,Color? ink=null){var s=new GUIStyle(hudLabel){fontSize=size,alignment=anchor,wordWrap=true,clipping=TextClipping.Overflow,fontStyle=italic?FontStyle.Italic:FontStyle.Normal};s.normal.textColor=ink??FaithInk;return s;}
  // ---------- procedural art: a radiant sun and a round medallion ----------
  Texture2D SunEmblem(){if(sunEmblem!=null)return sunEmblem;const int n=96;var t=new Texture2D(n,n,TextureFormat.RGBA32,false){filterMode=FilterMode.Point};var px=new Color32[n*n];float c=(n-1)/2f;
   for(int y=0;y<n;y++)for(int x=0;x<n;x++){float dx=x-c,dy=y-c,d=Mathf.Sqrt(dx*dx+dy*dy),a=Mathf.Atan2(dy,dx);float ray=Mathf.Pow(Mathf.Abs(Mathf.Cos(a*8)),6f);Color col=new Color(0,0,0,0);
@@ -54,14 +54,15 @@ public partial class RealmGame {
   GUI.Label(new Rect(head.x+110,head.y+8,420,42),state>=0?world.FaithName(state):"No faith yet",new GUIStyle(hudTitle){fontSize=30,alignment=TextAnchor.MiddleLeft});
   GUI.Label(new Rect(head.x+112,head.y+50,420,26),state>=0?world.Motto(state):"Faith "+me.faith+" (+"+world.FaithPerTurn(0)+" a turn)",FaithText(16,TextAnchor.MiddleLeft,true));
   {float x=head.x+470;var stats=new[]{new KeyValuePair<int,string>(PixelArt.IconCities,"Followers\n"+(state>=0?(world.WorldShare(state)/10f).ToString("0.0")+"% ("+World.PeopleText(world.WorldFollowers(state))+")":"—")),new KeyValuePair<int,string>(PixelArt.IconFaith,"Faith\n"+me.faith+" (+"+world.FaithPerTurn(0)+")"),new KeyValuePair<int,string>(PixelArt.IconEmpire,"Authority\n"+(rec!=null?rec.authority+" / 100":"—"))};
-   foreach(var s in stats){Fill(new Rect(x-8,head.y+16,1,56),new Color(FaithGold.r,FaithGold.g,FaithGold.b,.5f));DrawIcon(s.Key,new Rect(x,head.y+26,34,34));GUI.Label(new Rect(x+40,head.y+14,104,60),s.Value,FaithText(15));x+=142;}}
+   foreach(var s in stats){Fill(new Rect(x-8,head.y+16,1,56),new Color(FaithGold.r,FaithGold.g,FaithGold.b,.5f));DrawIcon(s.Key,new Rect(x,head.y+26,34,34));GUI.Label(new Rect(x+38,head.y+14,94,60),s.Value,FaithText(13));x+=142;}}
   {var close=new Rect(head.xMax-30,head.y+6,24,24);Fill(close,new Color(.12f,.16f,.28f));GUI.Label(close,"×",FaithText(18,TextAnchor.MiddleCenter));if(GUI.Button(close,"",GUIStyle.none)){detailsScreen="";GUIUtility.ExitGUI();}}
   // Tabs.
   for(int k=0;k<FaithTabs.Length;k++){var r=new Rect(84+k*149,142,143,32);if(FaithTabButton(r,FaithTabs[k],faithTab==k)){faithTab=k;faithTabScroll=Vector2.zero;}}
   if(faithTab==0)DrawFaithOverview(state,rec);
-  else{var body=new Rect(80,182,900,610);FaithFrame(body);GUILayout.BeginArea(new Rect(body.x+16,body.y+12,body.width-26,body.height-22));faithTabScroll=GUILayout.BeginScrollView(faithTabScroll);
+  else{var body=new Rect(80,182,900,610);FaithFrame(body);GUILayout.BeginArea(new Rect(body.x+16,body.y+12,body.width-26,body.height-22));var plain=small;small=new GUIStyle(small){clipping=TextClipping.Overflow};/* the tails of small letters were cut */
+   try{faithTabScroll=GUILayout.BeginScrollView(faithTabScroll);
    switch(faithTab){case 1:DrawFaithTree();break;case 2:FaithBeliefs();break;default:FaithMore();break;}
-   GUILayout.EndScrollView();GUILayout.EndArea();}
+   GUILayout.EndScrollView();}finally{small=plain;}GUILayout.EndArea();}
   DrawFaithSide(state);
   if(faithHint!="")GUI.Label(new Rect(80,776,900,20),faithHint,FaithText(12,TextAnchor.MiddleCenter,false,new Color(1f,.8f,.5f)));
  }

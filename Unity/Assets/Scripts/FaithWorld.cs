@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 namespace ParadigmRealm {
 // Faith, Belief and Religious Power (owner design, 8 Nov 2026; modern rules, save version 36). Built on the existing religion
-// (Religion.cs: pantheons, 23 historical faiths, pressure between cities, missionaries, priests, the faith tree, faith buildings).
+// (Religion.cs: pantheons, 23 faiths, pressure between cities, missionaries, priests, the faith tree, faith buildings).
 // The design's six elements and where they live here:
 //  Origins      - what was happening when a faith was founded decides its origin (drought and famine, plague, fire mountains,
 //                 victories, a great ruler, sacred landscape, philosophy, ancestors) and suggests its beliefs (OriginFor).
@@ -72,8 +72,8 @@ public static class FaithCatalog {
  public static readonly string[] Institutions={"None","Sacred gathering","Shrine","Temple","Priesthood","Religious council","High clergy","Religious authority","Supreme religious institution"};
  public static readonly string[] Policies={"Permit all faiths","Restrict foreign missionaries","Ban foreign faiths","Forced conversion"};
  public static readonly string[] PolicyTexts={"Foreign missionaries and priests are welcome; no unrest.","Foreign missionaries cannot enter; other faiths spread three quarters as fast in your cities.","Other faiths spread half as fast; minorities of 15% or more worship in secret (-1 content).","Your state faith spreads half again as fast at home, others a quarter as fast; every city with a 10% minority has -1 content; persecution events follow."};
- public static readonly string[] ChurchStates={"Independent church","State religion","Theocracy"};
- public static readonly string[] ChurchTexts={"The church keeps its own counsel: authority rises slowly.","The ruler appoints the clergy: +1 content in cities that follow the state faith; authority cannot pass 80.","The priests rule: +2 faith and -1 science in every city; needs a faith you founded."};
+ public static readonly string[] ChurchStates={"Independent clergy","State religion","Theocracy"};
+ public static readonly string[] ChurchTexts={"The clergy keep their own counsel: authority rises slowly.","The ruler appoints the clergy: +1 content in cities that follow the state faith; authority cannot pass 80.","The priests rule: +2 faith and -1 science in every city; needs a faith you founded."};
  public static readonly string[] EventNames={"The Great Prophet","The Great Schism","The Sacred Discovery","Religious Persecution"};
  public static readonly string[][] EventChoices={
   new[]{"Fund their teachings (40 gold): authority +10","Invite them to court: +5 authority, the ruler's stress falls","Establish an institution (50 faith): reform movement -20, authority +5","Reject their teachings: reform movement +10"},
@@ -89,7 +89,6 @@ public partial class World {
  public List<string> faithHistory=new List<string>();
  // ---------- records and names ----------
  public FaithRecord Record(int r){if(faithRecords==null)return null;foreach(var f in faithRecords)if(f.religion==r)return f;return null;}
- public string FaithName(int r){var f=Record(r);if(f!=null&&f.name!="")return f.name;return ReligionCatalog.Name(r);}
  public int FaithTenet(int r){var f=Record(r);return f!=null&&f.tenet>=0?f.tenet:ReligionCatalog.Tenet(r);}
  public static bool IsBranchSlot(int r){return r>=ReligionCatalog.FoundableCount&&r<ReligionCatalog.Count;}
  void History(string line){if(faithHistory==null)faithHistory=new List<string>();faithHistory.Insert(0,"Turn "+turn+": "+line);if(faithHistory.Count>60)faithHistory.RemoveAt(60);}
@@ -118,7 +117,7 @@ public partial class World {
   holy=cities.Find(c=>c.id==nations[owner].holyCity);
   f.founder=owner;f.holyCity=nations[owner].holyCity;f.turn=turn;f.origin=OriginFor(owner,holy);f.core=Clamp(core,FaithCatalog.Cores.Length);f.social=Clamp(social,FaithCatalog.Socials.Length);f.economic=Clamp(economic,FaithCatalog.Economics.Length);f.afterlife=Clamp(afterlife,FaithCatalog.Afterlives.Length);f.authority=50;f.holyHeld=true;
   ChooseSacredSites(f,holy,2);
-  History(NationName(owner)+" founded "+FaithName(r)+" in "+(holy!=null?holy.name:"its capital")+": "+FaithCatalog.Origins[f.origin].ToLower()+", "+FaithCatalog.Cores[f.core].ToLower()+", "+FaithCatalog.Socials[f.social].ToLower()+", "+FaithCatalog.Economics[f.economic].ToLower()+", "+FaithCatalog.Afterlives[f.afterlife].ToLower()+".");
+  History(NationName(owner)+" founded "+TheFaith(r)+" in "+(holy!=null?holy.name:"its capital")+": "+FaithCatalog.Origins[f.origin].ToLower()+", "+FaithCatalog.Cores[f.core].ToLower()+", "+FaithCatalog.Socials[f.social].ToLower()+", "+FaithCatalog.Economics[f.economic].ToLower()+", "+FaithCatalog.Afterlives[f.afterlife].ToLower()+".");
   return true;
  }
  static int Clamp(int v,int count){return Math.Max(0,Math.Min(count-1,v));}
@@ -127,7 +126,7 @@ public partial class World {
   if(!modernRules||Record(r)!=null)return;var holy=cities.Find(c=>c.id==nations[owner].holyCity);int origin=OriginFor(owner,holy);var e=Civ(owner);int agenda=e!=null?e.Agenda:-1;
   int social=agenda==7?5:agenda==5?6:agenda==1?4:agenda==2?7:agenda==0?9:SuggestedSocial(origin);int economic=agenda==0?2:agenda==3?1:agenda==2?0:(owner+seed)%FaithCatalog.Economics.Length==5?3:(owner+seed)%FaithCatalog.Economics.Length;
   var f=new FaithRecord{religion=r,founder=owner,holyCity=nations[owner].holyCity,turn=turn,origin=origin,core=SuggestedCore(origin),social=social,economic=economic,afterlife=(seed+owner*3)%FaithCatalog.Afterlives.Length};
-  faithRecords.Add(f);ChooseSacredSites(f,holy,2);History(NationName(owner)+" founded "+FaithName(r)+" ("+FaithCatalog.Cores[f.core].ToLower()+", "+FaithCatalog.Socials[f.social].ToLower()+").");
+  faithRecords.Add(f);ChooseSacredSites(f,holy,2);History(NationName(owner)+" founded "+TheFaith(r)+" ("+FaithCatalog.Cores[f.core].ToLower()+", "+FaithCatalog.Socials[f.social].ToLower()+").");
  }
  void ChooseSacredSites(FaithRecord f,City holy,int count){
   if(holy==null)return;var found=new List<KeyValuePair<int,int>>();
@@ -154,7 +153,7 @@ public partial class World {
   // A schism founds a new faith in the middle of this walk, so it walks a copy (24 Nov 2026: End Turn failed on one).
   foreach(var f in faithRecords.ToArray()){
    var holy=cities.Find(c=>c.id==f.holyCity);bool held=holy!=null&&f.founder>=0&&holy.owner==f.founder&&holy.religion==f.religion;
-   if(f.holyHeld&&!held&&holy!=null&&f.founder>=0&&holy.owner!=f.founder){f.authority-=25;f.reform+=20;History(FaithName(f.religion)+" lost its holy city "+holy.name+" to "+NationName(holy.owner)+".");}
+   if(f.holyHeld&&!held&&holy!=null&&f.founder>=0&&holy.owner!=f.founder){f.authority-=25;f.reform+=20;History(holy.name+", the holy city of "+TheFaith(f.religion)+", was lost to "+NationName(holy.owner)+".");}
    f.holyHeld=held;int drift=0;
    if(held&&turn%2==0)drift++;else if(!held&&turn%3==0)drift--;
    int sites=f.founder>=0?SitesHeld(f.religion,f.founder)*(f.core==3?2:1):0;if(turn%5==0)drift+=sites/2;
@@ -234,30 +233,30 @@ public partial class World {
  // ---------- religious diplomacy ----------
  internal void FaithOpinion(int o,int t,List<KeyValuePair<string,int>> lines,ref int sum){
   if(!modernRules)return;int mine=StateReligion(o),theirs=StateReligion(t);var rec=Record(mine);
-  if(mine>=0&&mine==theirs)Part(lines,ref sum,"Shares our faith ("+FaithName(mine)+")",10);
-  else if(mine>=0&&theirs>=0){if(rec!=null&&rec.social==9)Part(lines,ref sum,"Tolerant of your faith",5);else if(rec!=null&&rec.core==1)Part(lines,ref sum,"Follows another god ("+FaithName(theirs)+")",-5);}
+  if(mine>=0&&mine==theirs)Part(lines,ref sum,"Shares our faith ("+TheFaith(mine)+")",10);
+  else if(mine>=0&&theirs>=0){if(rec!=null&&rec.social==9)Part(lines,ref sum,"Tolerant of your faith",5);else if(rec!=null&&rec.core==1)Part(lines,ref sum,"Follows another faith ("+TheFaith(theirs)+")",-5);}
   if(mine>=0&&cities.Any(c=>c.owner==t&&ShareOf(c,mine)>=10)){int pol=Policy(t);if(pol>=2)Part(lines,ref sum,"Persecutes our faithful",-15);else if(pol==0)Part(lines,ref sum,"Protects our faithful",5);}
   var n=nations[o];if(n.condemnedBy!=null&&n.condemnedBy.Contains(t))Part(lines,ref sum,"Condemned our faith",-15);
  }
  public bool HolyWarJustified(int a,int b){var n=nations[a];return modernRules&&n.holyWarOn==b&&n.holyWarUntil>turn;}
  public string FundReason(int a,int b){if(!modernRules)return "Not in this game's rules.";int r=StateReligion(a);if(r<0)return "You have no state faith.";if(a==b||!HasContact(a,b))return "No contact.";if(Policy(b)>=1)return NationName(b)+" bars foreign missionaries.";if(FaithTreaty(a,b))return "Your religious treaty forbids it.";if(nations[a].faith<30)return "Needs 30 faith.";if(!cities.Any(c=>c.owner==b&&c.religion!=r))return "Their cities already follow it.";return "";}
  // Funding clergy abroad: +80 pressure of your state faith in their two largest cities that do not follow it.
- public bool FundClergy(int a,int b){if(FundReason(a,b)!="")return false;int r=StateReligion(a);nations[a].faith-=30;foreach(var c in cities.Where(c=>c.owner==b&&c.religion!=r).OrderByDescending(c=>c.pop).Take(2).ToList()){Grow(c);c.faithPressure[r]+=80;UpdateMajority(c,false);}DiplomacyEvent(a,b,NationName(a)+" funds clergy of "+FaithName(r)+" in "+NationName(b)+".");return true;}
+ public bool FundClergy(int a,int b){if(FundReason(a,b)!="")return false;int r=StateReligion(a);nations[a].faith-=30;foreach(var c in cities.Where(c=>c.owner==b&&c.religion!=r).OrderByDescending(c=>c.pop).Take(2).ToList()){Grow(c);c.faithPressure[r]+=80;UpdateMajority(c,false);}DiplomacyEvent(a,b,NationName(a)+" funds clergy of "+TheFaith(r)+" in "+NationName(b)+".");return true;}
  public string ProtectionReason(int a,int b){if(!modernRules)return "Not in this game's rules.";int r=StateReligion(a);if(r<0)return "You have no state faith.";if(a==b||!HasContact(a,b))return "No contact.";if(Policy(b)<2)return NationName(b)+" does not persecute other faiths.";if(!cities.Any(c=>c.owner==b&&ShareOf(c,r)>=10))return "None of your faithful live there.";return "";}
  // Demanding protection: a friendly or weaker civilisation lets other faiths be; otherwise you gain a just cause for holy war.
- public bool DemandProtection(int a,int b){if(ProtectionReason(a,b)!="")return false;bool yields=Opinion(b,a)>=20||KnownMilitary(b,a)*2>=KnownMilitary(b,b)*3;if(yields){nations[b].religionPolicy=0;AddOpinion(b,a,OpinionMods.Dealings,-3);DiplomacyEvent(a,b,NationName(b)+" agreed to protect the faithful of "+FaithName(StateReligion(a))+".");}else{nations[a].holyWarOn=b;nations[a].holyWarUntil=turn+20;Grieve(b,a,5);DiplomacyEvent(a,b,NationName(b)+" refused to protect the faithful: just cause for holy war for 20 turns.");}return yields;}
+ public bool DemandProtection(int a,int b){if(ProtectionReason(a,b)!="")return false;bool yields=Opinion(b,a)>=20||KnownMilitary(b,a)*2>=KnownMilitary(b,b)*3;if(yields){nations[b].religionPolicy=0;AddOpinion(b,a,OpinionMods.Dealings,-3);DiplomacyEvent(a,b,NationName(b)+" agreed to protect the faithful of "+TheFaith(StateReligion(a))+".");}else{nations[a].holyWarOn=b;nations[a].holyWarUntil=turn+20;Grieve(b,a,5);DiplomacyEvent(a,b,NationName(b)+" refused to protect the faithful: just cause for holy war for 20 turns.");}return yields;}
  public string CondemnReason(int a,int target){if(!modernRules)return "Not in this game's rules.";int mine=StateReligion(a);if(mine<0)return "You have no state faith.";if(target<0||target==mine)return "Choose another faith.";if(Followers(target)==0)return "Nobody follows it.";if(nations[a].faith<20)return "Needs 20 faith.";return "";}
  // Condemning a heresy: +5 authority for your faith and -5 reform; civilisations of that faith resent it for 30 turns.
- public bool Condemn(int a,int target){if(CondemnReason(a,target)!="")return false;nations[a].faith-=20;var mine=Record(StateReligion(a));if(mine!=null){mine.authority=Math.Min(100,mine.authority+5);mine.reform=Math.Max(0,mine.reform-5);}for(int o=0;o<civCount;o++)if(o!=a&&StateReligion(o)==target){if(nations[o].condemnedBy==null)nations[o].condemnedBy=new List<int>();if(!nations[o].condemnedBy.Contains(a))nations[o].condemnedBy.Add(a);nations[o].condemnedUntil=turn+30;}History(NationName(a)+" condemned "+FaithName(target)+" as heresy.");return true;}
+ public bool Condemn(int a,int target){if(CondemnReason(a,target)!="")return false;nations[a].faith-=20;var mine=Record(StateReligion(a));if(mine!=null){mine.authority=Math.Min(100,mine.authority+5);mine.reform=Math.Max(0,mine.reform-5);}for(int o=0;o<civCount;o++)if(o!=a&&StateReligion(o)==target){if(nations[o].condemnedBy==null)nations[o].condemnedBy=new List<int>();if(!nations[o].condemnedBy.Contains(a))nations[o].condemnedBy.Add(a);nations[o].condemnedUntil=turn+30;}History(NationName(a)+" condemned "+TheFaith(target)+" as heresy.");return true;}
  public string CouncilReason(int a){if(!modernRules)return "Not in this game's rules.";var f=Record(nations[a].founded);if(f==null)return "Found a faith first.";if(InstitutionLevel(f.religion)<5)return "Needs a religious council (institution level 5).";if(turn-f.lastCouncil<20)return "A council met "+(turn-f.lastCouncil)+" turns ago.";if(nations[a].faith<60)return "Needs 60 faith.";return "";}
- public bool CallCouncil(int a){if(CouncilReason(a)!="")return false;var f=Record(nations[a].founded);nations[a].faith-=60;f.lastCouncil=turn;f.authority=Math.Min(100,f.authority+15);f.reform=Math.Max(0,f.reform-40);History("A council of "+FaithName(f.religion)+" met: authority +15, reform movement -40.");return true;}
+ public bool CallCouncil(int a){if(CouncilReason(a)!="")return false;var f=Record(nations[a].founded);nations[a].faith-=60;f.lastCouncil=turn;f.authority=Math.Min(100,f.authority+15);f.reform=Math.Max(0,f.reform-40);History("A council of "+TheFaith(f.religion)+" met: authority +15, reform movement -40.");return true;}
  public bool FaithTreaty(int a,int b){var p=Relation(a,b);return p!=null&&p.faithTreatyUntil>turn;}
  public string TreatyReason(int a,int b){if(!modernRules)return "Not in this game's rules.";if(a==b||!HasContact(a,b))return "No contact.";if(FaithTreaty(a,b))return "A treaty is already in force.";if(AtWar(a,b))return "Not at war.";if(Opinion(b,a)<0)return NationName(b)+" will not sign (opinion below 0).";return "";}
  public bool SignFaithTreaty(int a,int b){if(TreatyReason(a,b)!="")return false;Relation(a,b).faithTreatyUntil=turn+30;AddOpinion(b,a,OpinionMods.Dealings,3);DiplomacyEvent(a,b,"Religious treaty: no missionaries or funded clergy between them for 30 turns.");return true;}
  // ---------- reformation and schism ----------
  public string ReformReason(int owner){if(!modernRules)return "Not in this game's rules.";var f=Record(nations[owner].founded);if(f==null)return "Found a faith first.";if(!HasTech(owner,"philosophy"))return "Requires "+TechnologyCatalog.Called("philosophy")+".";int cost=ReformCost(owner);if(nations[owner].faith<cost)return "Needs "+cost+" faith.";return "";}
  public int ReformCost(int owner){var f=Record(nations[owner].founded);return f!=null&&f.core==0?40:80;}
- public bool Reform(int owner,int social,int economic){if(ReformReason(owner)!="")return false;var f=Record(nations[owner].founded);nations[owner].faith-=ReformCost(owner);if(social>=0)f.social=Clamp(social,FaithCatalog.Socials.Length);if(economic>=0)f.economic=Clamp(economic,FaithCatalog.Economics.Length);f.authority=Math.Max(0,f.authority-10);f.reform=Math.Max(0,f.reform-40);History(FaithName(f.religion)+" reformed: now "+FaithCatalog.Socials[f.social].ToLower()+", "+FaithCatalog.Economics[f.economic].ToLower()+".");return true;}
+ public bool Reform(int owner,int social,int economic){if(ReformReason(owner)!="")return false;var f=Record(nations[owner].founded);nations[owner].faith-=ReformCost(owner);if(social>=0)f.social=Clamp(social,FaithCatalog.Socials.Length);if(economic>=0)f.economic=Clamp(economic,FaithCatalog.Economics.Length);f.authority=Math.Max(0,f.authority-10);f.reform=Math.Max(0,f.reform-40);History("Reform of "+TheFaith(f.religion)+": now "+FaithCatalog.Socials[f.social].ToLower()+", "+FaithCatalog.Economics[f.economic].ToLower()+".");return true;}
  // A branch takes a free slot; the cities that follow the parent far from its holy city, or under another civilisation, go over.
  public int Schism(int r){
   var parent=Record(r);int slot=-1;for(int s=ReligionCatalog.FoundableCount;s<ReligionCatalog.Count;s++)if(Record(s)==null&&Followers(s)==0){slot=s;break;}
@@ -267,10 +266,10 @@ public partial class World {
   int leader=leaving.Count>0?leaving.GroupBy(c=>c.owner).OrderByDescending(g=>g.Count()).First().Key:-1;var seat=leaving.Where(c=>c.owner==leader).OrderByDescending(c=>c.pop).FirstOrDefault();
   string pattern=FaithCatalog.BranchNames[(slot+turn)%FaithCatalog.BranchNames.Length];
   var b=new FaithRecord{religion=slot,founder=leader>=0&&nations[leader].founded<0?leader:-1,holyCity=seat!=null?seat.id:-1,turn=turn,origin=parent.origin,core=parent.core,social=(parent.social+3)%FaithCatalog.Socials.Length,economic=(parent.economic+1)%FaithCatalog.Economics.Length,afterlife=parent.afterlife,authority=45,parent=r,tenet=FaithTenet(r),name=string.Format(pattern,FaithName(r))};
-  faithRecords.Add(b);if(b.founder>=0){nations[b.founder].founded=slot;nations[b.founder].holyCity=b.holyCity;}
+  faithRecords.Add(b);if(OlderFaith(r)&&!OlderFaith(slot))olderFaiths.Add(slot);else if(!OlderFaith(r))olderFaiths.Remove(slot);if(b.founder>=0){nations[b.founder].founded=slot;nations[b.founder].holyCity=b.holyCity;}
   foreach(var c in leaving){Grow(c);int moved=c.faithPressure[r]*2/3;c.faithPressure[r]-=moved;c.faithPressure[slot]+=moved+40;UpdateMajority(c,c.owner==0);c.religionSince=turn;}
   parent.reform=0;parent.authority=Math.Max(0,parent.authority-20);
-  History("The Great Schism: "+b.name+" broke away from "+FaithName(r)+(seat!=null?", centred on "+seat.name:"")+".");if(KnowsFaith(r)||parent.founder==0)Note("Schism: "+b.name+" has broken away from "+FaithName(r)+".");
+  History("The Great Schism: "+TheFaith(slot)+" broke away from "+TheFaith(r)+(seat!=null?", centred on "+seat.name:"")+".");if(KnowsFaith(r)||parent.founder==0)Note("Schism: a new faith, "+TheFaith(slot)+", broke away from "+TheFaith(r)+".");
   return slot;
  }
  bool KnowsFaith(int r){return cities.Any(c=>c.owner==0&&ShareOf(c,r)>0);}
@@ -282,7 +281,7 @@ public partial class World {
  public FaithEvent NextFaithEvent(){return faithEvents!=null&&faithEvents.Count>0?faithEvents[0]:null;}
  int AIChoice(FaithEvent e){var r=new Random(seed+turn*13+e.owner*7+e.kind);switch(e.kind){case FaithCatalog.ProphetEvent:return Treasury(e.owner)>=60?0:1;case FaithCatalog.SchismEvent:return nations[e.owner].faith>=60?0:r.Next(2)==0?2:3;case FaithCatalog.DiscoveryEvent:return r.Next(4);default:return Treasury(e.owner)>=30?1:0;}}
  public string EventText(FaithEvent e){
-  var c=cities.Find(x=>x.id==e.city);string faith=FaithName(e.religion);
+  var c=cities.Find(x=>x.id==e.city);string faith=TheFaith(e.religion);
   switch(e.kind){
    case FaithCatalog.ProphetEvent:return "A charismatic teacher of "+faith+" has appeared in "+(c!=null?c.name:"your capital")+". Crowds gather wherever they speak.";
    case FaithCatalog.SchismEvent:return "The clergy of "+faith+" are divided over doctrine. Reformers say the faith has grown rich and forgotten its first teachings. The movement has reached its height: you must decide.";
@@ -334,7 +333,7 @@ public partial class World {
   if(r<0)return "Your people have no faith of their own yet. Choose a pantheon, learn "+TechnologyCatalog.Called("mysticism")+" and raise a Temple, then found one under Beliefs.";
   var f=Record(r);int share=WorldShare(r);string standing=share>=500?"A dominant faith":share>=200?"A great faith":share>=50?"A growing faith":"A young faith";
   string core=f==null?"":new[]{"many gods","one god","the way of wisdom","the spirits of nature","reverence for the ancestors"}[Math.Max(0,Math.Min(4,f.core))];int civs=cities.Where(c=>c.religion==r).Select(c=>c.owner).Distinct().Count();
-  return standing+", "+FaithName(r)+(core!=""?" teaches "+core:"")+" in "+Followers(r)+(Followers(r)==1?" city":" cities")+" of "+civs+(civs==1?" civilisation":" civilisations")+"."+(f!=null&&f.reform>=60?" A reform movement is stirring.":f!=null&&f.authority>=75?" Its clergy speak with great authority.":"");
+  return standing+", "+TheFaith(r)+(core!=""?" (beliefs: "+core+")":"")+" is followed in "+Followers(r)+(Followers(r)==1?" city":" cities")+" of "+civs+(civs==1?" civilisation":" civilisations")+"."+(f!=null&&f.reform>=60?" A reform movement is stirring.":f!=null&&f.authority>=75?" Its clergy speak with great authority.":"");
  }
  // How content a city's believers are with their faith's place in it (percent): minorities, suppression and unrest lower it.
  public int ReligiousSatisfaction(City c){int state=StateReligion(c.owner);int v=100-LargestMinority(c,state)/2-20*ReligiousUnrest(c);if(state>=0&&c.religion!=state)v-=15;if(c.suppressedUntil>turn)v-=15;return Math.Max(0,Math.Min(100,v));}
@@ -393,7 +392,7 @@ public partial class World {
  public void UpdateReligiousVictory(){
   if(!modernRules||result!=""||PlayedOn||religiousVictory==FaithOff)return;
   for(int o=0;o<civCount;o++){if(IsNativeNation(o)||!Survives(o))continue;string line;float p=ReligiousProgress(o,out line);if(p>=.9f)nations[o].faithHold++;else nations[o].faithHold=0;
-   if(nations[o].faithHold>=ReligiousHoldFor(religiousVictory)){result=o==0?"Religious victory! "+FaithName(nations[0].founded)+" has become the faith of the world.":NationName(o)+"'s faith, "+FaithName(nations[o].founded)+", has won the world. Defeat.";return;}}
+   if(nations[o].faithHold>=ReligiousHoldFor(religiousVictory)){result=o==0?"Religious victory! The world now follows "+TheFaith(nations[0].founded)+".":NationName(o)+"'s faith, "+TheFaith(nations[o].founded)+", has won the world. Defeat.";return;}}
  }
  internal void UpgradeFaith(){if(faithRecords==null)faithRecords=new List<FaithRecord>();if(faithEvents==null)faithEvents=new List<FaithEvent>();if(faithHistory==null)faithHistory=new List<string>();foreach(var c in cities){Grow(c);if(c.religionSince==0)c.religionSince=turn;}foreach(var n in nations)if(n.condemnedBy==null)n.condemnedBy=new List<int>();}
  public List<int> siteRestored=new List<int>(),discoveredSites=new List<int>();

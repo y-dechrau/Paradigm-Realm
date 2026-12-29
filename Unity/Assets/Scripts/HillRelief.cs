@@ -195,17 +195,17 @@ public static class HillRelief
   int shade=snow>.5?1:dry>.5?2:0;uint c=Under(s.ground!=null?s.ground(x,y,x,down):s.cover[6],step,shade);
   if(s.townAt>0){double tx=x-f.sx[6]*.5,ty=ly-f.sy[6]*.5,d=Math.Sqrt(tx*tx+ty*ty);if(d+(grain-.5)*9<s.townAt){int gx=(int)Math.Floor(wx*Fine);double luck=Hash(gx>>1,row,97);c=Under(luck<.1?Lit(s.street,.88):luck>.92?Lit(s.street,1.1):s.street,step,0);}}
   // Bare rock on the steep faces.
-  double bare=steep+(Noise(wx,wy*Flat,8,83)-.5)*.5+(grain-.5)*.2,limit=(rock+snow>.5?1.0:dry>.5?1.05:1.5)+(s.farm?.5:0);/* the plough has the easier slopes */
-  if(bare>limit)
+  double bare=steep+(Noise(wx,wy*Flat,8,83)-.5)*.5+(grain-.5)*.2,limit=(rock+snow>.5?1.0:dry>.5?1.05:1.5);
+  // Fields on a farmed hill are the level land's own (FarmFields; owner, 23 Dec 2026: "farmland on hills should not stretch, they should
+  // maintain the same aesthetic as farmland on flatter ground"): laid by the place on the page, so that no crop row or hedge is drawn out
+  // down a slope, and lit by the slope. No bare rock breaks through one (owner, 29 Dec 2026: it looked like a brick wall in the field).
+  uint crop=s.farm&&s.field!=null?s.field(x,down):0;if((crop>>24)>127)c=Under(crop|0xff000000u,step,shade);
+  else if(bare>limit&&!s.farm)
   {
    uint[] ramp=snow>.5?Cold:dry>.5?Sandstone:Grey;double v;
    if(dry>.5)c=Pick(ramp,Ledge(wx,page)+(light-Level)*.7);
    else{v=Blocks(wx,page);c=Pick(ramp,v*.6+light*.44+.06);}
   }
-  // Fields on a farmed hill are the level land's own (FarmFields; owner, 23 Dec 2026: "farmland on hills should not stretch, they should
-  // maintain the same aesthetic as farmland on flatter ground"): laid by the place on the page, so that no crop row or hedge is drawn out
-  // down a slope, lit by the slope and left off the bare rock.
-  else if(s.farm&&s.field!=null){uint q=s.field(x,down);if((q>>24)>127)c=Under(q|0xff000000u,step,0);}
   // A mine is dug into its hill (owner, 23 Dec 2026: improvements "paste" onto the land "rather than conform to it"; a prototype):
   // a ledge of trodden earth cut level where the works stand, the dark face of the cut above it, and a tip of pale spoil
   // spilling down the slope below. Whole tones, pixel by pixel; the height of the land is not touched.
@@ -220,11 +220,12 @@ public static class HillRelief
   return c|0xff000000u;
  }
  const double Level=.76,Step=.1;// the light of level land, and one step of it
-// Sandstone in beds: each a lit lip, a face and a dark foot, broken by a joint here and there; the beds dip and swell a little.
+// Sandstone in worn beds: each a lit lip, a face and a dark foot, dipping, swelling and pinching out. No upright joints: with them the
+ // rock looked like brickwork (owner, 29 Dec 2026).
  static double Ledge(double x,double y)
  {
-  double z=(y+(Noise(x,y,32,86)-.5)*9+(Noise(x,y,8,87)-.5)*2.4)/4.5;int bed=(int)Math.Floor(z);double r=z-bed,tone=.42+.26*Hash(bed,3,88);if(r<.24)tone+=.24;else if(r>.76)tone-=.3;
-  double w=9+6*Hash(bed,5,89),u=(x+(Noise(x,y,8,90)-.5)*2)/w+Hash(bed,7,91);if(u-Math.Floor(u)<.07)tone-=.22;return tone;
+  double z=(y+(Noise(x,y,32,86)-.5)*13+(Noise(x,y,8,87)-.5)*5+(Noise(x,y,4,90)-.5)*1.6)/4.5;int bed=(int)Math.Floor(z);double r=z-bed,tone=.42+.26*Hash(bed,3,88);if(r<.24)tone+=.24;else if(r>.76)tone-=.3;
+  return tone+(Noise(x,y*1.6,8,89)-.5)*.5;
  }
  static uint Under(uint c,int step,int shade)/* shade: what the dark is made of, 0 growth, 1 snow, 2 dry earth */
  {

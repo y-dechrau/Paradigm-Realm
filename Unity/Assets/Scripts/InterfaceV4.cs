@@ -287,7 +287,7 @@ namespace ParadigmRealm
             var v=world.Yield(c);int trade=world.Trade(c),need=world.FoodNeeded(c);
             GUI.Label(new Rect(x,y,w,24),"Food "+(v[0]>=0?"+":"")+v[0]+"   Shields "+v[1]+"   Trade "+trade,heading);y+=28;
             GUI.Label(new Rect(x,y,w,22),"Trade at "+world.nations[0].scienceRate+"% science: Science "+v[2]+"  Gold "+v[3]+(world.nations[0].militaryRate>0?"  Army +"+world.ArmyBudget(c)+" shields":"")+(world.LinkTrade(c)>0?"  (joined cities +"+world.LinkTrade(c)+" Trade)":world.modernRules&&world.CutOff(c)?"  Not joined to your other cities: -1 content, -"+World.CutOffGold+" gold":""),small);y+=26;
-            GUI.Label(new Rect(x,y,w,22),"Faith +"+world.FaithYield(c)+""+"  •  "+(world.modernRules?FaithShareText(c):c.religion>=0?"Follows "+world.FaithName(c.religion)+(world.IsHolyCity(c)?" (holy city)":""):"No majority faith")+"  •  Influence "+world.CityInfluence(c),small);y+=22;
+            GUI.Label(new Rect(x,y,w,22),"Faith +"+world.FaithYield(c)+""+"  •  "+(world.modernRules?FaithShareText(c):c.religion>=0?"Follows "+world.TheFaith(c.religion)+(world.IsHolyCity(c)?" (holy city)":""):"No majority faith")+"  •  Influence "+world.CityInfluence(c),small);y+=22;
             GUI.Label(new Rect(x,y,w,22),"Growth  "+c.food+" / "+need+" food   •   "+World.PeopleText(world.CityPeople(c))+" people",body);y+=22;DrawBar(new Rect(x,y,w,12),c.food/(float)Math.Max(1,need),new Color(.45f,.75f,.35f));y+=16;
             GUI.Label(new Rect(x,y,w,40),world.GrowthStatus(c),small);y+=42;
             int content=world.ContentCitizens(c),unhappy=world.UnhappyCitizens(c),workers=Math.Max(1,world.Workers(c));

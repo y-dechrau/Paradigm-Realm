@@ -26,6 +26,16 @@ public partial class RealmGame {
    }
    Application.Quit();yield break;
   }
+  // "-blurOre": two river tiles and the two tallest hills of the player's land are given a farm and a deposit, in the copy only.
+  if(args.Contains("-blurOre"))
+  {
+   var clock=System.Diagnostics.Stopwatch.StartNew();for(int k=0;k<50;k++)OrePatch(null,k%6,1,k,Vector2.zero);Debug.Log("PROBEINFO an ore patch takes "+(clock.Elapsed.TotalMilliseconds/50).ToString("0.00")+" ms");
+   var land=world.tiles.Where(t=>t.realm==0&&t.seen&&t.owner==0&&!world.cities.Any(c=>c.x==t.x&&c.y==t.y)).ToList();
+   var picks=world.tiles.Where(t=>t.realm==0&&t.seen&&t.terrain==7&&t.gateLink==0&&world.Visible(t.x,t.y)).Take(3).Concat(land.Where(t=>t.terrain==2).OrderByDescending(t=>ReliefStand(t,t)).Take(3)).ToList();int clay=ResourceRegistry.All.ToList().FindIndex(r=>r.name=="Clay")+1,copper=ResourceRegistry.All.ToList().FindIndex(r=>r.name=="Copper")+1;
+   for(int k=0;k<world.nations[0].tech.Length;k++)world.nations[0].tech[k]=true;foreach(var t in picks){t.resource=t.terrain==7?clay:copper;t.farm=true;t.rememberedFarm=true;t.road=false;}ClearFields();ClearIso();
+   foreach(var t in picks){Debug.Log("PROBEINFO ore at "+t.x+","+t.y+" terrain "+t.terrain+" stands "+ReliefStand(t,t)+" seen "+world.ResourceSeen(0,t.resource));isoWidth=128;FocusTile(t.x,t.y);yield return Frames(120);Quiet();yield return Shot(folder,"ore-"+t.terrain+"-"+t.x+"-"+t.y+".bmp",20);}
+   Application.Quit();yield break;
+  }
   int only=Array.IndexOf(args,"-blurAt");if(only>0){foreach(var p in args[only+1].Split(';')){var q=p.Split(',').Select(int.Parse).ToArray();foreach(int z in args.Contains("-blurZooms")?new[]{128,96,64,48,32}:new[]{128}){isoWidth=z;FocusTile(q[0],q[1]);yield return Frames(70);Quiet();yield return Shot(folder,"at-"+q[0]+"-"+q[1]+(z==128?"":"-"+z)+".bmp",20);}}Application.Quit();yield break;}
   foreach(var g in list.Where(t=>t.resource>0||t.farm||t.mine).GroupBy(t=>t.terrain+"-"+(t.farm?1:0)+(t.mine?1:0)).Take(14)){var t=g.First();isoWidth=128;FocusTile(t.x,t.y);yield return Frames(60);Quiet();yield return Shot(folder,"kind-"+g.Key+".bmp",20);}
   Application.Quit();

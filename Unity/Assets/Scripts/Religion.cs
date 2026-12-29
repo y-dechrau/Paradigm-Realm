@@ -2,61 +2,59 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 namespace ParadigmRealm {
-// Religion (owner request, 31 Oct 2026; save version 22). Twelve living faiths and eleven of the ancient world, each with its
-// real origin, a short accurate account and a tenet drawn from its practice. Sources: Pew Research Center, "How the Global
-// Religious Landscape Changed From 2010 to 2020" (2025) and "Other Religions" (2015); Encyclopaedia Iranica on Manichaeism;
-// general histories. The mechanic follows the genre (Civilization V and VI, Old World): faith builds up, a pantheon of folk
-// beliefs comes first, a faith is founded in a city with a Temple (its holy city), cities press their majority faith on cities
-// within ten tiles, and faith buys missionaries. Here the tenet belongs to the faith itself rather than being picked.
+// Religion (owner request, 31 Oct 2026; save version 22). Twenty-three faiths invented for a world that began again (owner order,
+// 29 Dec 2026; Design/New-Faiths-2026-12-29/README.md): none is a real faith or a memory of one, and none says what a work of the old
+// world truly was. They stand in the places of the real faiths the game had before, with the same gifts and technologies, so nothing
+// else changed; what a saved game founded under the earlier names keeps its name (OlderFaiths.cs). The mechanic follows the genre
+// (Civilization V and VI, Old World): faith builds up, a pantheon of folk beliefs comes first, a faith is founded in a city with a
+// Temple (its holy city), cities press their majority faith on cities within ten tiles, and faith buys missionaries.
 public static class ReligionCatalog {
- // Founding technologies follow history (owner request, 8 Nov 2026): at Mysticism only the Bronze Age faiths of Mesopotamia and
- // Egypt; then Canaan (Currency), Vedic Hinduism and Judaism (Code of Laws), Zoroastrianism and the Celts (Mathematics), the
- // Greek and Roman gods (Sailing), the Axial Age teachers (Philosophy), Christianity, Mithraism and Manichaeism (Engineering), Norse,
- // Tengri and Shinto as first written down (Feudalism), Islam (Education), Aztec and Inca (Banking), Sikhism (Printing Press),
- // the Baha'i Faith (Industry).
- // name | tradition | origin and history | adherents today | technology needed to found | tenet kind | tenet name | tenet text
- // Tenet kinds: 0 +1 food, 1 +1 production, 2 +2 gold, 3 +2 science, 4 +1 content, 5 +2 faith, 6 spreads half again as fast
+ // name (every name takes "the" in a sentence: World.TheFaith) | family | what its people believe | technology needed to found | gift
+ // kind | what the gift is called. Families: "The old works" and "The great loss" belong to the home world, whose people live among
+ // the remains; "Ancestors" and "Land and life" know nothing of them and are the only ones on the fantasy map (HomeOnly).
+ // Gift kinds: 0 +1 food, 1 +1 production, 2 +2 gold, 3 +2 science, 4 +1 content, 5 +2 faith, 6 spreads half again as fast
  // (all in the cities that follow the faith, whoever owns them).
  static readonly string[][] Table={
-  new[]{"Christianity","Abrahamic","Founded on the teaching of Jesus of Nazareth in Roman Judea in the 1st century CE; spread by Paul and other missionaries and made the Roman state religion in 380.","About 2.3 billion (Pew, 2020)","engineering","6","Great Commission","Missionary zeal: spreads half again as fast."},
-  new[]{"Islam","Abrahamic","Revealed to the Prophet Muhammad in Mecca from 610 CE, recorded in the Qur'an; within a century it reached from Iberia to Central Asia.","About 2.0 billion (Pew, 2020)","education","2","Zakat","Almsgiving: +2 gold in following cities."},
-  new[]{"Hinduism","Dharmic","Grew from the Vedic religion of north India, its oldest texts from about 1500 BCE; no single founder, many traditions of devotion and philosophy.","About 1.2 billion (Pew, 2020)","laws","4","Dharma","Duty and order: +1 content citizen in following cities."},
-  new[]{"Buddhism","Dharmic","Founded by Siddhartha Gautama, the Buddha, in north India around the 5th century BCE; carried across Asia, helped by the emperor Ashoka.","About 300-500 million (estimates vary)","philosophy","4","Middle Way","Calm of the sangha: +1 content citizen in following cities."},
-  new[]{"Judaism","Abrahamic","The covenant faith of the Israelites in the Iron Age Levant, centred on the Torah; it survived exile and dispersion through study and law.","About 15-17 million (Pew, 2020)","laws","3","Torah Study","Learning as worship: +2 science in following cities."},
-  new[]{"Sikhism","Dharmic","Founded by Guru Nanak in Punjab around 1500 CE and shaped by nine later Gurus; scripture is the Guru Granth Sahib.","About 25-30 million","printing","0","Langar","The free community kitchen: +1 food in following cities."},
-  new[]{"Taoism","Taoic","Chinese tradition traced to Laozi and the Tao Te Ching (6th-4th century BCE); harmony with the Tao, the way of nature.","Tens of millions, mainly China and Taiwan (estimates vary widely)","philosophy","0","Wu Wei","Harmony with nature: +1 food in following cities."},
-  new[]{"Confucianism","Taoic","The ethical and ritual teaching of Confucius (551-479 BCE); state orthodoxy of imperial China and the basis of its examinations.","Practised widely in East Asia; rarely counted as a separate faith","philosophy","3","Civil Examinations","Learned officials: +2 science in following cities."},
-  new[]{"Shinto","Japanese","The way of the kami, the spirits of Japan's land and ancestors, with shrines from prehistory; first written down in the 8th century.","About 3 million counted alone; far more take part in its rites","feudalism","5","Kami Shrines","Sacred places everywhere: +2 faith in following cities."},
-  new[]{"Jainism","Dharmic","Taught in its present form by Mahavira, a contemporary of the Buddha, in the 6th-5th century BCE; non-violence (ahimsa) above all.","About 4-5 million","philosophy","4","Ahimsa","Non-violence: +1 content citizen in following cities."},
-  new[]{"Zoroastrianism","Iranian","Founded by the prophet Zarathustra (dated between the 15th and 6th centuries BCE); faith of the Achaemenid and Sasanian empires of Persia.","About 100,000-200,000","maths","5","Fire Temples","Eternal flames: +2 faith in following cities."},
-  new[]{"Baha'i Faith","Abrahamic","Founded by Baha'u'llah in Persia in 1863; teaches the oneness of God, of religion and of humanity.","About 5-7 million","industrialisation","6","Unity of Humanity","Open to all: spreads half again as fast."},
-  new[]{"Egyptian Religion","Ancient","The gods of the Nile - Ra, Osiris, Isis, Horus - from before 3000 BCE; the last temple, at Philae, was closed in the 6th century CE.","No longer practised (modern revivals only)","mysticism","1","Monument Builders","Temples and tombs: +1 production in following cities."},
-  new[]{"Mesopotamian Religion","Ancient","Gods of Sumer, Akkad, Babylon and Assyria such as Anu, Enlil, Inanna and Marduk, worshipped in ziggurat temples from the 4th millennium BCE.","No longer practised","mysticism","0","Temple Granaries","Temple estates: +1 food in following cities."},
-  new[]{"Greco-Roman Religion","Ancient","The Olympian gods of Greece and their Roman counterparts, honoured with civic festivals and oracles until the Theodosian decrees of the 390s CE.","No longer practised (modern revivals only)","sailing","4","Civic Festivals","Games and feasts: +1 content citizen in following cities."},
-  new[]{"Norse Religion","Ancient","Odin, Thor, Freyja and the other gods of Scandinavia, known from the Eddas; replaced by Christianity around 1000-1100 CE.","No longer practised (modern revivals only)","feudalism","1","Valhalla","Warrior's honour: +1 production in following cities."},
-  new[]{"Manichaeism","Iranian","Founded by the prophet Mani in Sasanian Persia in the 3rd century CE; at its height it reached from North Africa to China before dying out.","Extinct","engineering","2","Silk Road Merchants","Carried by traders: +2 gold in following cities."},
-  new[]{"Mithraism","Ancient","A Roman mystery cult of the god Mithras, popular with soldiers from the 1st to the 4th century CE and worshipped in underground temples.","Extinct","engineering","1","Soldiers' Mysteries","Disciplined brotherhood: +1 production in following cities."},
-  new[]{"Tengrism","Steppe","Worship of Tengri, the Eternal Blue Sky, by Turkic and Mongol peoples of the steppe, including the empire of Genghis Khan.","Small modern revival","feudalism","5","Eternal Blue Sky","Sky and spirits: +2 faith in following cities."},
-  new[]{"Aztec Religion","Ancient","The gods of the Mexica - Huitzilopochtli, Tlaloc, Quetzalcoatl - worshipped at the Templo Mayor of Tenochtitlan until 1521.","No longer practised","banking","1","The Fifth Sun","Great temple works: +1 production in following cities."},
-  new[]{"Inca Religion","Ancient","Worship of Inti the sun, Pachamama the earth and the ancestors across the Andes, centred on Cusco until the Spanish conquest of the 1530s.","No longer practised","banking","0","Ayni","Shared labour on terraces: +1 food in following cities."},
-  new[]{"Celtic Druidism","Ancient","The religion of the Celtic peoples of Gaul and the British Isles, kept by druid priests; suppressed under Rome and gone by early medieval times.","No longer practised (modern revivals only)","maths","3","Druidic Lore","Keepers of knowledge: +2 science in following cities."},
-  new[]{"Canaanite Religion","Ancient","Gods of the Levant and Phoenicia such as El, Baal and Asherah, carried by Phoenician sailors across the Mediterranean.","No longer practised","currency","2","Sea Traders","Phoenician commerce: +2 gold in following cities."},
+  new[]{"Found Kin","Ancestors","All people were one family once, before the paths parted. Every stranger is a cousin who has not been found yet.","engineering","6","The Search"},
+  new[]{"Fair Scale","The great loss","The old world took and never gave back. Whatever is taken from the land must be weighed against what is returned to it.","education","2","What Is Owed"},
+  new[]{"Story Circle","Ancestors","The world is held together by the telling of it. Nobody is truly dead while their story is told at the fire.","laws","4","Evening Tellings"},
+  new[]{"Empty Chair","Ancestors","Every house keeps a chair for those who are gone. They sit with us, and we behave as if they are watching.","philosophy","4","Remembered Guests"},
+  new[]{"Healing Leaf","Land and life","For every sickness the earth has grown a cure, and it is our work to find it.","laws","3","Herb Lore"},
+  new[]{"Saved Seed","Land and life","Part of every harvest belongs to people not yet born. A people that eats its seed sees one more winter and no more.","printing","0","Seed Houses"},
+  new[]{"Skyroot","The old works","A tree once held up the sky, and greed cut it down to the Great Stump. Its root still lives, and every tree planted helps it grow back.","philosophy","0","Planting Days"},
+  new[]{"Unbroken Tally","The great loss","Someone has cut a notch for every year since the towers went dark. As long as we count, we have not forgotten.","philosophy","3","Tally Houses"},
+  new[]{"Answering Echo","Ancestors","Call into the hills and somebody answers. Those who went before are still listening.","feudalism","5","High Places"},
+  new[]{"Slow River","Land and life","The river never hurries and it always arrives. Most quarrels are only haste.","philosophy","4","Patience"},
+  new[]{"Closed Door","The old works","Whoever shut the Door in the Stone had a reason. Some things are kept safe by waiting.","maths","5","Long Vigil"},
+  new[]{"Open Letter","The great loss","We know now that we fell. What was learned must be told to everyone, and never again be kept in one place.","industrialisation","6","Letter Carriers"},
+  new[]{"Raised Stone","Ancestors","A name spoken is soon gone, but a stone stands. Each generation raises one for those before it.","mysticism","1","Stone Raisers"},
+  new[]{"Giants' Table","The old works","Giants once cooked for the whole world in the Giants' Kettles. Nobody ate alone, so nobody should eat alone now.","mysticism","0","Common Table"},
+  new[]{"Drowned Harbour","The old works","The sea took the Drowned Towers, and the sea still feeds us. Every crew pours the first cup over the side in thanks.","sailing","4","Harbour Feasts"},
+  new[]{"Hearth Oath","Ancestors","One fire kept our first mothers alive, and every hearth was lit from it. An oath sworn at a hearth binds the whole house.","feudalism","1","Forge and Hearth"},
+  new[]{"Shared Salt","Land and life","Those who have eaten salt together cannot cheat each other. Every bargain begins with a meal.","engineering","2","Salt Bond"},
+  new[]{"Working Hand","The great loss","The old people let others do everything for them, until their hands forgot. What you need, learn to make.","engineering","1","Every Hand Skilled"},
+  new[]{"Great Herd","Land and life","The herds were here before us and will be here after. We travel with them for a while, and then we join them.","feudalism","5","Following the Herd"},
+  new[]{"Mended Earth","The old works","The Shattered Earth and the Great Hollow are wounds. The land will not be whole until people fill, dig and build it better.","banking","1","Mending Work"},
+  new[]{"Kept Garden","The old works","In the Sacred Garden the world is still as it should be. Every field is a small copy of it.","banking","0","Garden Plots"},
+  new[]{"Star Keepers","The old works","The Fallen Star was a light that lost its place. They watch the others every night and write down where each one stands.","maths","3","Night Watch"},
+  new[]{"Long Road","The old works","The straight roads were laid before anyone's grandmother, and they must lead somewhere good. To keep a road open is a prayer.","currency","2","Road Tolls"},
   // Eight slots for branches born of schisms (FaithWorld.cs); their names and tenets come from the world, never founded directly.
-  new[]{"Branch","Branch","A branch that broke away from an older faith.","-","mysticism","4","Inherited rites","As its parent faith."},new[]{"Branch","Branch","A branch that broke away from an older faith.","-","mysticism","4","Inherited rites","As its parent faith."},new[]{"Branch","Branch","A branch that broke away from an older faith.","-","mysticism","4","Inherited rites","As its parent faith."},new[]{"Branch","Branch","A branch that broke away from an older faith.","-","mysticism","4","Inherited rites","As its parent faith."},
-  new[]{"Branch","Branch","A branch that broke away from an older faith.","-","mysticism","4","Inherited rites","As its parent faith."},new[]{"Branch","Branch","A branch that broke away from an older faith.","-","mysticism","4","Inherited rites","As its parent faith."},new[]{"Branch","Branch","A branch that broke away from an older faith.","-","mysticism","4","Inherited rites","As its parent faith."},new[]{"Branch","Branch","A branch that broke away from an older faith.","-","mysticism","4","Inherited rites","As its parent faith."}
+  new[]{"Branch","Branch","A branch that broke away from an older faith.","mysticism","4","Inherited rites"},new[]{"Branch","Branch","A branch that broke away from an older faith.","mysticism","4","Inherited rites"},new[]{"Branch","Branch","A branch that broke away from an older faith.","mysticism","4","Inherited rites"},new[]{"Branch","Branch","A branch that broke away from an older faith.","mysticism","4","Inherited rites"},
+  new[]{"Branch","Branch","A branch that broke away from an older faith.","mysticism","4","Inherited rites"},new[]{"Branch","Branch","A branch that broke away from an older faith.","mysticism","4","Inherited rites"},new[]{"Branch","Branch","A branch that broke away from an older faith.","mysticism","4","Inherited rites"},new[]{"Branch","Branch","A branch that broke away from an older faith.","mysticism","4","Inherited rites"}
  };
  public static readonly int Count=Table.Length,FoundableCount=Table.Length-FaithCatalog.BranchSlots;
  public static string Name(int r){return r>=0&&r<Count?Table[r][0]:"None";}
  public static string Tradition(int r){return Table[r][1];}
  public static string History(int r){return Table[r][2];}
- public static string Adherents(int r){return Table[r][3];}
- public static string Tech(int r){return Table[r][4];}
- public static int Tenet(int r){return r>=0&&r<Count?int.Parse(Table[r][5]):-1;}
- public static string TenetName(int r){return Table[r][6];}
- public static string TenetText(int r){return Table[r][7];}
+ public static string Tech(int r){return Table[r][3];}
+ public static int Tenet(int r){return r>=0&&r<Count?int.Parse(Table[r][4]):-1;}
+ public static string TenetName(int r){return Table[r][5];}
+ public static readonly string[] GiftTexts={"+1 food in the cities that follow it.","+1 production in the cities that follow it.","+2 gold in the cities that follow it.","+2 science in the cities that follow it.","+1 content citizen in the cities that follow it.","+2 faith in the cities that follow it.","It spreads half again as fast."};
+ public static string TenetText(int r){return GiftTexts[Tenet(r)];}
+ public static bool HomeOnly(int r){return Table[r][1]=="The old works"||Table[r][1]=="The great loss";}
  // Pantheons: folk beliefs a civilisation adopts first, applying in every city it owns (the capital only for Festival Gods).
  public static readonly string[] PantheonNames={"Harvest Mother","Forge God","God of Trade","Oracle","Ancestor Spirits","Festival Gods"};
- public static readonly string[] PantheonText={"Fertility rites, like those of Demeter or Isis: +1 food in every city.","Smith gods such as Hephaestus or Ptah: +1 production in every city.","Patrons of markets such as Hermes or Mercury: +2 gold in every city.","Seers like the oracles of Delphi or Siwa: +1 science in every city.","Honouring the dead at household shrines: +1 faith in every city.","Feast days for the gods: +2 content citizens in the capital."};
+ public static readonly string[] PantheonText={"Rites for the fields and the newborn: +1 food in every city.","Smiths and builders work in his name: +1 production in every city.","Every market opens with his blessing: +2 gold in every city.","Seers who are asked before every great choice: +1 science in every city.","Honouring the dead at household shrines: +1 faith in every city.","Feast days for the gods: +2 content citizens in the capital."};
 }
 public partial class World {
  public const int PantheonCost=25,MissionCost=40;
@@ -77,15 +75,15 @@ public partial class World {
  public bool ChoosePantheon(int owner,int p){if(p<0||p>=ReligionCatalog.PantheonNames.Length||PantheonReason(owner)!="")return false;var n=nations[owner];n.faith-=PantheonCost;n.pantheon=p;if(owner==0)Note("Pantheon adopted: "+ReligionCatalog.PantheonNames[p]+".");return true;}
  public City HolyCityCandidate(int owner){return cities.Where(c=>c.owner==owner&&HasBuilding(c,36)&&!IsHolyCity(c)).OrderByDescending(c=>c.pop).ThenBy(c=>c.id).FirstOrDefault();}
  public bool ReligionTaken(int r){return nations.Any(n=>n.founded==r);}
- public string FoundingReason(int owner,int r){var n=nations[owner];if(IsBranchSlot(r))return "Branches are born of schisms, not founded.";if(n.founded>=0)return "You have already founded a faith.";if(n.pantheon<0)return "Adopt a pantheon first.";if(nations.Count(a=>a.founded>=0)>=MaxReligions())return "Every faith this world can hold has been founded.";if(!HasTech(owner,"mysticism"))return "Requires "+TechnologyCatalog.Called("mysticism")+".";if(r>=0){if(ReligionTaken(r))return FaithName(r)+" has already been founded.";if(!HasTech(owner,ReligionCatalog.Tech(r)))return "Requires "+TechNames[TechnologyCatalog.Index(ReligionCatalog.Tech(r))]+".";}if(HolyCityCandidate(owner)==null)return "Needs a city with a Temple to be the holy city.";return n.faith<FoundingCost()?"Needs "+FoundingCost()+" faith ("+n.faith+" so far).":"";}
+ public string FoundingReason(int owner,int r){var n=nations[owner];if(IsBranchSlot(r))return "Branches are born of schisms, not founded.";if(n.founded>=0)return "You have already founded a faith.";if(n.pantheon<0)return "Adopt a pantheon first.";if(nations.Count(a=>a.founded>=0)>=MaxReligions())return "Every faith this world can hold has been founded.";if(!HasTech(owner,"mysticism"))return "Requires "+TechnologyCatalog.Called("mysticism")+".";if(r>=0){if(ReligionTaken(r))return "Already founded: "+TheFaith(r)+".";if(!FaithFits(r))return "The peoples of this world never knew what that faith remembers.";if(!HasTech(owner,ReligionCatalog.Tech(r)))return "Requires "+TechNames[TechnologyCatalog.Index(ReligionCatalog.Tech(r))]+".";}if(HolyCityCandidate(owner)==null)return "Needs a city with a Temple to be the holy city.";return n.faith<FoundingCost()?"Needs "+FoundingCost()+" faith ("+n.faith+" so far).":"";}
  [NonSerialized] bool choosingBeliefs;
- public bool FoundReligion(int owner,int r){if(r<0||r>=ReligionCatalog.FoundableCount||FoundingReason(owner,r)!="")return false;var n=nations[owner];var holy=HolyCityCandidate(owner);n.faith-=FoundingCost();n.founded=r;n.holyCity=holy.id;holy.faithPressure[r]+=300;holy.religion=r;AddEraScore(owner,3,FaithName(r)+" founded");if(!choosingBeliefs)DefaultBeliefs(owner,r);
-  if(owner==0)Note(FaithName(r)+" founded, with "+holy.name+" as its holy city.");else if(KnowsNation(owner))Note(NationName(owner)+" founded "+FaithName(r)+".");return true;}
+ public bool FoundReligion(int owner,int r){if(r<0||r>=ReligionCatalog.FoundableCount||FoundingReason(owner,r)!="")return false;olderFaiths.Remove(r);/* founded now, so by its own name */var n=nations[owner];var holy=HolyCityCandidate(owner);n.faith-=FoundingCost();n.founded=r;n.holyCity=holy.id;holy.faithPressure[r]+=300;holy.religion=r;AddEraScore(owner,3,"Founded "+TheFaith(r));if(!choosingBeliefs)DefaultBeliefs(owner,r);
+  if(owner==0)Note("Your people founded "+TheFaith(r)+". The holy city is "+holy.name+".");else if(KnowsNation(owner))Note(NationName(owner)+" founded "+TheFaith(r)+".");return true;}
  bool KnowsNation(int owner){return met!=null&&owner<met.Length&&met[owner];}
  // Missionaries carry the founder's faith to a city within 12 tiles of one of its following cities (+150 pressure).
  public string MissionReason(int owner,City target){var n=nations[owner];if(n.founded<0)return "Found a faith first.";if(target==null)return "No city chosen.";if(owner==0&&!At(target.x,target.y).seen)return "That city is unknown.";int range=MissionRange(owner);if(!cities.Any(c=>c.owner==owner&&c.religion==n.founded&&Distance(c.x,c.y,target.x,target.y)<=range&&FaithCanPass(c.x,c.y,target.x,target.y)))return "Too far from your faithful cities ("+range+" tiles).";if(target.owner!=owner&&Policy(target.owner)>=1)return NationName(target.owner)+" bars foreign missionaries.";if(target.owner!=owner&&FaithTreaty(owner,target.owner))return "Your religious treaty forbids it.";int price=MissionPrice(owner);return n.faith<price?"Needs "+price+" faith.":"";}
- public bool SendMissionaries(int owner,City target){if(MissionReason(owner,target)!="")return false;var n=nations[owner];n.faith-=MissionPrice(owner);target.faithPressure[n.founded]+=150;UpdateMajority(target,owner==0);if(target.owner==0&&owner!=0)Note(NationName(owner)+" sent missionaries of "+FaithName(n.founded)+" to "+target.name+".");return true;}
- void UpdateMajority(City c,bool tell){if(c.faithPressure==null||c.faithPressure.Length!=ReligionCatalog.Count)c.faithPressure=Grow(c.faithPressure??new int[0],ReligionCatalog.Count);int best=-1,top=59;for(int r=0;r<ReligionCatalog.Count;r++)if(c.faithPressure[r]>top){top=c.faithPressure[r];best=r;}if(best!=c.religion){if(c.owner==0&&(tell||best>=0))Note(c.name+(best>=0?" now follows "+FaithName(best)+".":" no longer has a majority faith."));c.religion=best;c.religionSince=turn;if(best>=0)for(int o=0;o<civCount;o++)if(nations[o].founded==best&&!(nations[o].holyCity==c.id))AddEraScore(o,2,c.name+" converted to "+FaithName(best));}}
+ public bool SendMissionaries(int owner,City target){if(MissionReason(owner,target)!="")return false;var n=nations[owner];n.faith-=MissionPrice(owner);target.faithPressure[n.founded]+=150;UpdateMajority(target,owner==0);if(target.owner==0&&owner!=0)Note(NationName(owner)+" sent missionaries of "+TheFaith(n.founded)+" to "+target.name+".");return true;}
+ void UpdateMajority(City c,bool tell){if(c.faithPressure==null||c.faithPressure.Length!=ReligionCatalog.Count)c.faithPressure=Grow(c.faithPressure??new int[0],ReligionCatalog.Count);int best=-1,top=59;for(int r=0;r<ReligionCatalog.Count;r++)if(c.faithPressure[r]>top){top=c.faithPressure[r];best=r;}if(best!=c.religion){if(c.owner==0&&(tell||best>=0))Note(c.name+(best>=0?" now follows "+TheFaith(best)+".":" no longer has a majority faith."));c.religion=best;c.religionSince=turn;if(best>=0)for(int o=0;o<civCount;o++)if(nations[o].founded==best&&!(nations[o].holyCity==c.id))AddEraScore(o,2,c.name+" converted to "+TheFaith(best));}}
  // Once a turn: faith is gathered, rivals act, then every city presses its majority faith on cities within ten tiles.
  public void UpdateReligion(){foreach(int part in UpdateReligionSteps()){}}
  // In steps (owner report, 15 Nov 2026: the end of a turn stuttered): a few nations, then a few dozen cities, at a time.
@@ -148,7 +146,7 @@ public partial class World {
   var noTemple=cities.Where(c=>c.owner==owner&&!HasBuilding(c,36)).OrderByDescending(c=>c.pop).FirstOrDefault();
   if(noTemple!=null)return "Give "+noTemple.name+" a Shrine, then a Temple: they raise faith and press your beliefs on the cities around.";
   if(n.founded>=0)return "Spread your faith: send missionaries to cities nearby, and keep learning the Faith Tree.";
-  return "Your people follow "+FaithName(state)+". Keep learning the Faith Tree.";
+  return "Your people follow "+TheFaith(state)+". Keep learning the Faith Tree.";
  }
 }
 }

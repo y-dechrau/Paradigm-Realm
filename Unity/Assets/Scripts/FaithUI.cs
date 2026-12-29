@@ -30,12 +30,12 @@ public partial class RealmGame {
     GUILayout.Label("Origin: "+FaithCatalog.Origins[f.origin]+".  Beliefs: "+FaithCatalog.Cores[f.core]+", "+FaithCatalog.Socials[f.social]+", "+FaithCatalog.Economics[f.economic]+", "+FaithCatalog.Afterlives[f.afterlife]+".",small);
     GUILayout.Label("Religious authority   "+Bar(f.authority)+"   (credibility and political weight of its institutions, apart from faith)",small);
     GUILayout.Label("Reform movement       "+Bar(f.reform)+"   (at 100 the founder must face the Great Schism)",small);
-    GUILayout.Label("Institution: "+FaithCatalog.Institutions[level]+" (level "+level+" of 8).  Church: "+FaithCatalog.ChurchStates[me.churchState]+".  Policy: "+FaithCatalog.Policies[me.religionPolicy]+".",small);}}
+    GUILayout.Label("Institution: "+FaithCatalog.Institutions[level]+" (level "+level+" of 8).  Clergy: "+FaithCatalog.ChurchStates[me.churchState]+".  Policy: "+FaithCatalog.Policies[me.religionPolicy]+".",small);}}
   int unrest=world.cities.Where(c=>c.owner==0).Sum(c=>world.ReligiousUnrest(c));if(unrest>0)GUILayout.Label("Religious unrest costs "+unrest+" content citizens across your cities.",small);
   GUILayout.Space(6);GUILayout.Label("Faiths of the world",heading);
   var faiths=Enumerable.Range(0,ReligionCatalog.Count).Where(x=>world.Followers(x)>0||world.Record(x)!=null).OrderByDescending(x=>world.WorldFollowers(x)).ToList();
   if(faiths.Count==0)GUILayout.Label("No faith has been founded yet.",small);
-  foreach(int x in faiths){var f=world.Record(x);GUILayout.Label(world.FaithName(x)+" — "+World.PeopleText(world.WorldFollowers(x))+" followers, majority in "+world.Followers(x)+" cities"+(f!=null?" • "+FaithCatalog.Cores[f.core]+" • authority "+f.authority+" • "+FaithCatalog.Institutions[world.InstitutionLevel(x)]+(f.parent>=0?" • branch of "+world.FaithName(f.parent):""):"")+" • "+(world.ReligionFounder(x)!=""?"founded by "+world.ReligionFounder(x):""),small);}
+  foreach(int x in faiths){var f=world.Record(x);GUILayout.Label(world.FaithName(x)+" — "+World.PeopleText(world.WorldFollowers(x))+" followers, majority in "+world.Followers(x)+" cities"+(f!=null?" • "+FaithCatalog.Cores[f.core]+" • authority "+f.authority+" • "+FaithCatalog.Institutions[world.InstitutionLevel(x)]+(f.parent>=0?" • branch of "+world.TheFaith(f.parent):""):"")+" • "+(world.ReligionFounder(x)!=""?"founded by "+world.ReligionFounder(x):""),small);}
  }
  void FaithBeliefs(){
   var me=world.nations[0];var f=world.Record(me.founded);
@@ -46,14 +46,14 @@ public partial class RealmGame {
    GUILayout.Label("Social doctrine — "+FaithCatalog.Socials[f.social]+": "+FaithCatalog.SocialTexts[f.social],body);
    GUILayout.Label("Economic doctrine — "+FaithCatalog.Economics[f.economic]+": "+FaithCatalog.EconomicTexts[f.economic],body);
    GUILayout.Label("Afterlife — "+FaithCatalog.Afterlives[f.afterlife]+": "+FaithCatalog.AfterlifeTexts[f.afterlife]+" (identity, no direct effect)",body);
-   GUILayout.Label("Tenet — "+ReligionCatalog.TenetName(Math.Min(f.religion,ReligionCatalog.FoundableCount-1))+": "+(f.parent>=0?"inherited from "+world.FaithName(f.parent):ReligionCatalog.TenetText(f.religion)),small);
+   GUILayout.Label("Gift — "+world.FaithGift(f.religion)+(f.parent>=0?" Inherited from "+world.TheFaith(f.parent)+".":""),small);
    GUILayout.Space(8);GUILayout.Label("Reformation ("+world.ReformCost(0)+" faith; authority -10, reform movement -40)",heading);
    GUILayout.Label("Change the social doctrine, the economic doctrine, or both. Needs "+TechnologyCatalog.Called("philosophy")+".",small);
    if(reformSocial<0)reformSocial=f.social;if(reformEconomic<0)reformEconomic=f.economic;
    reformSocial=GUILayout.SelectionGrid(reformSocial,FaithCatalog.Socials,5);GUILayout.Label(FaithCatalog.SocialTexts[reformSocial],small);
    reformEconomic=GUILayout.SelectionGrid(reformEconomic,FaithCatalog.Economics,6);GUILayout.Label(FaithCatalog.EconomicTexts[reformEconomic],small);
    string why=world.ReformReason(0);if(reformSocial==f.social&&reformEconomic==f.economic)why="Choose a different doctrine.";GUILayout.Label(why,small);
-   bool was=GUI.enabled;GUI.enabled=was&&why=="";if(GUILayout.Button("Reform the faith",button,GUILayout.Width(260))){world.Reform(0,reformSocial,reformEconomic);status=world.FaithName(f.religion)+" has been reformed.";}GUI.enabled=was;
+   bool was=GUI.enabled;GUI.enabled=was&&why=="";if(GUILayout.Button("Reform the faith",button,GUILayout.Width(260))){world.Reform(0,reformSocial,reformEconomic);status="You have reformed "+world.TheFaith(f.religion)+".";}GUI.enabled=was;
    return;}
   GUILayout.Label("Found a faith",heading);
   string general=world.FoundingReason(0,-1);GUILayout.Label(general!=""?general:"Choose a faith, then its beliefs. Founding costs "+world.FoundingCost()+" faith; your largest city with a Temple becomes its holy city.",small);
@@ -62,25 +62,25 @@ public partial class RealmGame {
   if(pickCore<0)pickCore=World.SuggestedCore(origin);if(pickSocial<0)pickSocial=World.SuggestedSocial(origin);if(pickEconomic<0)pickEconomic=0;
   GUILayout.Label("Core belief",heading);pickCore=GUILayout.SelectionGrid(pickCore,FaithCatalog.Cores,5);GUILayout.Label(FaithCatalog.CoreTexts[pickCore],small);
   GUILayout.Label("Social doctrine",heading);pickSocial=GUILayout.SelectionGrid(pickSocial,FaithCatalog.Socials,5);GUILayout.Label(FaithCatalog.SocialTexts[pickSocial],small);
-  GUILayout.Label("Economic doctrine",heading);pickEconomic=GUILayout.SelectionGrid(pickEconomic,FaithCatalog.Economics,6);GUILayout.Label(FaithCatalog.EconomicTexts[pickEconomic],small);
-  GUILayout.Label("Afterlife",heading);pickAfterlife=GUILayout.SelectionGrid(pickAfterlife,FaithCatalog.Afterlives,7);GUILayout.Label(FaithCatalog.AfterlifeTexts[pickAfterlife],small);
-  // Only the faiths your people could know of by now are offered, in the order history found them (owner request, 8 Nov 2026).
+  GUILayout.Label("Economic doctrine",heading);pickEconomic=GUILayout.SelectionGrid(pickEconomic,FaithCatalog.Economics,3);GUILayout.Label(FaithCatalog.EconomicTexts[pickEconomic],small);
+  GUILayout.Label("Afterlife",heading);pickAfterlife=GUILayout.SelectionGrid(pickAfterlife,FaithCatalog.Afterlives,4);GUILayout.Label(FaithCatalog.AfterlifeTexts[pickAfterlife],small);
+  // Only the faiths your people could know of by now are offered, in the order of their technologies (owner request, 8 Nov 2026).
   GUILayout.Space(6);GUILayout.Label("The faith",heading);
-  var known=Enumerable.Range(0,ReligionCatalog.FoundableCount).Where(r=>world.HasTech(0,ReligionCatalog.Tech(r))||world.ReligionFounder(r)!="").OrderBy(r=>TechnologyCatalog.Index(ReligionCatalog.Tech(r))).ToList();
-  var later=Enumerable.Range(0,ReligionCatalog.FoundableCount).Where(r=>!known.Contains(r)).OrderBy(r=>TechnologyCatalog.Index(ReligionCatalog.Tech(r))).ToList();
-  if(later.Count>0)GUILayout.Label(later.Count+" more faiths will arise as your civilisation learns. Next: "+ReligionCatalog.Name(later[0])+", with "+World.TechNames[TechnologyCatalog.Index(ReligionCatalog.Tech(later[0]))]+".",small);
+  var known=Enumerable.Range(0,ReligionCatalog.FoundableCount).Where(r=>world.HasTech(0,ReligionCatalog.Tech(r))&&world.FaithFits(r)||world.ReligionFounder(r)!="").OrderBy(r=>TechnologyCatalog.Index(ReligionCatalog.Tech(r))).ToList();
+  var later=Enumerable.Range(0,ReligionCatalog.FoundableCount).Where(r=>!known.Contains(r)&&world.FaithFits(r)).OrderBy(r=>TechnologyCatalog.Index(ReligionCatalog.Tech(r))).ToList();
+  if(later.Count>0)GUILayout.Label(later.Count+(later.Count==1?" more faith":" more faiths")+" will arise as your civilisation learns. Next: the "+ReligionCatalog.Name(later[0])+", with "+World.TechNames[TechnologyCatalog.Index(ReligionCatalog.Tech(later[0]))]+".",small);
   foreach(int r in known){string founder=world.ReligionFounder(r);string reason=world.FoundingReason(0,r);
-   GUILayout.BeginHorizontal();GUILayout.Label(ReligionCatalog.Name(r)+"  ("+ReligionCatalog.Tradition(r)+")",body,GUILayout.Width(330));
-   GUILayout.Label(founder!=""?"Founded by "+founder:"Needs "+World.TechNames[TechnologyCatalog.Index(ReligionCatalog.Tech(r))],small,GUILayout.Width(330));
-   if(founder==""){bool was=GUI.enabled;GUI.enabled=was&&reason=="";if(GUILayout.Button("Found with these beliefs",button,GUILayout.Width(220))){if(world.FoundReligion(0,r,pickCore,pickSocial,pickEconomic,pickAfterlife))status=ReligionCatalog.Name(r)+" founded.";}GUI.enabled=was;}
-   GUILayout.EndHorizontal();GUILayout.Label(ReligionCatalog.History(r)+" Tenet — "+ReligionCatalog.TenetName(r)+": "+ReligionCatalog.TenetText(r),small);GUILayout.Space(3);}
+   GUILayout.BeginHorizontal();GUILayout.Label(world.FaithName(r)+"  ("+world.FaithFamily(r)+")",body,GUILayout.Width(300));
+   GUILayout.Label(founder!=""?"Founded by "+founder:"Needs "+World.TechNames[TechnologyCatalog.Index(ReligionCatalog.Tech(r))],small,GUILayout.Width(280));
+   if(founder==""){bool was=GUI.enabled;GUI.enabled=was&&reason=="";if(GUILayout.Button("Found with these beliefs",button,GUILayout.Width(220))){if(world.FoundReligion(0,r,pickCore,pickSocial,pickEconomic,pickAfterlife))status="You founded "+world.TheFaith(r)+".";}GUI.enabled=was;}
+   GUILayout.EndHorizontal();GUILayout.Label(world.FaithStory(r)+" Gift — "+world.FaithGift(r),small);GUILayout.Space(3);}
  }
  void FaithInstitutions(){
   var me=world.nations[0];int state=world.StateReligion(0);int level=state>=0?world.InstitutionLevel(state):0;
   GUILayout.Label("Religious institutions",heading);
   for(int l=1;l<FaithCatalog.Institutions.Length;l++)GUILayout.Label((l<=level?"■ ":"□ ")+l+". "+FaithCatalog.Institutions[l]+"  — "+InstitutionNeed(l),l==level?body:small);
   GUILayout.Label("Each level makes the faith spread 5% further. A council (level 5) can meet; the highest level is needed for a religious victory.",small);
-  GUILayout.Space(6);GUILayout.Label("Church and state — does the ruler control the faith, or the faith the ruler?",heading);
+  GUILayout.Space(6);GUILayout.Label("Clergy and state — does the ruler control the faith, or the faith the ruler?",heading);
   for(int s=0;s<FaithCatalog.ChurchStates.Length;s++){GUILayout.BeginHorizontal();string why=world.ChurchReason(0,s);bool was=GUI.enabled;GUI.enabled=was&&why=="";if(GUILayout.Button((me.churchState==s?"▸ ":"")+FaithCatalog.ChurchStates[s],button,GUILayout.Width(240)))world.SetChurchState(0,s);GUI.enabled=was;GUILayout.Label(FaithCatalog.ChurchTexts[s]+(why!=""&&me.churchState!=s?"  ("+why+")":""),small);GUILayout.EndHorizontal();}
   GUILayout.Label("Your government: "+GovernmentFaith(),small);
   GUILayout.Space(6);GUILayout.Label("Religious policy",heading);
@@ -94,7 +94,7 @@ public partial class RealmGame {
   // The faith tree has its own tab now.
  }
  static string InstitutionNeed(int l){switch(l){case 1:return "the faith is founded";case 2:return "a following city has a Shrine";case 3:return "a following city has a Temple";case 4:return "three following cities have Temples";case 5:return "six following cities and authority 40";case 6:return "followed in two civilisations";case 7:return "twelve following cities and authority 60";default:return "the capitals of half the civilisations and authority 75";}}
- string GovernmentFaith(){int g=world.nations[0].government;string[] text={"tribal ways: ancestor rites and spirits","the divine right of kings","the church stands apart from the state","religious freedom and pluralism","the state regulates organised religion"};return World.Governments[Math.Max(0,Math.Min(text.Length-1,g))]+": "+text[Math.Max(0,Math.Min(text.Length-1,g))]+" (any church and policy may be combined with it).";}
+ string GovernmentFaith(){int g=world.nations[0].government;string[] text={"tribal ways: ancestor rites and spirits","the divine right of kings","the clergy stand apart from the state","religious freedom and pluralism","the state regulates organised religion"};return World.Governments[Math.Max(0,Math.Min(text.Length-1,g))]+": "+text[Math.Max(0,Math.Min(text.Length-1,g))]+" (any choice of clergy and policy may be combined with it).";}
  void FaithExpansion(){
   var me=world.nations[0];int state=world.StateReligion(0);var f=world.Record(me.founded);
   GUILayout.Label("Holy city and sacred sites",heading);
@@ -125,7 +125,7 @@ public partial class RealmGame {
    FaithAction("Religious treaty",world.TreatyReason(0,o),()=>world.SignFaithTreaty(0,o));
    GUILayout.EndHorizontal();}
   GUILayout.Space(6);GUILayout.Label("Condemn a heresy (20 faith): authority +5, reform -5; civilisations of that faith resent it for 30 turns",heading);
-  GUILayout.BeginHorizontal();int shown=0;foreach(int x in Enumerable.Range(0,ReligionCatalog.Count).Where(x=>x!=state&&world.Followers(x)>0)){if(shown++>=5)break;FaithAction("Condemn "+world.FaithName(x),world.CondemnReason(0,x),()=>world.Condemn(0,x));}GUILayout.EndHorizontal();
+  GUILayout.BeginHorizontal();int shown=0;foreach(int x in Enumerable.Range(0,ReligionCatalog.Count).Where(x=>x!=state&&world.Followers(x)>0)){if(shown++>=5)break;FaithAction("Condemn "+world.TheFaith(x),world.CondemnReason(0,x),()=>world.Condemn(0,x));}GUILayout.EndHorizontal();
   GUILayout.Label("Sharing a faith counts +10 in every leader's opinion; persecuting their followers -15; protecting them +5. Agreements between civilisations of one faith are easier to reach.",small);
  }
  void FaithAction(string label,string why,Action act){bool was=GUI.enabled;GUI.enabled=was&&why=="";if(GUILayout.Button(new GUIContent(label,why),button,GUILayout.Width(240)))act();GUI.enabled=was;}

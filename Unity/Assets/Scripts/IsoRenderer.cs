@@ -545,7 +545,7 @@ namespace ParadigmRealm
                 int cell=t.y*width+t.x;City c;viewCities.TryGetValue(cell,out c);if(c!=null&&!(c.owner==0||visible))c=null;
                 // A resource is drawn with its own tile (owner report, 11 Nov 2026): the trees of the tiles in front of it cover it, and the
                 // animals and units on its tile stand in front of it. It used to go on after every tile, over trees and animals alike.
-                if(t.resource>0&&!(townHere&&LookOnMap)){/* no marker under a town: the resource is still there and still counts */var resInk=GUI.color;if(!visible)GUI.color=Remembered;float rx=sx+dry.x,ry=gy+dry.y-(t.terrain==7?10*s:0);DrawResource(t,new Rect(rx-36*s,ry+15*s-61*s,61*s,61*s));GUI.color=resInk;}
+                if(t.resource>0&&!(townHere&&LookOnMap)){/* no marker under a town: the resource is still there and still counts */var resInk=GUI.color;if(!visible)GUI.color=Remembered;float rx=sx+dry.x,ry=gy+dry.y-(t.terrain==7?10*s:0);if(raised&&OreInField(source)&&HillField(source))ry+=ReliefStand(source,t)*s;/* a hill's fields are laid out on the page (HillRelief), so their open patch is where it would be on level land */DrawResource(t,new Rect(rx-36*s,ry+15*s-61*s,61*s,61*s));GUI.color=resInk;}
                 // A city founded on a river tile is built round the river (owner request, 11 Nov 2026): the town on the drier bank, an
                 // outlying quarter on the other where there is room, and the water left open between them.
                 if(c!=null&&t.terrain==7&&DrawRiverTown(c,t,sx,gy,s,ground)){if(visible)DrawHearths(c,new Rect(sx-24*s,gy-26*s,48*s,44*s),s,i,j);isoCityNames.Add(c.name);isoCityPos.Add(new Vector2(sx,gy+8*s));isoCityInk.Add(nations[c.owner]);isoCityRefs.Add(c);}

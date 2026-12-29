@@ -136,7 +136,7 @@ static void StageFive(){
 }
 // Owner requests 31 Oct, third batch: religion, border influence, settler cost, worker activities (save version 22).
 static void ReligionChecks(){
-    Check(ReligionCatalog.FoundableCount==23&&ReligionCatalog.Name(0)=="Christianity"&&ReligionCatalog.Name(12)=="Egyptian Religion"&&Enumerable.Range(0,ReligionCatalog.Count).All(r=>TechnologyCatalog.Index(ReligionCatalog.Tech(r))>=0&&ReligionCatalog.Tenet(r)>=0&&ReligionCatalog.Tenet(r)<=6),"23 foundable faiths (12 living, 11 ancient), each with a real founding technology and a tenet, plus branch slots");
+    Check(ReligionCatalog.FoundableCount==23&&ReligionCatalog.Name(22)=="Long Road"&&ReligionCatalog.Name(12)=="Raised Stone"&&Enumerable.Range(0,ReligionCatalog.Count).All(r=>TechnologyCatalog.Index(ReligionCatalog.Tech(r))>=0&&ReligionCatalog.Tenet(r)>=0&&ReligionCatalog.Tenet(r)<=6),"23 foundable faiths, each with a founding technology of the game and a gift, plus branch slots");
     Check(World.UnitCosts[0]==90,"settlers cost three times as much (90)");
     var w=World.New(61);var founder=w.units.First(u=>u.owner==0&&u.type==0);var home=w.Found(founder);Check(home!=null&&w.Valid()&&w.version==World.SaveVersion,"new games are valid version 41");
     Check(w.JobTechMissing(0,1)=="Requires The Wheel."&&w.JobTechMissing(0,5)=="","worker jobs report a missing technology (Road needs The Wheel; clearing has Stone Tools)");
@@ -145,8 +145,8 @@ static void ReligionChecks(){
     Check(w.FoundingReason(0,3)=="Requires Mysticism.","founding needs Mysticism");
     foreach(var id in new[]{"agriculture","writing","mysticism","laws","philosophy"})w.nations[0].tech[K(id)]=true;
     Check(w.FoundingReason(0,3)=="Needs a city with a Temple to be the holy city.","founding needs a Temple");home.buildings.Add(36);
-    Check(w.FoundingReason(0,5)=="Requires Printing Press."&&w.FoundReligion(0,3)&&home.religion==3&&w.IsHolyCity(home)&&!w.FoundReligion(0,4),"Buddhism founded in the capital, which becomes its holy city; only one faith each");
-    Check(w.FaithYield(home)==7&&w.ReligionContent(home)==2,"holy capital with a Temple and Ancestor Spirits: 7 faith; Middle Way and own faith: +2 content");
+    Check(w.FoundingReason(0,5)=="Requires Printing Press."&&w.FoundReligion(0,3)&&home.religion==3&&w.IsHolyCity(home)&&!w.FoundReligion(0,4),"a faith founded in the capital, which becomes its holy city; only one faith each");
+    Check(w.FaithYield(home)==7&&w.ReligionContent(home)==2,"holy capital with a Temple and Ancestor Spirits: 7 faith; the gift of the Empty Chair and own faith: +2 content");
     var far=w.tiles.First(t=>w.Distance(t.x,t.y,home.x,home.y)==6);var rival=new City{id=w.nextId++,owner=1,x=far.x,y=far.y,name="Testholm",pop=3};w.cities.Add(rival);
     for(int i=0;i<20;i++)w.UpdateReligion();Check(rival.religion==3&&w.Followers(3)>=2&&w.ReligionTithe(0)>=1,"the holy city's pressure converts a rival city 6 tiles away; the founder gains a tithe");
     var other=new City{id=w.nextId++,owner=2,x=w.tiles.First(t=>w.Distance(t.x,t.y,home.x,home.y)==11).x,y=w.tiles.First(t=>w.Distance(t.x,t.y,home.x,home.y)==11).y,name="Farpost",pop=2};w.cities.Add(other);w.At(other.x,other.y).seen=true;
@@ -181,7 +181,7 @@ static void CivilisationAndAgeChecks(){
     // Priests: need a city following a faith with a Temple; bought for faith; preach converts; content and healing.
     var p=World.New(74);var founder=p.units.First(u=>u.owner==0&&u.type==0);var holy=p.Found(founder);Check(holy!=null,"city for priests");
     Check(p.BuildReason(holy,World.UnitBuild(World.PriestUnit))!="","priests need a faith and a Temple");
-    foreach(var id in new[]{"agriculture","writing","mysticism","laws","philosophy"})p.nations[0].tech[K(id)]=true;holy.buildings.Add(36);p.nations[0].faith=500;p.ChoosePantheon(0,0);Check(p.FoundReligion(0,3),"Buddhism founded");
+    foreach(var id in new[]{"agriculture","writing","mysticism","laws","philosophy"})p.nations[0].tech[K(id)]=true;holy.buildings.Add(36);p.nations[0].faith=500;p.ChoosePantheon(0,0);Check(p.FoundReligion(0,3),"a faith founded");
     Check(p.BuildReason(holy,World.UnitBuild(World.PriestUnit))=="","a Temple city following a faith can train priests");
     var priest=p.BuyPriest(0,holy);Check(priest!=null&&priest.faith==3&&priest.charges==World.PriestCharges&&p.nations[0].faith==500-World.PantheonCost-60-World.PriestFaithCost,"a priest is bought for faith and carries the city's faith");
     Check(p.PriestContent(holy)==1,"a priest in its city keeps a citizen content");
@@ -353,11 +353,11 @@ static void EveningRequestChecks(){
      w.AutoManageCity(home);Check(home.build==World.UnitBuild(0),"auto-manage keeps a Settler the player chose");
      home.autoPick=World.UnitBuild(0)+1;w.AutoManageCity(home);Check(home.build!=World.UnitBuild(0),"auto-manage takes back a Settler of its own choosing that the town cannot spare");
      home.pop=popWas;home.build=buildWas;home.production=madeWas;home.autoPick=pickWas;home.queue.Clear();home.queue.AddRange(lineWas);}
-    // Faiths in historical order: Mysticism alone offers only the Bronze Age faiths.
+    // Faiths in the order of their technologies: Mysticism alone offers two.
     {var g=World.New(422,"Faiths",0,1,1,0,1,2,3,hex:true,natives:false,rations:true);foreach(var id in new[]{"mysticism","writing"})g.nations[0].tech[K(id)]=true;
      var open=Enumerable.Range(0,ReligionCatalog.FoundableCount).Where(r=>g.HasTech(0,ReligionCatalog.Tech(r))).Select(ReligionCatalog.Name).ToList();
-     Check(open.Count==2&&open.Contains("Mesopotamian Religion")&&open.Contains("Egyptian Religion"),"Mysticism opens only the faiths of Mesopotamia and Egypt ("+string.Join(", ",open)+")");
-     Check(ReligionCatalog.Tech(ReligionCatalog.FoundableCount-12+0)!=null&&TechnologyCatalog.Index(ReligionCatalog.Tech(1))>TechnologyCatalog.Index(ReligionCatalog.Tech(0)),"Islam comes after Christianity");}
+     Check(open.Count==2&&open.Contains("Giants' Table")&&open.Contains("Raised Stone"),"Mysticism opens only the Giants' Table and the Raised Stone ("+string.Join(", ",open)+")");
+     Check(TechnologyCatalog.Index(ReligionCatalog.Tech(1))>TechnologyCatalog.Index(ReligionCatalog.Tech(0)),"the Fair Scale comes after the Found Kin");}
     // Scenery: the painted ground diamond goes, the object on it stays; grove fruit turns to leaves.
     {int n=64;var px=new uint[n*n];float cx=31.5f,cy=47.5f;for(int y=0;y<n;y++)for(int x=0;x<n;x++){if(Math.Abs(x-cx)/32f+Math.Abs(y-cy)/16f<=1)px[y*n+x]=0xFF8CCD4Fu;}
      for(int y=14;y<44;y++)for(int x=24;x<40;x++)px[y*n+x]=(x==24||x==39||y==14||y==43)?0xFF000000u:0xFF2E6B30u;px[20*n+30]=0xFFD02020u;
