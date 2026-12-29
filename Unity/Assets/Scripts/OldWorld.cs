@@ -114,7 +114,7 @@ public partial class World : ISerializationCallbackReceiver {
  public string OldSiteCalled(int owner,int kind){return !OldWorld.Is(kind)?"":OldSiteKnown(owner,kind)?OldWorld.Short[kind]:OldWorld.Folk[kind];}
  // "Turn on what lies below": what the player's tile card says. Under mist it gives only what is always there.
  public string OldSiteText(Tile t,bool inSight){
-  if(t==null||!OldWorld.Is(t.oldSite))return "";string name=OldSiteKnown(0,t.oldSite)?OldWorld.Names[t.oldSite]:"The "+OldWorld.Folk[t.oldSite];if(t.oldSite==OldWorld.Glass)name+=", hard to cross";if(!inSight)return name;
+  if(t==null||!OldWorld.Is(t.oldSite))return "";string name=OldSiteKnown(0,t.oldSite)?OldWorld.Names[t.oldSite]:"The "+OldWorld.Folk[t.oldSite];if(OldSiteKnown(0,t.oldSite)&&OldName(t)!="")name+=" ("+OldName(t)+")";if(t.oldSite==OldWorld.Glass)name+=", hard to cross";if(!inSight)return name;
   return name+(t.ruin&&!t.oldDepths?", not yet searched"+(t.oldSite==OldWorld.Sunken?" (only a ship can)":""):t.oldDepths?(HasTech(0,OldWorld.DepthTech(t.oldSite))?", depths not yet searched":", depths feared until "+TechnologyCatalog.Called(OldWorld.DepthTech(t.oldSite))+" is known"):", searched to the bottom");}
  // Research from a find goes to what the people are studying. The player's figure is World.science; nations[0].progress is set from
  // it as a turn begins, so a gain written only there was lost (the scrolls of the old ruins were).
@@ -122,7 +122,7 @@ public partial class World : ISerializationCallbackReceiver {
  void SearchOldSite(Unit u,Tile t){
   bool mine=u.owner==0,surface=!t.oldDepths;string tech=OldWorld.DepthTech(t.oldSite),place=OldSiteCalled(u.owner,t.oldSite),who=UnitNameFor(u.owner,u.type);var n=nations[u.owner];bool brave=HasTech(u.owner,tech);
   if(surface){
-   t.oldDepths=true;GateRuinFound(u.owner,t);int roll=Math.Abs(seed*31+t.x*17+t.y*13+turn)%4;string what;
+   if(mine)goalSearched++;t.oldDepths=true;GateRuinFound(u.owner,t);int roll=Math.Abs(seed*31+t.x*17+t.y*13+turn)%4;string what;
    if(roll==0){int g=25+Math.Abs(t.x*7+t.y)%4*10;n.gold+=g;if(mine)gold=n.gold;what="glass and metal that traders prize: "+g+" gold";}
    else if(roll==1&&n.research>=0){int gain=Math.Max(10,ResearchCost(n.research,u.owner)/2);FindResearch(u.owner,gain);what="signs and drawings your scholars can half read: +"+gain+" towards "+TechNames[n.research];}
    else if(roll==2){for(int dj=-6;dj<=6;dj++)for(int di=-6;di<=6;di++){var s=StepIn(u.x,u.y,di,dj,6);if(s!=null)LearnTile(u.owner,s);}what="a great map under glass, showing the land around";}
@@ -130,7 +130,7 @@ public partial class World : ISerializationCallbackReceiver {
    else{n.gold+=30;if(mine)gold=n.gold;what="strange trinkets worth 30 gold";}
    if(mine)NoteAt(u,"The "+place+": "+OldWorld.SeenText(t.oldSite,brave)+" Your "+who+" searched the place and found "+what+"."+(brave?"":" The depths stay closed: your people fear them, and will until they know "+TechnologyCatalog.Called(tech)+"."));
   }
-  if(!brave)return;
+  if(!brave)return;if(mine&&(n.research>=0||!AvailableTech(u.owner).Any()))goalDepths++;
   // Every technology known: there is nothing left to learn there, only things to carry away.
   if(n.research<0&&!AvailableTech(u.owner).Any()){t.oldDepths=false;t.ruin=false;n.gold+=60;if(mine){gold=n.gold;NoteAt(u,"Your people went down into the depths of the "+place+". They already know all it could teach, but they brought up things worth 60 gold. Nothing more is hidden there.");}return;}
   if(n.research<0){if(mine)NoteAt(u,"Your people would go down into the "+place+", but nobody is studying anything that its secrets could help. Choose something to research, then send a unit in again.");return;}

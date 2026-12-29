@@ -7,14 +7,15 @@ namespace ParadigmRealm {
 public sealed class BuildNotice {public int city;public string text;public bool building;}
 // Another leader wants your attention (owner request, 6 Nov 2026): a proposal waiting for your answer, a denunciation or a
 // declaration of war. offer is the proposal's id, or 0 when there is nothing to answer.
-public sealed class RivalCall {public int from,offer;public string text;}
+public sealed class RivalCall {public int from,offer,demand;/* demand: LeaderMind.cs */public string text;}
 public partial class World {
  [NonSerialized] public List<BuildNotice> buildNotices=new List<BuildNotice>();
  void AddBuildNotice(City c,int b,bool building,string verb){if(c.owner!=0)return;if(buildNotices==null)buildNotices=new List<BuildNotice>();buildNotices.Add(new BuildNotice{city=c.id,building=building,text=c.name+" "+verb+" "+BuildNameFor(0,b)+"."});}
  [NonSerialized] public List<RivalCall> rivalCalls=new List<RivalCall>();
  void AddRivalCall(int from,int offer,string text){if(from<=0||from>=civCount)return;if(rivalCalls==null)rivalCalls=new List<RivalCall>();rivalCalls.Add(new RivalCall{from=from,offer=offer,text=text});}
  // A call about a proposal lapses when the proposal has been answered or has run out.
- public RivalCall NextRivalCall(){if(rivalCalls==null)return null;rivalCalls.RemoveAll(c=>c.offer>0&&!offers.Any(o=>o.id==c.offer&&o.status==0));return rivalCalls.Count>0?rivalCalls[0]:null;}
+ [NonSerialized] bool demandsAsked;/* after loading, an open demand is put to you at once */
+ public RivalCall NextRivalCall(){if(!demandsAsked){demandsAsked=true;DemandCalls();}if(rivalCalls==null)return null;rivalCalls.RemoveAll(c=>c.demand>0&&!demands.Any(d=>d.id==c.demand&&d.status==DemandStatus.Open));rivalCalls.RemoveAll(c=>c.offer>0&&!offers.Any(o=>o.id==c.offer&&o.status==0));return rivalCalls.Count>0?rivalCalls[0]:null;}
  public static string CallText(DiplomaticOffer o){return o.kind==TreatyKind.Peace?"offers peace.":o.kind==TreatyKind.Trade?"proposes a trade.":o.kind==TreatyKind.Access?"asks for open borders.":o.kind==TreatyKind.NonAggression?"offers a non-aggression pact.":o.kind==TreatyKind.Defensive?"proposes a defensive pact.":o.kind==TreatyKind.Research?"proposes a research agreement.":o.kind==TreatyKind.Commercial?"proposes a commercial pact.":o.kind==TreatyKind.GateAccess?"proposes gate access.":"wants to talk.";}
  // What this city might make next on that line, and why; -1 if nothing is called for.
  public int SuggestNext(City c,bool building,out string why){

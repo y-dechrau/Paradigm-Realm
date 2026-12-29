@@ -90,8 +90,8 @@ namespace ParadigmRealm
 
         // Fills tiles (already allocated with coordinates) with terrain for one seed variant.
         double pangaeaX,pangaeaY,pangaeaZ;
-        public static readonly string[] LandTypeNames={"Continents","One landmass","Archipelago","Small continents","Inland seas"};
-        public static readonly string[] LandTypeTexts={"A few large continents with open oceans between them.","A single great landmass surrounded by ocean.","Many islands; most of the world is sea. Ships matter early, and neighbours may be far apart.","Several mid-sized continents.","More land, broken by lakes and enclosed inland seas."};
+        public static readonly string[] LandTypeNames={"Continents","One landmass","Archipelago","Small continents","Inland seas","Earth"};
+        public static readonly string[] LandTypeTexts={"A few large continents with open oceans between them.","A single great landmass surrounded by ocean.","Many islands; most of the world is sea. Ships matter early, and neighbours may be far apart.","Several mid-sized continents.","More land, broken by lakes and enclosed inland seas.","The real Earth: its coasts, climates and ores, and what is left of its cities."};
         // Water bodies too small to be ocean become lakes (used for the lakes-and-inland-seas land type).
         void SmallSeasToLakes(int limit)
         {
@@ -559,6 +559,7 @@ namespace ParadigmRealm
 
         void GenerateSphere(int[] sx,int[] sy)
         {
+            if(IsEarth){BuildEarth();if(ChooseEarthStarts(sx,sy))return;flatStartSeed=seed;FlatStarts(sx.Length,Width,Height,sx,sy);return;}
             for(int attempt=0;attempt<8;attempt++)
             {
                 int s=seed*7919+attempt*104729+12345;

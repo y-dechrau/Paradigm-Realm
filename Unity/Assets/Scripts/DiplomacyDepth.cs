@@ -64,7 +64,7 @@ public partial class World {
   return RulerOpinionParts(o,t,r,lines);
  }
  int RulerOpinionParts(int o,int t,Character r,List<KeyValuePair<string,int>> lines){
-  int sum=0;string who=r.name;Func<int,bool> has=k=>r.traitA==k||r.traitB==k;
+  int sum=0;string who=string.IsNullOrEmpty(nations[o].leader)?r.name:nations[o].leader;/* one person, one name: the leader you see in the Court (29 Dec 2026) */Func<int,bool> has=k=>r.traitA==k||r.traitB==k;
   int theirArmy=-1,myArmy=-1;Func<int> them=()=>theirArmy<0?(theirArmy=KnownMilitary(o,t)):theirArmy,me=()=>myArmy<0?(myArmy=KnownMilitary(o,o)):myArmy;
   if(has(LivingCatalog.Paranoid)&&them()>me())Part(lines,ref sum,who+" (paranoid) fears your army",-8);
   if(has(LivingCatalog.Ambitious)&&cities.Count(c=>c.owner==t)>cities.Count(c=>c.owner==o))Part(lines,ref sum,who+" (ambitious) envies your size",-6);

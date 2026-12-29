@@ -188,11 +188,11 @@ namespace ParadigmRealm
                 var diamond=PixelArt.ToDiamond(PixelArt.Compose(Enumerable.Repeat(0,9).ToArray(),i+10,j+5,0,0));
                 Require(diamond.w==PixelArt.DW&&diamond.h==PixelArt.DH&&(diamond.Get(PixelArt.DW/2,PixelArt.DH/2)>>24)==255&&(diamond.Get(0,0)>>24)==0,"ground is reshaped into an opaque diamond with clear corners");
             }
-            // Unit sprites: processed copies are 64 x 64 with an outline and keep their feet on the bottom rows.
+            // Unit sprites: processed copies are 64 x 64 and keep their feet on the bottom rows.
             var src=new uint[32*32];for(int y=4;y<32;y++)for(int x=10;x<22;x++)src[y*32+x]=PixelArt.Rgb(180,120,80);
             var unit=PixelArt.UnitSprite(src,32,32);Require(unit.w==64&&unit.h==64,"unit sprite size");
-            bool outlined=false,feet=false;for(int x=0;x<64;x++){if(unit.Get(x,62)==PixelArt.Rgb(20,18,24))outlined=true;if((unit.Get(x,61)>>24)!=0)feet=true;}
-            Require(outlined&&feet,"unit sprite is outlined and stands on the bottom of its box");
+            bool outlined=false,feet=false;for(int x=0;x<64;x++){if(unit.Get(x,62)==PixelArt.Rgb(20,18,24))outlined=true;/* 29 Dec 2026: no black ring is added any more (FigureOutline.cs) */if((unit.Get(x,61)>>24)!=0)feet=true;}
+            Require(!outlined&&feet,"unit sprite has no black line added and stands on the bottom of its box");
         }
         static void CivChecks()
         {

@@ -183,7 +183,8 @@ public partial class World {
       if(!Rival(a,b)&&RivalReason(a,b)=="")DeclareRival(a,b);
       if(covets){var target=ClaimTarget(a,b);if(target!=null&&ClaimReason(a,target)=="")MakeClaim(a,target);}
       bool strong=covets||Strength(a,a)*2>Strength(a,b)*3;
-      if(strong&&p.peaceUntil<=turn&&CasusBelli(a,b)!=""){if(DeclareWar(a,b))DiplomacyEvent(a,b,nations[b].projectStage>=1||nations[b].projectCity>=0?"War to stop the Transcendence project.":covets?"War for land and power.":"War between old enemies.");}
+      // The host gathers first (RivalCampaign.cs), and you are told why and what would stop it (LeaderMind.cs, 29 Dec 2026).
+      if(strong&&p.peaceUntil<=turn&&CasusBelli(a,b)!=""){PrepareWar(a,b);if(WarReady(a,b)&&Warned(a,b)&&DeclareWar(a,b))DiplomacyEvent(a,b,nations[b].projectStage>=1||nations[b].projectCity>=0?"War to stop the Transcendence project.":covets?"War for land and power.":"War between old enemies.");}
       continue;}
      if(Rival(a,b)&&opinion>=-10&&EndRivalReason(a,b)=="")EndRivalry(a,b);
      if(Rivals(a,b))continue;
@@ -193,7 +194,7 @@ public partial class World {
     }
     if(offer!=null&&OfferProblem(offer)==""&&(offer.to==0||OfferWillingness(offer)>=0))Propose(offer);
    }
-   EnvoyAI(a);
+   EnvoyAI(a);RepayDebt(a);
    RequestsAI(a);yield return 2;
   }
  }

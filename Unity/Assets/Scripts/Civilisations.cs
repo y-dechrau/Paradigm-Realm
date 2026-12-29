@@ -12,7 +12,8 @@ public static class CivilisationCatalog {
  // civilisations are never offered or used as rivals, and their indices stay fixed so saves keep working.
  // 159 since 12 Nov 2026: the seventy-five species civilisations of SpeciesPeoples follow the first eighty-four.
  // 160 since 18 Nov 2026: the Zarevan Crown (FantasyKingdoms, 159) follows them, a fantasy kingdom numbered last so nothing moves.
- public const int Count=160,TraitCount=12,PortraitCount=160;
+ // 168 since 29 Dec 2026: the eight First Peoples (FirstPeoples.cs, 160-167), on a page of their own.
+ public const int Count=168,TraitCount=12,PortraitCount=168;
  // The forty later peoples of the sealed worlds (SealedPeoples) follow the first thirty-nine in every table.
  static CivilisationCatalog(){
   var more=SealedPeoples.People.Concat(SpeciesPeoples.People).Concat(FantasyKingdoms.People).ToList();int sealedCount=SealedPeoples.People.Count;
@@ -52,7 +53,7 @@ public static class CivilisationCatalog {
  // The twelve real-world civilisations are set aside for now (owner request, 26 Nov 2026): not offered on New Game and never rivals.
  // Their data and art stay, so saved games that have them play on; set this to true to bring them back.
  public static bool RealWorldOffered=false;
- public static IEnumerable<int> Offered(){return Enumerable.Range(0,Count).Where(i=>Enabled[i]&&(RealWorldOffered||!IsReal(i)));}
+ public static IEnumerable<int> Offered(){return Enumerable.Range(0,Count).Where(i=>Enabled[i]&&!FirstPeoples.Is(i)&&(RealWorldOffered||!IsReal(i)));}
  // The New Game screen offers two groups (owner request): Fantasy Kingdoms (0-16) and Real World Civilisations (17 on).
  public const int FirstReal=17;
  public const int FirstNative=29;
@@ -131,6 +132,8 @@ public partial class World {
   // Elves, orcs and dwarves as the rivals (fantasyRivals): one of each species in turn, each species in a seeded order, then the
   // kingdoms if more are needed.
   var fantasy=new List<int>();if(fantasyRivals){var lists=CivilisationCatalog.FantasySpecies.Select(sp=>CivilisationCatalog.FantasyPeoples(sp).Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()).ToList()).OrderBy(l=>r.Next()).ToList();for(int j=0;j<10;j++)foreach(var l in lists)if(j<l.Count)fantasy.Add(l[j]);}
+  // Lead one of the First Peoples and the others are the first of your rivals (29 Dec 2026).
+  if(FirstPeoples.Is(nations[0].civ))fantasy.AddRange(FirstPeoples.All().Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()));
   var pool=fantasy.Concat(CivilisationCatalog.Offered(realWorld).Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()).Concat(CivilisationCatalog.Offered(!realWorld).Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()))).Distinct().ToList();// never the player's own civilisation, from either group (owner report, 27 Nov 2026)
   for(int o=1;o<civCount;o++)
   {
@@ -166,6 +169,8 @@ public partial class World {
   if(AtWar(0,other))return who+": \"Your armies stand on our land. We will speak again when they leave.\"";
   if(Allied(0,other))return who+": \"Ally and friend, our banners fly together. What do you need?\"";
   if(Friends(0,other))return who+": \"Welcome back, friend. Our people remember your kindness.\"";
+  // What lies between you comes before the usual greeting (LeaderMind.cs, 29 Dec 2026).
+  if(livingWorld){var m=MemoriesOf(other,0).FirstOrDefault();if(m!=null&&turn-m.turn<=60&&Math.Abs(MemoryKinds.Weight[m.kind])>=4)return who+": \""+Upper(MemoryWords(m,true))+". "+(MemoryKinds.Weight[m.kind]>0?(Flavour(other,DiplomacyFlavours.Forgiveness)>=7?"I would like to put it behind us, if you will help me.":"I have not forgotten. Say what you came to say."):"That is not forgotten here. Sit, and speak freely.")+"\"";}
   return who+": \""+(n.civ>=0&&n.civ<CivilisationCatalog.Count?CivilisationCatalog.Greetings[n.civ].Trim('"'):"We greet you, stranger. Let us see what kind of neighbour you will be.")+"\"";
  }
  // Diplomatic: was a shorter Concord victory until that victory was removed (13 Dec 2026).

@@ -30,18 +30,26 @@ public partial class RealmGame {
   if(FitButton(new Rect(r.xMax-10-okW,y,okW,28),"OK")){world.buildNotices.RemoveAt(0);GUIUtility.ExitGUI();}
  }
  // Another leader calling: the portrait, what they want, and the way to answer.
- static Rect CallRect{get{return new Rect(432+MidShift,170,420,98);}}
+ // The box grows with what is said, up to five lines, before the letters shrink (29 Dec 2026: leaders give their reasons).
+ float callMore;Rect CallRect{get{return new Rect(432+MidShift,170,420,98+callMore);}}
+ string CallWords(RivalCall call){var n=world.nations[call.from];return (string.IsNullOrEmpty(n.leader)?"Their leader":n.leader)+" "+call.text;}
  bool CallShown(){return !tutorialGame&&world!=null&&world.result==""&&world.NextRivalCall()!=null;}
  void DrawRivalCall(){
-  var call=world.NextRivalCall();if(call==null||world.result!="")return;var r=CallRect;GUI.Box(r,"");Fill(new Rect(r.x,r.y,r.width,2),GlowGold);
+  var call=world.NextRivalCall();if(call==null||world.result!="")return;if(Event.current.type==EventType.Layout)callMore=Mathf.Clamp(new GUIStyle(small){wordWrap=true}.CalcHeight(new GUIContent(CallWords(call)),420-72)+2-36,0,64);var r=CallRect;GUI.Box(r,"");Fill(new Rect(r.x,r.y,r.width,2),GlowGold);
   var n=world.nations[call.from];var face=n.portrait>=0?Portrait(n.portrait):null;if(face!=null)DrawPortrait(new Rect(r.x+8,r.y+8,48,64),face);
   int more=world.rivalCalls.Count-1;GUI.Label(new Rect(r.x+64,r.y+6,r.width-72,22),world.NationName(call.from)+(more>0?"  (+"+more+" more)":""),hudCaption);
   // The whole sentence, on up to two lines, shrinking rather than cut (owner report, 27 Nov 2026).
-  {string said=(string.IsNullOrEmpty(n.leader)?"Their leader":n.leader)+" "+call.text;var st=new GUIStyle(small){wordWrap=true,clipping=TextClipping.Overflow};var tr=new Rect(r.x+64,r.y+27,r.width-72,36);while(st.fontSize>9&&st.CalcHeight(new GUIContent(said),tr.width)>tr.height)st.fontSize--;GUI.Label(tr,said,st);}
+  {string said=CallWords(call);var st=new GUIStyle(small){wordWrap=true,clipping=TextClipping.Overflow};var tr=new Rect(r.x+64,r.y+27,r.width-72,36+callMore);while(st.fontSize>9&&st.CalcHeight(new GUIContent(said),tr.width)>tr.height)st.fontSize--;GUI.Label(tr,said,st);}
   bool talk=world.OpenIssue(call.from)!=null;// a leader who wants to talk about land opens the talk itself (ValleyTalksUI.cs)
   // A plain pact with nothing asked or given beside it can be answered here (owner request, 27 Nov 2026).
   var offer=call.offer>0?world.offers.Find(o=>o.id==call.offer&&o.to==0&&o.status==0):null;bool plain=offer!=null&&World.PlainPact(offer);
-  float by=r.y+66,bx=r.x+64,bw=(r.width-72-18)/4;
+  float by=r.y+66+callMore,bx=r.x+64,bw=(r.width-72-18)/4;
+  // A demand (LeaderMind.cs): pay, refuse, or look at them first.
+  if(call.demand>0){var d=world.demands.Find(x=>x.id==call.demand);if(d==null)return;string why=world.DemandReason(d);float w3=(r.width-72-12)/3;bool was=GUI.enabled;
+   GUI.enabled=was&&why=="";if(GUI.Button(new Rect(bx,by,w3,24),"Pay "+d.gold+" gold",button)){world.rivalCalls.Remove(call);status=world.AnswerDemand(d.id,true)?world.NationName(d.from)+" takes the gold and stands down for "+World.DemandPeace+" turns.":world.DemandReason(d);GUIUtility.ExitGUI();}GUI.enabled=was;
+   if(GUI.Button(new Rect(bx+w3+6,by,w3,24),"Refuse",button)){world.rivalCalls.Remove(call);world.AnswerDemand(d.id,false);status="Refused. Expect their soldiers: man the towns nearest "+world.NationName(d.from)+".";GUIUtility.ExitGUI();}
+   if(GUI.Button(new Rect(bx+2*(w3+6),by,w3,24),"Later",button)){world.rivalCalls.Remove(call);GUIUtility.ExitGUI();}
+   return;}
   if(plain){
    if(GUI.Button(new Rect(bx,by,bw,24),"Accept",button)){world.rivalCalls.Remove(call);status=world.RespondToOffer(offer.id,true)?"Agreed: "+World.OfferName(offer.kind).ToLowerInvariant()+" with "+world.NationName(call.from)+".":"That offer has lapsed.";GUIUtility.ExitGUI();}
    if(GUI.Button(new Rect(bx+bw+6,by,bw,24),"Decline",button)){world.rivalCalls.Remove(call);if(world.RespondToOffer(offer.id,false))status="Declined. "+world.NationName(call.from)+" thinks a little less of you.";GUIUtility.ExitGUI();}

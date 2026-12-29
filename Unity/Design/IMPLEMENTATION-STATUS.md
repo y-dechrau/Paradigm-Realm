@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 29 Dec 2026: goals, rivals who march, leaders who remember, thin outlines, the Earth, the First Peoples
+
+Four orders of the owner on one day; see `Driven-And-Leaders-2026-12-29`, `Thin-Outlines-2026-12-29`, `Earth-2026-12-29` and `First-Peoples-2026-12-29` in `Unity/Design`. The player has goals and a calling with a lasting gift; rivals gather, march and besiege; leaders demand, remember and say why; Religion has two tabs; the real Earth is a land type with its own biomes, resources and ruins; eight stone-age leaders have a tab of their own. Saves gain new fields with defaults; no version change. Checked by rule checks and pictures; not played through by a person.
+
 ## 29 Dec 2026: the city screen's darkened land
 
 Owner: "Remove them" (hexagon lines), "Smooth it" (the stepped edge of the bright land). The city screen lays one shade over all its ground, with the border's own curve for an edge. See `Unity/Design/City-Land-Outlines-2026-12-29`.

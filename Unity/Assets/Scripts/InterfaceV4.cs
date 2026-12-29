@@ -48,7 +48,7 @@ namespace ParadigmRealm
             }catch(Exception e){loadError="Could not delete: "+e.Message;}
             deleteCandidate=null;
         }
-        void OpenDetails(string name){detailsScreen=name;faithsView=false;religionDetail=false;diplomacyDiscuss=false;diplomacyChooser=name=="Diplomacy"&&!diplomacyDirect;diplomacyDirect=false;researchScreen=false;detailsScroll=Vector2.zero;ResetMapGesture();GUI.FocusControl(null);GUIUtility.ExitGUI();}
+        void OpenDetails(string name){detailsScreen=name;if(name=="Religion")religionTab=0;faithsView=false;religionDetail=false;diplomacyDiscuss=false;diplomacyChooser=name=="Diplomacy"&&!diplomacyDirect;diplomacyDirect=false;researchScreen=false;detailsScroll=Vector2.zero;ResetMapGesture();GUI.FocusControl(null);GUIUtility.ExitGUI();}
         void DrawDetailsScreen()
         {
             if(detailsScreen=="Diplomacy"){DrawDiplomacyScreen();return;}

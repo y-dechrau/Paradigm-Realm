@@ -26,7 +26,9 @@ public partial class RealmGame {
  }
  // The five pages of cards, in a row above them on the right: the Kingdoms, then the peoples of the other worlds, each locked
  // until its world's achievement is earned (WorldMastery.cs; owner order, 22 Dec 2026).
- Rect CivGroupRect(int g){return new Rect(1016+g*123,62,118,28);}
+  // The First Peoples (29 Dec 2026) are page FirstPage, shown second, beside the Kingdoms.
+ static int FirstPage{get{return Mastery.PageSpecies.Length+1;}}
+ Rect CivGroupRect(int g){int at=g==0?0:g==FirstPage?1:g+1;return new Rect(904+at*123,62,118,28);}
  bool setupPageLocked;
  void CivPadlock(Rect r){var c=new Color(.86f,.7f,.36f);Line(new Rect(r.x+8,r.y+13,9,7),c);Line(new Rect(r.x+10,r.y+8,1.5f,5),c);Line(new Rect(r.x+13.5f,r.y+8,1.5f,5),c);Line(new Rect(r.x+10,r.y+7,5,1.5f),c);}
  void DrawPageLocked(int g){
@@ -44,12 +46,13 @@ public partial class RealmGame {
   // The fantasy world (owner, 19 Dec 2026): three more pages of cards, the elf, orc and dwarf civilisations. Choosing one of them
   // also sets the rivals to elves, orcs and dwarves; the world page can change that.
   if(!CivilisationCatalog.RealWorldOffered){
-   if(setupGroup<0||setupGroup>Mastery.PageSpecies.Length)setupGroup=0;
-   for(int g=0;g<=Mastery.PageSpecies.Length;g++){var r=CivGroupRect(g);string word=g==0?"Kingdoms":SpeciesPeoples.SpeciesNames[Mastery.PageSpecies[g-1]];bool shut=!MasteryOpen(Mastery.PageNeeds(g));
+   if(setupGroup<0||setupGroup>FirstPage)setupGroup=0;
+   for(int g=0;g<=FirstPage;g++){var r=CivGroupRect(g);string word=g==0?"Kingdoms":g==FirstPage?"First Peoples":SpeciesPeoples.SpeciesNames[Mastery.PageSpecies[g-1]];bool shut=g!=FirstPage&&!MasteryOpen(Mastery.PageNeeds(g));
     if(SetupOption(r,word,setupGroup==g)&&setupGroup!=g){setupGroup=g;if(!shut){setupFantasyRivals=g>0&&g<=CivilisationCatalog.FantasySpecies.Length;setupCiv=-1;}civLoreOpen=false;}if(shut)CivPadlock(r);}
   }else setupGroup=0;
-  setupPageLocked=setupGroup>0&&!MasteryOpen(Mastery.PageNeeds(setupGroup));
-  var cards=setupGroup>0?CivilisationCatalog.FantasyPeoples(Mastery.PageSpecies[setupGroup-1]):CivilisationCatalog.Offered(civGroupReal).Concat(new[]{CivilisationCatalog.Count}).ToList();
+  bool firstPage=setupGroup==FirstPage&&!CivilisationCatalog.RealWorldOffered;
+  setupPageLocked=setupGroup>0&&!firstPage&&!MasteryOpen(Mastery.PageNeeds(setupGroup));
+  var cards=firstPage?FirstPeoples.All().ToList():setupGroup>0?CivilisationCatalog.FantasyPeoples(Mastery.PageSpecies[setupGroup-1]):CivilisationCatalog.Offered(civGroupReal).Concat(new[]{CivilisationCatalog.Count}).ToList();
   if(setupPageLocked){if(setupCiv<0||setupCiv<CivilisationCatalog.Count&&!PeopleOpen(setupCiv)){setupCiv=CivilisationCatalog.Offered(civGroupReal).First();proposedName=CivilisationCatalog.Names[setupCiv];}civLoreOpen=false;}
   else if(setupGroup>0){if(!cards.Contains(setupCiv)){setupCiv=cards[0];proposedName=CivilisationCatalog.Names[setupCiv];}}
   else if(setupCiv<0||setupCiv<CivilisationCatalog.Count&&(!CivilisationCatalog.Enabled[setupCiv]||CivilisationCatalog.IsReal(setupCiv)!=civGroupReal)){setupCiv=cards[0];proposedName=CivilisationCatalog.Names[setupCiv];}

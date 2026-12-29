@@ -49,6 +49,8 @@ public partial class World {
     if(Known(c.owner)||SeenAt(c.x,c.y))AddNews(NewsKinds.Founded,c.owner,c.x,c.y,NationName(c.owner)+" founded "+c.name+".");
     if(Known(c.owner)&&Agenda(c.owner)==4&&cities.Any(m=>m.owner==0&&Distance(m.x,m.y,c.x,c.y)<=8))voices.Add(new VoiceCandidate(c.owner,4,VoiceLandHunger(c.owner,c)));
     continue;}
+   if(before!=c.owner&&before==0&&c.owner>0&&Known(c.owner))voices.Add(new VoiceCandidate(c.owner,6,VoiceTownTaken(c.owner,c.name)));
+   if(before>0&&c.owner==0&&Known(before)&&Survives(before))voices.Add(new VoiceCandidate(before,6,VoiceTownLost(before,c.name)));
    if(before!=c.owner&&before!=0&&c.owner!=0&&(NewsAbout(before)||NewsAbout(c.owner))&&(Known(before)||Known(c.owner)||SeenAt(c.x,c.y)))
     AddNews(NewsKinds.Captured,c.owner,c.x,c.y,NationName(c.owner)+" took "+c.name+" from "+NationName(before)+".");
    // Wonders begun and finished.

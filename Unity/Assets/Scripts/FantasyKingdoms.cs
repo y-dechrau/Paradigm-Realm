@@ -23,6 +23,7 @@ public static class FantasyKingdoms {
    "Lion Guard",7,1,1,0,
    "Paradise Garden",33,new PeopleRule{Content=1,Gold=2},
    "Lavish Court",new PeopleRule{Production=-1}));
+  People.AddRange(FirstPeoples.Make());// 160-167 (29 Dec 2026)
  }
 }
 }

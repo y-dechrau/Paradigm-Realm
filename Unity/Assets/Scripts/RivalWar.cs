@@ -70,9 +70,10 @@ public partial class World {
  bool WarWayOpen(int owner,int target){if(warNoWay==null||warNoWayTurn!=turn)return true;int n;return !warNoWay.TryGetValue(owner*10000000L+target,out n)||n<WarWayTries;}
  void WarWayFailed(int owner,int target){if(warNoWay==null||warNoWayTurn!=turn){warNoWay=new Dictionary<long,int>();warNoWayTurn=turn;}long k=owner*10000000L+target;int n;warNoWay.TryGetValue(k,out n);warNoWay[k]=n+1;}
  internal bool WarUnitAI(Unit u){
-  int owner=u.owner;if(!AtWarWithAnyone(owner))return false;LookForFoes(owner);
+  int owner=u.owner;if(!AtWarWithAnyone(owner))return HostUnit(u);LookForFoes(owner);
   bool inCity=cities.Any(c=>c.owner==owner&&c.x==u.x&&c.y==u.y);
   if(u.hp<=3){if(inCity){u.fortified=true;return true;}var refuge=cities.Where(c=>c.owner==owner).OrderBy(c=>Distance(u.x,u.y,c.x,c.y)).ThenBy(c=>c.id).FirstOrDefault();if(refuge!=null&&Order(u,refuge.x,refuge.y))return true;}
+  if(HostUnit(u))return true;// it marches with the host (RivalCampaign.cs)
   foreach(var foe in aiFoes.Where(a=>a.hp>0&&units.Contains(a)&&AtWar(owner,a.owner)).OrderBy(a=>Distance(u.x,u.y,a.x,a.y)).ThenBy(a=>a.id).Take(4)){
    if(Distance(u.x,u.y,foe.x,foe.y)>12)break;if(!GoodFight(u,foe)||!WarWayOpen(owner,foe.id))continue;if(Order(u,foe.x,foe.y))return true;WarWayFailed(owner,foe.id);
   }
@@ -114,6 +115,6 @@ public partial class World {
   return score;
  }
  // Peace: a rival asks when the war has worn it down or it is losing, and a rival that is clearly winning will not stop early.
- internal bool RivalWantsPeace(int a,int b){var p=Relation(a,b);int age=turn-p.warStarted;if(age<6)return false;if(!ActiveRival(a))return true;int tired=Exhaustion(a,b);return tired>=60||tired>=30&&KnownMilitary(a,a)*3<KnownMilitary(a,b)*2;}
+ internal bool RivalWantsPeace(int a,int b){var p=Relation(a,b);int age=turn-p.warStarted;if(age<6)return false;if(!ActiveRival(a))return true;int tired=Exhaustion(a,b);return tired>=PeaceAt(a,b)||tired>=30&&KnownMilitary(a,a)*3<KnownMilitary(a,b)*2;}
 }
 }

@@ -173,6 +173,7 @@ namespace ParadigmRealm
         bool JoinInvasion(Unit u)
         {
             if(!SpareTroop(u)||AtSea(u)||InvasionTarget(u.owner)==null)return false;
+            {var plan=PlanOf(u.owner);if(plan!=null&&plan.city>=0&&AtWar(u.owner,plan.foe))return false;}// a war on its own shore comes first (RivalCampaign.cs)
             if(units.Any(a=>AtWar(u.owner,a.owner)&&!IsNaval(a.type)&&VisibleTo(u.owner,a.x,a.y)&&Landmass(a.x,a.y)==Landmass(u.x,u.y)))return false; // fight at home first
             var g=InvasionGalley(u.owner);if(g==null||Cargo(g).Count>=CargoSpace(g.type)||!AtSea(g))return false;
             if(Distance(u.x,u.y,g.x,g.y)==1){Move(u,g.x,g.y);return true;}

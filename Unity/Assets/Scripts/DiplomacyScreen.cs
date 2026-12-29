@@ -477,6 +477,7 @@ public partial class RealmGame {
    // Land and timber between you (ValleyTalks.cs): what they want of a place, why, and your own terms.
    if(world.buildingMaterials){var vi=world.OpenIssue(partner);if(CourtAction(new Rect(left,y,wide2,34),"scroll","Land and timber"+(vi!=null?"  (they want to talk)":""),"","Ask what they want of the land between you and why it matters to them, and offer terms of your own.",navy,"",true)){OpenValleyTalk(partner);GUIUtility.ExitGUI();}y+=38;}
    // Their leader's agenda and how it judges you.
+   y=DrawLeaderMind(partner,left,y,wide2);
    {string agenda=world.AgendaReason(partner,0);if(agenda!=""){var s=new GUIStyle(courtItalic){fontSize=14,alignment=TextAnchor.MiddleCenter};float ah=s.CalcHeight(new GUIContent(agenda),wide2);GUI.Label(new Rect(left,y+4,wide2,ah),agenda,s);y+=ah+8;}}
   }
   courtContentH=y-bodyTop+6;GUI.EndScrollView();dropShiftY=0;

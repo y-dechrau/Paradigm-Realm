@@ -93,7 +93,7 @@ namespace ParadigmRealm
         void BuildHudRects()
         {
             hudRects.Clear();if(world==null)return;
-            hudRects.Add(TopBar);hudRects.Add(RailRect);hudRects.Add(ResearchCard);hudRects.Add(MiniMap);hudRects.Add(MiniButtons);hudRects.Add(MiniLayerTab);if(miniLayerOpen)hudRects.Add(MiniLayerList);if(MiniLayer==7){hudRects.Add(MiniResBar);if(miniResOpen)hudRects.Add(MiniResLayout());}if(realmMenuOpen)hudRects.Add(RealmMenuRect);hudRects.Add(EndTurnRect);if(EndTurnListShown())hudRects.Add(EndTurnListRect);hudRects.Add(TileCard);
+            hudRects.Add(TopBar);hudRects.Add(RailRect);hudRects.Add(ResearchCard);AddGoalRect(hudRects);hudRects.Add(MiniMap);hudRects.Add(MiniButtons);hudRects.Add(MiniLayerTab);if(miniLayerOpen)hudRects.Add(MiniLayerList);if(MiniLayer==7){hudRects.Add(MiniResBar);if(miniResOpen)hudRects.Add(MiniResLayout());}if(realmMenuOpen)hudRects.Add(RealmMenuRect);hudRects.Add(EndTurnRect);if(EndTurnListShown())hudRects.Add(EndTurnListRect);hudRects.Add(TileCard);
             if(materialsPanel&&world.buildingMaterials)hudRects.Add(MaterialsPanelRect);if(CardShown())hudRects.Add(UnitCard);if(moreActions&&CardShown())hudRects.Add(MorePanel);
             for(int i=0;i<MetRivals().Count;i++)hudRects.Add(LeaderRect(i));
             for(int i=0;i<RecentNotes().Count;i++)hudRects.Add(NoteRect(i));AddNewsRects(hudRects);
@@ -146,7 +146,7 @@ namespace ParadigmRealm
             // Panels drawn later lie in front, but a control drawn first takes a click first: where one of them covers the pointer,
             // the menu and cards behind neither light up nor take the press (owner report, 25 Nov 2026).
             hudCovered=UnderFrontPanel(Event.current.mousePosition);if(hudCovered&&Event.current.type==EventType.MouseDown)GUI.enabled=false;
-            DrawRail();DrawResearchCard();DrawLeaders();DrawNotices();DrawWorldNews();DrawMiniMap();
+            DrawRail();DrawResearchCard();DrawGoals();DrawLeaders();DrawNotices();DrawWorldNews();DrawMiniMap();
             hudCovered=false;GUI.enabled=idle;
             if(CardShown()){if(moreActions)DrawMoreActions();DrawUnitCard();DrawSiteCard(Selected());}else moreActions=false;
             DrawTileCard();DrawBuildNotice();DrawRivalCall();

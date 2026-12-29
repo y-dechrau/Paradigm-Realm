@@ -56,12 +56,14 @@ public partial class RealmGame {
   {float x=head.x+470;var stats=new[]{new KeyValuePair<int,string>(PixelArt.IconCities,"Followers\n"+(state>=0?(world.WorldShare(state)/10f).ToString("0.0")+"% ("+World.PeopleText(world.WorldFollowers(state))+")":"—")),new KeyValuePair<int,string>(PixelArt.IconFaith,"Faith\n"+me.faith+" (+"+world.FaithPerTurn(0)+")"),new KeyValuePair<int,string>(PixelArt.IconEmpire,"Authority\n"+(rec!=null?rec.authority+" / 100":"—"))};
    foreach(var s in stats){Fill(new Rect(x-8,head.y+16,1,56),new Color(FaithGold.r,FaithGold.g,FaithGold.b,.5f));DrawIcon(s.Key,new Rect(x,head.y+26,34,34));GUI.Label(new Rect(x+38,head.y+14,94,60),s.Value,FaithText(13));x+=142;}}
   {var close=new Rect(head.xMax-30,head.y+6,24,24);Fill(close,new Color(.12f,.16f,.28f));GUI.Label(close,"×",FaithText(18,TextAnchor.MiddleCenter));if(GUI.Button(close,"",GUIStyle.none)){detailsScreen="";GUIUtility.ExitGUI();}}
-  // Tabs.
-  for(int k=0;k<FaithTabs.Length;k++){var r=new Rect(84+k*149,142,143,32);if(FaithTabButton(r,FaithTabs[k],faithTab==k)){faithTab=k;faithTabScroll=Vector2.zero;}}
+  // The way back, and where you are; on an older game's first page, the list of deeper pages.
+  if(faithTab==0&&world.lifeways){religionDetail=faithsView=false;GUIUtility.ExitGUI();}
+  if(faithTab>0){if(FaithTabButton(new Rect(84,142,190,32),"◂ Your faith",false)){faithTab=0;if(world.lifeways)religionDetail=faithsView=false;faithTabScroll=Vector2.zero;GUIUtility.ExitGUI();}GUI.Label(new Rect(290,142,600,32),FaithPages[faithTab],new GUIStyle(hudTitle){fontSize=20,alignment=TextAnchor.MiddleLeft});}
+  else for(int k=1;k<FaithPages.Length;k++)if(FaithTabButton(new Rect(84+(k-1)*149,142,143,32),FaithPages[k],false)){faithTab=k;faithTabScroll=Vector2.zero;}
   if(faithTab==0)DrawFaithOverview(state,rec);
   else{var body=new Rect(80,182,900,610);FaithFrame(body);GUILayout.BeginArea(new Rect(body.x+16,body.y+12,body.width-26,body.height-22));var plain=small;small=new GUIStyle(small){clipping=TextClipping.Overflow};/* the tails of small letters were cut */
    try{faithTabScroll=GUILayout.BeginScrollView(faithTabScroll);
-   switch(faithTab){case 1:DrawFaithTree();break;case 2:FaithBeliefs();break;default:FaithMore();break;}
+   FaithPage(faithTab);
    GUILayout.EndScrollView();}finally{small=plain;}GUILayout.EndArea();}
   DrawFaithSide(state);
   if(faithHint!="")GUI.Label(new Rect(80,776,900,20),faithHint,FaithText(12,TextAnchor.MiddleCenter,false,new Color(1f,.8f,.5f)));

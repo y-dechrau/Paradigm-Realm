@@ -11,6 +11,7 @@ public partial class RealmGame {
  static void FigureSizeChecks()
  {
   Action<bool,string> check=(ok,what)=>{if(!ok)throw new Exception(what);};Func<float,float,bool> same=(a,b)=>Mathf.Abs(a-b)<.0005f;
+  OutlineChecks(check);
   foreach(int w in new[]{64,96,128,192})
   {
    for(int t=0;t<World.UnitNames.Length;t++)
@@ -43,6 +44,15 @@ public partial class RealmGame {
   var args=Environment.GetCommandLineArgs();int from=Array.IndexOf(args,"-cartSave");
   if(from>0&&from+1<args.Length){string copy=Path.Combine(Application.temporaryCachePath,"cart-save.json");File.Copy(args[from+1],copy,true);LoadFile(copy);activeSavePath=null;mainMenu=false;viewRealm=0;selected=-1;cityId=-1;foreach(var c in world.cities.Where(c=>c.owner==0&&world.At(c.x,c.y).terrain==7).Take(3).ToList())yield return CartPair(folder,"save-"+c.name,c,true,128);}
   Application.Quit();
+ }
+ // No figure is ringed in black (FigureOutline.cs, 29 Dec 2026).
+ static void OutlineChecks(Action<bool,string> check)
+ {
+  uint ink=PixelArt.Rgb(16,14,18),skin=PixelArt.Rgb(170,110,70);var p=new uint[128*128];for(int y=30;y<90;y++)for(int x=30;x<90;x++)p[y*128+x]=x<33||y<33||x>86||y>86?ink:skin;
+  FigureOutline.Thin(p,128,128);int solid=p.Count(c=>(c>>24)!=0);check(FigureOutline.BlackEdge(p,128,128)==0,"a painted black line is given the colour of what it borders");
+  check(solid>=54*54&&solid<=57*57,"and three pixels of it are worn to one ("+solid+")");check(p[60*128+60]==skin,"the figure inside keeps its colours");
+  var dark=new uint[128*128];for(int y=30;y<90;y++)for(int x=30;x<90;x++)dark[y*128+x]=ink;var kept=(uint[])dark.Clone();FigureOutline.Thin(dark,128,128);check(dark.SequenceEqual(kept),"a black coat or a dark mane is left as painted");
+  var shaft=new uint[128*128];for(int y=20;y<100;y++){shaft[y*128+60]=ink;shaft[y*128+61]=skin;shaft[y*128+62]=ink;}FigureOutline.Thin(shaft,128,128);check(Enumerable.Range(20,80).All(y=>(shaft[y*128+60]>>24)!=0&&(shaft[y*128+62]>>24)!=0),"a spear keeps its breadth");
  }
  IEnumerator CartPair(string folder,string name,City c,bool river,int zoom)
  {

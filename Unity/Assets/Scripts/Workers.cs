@@ -55,6 +55,7 @@ namespace ParadigmRealm {
 // unit to step in explores them once: gold, research, a map of the surroundings, or battle-hardened veterans.
 public partial class World {
  public void SeedRuins(){
+  if(IsEarth&&!FantasyLand){SeedEarthRuins();return;}
   var r=new Random(seed^0x51ad);int wanted=Math.Max(2,tiles.Length/320),made=0;wanted-=SeedChosen(wanted);
   foreach(var t in tiles.OrderBy(t=>Lattice(seed+77,t.x,t.y,9))){
    if(made>=wanted)break;if(IsWater(t.terrain)||IsImpassable(t.terrain)||Barren(t.terrain)||t.village||t.ruin||!FantasyLand&&!OldSiteGround(t))continue;

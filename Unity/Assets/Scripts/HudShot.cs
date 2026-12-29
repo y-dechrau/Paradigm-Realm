@@ -9,6 +9,8 @@ namespace ParadigmRealm { public partial class RealmGame {
   Directory.CreateDirectory(folder);yield return Frames(5);
   // New Game with the Zarevan Crown chosen among the Fantasy Kingdoms, and its lore page (18 Nov 2026).
   if(System.Environment.GetCommandLineArgs().Contains("-setupOnly")){yield return SetupShots(folder);Application.Quit();yield break;}
+  if(System.Environment.GetCommandLineArgs().Contains("-earthOnly")){yield return EarthShots(folder);yield break;}
+  if(System.Environment.GetCommandLineArgs().Contains("-driveOnly")){yield return DriveShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-woodOnly")){yield return WoodlandShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-valleyOnly")){yield return ValleyTalkShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-raiderOnly")){yield return RaiderShots(folder);yield break;}

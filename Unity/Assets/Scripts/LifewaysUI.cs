@@ -29,9 +29,10 @@ public partial class RealmGame {
   var s=new GUIStyle(courtText){fontSize=14,alignment=TextAnchor.MiddleCenter,wordWrap=false,clipping=TextClipping.Overflow};while(s.fontSize>9&&s.CalcSize(new GUIContent(text)).x>r.width-8)s.fontSize--;var keep=GUI.color;if(!GUI.enabled)GUI.color=new Color(1,1,1,.45f);GUI.Label(r,text,s);GUI.color=keep;
   GUI.enabled=was;if(problem!=""&&r.Contains(Event.current.mousePosition))waysHover=problem;return hit;}
  string waysHover;
+ void DrawWaysHover(){var hs=new GUIStyle(courtText){fontSize=14,wordWrap=true,alignment=TextAnchor.UpperLeft};var mp=Event.current.mousePosition;float hw=320,hh=hs.CalcHeight(new GUIContent(waysHover),hw-20)+16;var hb=new Rect(Mathf.Clamp(mp.x+14,8,1272-hw),Mathf.Clamp(mp.y+18,8,740-hh),hw,hh);Fill(hb,new Color(.02f,.03f,.08f,.97f));Fill(new Rect(hb.x,hb.y,hb.width,1),CourtGold);Fill(new Rect(hb.x,hb.yMax-1,hb.width,1),CourtGold);GUI.Label(new Rect(hb.x+10,hb.y+8,hw-20,hh-16),waysHover,hs);}
  void DrawTraditionsScreen(){
   DiplomacyStyles();CourtStyles();waysHover=null;
-  if(CourtChrome("Beliefs & Traditions","How your people live")){detailsScreen="";GUIUtility.ExitGUI();}
+  if(CourtChrome("Religion","")){detailsScreen="";GUIUtility.ExitGUI();}religionTab=1;DrawReligionTabs();
   var mine=world.cities.Where(c=>c.owner==0).ToList();var nw=world.NationWayOf(0);if(mine.Count>0&&!mine.Any(c=>c.id==waysCity))waysCity=mine[0].id;
   var known=Enumerable.Range(1,world.civCount-1).Where(o=>world.met[o]&&!world.IsNativeNation(o)&&world.cities.Any(c=>c.owner==o)).ToList();if(known.Count>0&&!known.Contains(waysPeople))waysPeople=known[0];
   var chosen=mine.FirstOrDefault(c=>c.id==waysCity);
@@ -91,9 +92,9 @@ public partial class RealmGame {
    else{var hs=lines.Select(s=>text.CalcHeight(new GUIContent(s),w-24)+4).ToList();waysChronicleScroll=GUI.BeginScrollView(area,waysChronicleScroll,new Rect(0,0,w-18,Math.Max(area.height,hs.Sum())));float yy=0;for(int k=0;k<lines.Count;k++){GUI.Label(new Rect(2,yy,w-24,hs[k]),lines[k],text);yy+=hs[k];}GUI.EndScrollView();}}
   CourtFooter(new Rect(4,746,1272,52));
   GUI.Label(new Rect(24,758,700,34),"Faith remains the standing of the organised clergy. Conviction cannot be bought.",new GUIStyle(courtItalic){fontSize=14,alignment=TextAnchor.MiddleLeft,wordWrap=false});
-  if(CourtButton(new Rect(770,758,240,34),"","Organised Faiths",CourtNavy)){faithsView=true;detailsScroll=Vector2.zero;GUIUtility.ExitGUI();}
+  if(CourtButton(new Rect(770,758,240,34),"","◂ Your people's ways",CourtNavy)){religionDetail=faithsView=false;detailsScroll=Vector2.zero;GUIUtility.ExitGUI();}
   if(CourtButton(new Rect(1030,758,226,34),"","Return to Map",CourtNavy)){detailsScreen="";GUIUtility.ExitGUI();}
-  if(waysHover!=null){var hs=new GUIStyle(courtText){fontSize=14,wordWrap=true,alignment=TextAnchor.UpperLeft};var mp=Event.current.mousePosition;float hw=320,hh=hs.CalcHeight(new GUIContent(waysHover),hw-20)+16;var hb=new Rect(Mathf.Clamp(mp.x+14,8,1272-hw),Mathf.Clamp(mp.y+18,8,740-hh),hw,hh);Fill(hb,new Color(.02f,.03f,.08f,.97f));Fill(new Rect(hb.x,hb.y,hb.width,1),CourtGold);Fill(new Rect(hb.x,hb.yMax-1,hb.width,1),CourtGold);GUI.Label(new Rect(hb.x+10,hb.y+8,hw-20,hh-16),waysHover,hs);}
+  if(waysHover!=null)DrawWaysHover();
  }
 }
 }

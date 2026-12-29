@@ -97,7 +97,8 @@ public static class DiplomacyChecks {
   // The rivals' own diplomacy.
   w=Setup();w.turn=6;w.DiplomacyAI();Check(w.offers.Any(o=>o.from==1&&o.to==0&&o.status==0)&&w.HasAccess(1,2),"rivals propose to the player and agree with each other");Check(w.Valid(),"valid active diplomacy state");
   w=Setup();Like(w,1,2,-90);w.turn=6;w.DiplomacyAI();Check(w.Rival(1,2),"a leader that hates another names it a rival first");var home=w.cities.First(c=>c.owner==1);for(int i=0;i<6;i++)w.Add(1,2,home.x,home.y);
-  w.turn=11;w.DiplomacyAI();Check(w.AtWar(1,2)&&w.Relation(1,2).events.Any(e=>e.Contains("Rivalry")),"and goes to war only once it has a cause and the strength");
+  w.turn=11;w.DiplomacyAI();Check(!w.AtWar(1,2)&&!w.WarReady(1,2),"no war on a people whose towns it has never found");foreach(var c in w.cities.Where(c=>c.owner==2))w.nations[1].known[c.y*w.Width+c.x]=true;
+  w.turn=16;w.DiplomacyAI();Check(!w.AtWar(1,2)&&w.PlanOf(1)!=null&&w.PlanOf(1).foe==2,"its host gathers first (29 Dec 2026: "+w.WarState(1,2)+")");w.turn=21;w.DiplomacyAI();Check(w.AtWar(1,2)&&w.Relation(1,2).events.Any(e=>e.Contains("Rivalry")),"and goes to war only once it has a cause and the strength");
   w=Setup();w.SetEnvoy(1,0,false);w.SetThreat(0,1,40);w.turn=6;w.DiplomacyAI();Check(w.Envoy(1,0),"a rival sends its envoy to calm a power that fears it");
   Check(w.Valid(),"valid after the rivals' turn");w.Relation(0,1).modsA[0]=500;Check(!w.Valid(),"malformed marks rejected");w.Relation(0,1).modsA[0]=0;w.offers.Add(new DiplomaticOffer{id=w.nextDiplomaticId++,from=1,to=0,kind=TreatyKind.Access,created=1,expires=4,givePerTurn=-1});Check(!w.Valid(),"malformed offers rejected");
   DiplomacyStrategyChecks.Run();

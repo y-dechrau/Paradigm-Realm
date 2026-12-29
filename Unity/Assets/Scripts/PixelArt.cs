@@ -2068,7 +2068,7 @@ namespace ParadigmRealm
                 if(lit&&!dark)cv.Set(x,y,MixC(c,Rgb(255,248,230),.3));
                 else if(dark&&!lit)cv.Set(x,y,Shade(c,.7));
             }
-            Outline(cv,Rgb(20,18,24));
+            FigureOutline.Thin(cv.p,Out,Out);// no black ring round it any more, and the painted one worn thin (owner, 29 Dec 2026; FigureOutline.cs)
             return StandOnFootRow(cv);
         }
         // Art often has clear space or a stray speck under the figure, which left units floating above their tile. Move the picture
@@ -2111,7 +2111,7 @@ namespace ParadigmRealm
             var from=new PixelCanvas(sw,sh);Array.Copy(src,from.p,Math.Min(src.Length,from.p.Length));int foot=FootRow(from),target=FootRowTarget*2;
             var cv=new PixelCanvas(sw,sh);bool mounted=World.Mounted(type)||World.IsSiege(type);double squash=mounted?.95:.86;
             for(int y=0;y<sh;y++){int back=foot-(int)Math.Round((target-y)/squash);if(back<0||back>=sh)continue;for(int x=0;x<sw;x++){var c=from.Get(x,back);if((c>>24)!=0)cv.Set(x,y,c);}}
-            var over=Scale2x(GuardSprite(new uint[64*64],64,64,type));for(int i=0;i<over.p.Length&&i<cv.p.Length;i++)if((over.p[i]>>24)!=0)cv.p[i]=over.p[i];
+            var over=Scale2x(GuardSprite(new uint[64*64],64,64,type));FigureOutline.Thin(over.p,over.w,over.h);for(int i=0;i<over.p.Length&&i<cv.p.Length;i++)if((over.p[i]>>24)!=0)cv.p[i]=over.p[i];
             return cv;
         }
         // The soft black bank over unexplored land, and a faint grey wisp that drifts through it (owner request, 6 Nov 2026).

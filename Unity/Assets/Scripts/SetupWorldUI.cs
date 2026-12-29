@@ -104,10 +104,10 @@ public partial class RealmGame {
   SetupWrite(new Rect(596,226,478,40),setupShape==1?"A globe: travel wraps east to west and routes can cross the poles.":"A flat map with edges, as in older versions.",text);
   setupSize=SetupGrid(setupSize,World.MapSizeNames,3,595,476,303,30,35,7);
   {int hexes=World.HexTiles(setupShape==1?World.SphereWidths[setupSize]*World.SphereHeights[setupSize]:World.MapWidths[setupSize]*World.MapHeights[setupSize]),across=World.HexColumns(hexes);SetupWrite(new Rect(596,407,478,22),across+" x "+hexes/across+" hexes. Bigger worlds take longer turns.",text);}
-  setupMap=SetupGrid(setupMap,World.LandTypeNames,3,595,476,462,30,35,7);
+  {int was=setupMap;setupMap=SetupGrid(setupMap,World.LandTypeNames,3,595,476,462,30,35,7);if(setupMap==World.EarthLand&&(was!=setupMap||setupShape==0)){if(was!=setupMap)setupShape=1;else setupMap=0;/* choosing Flat afterwards leaves the Earth */}}
   SetupWrite(new Rect(596,533,478,22),World.LandTypeTexts[setupMap],text);
   setupClimate=SetupGrid(setupClimate,World.ClimateNames,3,595,476,590,30,35,7);
-  SetupWrite(new Rect(596,662,478,22),World.ClimateTexts[setupClimate],text);
+  SetupWrite(new Rect(596,662,478,22),setupMap==World.EarthLand?"The Earth keeps its own climate.":World.ClimateTexts[setupClimate],text);
   // ---------- who shares it ----------
   int maxCivs=World.MaxCivsBySize[setupSize];if(setupCivs>maxCivs)setupCivs=maxCivs;if(setupCivs<2)setupCivs=2;
   // The picture has no place for the religious victory (owner request 12 Dec 2026): the lines above Barbarians, whose word is

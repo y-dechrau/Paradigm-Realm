@@ -152,7 +152,7 @@ public partial class World {
  public int OpinionMod(int observer,int other,int kind){return Mods(observer,other)[kind];}
  // Leaves a mark on the observer's opinion of the other. Positive marks cannot go below nothing, nor negative ones above it.
  public void AddOpinion(int observer,int other,int kind,int amount){
-  if(observer==other||Relation(observer,other)==null)return;var m=Mods(observer,other);bool either=kind==OpinionMods.Dealings||kind==OpinionMods.Envoy;
+  if(observer==other||Relation(observer,other)==null)return;RememberMark(observer,other,kind,amount);var m=Mods(observer,other);bool either=kind==OpinionMods.Dealings||kind==OpinionMods.Envoy;
   bool good=kind==OpinionMods.Gifts||kind==OpinionMods.Aid||kind==OpinionMods.KeptWord;
   // Each gift is worth less as gifts pile up, and together they never pass GiftCap: gold cannot wash out a betrayal.
   if(kind==OpinionMods.Gifts&&amount>0){if(m[kind]>=OpinionMods.GiftCap)return;amount=Math.Max(1,amount*(OpinionMods.GiftCap-m[kind])/OpinionMods.GiftCap);m[kind]=Clamp(m[kind]+amount,0,OpinionMods.GiftCap);return;}
@@ -190,6 +190,7 @@ public partial class World {
    if(peace>0)Part(lines,ref sum,"Living at peace with us",Math.Min(OpinionTuning.Coexistence,peace));
    if(has(Pacts.Commercial))Part(lines,ref sum,"Trade between us",OpinionTuning.Trade);
    if(has(Pacts.Defensive))Part(lines,ref sum,"Our alliance",OpinionTuning.Alliance);}
+  Part(lines,ref sum,"A people who unite",CallingOpinion(t));/* the calling (RealmGoals.cs) */
   Part(lines,ref sum,"A long friendship",LongFriendship(o,t));
   if(AtWar(o,t))Part(lines,ref sum,"At war",-50);
   if(Rival(t,o))Part(lines,ref sum,"Named us a rival",-30);
@@ -276,7 +277,7 @@ public partial class World {
  public string CausePending(int a,int b){var p=Relation(a,b);if(p==null||CasusBelli(a,b)!="")return "";int best=-1;foreach(var c in claims)if(c.owner==a){var city=CityById(c.city);if(city!=null&&city.owner==b)best=Math.Max(best,c.turn);}int since=a==p.a?p.rivalA:p.rivalB;best=Math.Max(best,since);return best<0?"":"Just cause in "+Math.Max(1,Pacts.CauseDelay-(turn-best))+" turns.";}
  public bool DeclareWar(int a,int b,bool defensive=false){
   if(WarReason(a,b)!="")return false;WayWar(a,b);string cause=defensive?"Defence of an ally":CasusBelli(a,b);bool just=cause!="";
-  if(b==0)AddRivalCall(a,0,"has declared war on you!"+(just?" ("+cause+")":""));
+  if(b==0)AddRivalCall(a,0,"has declared war on you!"+(Minded(a)&&livingWorld?" "+WarSpeech(a,b):just?" ("+cause+")":""));if(!defensive)Remember(b,a,MemoryKinds.DeclaredWar,"");
   var defenders=Enumerable.Range(0,civCount).Where(c=>c!=a&&c!=b&&Allied(c,b)).ToArray();
   var p=Relation(a,b);if(a==0||b==0){war[a==0?b:a]=true;openBorders[a==0?b:a]=false;}else p.atWar=true;
   p.warStarted=turn;p.lastDeclarer=a;p.pacts=0;p.envoyA=p.envoyB=0;p.exhaustA=p.exhaustB=0;contracts.RemoveAll(c=>SamePair(c.from,c.to,a,b));networks=null;
@@ -290,7 +291,7 @@ public partial class World {
   DiplomacyEvent(a,b,just?"War declared ("+cause+").":"War declared without cause: the world takes fright.");
   if(!defensive)foreach(int c in defenders){if(c==0||a==0)met[c==0?a:c]=true;else Relation(c,a).contact=true;if(WarReason(c,a)=="")DeclareWar(c,a,true);else if(!AtWar(c,a)){AddOpinion(b,c,OpinionMods.Broken,-15);SetTrust(b,c,Trust(b,c)-20);DiplomacyEvent(c,b,"Defence blocked by another pact or a truce; trust damaged.");}}
   return true;}
- bool MakePeace(int a,int b){if(!HasContact(a,b)||!AtWar(a,b))return false;var p=Relation(a,b);if(a==0||b==0)war[a==0?b:a]=false;else p.atWar=false;p.peaceUntil=turn+Pacts.Truce;p.exhaustA=p.exhaustB=0;networks=null;DiplomacyEvent(a,b,"Peace agreed: each side keeps what it holds. Ten turns of truce.");return true;}
+ bool MakePeace(int a,int b){if(!HasContact(a,b)||!AtWar(a,b))return false;var p=Relation(a,b);if(a==0||b==0){war[a==0?b:a]=false;if(result==""&&Survives(a==0?b:a))AddRivalCall(a==0?b:a,0,VoicePeace(a==0?b:a));/* the leader has a word to say about it (29 Dec 2026) */}else p.atWar=false;p.peaceUntil=turn+Pacts.Truce;p.exhaustA=p.exhaustB=0;networks=null;DiplomacyEvent(a,b,"Peace agreed: each side keeps what it holds. Ten turns of truce.");return true;}
  public bool SetWar(int other,bool value){return value?DeclareWar(0,other):MakePeace(0,other);}
  public bool SetBorders(int other){if(!HasContact(0,other)||AtWar(0,other))return false;if(Pact(0,other,Pacts.Borders))return EndTreaty(0,other,TreatyKind.Access);return Propose(new DiplomaticOffer{from=0,to=other,kind=TreatyKind.Access}).status==1;}
  public bool OfferPeace(int other){return Propose(new DiplomaticOffer{from=0,to=other,kind=TreatyKind.Peace}).status==1;}

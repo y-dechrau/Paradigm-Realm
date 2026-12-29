@@ -24,7 +24,9 @@ public partial class RealmGame {
    for(int k=0;k<me.tech.Length;k++)me.tech[k]=true;yield return Shot(folder,"faith-"+tag+"-all.bmp",10);
    religionDetail=true;faithsView=true;yield return Frames(4);faithTab=2;yield return Shot(folder,"faith-"+tag+"-beliefs.bmp",10);faithTabScroll=new Vector2(0,520);yield return Shot(folder,"faith-"+tag+"-beliefs-2.bmp",10);
    world.FoundReligion(0,fantasy?12:22);status="";faithTabScroll=Vector2.zero;yield return Shot(folder,"faith-"+tag+"-taught.bmp",10);faithTab=0;yield return Shot(folder,"faith-"+tag+"-overview.bmp",10);
-   religionDetail=false;yield return Shot(folder,"faith-"+tag+"-founded.bmp",10);detailsScreen="";world.RaiseEventForChecks(new FaithEvent{kind=FaithCatalog.ProphetEvent,owner=0,religion=me.founded,city=c.id});yield return Shot(folder,"faith-"+tag+"-event.bmp",10);world.faithEvents.Clear();
+   religionDetail=false;yield return Shot(folder,"faith-"+tag+"-founded.bmp",10);
+   religionTab=1;yield return Shot(folder,"faith-"+tag+"-ways.bmp",10);religionDetail=true;faithsView=false;yield return Shot(folder,"faith-"+tag+"-vows.bmp",10);religionDetail=false;religionTab=0;
+   foreach(int page in new[]{1,3,6}){religionDetail=faithsView=true;faithTab=page;yield return Shot(folder,"faith-"+tag+"-page"+page+".bmp",10);}religionDetail=faithsView=false;detailsScreen="";world.RaiseEventForChecks(new FaithEvent{kind=FaithCatalog.ProphetEvent,owner=0,religion=me.founded,city=c.id});yield return Shot(folder,"faith-"+tag+"-event.bmp",10);world.faithEvents.Clear();
   }
   mainMenu=false;nameSetup=true;setupPage=0;civGroupReal=false;foreach(int civ in new[]{3,FantasyKingdoms.First}){setupCiv=civ;civLoreOpen=true;civLoreScroll=Vector2.zero;yield return Frames(10);yield return Shot(folder,"faith-story-"+civ+".bmp",10);}civLoreOpen=false;
   Application.Quit();

@@ -7,13 +7,17 @@ namespace ParadigmRealm {
 // plus the decision panel for religious events. Older games without modern rules keep the earlier single page (DrawReligionClassic).
 public partial class RealmGame {
  int faithTab,pickFaith=-1,pickCore=-1,pickSocial=-1,pickEconomic=-1,pickAfterlife=0,reformSocial=-1,reformEconomic=-1;
- static readonly string[] FaithTabs={"Overview","Faith Tree","Beliefs","More"};int faithMoreSection;
+ // Two tabs at the top and nothing nested (owner, 29 Dec 2026: "too many tabs within the religion tab"). The six deeper pages of a
+ // faith are opened from a plain list on the first page, and each has a way back. faithTab: 0 the first page, 1-6 one of these.
+ static readonly string[] FaithPages={"","Faith tree","Beliefs and reform","Institutions and policy","Missions and your cities","Faith and other leaders","History"};
+ static readonly string[] FaithPageTexts={"","What your faith teaches, step by step","Choose, found or reform its beliefs","Clergy, church and state","Send missionaries, build with faith","Councils, treaties and holy wars","What has happened to it so far"};
  void DrawReligion(){
   if(!world.modernRules){DrawReligionClassic();return;}
   var me=world.nations[0];
   GUILayout.Label("Faith "+me.faith+"  (+"+world.FaithPerTurn(0)+" a turn)   •   Influence "+me.influence,heading);
-  faithTab=GUILayout.SelectionGrid(faithTab,FaithTabs,6);GUILayout.Space(6);
-  switch(faithTab){case 0:FaithOverview();break;case 1:FaithBeliefs();break;case 2:FaithInstitutions();break;case 3:FaithExpansion();break;case 4:FaithDiplomacy();break;default:FaithHistory();break;}
+  if(faithTab>0){if(GUILayout.Button("◂ Back",button,GUILayout.Width(140)))faithTab=0;}else for(int k=1;k<FaithPages.Length;k++)if(k!=1&&GUILayout.Button(FaithPages[k],button,GUILayout.Width(260)))faithTab=k;
+  if(faithTab==0)FaithOverview();else FaithPage(faithTab);
+
  }
  string Bar(int value,int max=100){int n=Mathf.Clamp(value*20/Math.Max(1,max),0,20);return new string('█',n)+new string('·',20-n)+" "+value;}
  void FaithOverview(){
@@ -129,17 +133,7 @@ public partial class RealmGame {
   GUILayout.Label("Sharing a faith counts +10 in every leader's opinion; persecuting their followers -15; protecting them +5. Agreements between civilisations of one faith are easier to reach.",small);
  }
  void FaithAction(string label,string why,Action act){bool was=GUI.enabled;GUI.enabled=was&&why=="";if(GUILayout.Button(new GUIContent(label,why),button,GUILayout.Width(240)))act();GUI.enabled=was;}
- // The More tab: the detail that used to fill four tabs, one section open at a time (owner request, 8 Nov 2026).
- static readonly string[] FaithMoreNames={"Institutions and policy","Missions and your cities","Faith and other leaders","History"};
- void FaithMore(){
-  GUILayout.Label("Most players never need these; open one when you want the detail.",small);
-  for(int k=0;k<FaithMoreNames.Length;k++){
-   if(GUILayout.Button((faithMoreSection==k?"▾ ":"▸ ")+FaithMoreNames[k],button,GUILayout.Height(30)))faithMoreSection=faithMoreSection==k?-1:k;
-   if(faithMoreSection!=k)continue;GUILayout.Space(4);
-   switch(k){case 0:FaithInstitutions();break;case 1:FaithExpansion();break;case 2:FaithDiplomacy();break;default:FaithHistory();break;}
-   GUILayout.Space(8);
-  }
- }
+ void FaithPage(int page){switch(page){case 1:DrawFaithTree();break;case 2:FaithBeliefs();break;case 3:FaithInstitutions();break;case 4:FaithExpansion();break;case 5:FaithDiplomacy();break;default:FaithHistory();break;}}
  void FaithHistory(){
   GUILayout.Label("Religious history",heading);
   foreach(var e in world.faithEvents)GUILayout.Label("Awaiting your decision: "+FaithCatalog.EventNames[e.kind],body);

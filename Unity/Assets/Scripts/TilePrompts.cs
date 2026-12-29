@@ -8,7 +8,7 @@ namespace ParadigmRealm {
 public partial class RealmGame {
  int foundStage,foundUnit=-1;string foundName="",foundProblem="";
  bool tilePicker;int pickerX,pickerY;Vector2 pickerAt;
- bool PromptOpen(){return GameEndOpen()||StoryOpen()||MasteryPanelOpen()||gateScene!=null||gatePanel!=null||CampPanelOpen()||SitePanelOpen()||ValleyTalkOpen()||ComposeOpen()||DebtAdviserOpen()||foundStage>0||oldRoadUnit!=-1||tilePicker||GuidePromptOpen()||FaithPromptOpen()||WayPromptOpen()||lessonBook||(!tutorialGame&&tutorialOn&&tutorialStep==0&&!tutorialMinimised&&world!=null&&world.result=="");}
+ bool PromptOpen(){return GameEndOpen()||StoryOpen()||GoalPageOpen()||MasteryPanelOpen()||gateScene!=null||gatePanel!=null||CampPanelOpen()||SitePanelOpen()||ValleyTalkOpen()||ComposeOpen()||DebtAdviserOpen()||foundStage>0||oldRoadUnit!=-1||tilePicker||GuidePromptOpen()||FaithPromptOpen()||WayPromptOpen()||lessonBook||(!tutorialGame&&tutorialOn&&tutorialStep==0&&!tutorialMinimised&&world!=null&&world.result=="");}
  void Found(){
   var u=Selected();string reason=world.FoundReason(u);
   if(u==null||reason!=""){status=reason==""?"Select a Settler first.":reason;return;}
