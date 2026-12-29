@@ -190,9 +190,9 @@ namespace ParadigmRealm
                     if(known==null){GUI.color=MistDeep;GUI.DrawTexture(r,IsoPicture(4,5,0));GUI.color=old;continue;}
                     bool shaded=known.owner!=c.owner&&(scrollX||world.Distance(c.x,c.y,t.x,t.y)>show);
                     // The tile exactly as the main map paints it (farms, farmsteads, trees, mines, resources, the city).
-                    if(LookOnMap){DrawTileGround(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy,s,frame,true,false);LookCityCell(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy,shaded);}else DrawTileScene(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy,s,frame);
+                    if(LookOnMap){DrawTileGround(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy,s,frame,!shaded,false,shaded);LookCityCell(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy,shaded);}else DrawTileScene(t,known,world.Visible(t.x,t.y),c.x+dx,c.y+dy,sx,sy,s,frame);
                     // Once the view scrolls there is no soft edge to fade the land out, so land outside the territory is shaded.
-                    if(shaded){GUI.color=new Color(.04f,.05f,.08f,.55f);GUI.DrawTexture(new Rect(r.x-.6f,r.y-.6f,r.width+1.2f,r.height+1.2f),IsoPicture(4,9,0));/* a little over the tile, so no bright line of the grid shows between shaded tiles (owner, 23 Dec 2026) */}
+                    if(shaded&&!LookOnMap){GUI.color=new Color(.04f,.05f,.08f,.55f);GUI.DrawTexture(new Rect(r.x-.6f,r.y-.6f,r.width+1.2f,r.height+1.2f),IsoPicture(4,9,0));/* the new look paints the land itself darker (LandShade) */}
                     GUI.color=old;continue;
                 }
                 // Second pass: the city's markers, over all the scenery.
