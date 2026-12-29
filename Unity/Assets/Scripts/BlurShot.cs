@@ -77,6 +77,17 @@ public partial class RealmGame {
    foreach(var t in picks){isoWidth=128;FocusTile(t.x,t.y);yield return Frames(80);Quiet();Debug.Log("PROBEINFO bridge picture "+z+" ways "+world.OldBridgeWays(t,t)+" terrain "+t.terrain+(z<own?" of the save itself":""));yield return Shot(folder,"bridge-"+(z++)+".bmp",10);}
    Application.Quit();yield break;
   }
+  // "-blurFarm": farmland of seven tiles on every kind of ground, one with a road through it, at the zooms the map is played at; in the copy only.
+  if(args.Contains("-blurFarm"))
+  {
+   if(world.animals!=null)world.animals.Clear();if(world.raiders!=null)world.raiders.Clear();world.seeAll=true;foreach(var t in world.tiles)if(t.realm==0)t.seen=true;var picks=new List<Tile>();
+   Func<Tile,IEnumerable<Tile>> ring=t=>Enumerable.Range(0,6).Select(k=>world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k])).Where(n=>n!=null);
+   foreach(int land in new[]{0,3,20,16,8,2,7}){var spot=world.tiles.Where(t=>t.realm==0&&t.terrain==land&&t.oldSite==0&&t.gateLink==0&&t.y>12&&t.y<world.Height-12&&!world.cities.Any(c=>world.Distance(c.x,c.y,t.x,t.y)<3)&&!picks.Any(p=>world.Distance(p.x,p.y,t.x,t.y)<7)).OrderByDescending(t=>ring(t).Count(n=>n.terrain==land||land==7&&n.terrain==0||land==2&&n.terrain==0)*2+(t.y>=40?1:0)).FirstOrDefault();if(spot==null)continue;picks.Add(spot);
+    int q=0;foreach(var f in new[]{spot}.Concat(ring(spot))){if(PixelArt.IsWater(f.terrain)||World.IsImpassable(f.terrain)||f.terrain==1||f.oldSite!=0||f.gateLink!=0)continue;f.farm=f.rememberedFarm=true;f.mine=false;f.resource=0;f.woods=0;f.oldWay=0;f.road=f.rememberedRoad=land==0&&(q==0||q==1||q==4);q++;}}
+   world.Reveal();foreach(var a in world.tiles)if(a.seen)a.rememberedTerrain=a.terrain;ClearFields();ClearIso();FocusTile(picks[0].x,picks[0].y);yield return Frames(60);
+   for(int n=0;n<picks.Count;n++)foreach(int zoom in n==0?new[]{48,64,90,128,200}:new[]{90,128}){isoWidth=zoom;FocusTile(picks[n].x,picks[n].y);yield return Frames(70);Quiet();yield return Shot(folder,"farm-"+n+"-"+zoom+".bmp",10);}
+   Debug.Log("PROBEINFO farms "+string.Join(" ",picks.Select(p=>World.TerrainNames[p.terrain]).ToArray()));Application.Quit();yield break;
+  }
   // "-blurOre": two river tiles and the two tallest hills of the player's land are given a farm and a deposit, in the copy only.
   if(args.Contains("-blurOre"))
   {

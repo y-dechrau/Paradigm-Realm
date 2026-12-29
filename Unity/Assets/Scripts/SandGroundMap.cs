@@ -13,7 +13,7 @@ public static partial class PixelArt {
 public partial class RealmGame {
  // The map's side of the desert sand (SandGround.cs), kept as the fields are (FarmFieldsMap.cs): one picture for each desert tile looked
  // at, for the zoom last seen, painted on a worker thread; the one before is shown until the new one is ready.
- sealed class SandShown{public float due,used;public int shut=-1,round,kind=-1;public int[] lands;public long sig;public Texture2D tex;public double scale;public Task<uint[]> job;public SandGround.Site next;public long nextSig;}
+ sealed class SandShown{public bool whole;/* its picture leaves no hole */public float due,used;public int shut=-1,round,kind=-1;public int[] lands;public long sig;public Texture2D tex;public double scale;public Task<uint[]> job;public SandGround.Site next;public long nextSig;}
  readonly Dictionary<int,SandShown> sands=new Dictionary<int,SandShown>();World sandsWorld;int[] sandJobs=new int[1];float sandSwept;internal int sandsPainted,sandsDrawn;
  void ClearSands(){foreach(var e in sands.Values)if(e.tex!=null)Destroy(e.tex);sands.Clear();sandJobs=new int[1];}
  // What the player knows round a tile of painted ground. shut: the neighbours that are not painted land (bits 0-8 the nine tiles, 9-14
@@ -55,12 +55,15 @@ public partial class RealmGame {
  {
   int t=IsoKnownTerrain(source);if(t!=2&&t!=5)return GroundKindOf(source);SandShown e;if(sandsWorld==world&&sands.TryGetValue(source.y*world.Width+source.x,out e)&&e.kind>=0&&Time.realtimeSinceStartup<e.due)return e.kind;return GroundKindOf(source);
  }
+ // Whether the painted ground covers the whole of this tile. The old picture beneath is not drawn then: its stepped edge reached a little
+ // over the tile above and showed on farms there as a row of dots (29 Dec 2026).
+ bool GroundWhole(Tile source){SandShown e;return sandsWorld==world&&sands.TryGetValue(source.y*world.Width+source.x,out e)&&e.tex!=null&&e.whole&&e.job==null;/* one being repainted may be about to show a shore */}
  void DrawSand(Tile source,Rect ground)
  {
   if(Event.current.type!=EventType.Repaint)return;int mine=GroundKindNow(source);if(mine<0&&(!PixelArt.IsWater(IsoKnownTerrain(source))||PixelArt.Skin==2))return;bool stream=IsoKnownTerrain(source)==7,painted=stream&&PixelArt.Skin!=2;/* the Depths keep the old river, which is part of the ground beneath: the turf ends at its banks */int own=stream&&!painted?RiverMaskOf(source):0;if(sandsWorld!=world){ClearSands();sandsWorld=world;}
   int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;SandShown e;if(!sands.TryGetValue(cell,out e)){e=new SandShown();sands[cell]=e;}e.used=now;
   if(now>=e.due){e.due=now+.6f+(cell%13)*.03f;e.kind=mine;e.shut=GroundLook(source,mine,out e.lands);e.round=0;if(e.lands!=null)foreach(int k in e.lands)e.round=e.round*17+k+1;}
-  if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{if(e.tex!=null)Destroy(e.tex);var cv=new PixelCanvas(SandGround.Wide(e.next),SandGround.Tallness(e.next));Array.Copy(e.job.Result,cv.p,cv.p.Length);e.tex=PixelTexture(cv);e.scale=e.next.scale;e.sig=e.nextSig;sandsPainted++;}e.job=null;}
+  if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{if(e.tex!=null)Destroy(e.tex);var cv=new PixelCanvas(SandGround.Wide(e.next),SandGround.Tallness(e.next));Array.Copy(e.job.Result,cv.p,cv.p.Length);e.tex=PixelTexture(cv);e.whole=e.next.room==null&&e.next.ends==null&&e.next.kind>=0;e.scale=e.next.scale;e.sig=e.nextSig;sandsPainted++;}e.job=null;}
   Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;long sig=((e.shut+1L)*1000003+(long)(scale*1000))*31+mine+own*37L+e.round*7368787L;
   if(sig!=e.sig&&e.job==null&&Volatile.Read(ref sandJobs[0])<16)
   {

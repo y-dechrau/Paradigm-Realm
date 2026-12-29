@@ -17,6 +17,7 @@ namespace ParadigmRealm
 public static class FarmFields
 {
  public const int Room=10,RW=64+2*Room,RH=40+2*Room;// the grid that says how far the nearest water, hill or river is
+ public const double Rim=22;// how far a tile's fields reach: past the stepped edge of its own old ground, which the row before would show in dots (29 Dec 2026)
  public const double Side=33,High=21;// a picture reaches a pixel past its tile, under its neighbours'
  public sealed class Site
  {
@@ -36,7 +37,7 @@ public static class FarmFields
  {
   double x=gx/sx,y=gy/sy;int ix=(int)Math.Floor(x),iy=(int)Math.Floor(y),i1=ix+1;double fx=x-ix,fy=y-iy;if(round>0){int n=(int)Math.Round(round/sx);ix=((ix%n)+n)%n;i1=((i1%n)+n)%n;}fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);double a=Hash(ix,iy,s),b=Hash(i1,iy,s),c=Hash(ix,iy+1,s),d=Hash(i1,iy+1,s);return (a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy;
  }
- struct Plot{public double x,y,mx,my,turnX,turnY,tone;public int kind,id;public bool farm;}
+ struct Plot{public double x,y,mx,my,turnX,turnY,tone,dye;public int kind,id;public bool farm;}
  struct Tree{public double x,y,r,turn;}// a hedgerow tree, or one alone in a field: where its foot stands and how wide its crown is
  sealed class Layout{public Plot[] plots;public Tree[] trees;public double ox,oy;public Site s;}
  static int Round(int c,Site s,int per){if(s.width<=0)return c;int n=s.width*per;return ((c%n)+n)%n;}
@@ -55,7 +56,7 @@ public static class FarmFields
    p.farm=s.farm[Tile(p.x,p.y)];// whose land the plot is: the tile's its own middle lies in
    double kind=Hash(m,r,969);p.kind=kind<.32?0:kind<.55?1:kind<.71?2:kind<.81?3:kind<.89?4:5;
    // Rows run along one side of the field or the other, a little off, and never quite level or upright on the screen's own grid.
-   double a=Lean+(Hash(m,r,971)<.6?0:Math.PI/2)+(Hash(m,r,977)-.5)*.16;p.turnX=Math.Cos(a);p.turnY=Math.Sin(a);p.tone=.95+.1*Hash(m,r,973);l.plots[n++]=p;
+   double a=Lean+(Hash(m,r,971)<.6?0:Math.PI/2)+(Hash(m,r,977)-.5)*.16;p.turnX=Math.Cos(a);p.turnY=Math.Sin(a);p.tone=.98+.04*Hash(m,r,973);p.dye=Hash(m,r,974);l.plots[n++]=p;
   }
   // Trees: dealt over the world, kept where one falls on a hedge (more along some hedges than others) or, rarely, out in a field.
   int i0=(int)Math.Floor((l.ox-Side-9)/TW),i1=(int)Math.Floor((l.ox+Side+9)/TW),j0=(int)Math.Floor((l.oy-High-9)/TH),j1=(int)Math.Floor((l.oy+High+9)/TH);var trees=new System.Collections.Generic.List<Tree>();double round=s.width*64;
@@ -100,7 +101,12 @@ public static class FarmFields
  // from a short ramp of four tones (light, middle, dark, deep) and a tone is never blended: where light changes, the next tone
  // of the ramp is dithered in, pixel by pixel, as the painted trees and ground are; hedges and trees use the trees' own ramp and
  // line; and the picture is painted at the art's own two pixels to a design pixel at every zoom, not at the screen's.
- public const double Texel=2;
+ // Owner, 29 Dec 2026: "i think the farm sprites need to sharpen up as well". The picture had been painted at two pixels to a design pixel
+ // and stretched or shrunk to the zoom, which smeared it and let the grass through in dotted lines where two tiles meet. It is painted at
+ // the screen's own pixels now, each taking the whole tone of the half design pixel it lies on, as the ground is (SandGround.Snap). The
+ // drawing is crisper too, on ChatGPT's advice: closer, unbroken furrows with hardly any dither, slimmer hedges with one dark side, and
+ // crowns made of clumps of leaves.
+ public const double Texel=2;// texels to a design pixel
  static uint Deep(uint c){return C((int)((c>>16&255)*.56+12),(int)((c>>8&255)*.56+20),(int)((c&255)*.56+20));}
  static readonly uint WheatA=C(214,184,100),WheatB=C(184,148,72),WheatC=C(140,104,52),LeafA=C(140,160,78),LeafB=C(108,132,62),LeafC=C(72,98,48),SoilA=C(158,118,78),SoilB=C(126,90,60),SoilC=C(88,62,44),StubA=C(196,172,110),StubB=C(170,144,90),StubC=C(128,100,58),GrassA=C(128,146,70),GrassB=C(104,124,58),GrassC=C(76,98,48),
   TreeHi=C(104,146,74),TreeA=C(72,120,72),TreeB=C(44,88,62),TreeC=C(34,64,52),HedgeA=C(88,136,72),HedgeB=C(56,104,68),HedgeC=C(38,72,54),Ink=C(22,36,36),Track=C(172,144,98),TrackB=C(136,108,74);
@@ -112,29 +118,41 @@ public static class FarmFields
   uint[] r=kind==0?WheatR:kind==1?LeafR:kind==2?SoilR:kind==3?StubR:GrassR;int i=c==r[0]?0:c==r[1]?1:c==r[2]?2:-1;
   if(i<0)return Lit(c,shade<.7?.66:shade<.88?.84:1);
   int tx=(int)Math.Floor(gx*Texel),ty=(int)Math.Floor(gy*Texel);if(round>0){int n=(int)(round*Texel);tx=((tx%n)+n)%n;}
-  double d=.6*Hash(tx>>1,ty>>1,971)+.4*Hash(tx,ty,972),level=i+(1-shade)*3.3+(d-.5)*1.05;int q=(int)Math.Floor(level+.5);return r[q<0?0:q>3?3:q];
+  double d=Hash(tx>>1,ty>>1,971),level=i+(1-shade)*3.3+(d-.5)*.25;int q=(int)Math.Floor(level+.5);return r[q<0?0:q>3?3:q];
  }
  const uint Shadow=0x5c0c1406u;// what a hedge or tree throws on ground that is not a field
+ // Whether a pixel of the screen is this tile's to paint: as far as the ground is painted (SandGround.Paint) to the very pixel, or that shows
+ // in dots along the edge; and a little further over a neighbour, but never over the end of its road.
+ static bool Mine(Site s,double x,double y){double far=Math.Abs(y)+Math.Abs(x)*10/32;if(far>Rim||Math.Abs(x)>33)return false;if(far<=21)return true;int on=Tile(x,y);return on==6||!s.road[on];}
+ static double Snap(double v){return (Math.Floor(v*Texel)+.5)/Texel;}// a tile's middle lies on a whole design pixel, so neighbours snap alike
  public static int Wide(Site s){return Math.Max(1,(int)Math.Ceiling(2*Side*s.scale));}
  public static int Tallness(Site s){return Math.Max(1,(int)Math.Ceiling(2*High*s.scale));}
- public static uint[] Paint(Site s)
+ public static uint[] Paint(Site s,bool past=false)// past: a little past its edge, for a picture that is cut to the screen's pixels afterwards
  {
-  var l=Lay(s);int w=Wide(s),h=Tallness(s);var o=new uint[w*h];double k=s.scale,step=1/k;
-  for(int py=0;py<h;py++)for(int px=0;px<w;px++)
+  int w=Wide(s),h=Tallness(s);var o=new uint[w*h];double k=s.scale,step=1/k;
+  if(k>Texel)
   {
-   double x=(px+.5)*step-Side,y=(py+.5)*step-High;if(Math.Abs(y)+Math.Abs(x)*10/32>21||Math.Abs(x)>33)continue;
-   bool soft;uint c=Sample(l,x,y,k,out soft);
-   // Crops and trees keep their hard pixels; only lines between plots are smoothed, and everything when a tile is very small.
-   if(k<1.1){int a=0,r=0,g=0,b=0;bool no;for(int i=0;i<4;i++){uint q=Sample(l,x+((i&1)-.5)*step*.5,y+((i>>1)-.5)*step*.5,k,out no);int qa=(int)(q>>24);a+=qa;r+=(int)(q>>16&255)*qa;g+=(int)(q>>8&255)*qa;b+=(int)(q&255)*qa;}if(a==0)continue;c=(uint)(a/4)<<24|(uint)(r/a)<<16|(uint)(g/a)<<8|(uint)(b/a);}
-   o[py*w+px]=c;
+   // Nearer than the art's own size: painted once at that size, and each pixel of the screen takes the texel it lies on.
+   var at=new Site{col=s.col,row=s.row,width=s.width,farm=s.farm,road=s.road,room=s.room,scale=Texel};var t=Paint(at,true);int tw=Wide(at),th=Tallness(at);
+   for(int py=0;py<h;py++)for(int px=0;px<w;px++){if(!Mine(s,(px+.5)*step-Side,(py+.5)*step-High))continue;int c=(int)((px+.5)*step*Texel),r=(int)((py+.5)*step*Texel);if(c<tw&&r<th)o[py*w+px]=t[r*tw+c];}
+   return o;
+  }
+  var l=Lay(s);
+  var near=new uint[4];for(int py=0;py<h;py++)for(int px=0;px<w;px++)
+  {
+   double x=(px+.5)*step-Side,y=(py+.5)*step-High;if(past?Math.Abs(y)+Math.Abs(x)*10/32>Rim+1:!Mine(s,x,y))continue;
+   if(k>=1.5){o[py*w+px]=Sample(l,Snap(x),Snap(y),k);continue;}
+   // Further off a pixel covers several texels: it takes the one of them that is likest to them all, a whole tone still and never a blend.
+   int a=0,r=0,g=0,b=0;for(int i=0;i<4;i++){uint q=near[i]=Sample(l,Snap(x+((i&1)-.5)*step*.5),Snap(y+((i>>1)-.5)*step*.5),k);int qa=(int)(q>>24);a+=qa;r+=(int)(q>>16&255)*qa;g+=(int)(q>>8&255)*qa;b+=(int)(q&255)*qa;}
+   int best=0;long least=long.MaxValue;for(int i=0;i<4;i++){uint q=near[i];long qa=q>>24,da=qa*4-a,dr=(q>>16&255)*qa*4-r,dg=(q>>8&255)*qa*4-g,db=(q&255)*qa*4-b,d=da*da*20000+dr*dr+dg*dg+db*db;if(d<least){least=d;best=i;}}o[py*w+px]=near[best];
   }
   return o;
  }
  // Light comes from the upper left, as on the rest of the map: hedges and trees have a lit side, a dark side and a line round them,
  // and throw a shadow to the lower right.
- static uint Sample(Layout l,double x,double y,double k,out bool soft)
+ static uint Sample(Layout l,double x,double y,double k)
  {
-  soft=false;double room=RoomAt(l.s,x,y);if(room<1.1)return 0;double gx=l.ox+x,gy=l.oy+y,round=l.s.width*64,least=.55/k;
+  double room=RoomAt(l.s,x,y);if(room<1.1)return 0;double gx=l.ox+x,gy=l.oy+y,round=l.s.width*64,least=.55/k;
   // Trees stand over everything; the one whose foot is lowest is in front. dim: a tree's shadow lies here.
   var ts=l.trees;int top=-1;double td=0,tdx=0,tdy=0;bool dim=false;
   for(int i=0;i<ts.Length;i++)
@@ -146,9 +164,11 @@ public static class FarmFields
   }
   if(top>=0)
   {
-   double rim=Math.Max(.2,1.05/(k*ts[top].r)),leaf=Noise(gx,gy,1.6,1.28,1001,round),light=-tdx*.6-tdy*.8;if(rim>.6)return TreeB;
-   if(td>1-rim)return light>.3&&leaf>.6?TreeA:Ink;// sunlit tips break the line
-   light+=(leaf-.5)*.9;return light>.5?TreeHi:light>.08?TreeA:light>-.42?TreeB:TreeC;
+   double rim=Math.Max(.2,1.05/(k*ts[top].r)),light=-tdx*.6-tdy*.8,leaf=Noise(gx,gy,1.6,1.28,1001,round);if(rim>.6)return light>.3?TreeA:TreeB;
+   // The crown is three clumps of leaves, the lowest in front, each with its own lit top and dark foot.
+   if(k>1.2)for(int i=2;i>=0;i--){double turn=ts[top].turn+i*2.1,qx=(tdx-(i==2?.02:i==1?.36:-.36))/.62,qy=(tdy-(i==2?.34:i==1?-.12:-.2)-.1*Math.Sin(turn))/.6,q2=qx*qx+qy*qy;if(q2<1||i==0){light=q2>.62&&qy>.1?-.6:light*.35-qx*.45-qy*.75;break;}}
+   if(td>1-rim)return -tdx*.6-tdy*.8>.45&&leaf>.5?TreeA:Ink;// sunlit tips break the line
+   light+=(leaf-.5)*.35;return light>.5?TreeHi:light>.08?TreeA:light>-.42?TreeB:TreeC;
   }
   int a,b;double line,nx,ny;At(l,x,y,out a,out b,out line,out nx,out ny);var p=l.plots[a];var q=l.plots[b];
   // Which way the nearest line lies: to the upper left of here, its hedge's shadow falls on this ground.
@@ -156,12 +176,11 @@ public static class FarmFields
   if(!p.farm)
   {
    // Open land beside a field: the outer half of the hedge round the farmland, and its shadow.
-   if(q.farm){double outer=Math.Max(least,.8+(bush-.35)*.7);if(line<outer){soft=line>outer-1.2/k;return Hedge(line,outer,toward,bush,k,dim);}if(toward>.1&&line<outer+2.2){soft=true;return Shadow;}}
+   if(q.farm){double outer=Math.Max(least,.8+(bush-.35)*.7);if(line<outer)return Hedge(line,outer,toward,bush,k,dim);if(toward>.1&&line<outer+2)return Shadow;}
    return dim?Shadow:0;
   }
-  bool edge=!q.farm;double thick=Math.Max(least,(edge?1.9:1.55)+(bush-.35)*.9);
-  if(room<2.4){soft=true;line=Math.Min(line,(room-1.1)*.8);edge=true;thick=Math.Max(least,1);toward=.3;}
-  soft|=line<thick+1.2/k&&line>thick-1.2/k;
+  bool edge=!q.farm;double thick=Math.Max(least,(edge?1.6:1.25)+(bush-.35)*.7);
+  if(room<2.4){line=Math.Min(line,(room-1.1)*.8);edge=true;thick=Math.Max(least,1);toward=.3;}
   if(line<thick)
   {
    if(!edge&&Noise(gx,gy,64/13.0,4,Pair(p,q),round)>.9)return Lit(line>thick-Math.Max(.3,.9/k)?TrackB:Track,dim?.72:1);// a gate, and the trodden way through it
@@ -169,16 +188,16 @@ public static class FarmFields
   }
   // The field itself. Its tone drifts a little; the hedge to its upper left throws a shadow on it; a headland runs round it,
   // where nothing is sown in rows.
-  double inside=line-thick,shade=p.tone*(.94+.12*Noise(gx,gy,64/3.0,15,987,round));bool head=inside<1.5;
-  if(toward>.1&&inside<2.6)shade*=inside<1.4?.64:.82;else if(head)shade*=toward<-.25?1.04:.93;if(dim)shade*=.68;
+  double inside=line-thick,shade=p.tone*(.97+.06*Noise(gx,gy,64/3.0,15,987,round));bool head=inside<1.5;
+  if(toward>.1&&inside<1.6)shade*=.68;if(dim)shade*=.68;
   // Rows: so many units apart, but never closer than three pixels of the screen; counted from the field's middle, so every tile agrees.
-  double ux=x-p.mx,uy=y-p.my,u=ux*p.turnX+uy*Tall*p.turnY,v=-ux*p.turnY+uy*Tall*p.turnX,grain=Hash((int)Math.Floor(ux*k*.5),(int)Math.Floor(uy*k*.5),965);uint c;
-  if(p.kind==0){double f=Part(u/Math.Max(4.2,3.4/k));c=head?WheatB:f<.2?WheatC:f<.62?WheatA:WheatB;if(grain>.86)c=WheatB;}
-  else if(p.kind==1){double f=Part(u/Math.Max(4.4,3.6/k)),g=Part(v/Math.Max(3.2,3/k));c=head?LeafB:f<.64?(g<.26?LeafB:f<.3?LeafA:LeafB):LeafC;}
-  else if(p.kind==2){double f=Part(u/Math.Max(3.6,3.2/k));c=head?SoilB:f<.46?SoilA:f<.8?SoilB:SoilC;if(grain>.93)c=SoilA;}
+  double ux=x-p.mx,uy=y-p.my,u=ux*p.turnX+uy*Tall*p.turnY,v=-ux*p.turnY+uy*Tall*p.turnX,least3=3.1*Math.Sqrt(p.turnX*p.turnX+Tall*Tall*p.turnY*p.turnY)/k;/* rows are never closer than three pixels of the screen, whichever way they run */uint c;
+  if(p.kind==0){double f=Part(u/Math.Max(3.6,least3));c=head?WheatB:f<.22?WheatC:f<.6?WheatA:WheatB;}
+  else if(p.kind==1){double f=Part(u/Math.Max(3.8,least3)),g=Part(v/2.6);c=head?LeafB:f<.24?LeafC:f<.62?(k>1.5&&g<.3?LeafB:LeafA):LeafB;/* a row of plants, each a tuft */}
+  else if(p.kind==2){double f=Part(u/Math.Max(3.2,least3));c=head?SoilB:f<.24?SoilC:f<.56?SoilA:SoilB;}
   else if(p.kind==3)
   {
-   double f=Part(u/Math.Max(4.2,3.2/k));c=f<.72||head?StubA:StubB;double m=Part(u/7.5)-.5,n=Part(v/8.5)-.5,d=m*m*56+n*n*72,lit=-(m*p.turnX-n*p.turnY)*.55-(m*p.turnY+n*p.turnX)*.83;// stooks, and the shadow each throws
+   double f=Part(u/Math.Max(3.4,least3));c=f<.78||head||k<1.2?StubA:StubB;double m=Part(u/7.5)-.5,n=Part(v/8.5)-.5,d=m*m*56+n*n*72,lit=-(m*p.turnX-n*p.turnY)*.55-(m*p.turnY+n*p.turnX)*.83;// stooks, and the shadow each throws
    if(inside>2.6){if(d<2.3)c=lit>0?WheatA:WheatC;else if(d<4.6&&lit<-.05)c=StubC;}
   }
   else if(p.kind==4)
@@ -188,13 +207,13 @@ public static class FarmFields
    if(inside>1.6){if(d<2){double rim=Math.Max(.5,1/k);c=d>2-rim&&k>1.6?(lit>.45?TreeA:Ink):lit>.3?TreeHi:lit>-.1?TreeA:lit>-.5?TreeB:TreeC;return Lit(c,dim?.8:1);}if(sx*sx+sy*sy<3.4)c=GrassC;}
   }
   else{double t=Noise(gx,gy,2.56,1.8,989,round);c=t>.8?GrassC:t<.3?GrassA:GrassB;}
-  return Toned(p.kind,c,shade,gx,gy,round);
+  c=Toned(p.kind,c,shade,gx,gy,round);return p.dye<.34?Lit(c,.94):p.dye>.67?Lit(c,1.05):c;// one field is a little darker than the next, all over
  }
  // A hedge, seen across: a dark line along each side, the side toward the light bright with sunlit tips, the far side deep green.
  static uint Hedge(double line,double thick,double toward,double bush,double k,bool dim)
  {
-  double across=line/thick,rim=Math.Max(.28,(toward>.2?1.5:.95)/(k*thick)),light=-toward*across+(bush-.5)*1.2;uint c;
-  if(thick*k>1.6&&across>1-rim)c=toward<-.2&&bush>.62?HedgeA:Ink;else c=light>.3?HedgeA:light>-.2?HedgeB:HedgeC;
+  double across=line/thick,rim=Math.Max(.28,(toward>.2?1.5:.95)/(k*thick)),light=-toward*across+(bush-.5)*.8;uint c;
+  if(thick*k>1.6&&across>1-rim)c=toward>-.05?Ink:bush>.42?HedgeA:HedgeC;/* one dark side, away from the light; the other is broken by sunlit tips */else c=light>.3?HedgeA:light>-.2?HedgeB:HedgeC;
   return dim?Lit(c,.74):c;
  }
  static double Part(double v){return v-Math.Floor(v);}

@@ -83,6 +83,17 @@ public partial class RealmGame {
   catch(Exception e){Debug.LogWarning("Farm picture "+name+" could not be read for its road: "+e.Message);d=null;}
   farmKeepOffs[name]=d;return d;
  }
+ // A picture brought down to the fields' own pixels: each keeps the likeliest of the tones under it, and is there or is not (29 Dec 2026).
+ internal static PixelCanvas FieldPixels(PixelCanvas from,int step)
+ {
+  var o=new PixelCanvas(from.w/step,from.h/step);
+  for(int y=0;y<o.h;y++)for(int x=0;x<o.w;x++)
+  {
+   long a=0,r=0,g=0,b=0;for(int j=0;j<step;j++)for(int i=0;i<step;i++){uint c=from.p[(y*step+j)*from.w+x*step+i];long q=c>>24;a+=q;r+=(c>>16&255)*q;g+=(c>>8&255)*q;b+=(c&255)*q;}if(a*2<step*step*255L)continue;
+   r/=a;g/=a;b/=a;uint best=0;long least=long.MaxValue;for(int j=0;j<step;j++)for(int i=0;i<step;i++){uint c=from.p[(y*step+j)*from.w+x*step+i];if((c>>24)<128)continue;long dr=(c>>16&255)-r,dg=(c>>8&255)-g,db=(c&255)-b,d=dr*dr+dg*dg+db*db;if(d<least){least=d;best=c;}}if(best!=0)o.p[y*o.w+x]=best|0xff000000u;
+  }
+  return o;
+ }
  // The road picture for a farmed tile, or null where the ordinary road is right (no farm picture, no road leaving the tile).
  Texture2D FarmRoadPicture(Tile t,int mask)
  {
@@ -91,7 +102,7 @@ public partial class RealmGame {
   // Each farm's road is its own, so they are made a few to a frame; the ordinary road stands in until then.
   if(Time.frameCount!=farmRoadFrame){farmRoadFrame=Time.frameCount;farmRoadClock.Restart();}else if(farmRoadClock.ElapsedMilliseconds>=8)return null;
   if(farmRoadPictures.Count>1000){foreach(var old in farmRoadPictures.Values)if(old!=null)Destroy(old);farmRoadPictures.Clear();}
-  tex=SoftTexture(PixelArt.FarmRoad(name,keepOff,mask,era,PixelArt.RoadFine));farmRoadPictures[key]=tex;return tex;
+  tex=PixelTexture(FieldPixels(PixelArt.FarmRoad(name,keepOff,mask,era,PixelArt.RoadFine),PixelArt.RoadFine/(int)FarmFields.Texel));/* as crisp as the fields it runs between */farmRoadPictures[key]=tex;return tex;
  }
 }
 }

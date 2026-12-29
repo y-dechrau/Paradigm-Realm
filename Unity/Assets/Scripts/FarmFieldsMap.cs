@@ -21,7 +21,7 @@ public static partial class PixelArt {
 public partial class RealmGame {
  // The map's side of the fields (FarmFields.cs). One entry for each tile looked at: its picture for the zoom last seen, painted on a
  // worker thread; until a new one is ready the one before is shown. Only what the player knows to be farmed is drawn.
- sealed class FieldShown{public FarmFields.Site site;public long sig,shape;public float due,used;public Texture2D tex;public double scale;public Task<uint[]> job;public FarmFields.Site next;public long nextSig;}
+ sealed class FieldShown{public double zoom;public float zoomed,began;public long shown,nextShape;/* the zoom last asked for and since when; when its last painting began; the shape on show */public FarmFields.Site site;public long sig,shape;public float due,used;public Texture2D tex;public double scale;public Task<uint[]> job;public FarmFields.Site next;public long nextSig;}
  readonly Dictionary<int,FieldShown> fields=new Dictionary<int,FieldShown>();World fieldsWorld;int[] fieldJobs=new int[1];float fieldSwept;internal int fieldsPainted,fieldsDrawn;
  void ClearFields(){foreach(var e in fields.Values)if(e.tex!=null)Destroy(e.tex);fields.Clear();farmKeepOffs.Clear();foreach(var r in farmRoadPictures.Values)if(r!=null)Destroy(r);farmRoadPictures.Clear();fieldJobs=new int[1];}
  // Level farmland: a hill's farm is terraced (HillRelief.cs), and a town or gateway has no field under it.
@@ -62,16 +62,18 @@ public partial class RealmGame {
  void DrawFields(Tile source,Rect ground)
  {
   if(Event.current.type!=EventType.Repaint)return;var e=FieldsOf(source);
-  if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{if(e.tex!=null)Destroy(e.tex);var cv=new PixelCanvas(FarmFields.Wide(e.next),FarmFields.Tallness(e.next));Array.Copy(e.job.Result,cv.p,cv.p.Length);e.tex=SoftTexture(cv);e.tex.mipMapBias=-.5f;e.scale=e.next.scale;e.sig=e.nextSig;fieldsPainted++;}e.job=null;}
-  if(e.site==null)return;Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double k=Math.Round((b.x-a.x)/64.0*1000)/1000;if(k<=0)return;/* painted once at the art's own two pixels to a design pixel, whatever the zoom (20 Dec 2026, night): the picture is enlarged or reduced as the painted trees and ground are, so the fields keep the same pixels as everything round them */long sig=e.shape*31+(long)(FarmFields.Texel*1000);
-  if(sig!=e.sig&&e.job==null&&Volatile.Read(ref fieldJobs[0])<16)
+  if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{if(e.tex!=null)Destroy(e.tex);var cv=new PixelCanvas(FarmFields.Wide(e.next),FarmFields.Tallness(e.next));Array.Copy(e.job.Result,cv.p,cv.p.Length);e.tex=PixelTexture(cv);e.scale=e.next.scale;e.sig=e.nextSig;e.shown=e.nextShape;fieldsPainted++;}e.job=null;}
+  if(e.site==null)return;Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double k=Math.Round((b.x-a.x)/64.0*1000)/1000;if(k<=0)return;/* painted for the zoom it is seen at and drawn pixel for pixel, as the ground is; meanwhile the last one is shown (29 Dec 2026) */long sig=e.shape*31+(long)(k*1000);
+  // While the zoom is moving the picture already there is stretched; it is painted anew once the zoom rests, not at every step (ChatGPT's review).
+  float at=Time.realtimeSinceStartup;if(e.zoom!=k){e.zoom=k;e.zoomed=at;}bool rested=e.tex==null||e.shown!=e.shape||at-e.zoomed>.1f||at-e.began>.6f;
+  if(sig!=e.sig&&e.job==null&&rested&&Volatile.Read(ref fieldJobs[0])<16)
   {
-   var s=new FarmFields.Site{col=e.site.col,row=e.site.row,width=e.site.width,farm=e.site.farm,road=e.site.road,room=e.site.room,scale=FarmFields.Texel};var count=fieldJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
+   var s=new FarmFields.Site{col=e.site.col,row=e.site.row,width=e.site.width,farm=e.site.farm,road=e.site.road,room=e.site.room,scale=k};var count=fieldJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;e.nextShape=e.shape;e.began=at;
    e.job=Task.Run(()=>{try{return FarmFields.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex==null)return;Vector2 mid=(a+b)/2;float w=e.tex.width,h=e.tex.height;if(Math.Abs(e.scale-k)>.0005){w=(float)(w*k/e.scale);h=(float)(h*k/e.scale);}
   float x=Mathf.Round(mid.x-(float)(FarmFields.Side*k)),y=Mathf.Round(mid.y-(float)(FarmFields.High*k));Vector2 p=FromPixels(new Vector2(x,y)),q=FromPixels(new Vector2(x+w,y+h));GUI.DrawTexture(Rect.MinMaxRect(p.x,p.y,q.x,q.y),e.tex);fieldsDrawn++;
-  float now=Time.realtimeSinceStartup;if(now-fieldSwept>5&&fields.Count>2500){fieldSwept=now;var old=new List<int>();foreach(var f in fields)if(now-f.Value.used>8&&(f.Value.job==null||f.Value.job.IsCompleted))old.Add(f.Key);foreach(int c in old){if(fields[c].tex!=null)Destroy(fields[c].tex);fields.Remove(c);}}
+  float now=Time.realtimeSinceStartup;if(now-fieldSwept>5&&fields.Count>1200){fieldSwept=now;var old=new List<int>();foreach(var f in fields)if(now-f.Value.used>8&&(f.Value.job==null||f.Value.job.IsCompleted))old.Add(f.Key);foreach(int c in old){if(fields[c].tex!=null)Destroy(fields[c].tex);fields.Remove(c);}}
  }
 }
 }

@@ -28,6 +28,12 @@ public static class FarmFieldsChecks {
   var none=all(4,6,40);none.farm=new bool[7];check(FarmFields.Paint(none).All(p=>p==0),"nothing is painted where nothing is farmed");
   var shore=all(4,6,40);shore.room=new float[FarmFields.RW*FarmFields.RH];check(FarmFields.Paint(shore).All(p=>p==0),"no field lies on water");
   check(a.Distinct().Count()>12&&a.Count(p=>p>>24==255)>w*h/2,"a farmed tile is covered with fields");
+  // At every zoom the fields lie on every pixel the ground is painted on (29 Dec 2026: it showed through in dots where tiles meet), and in
+  // the same whole tones: no zoom blends them. Nor do they lie over the end of a neighbour's road.
+  var whole=new System.Collections.Generic.HashSet<uint>();for(int c=2;c<9;c++)for(int r=3;r<9;r++)foreach(uint p in FarmFields.Paint(all(c,r,40)))whole.Add(p);
+  foreach(double zoom in new[]{.75,1,1.413,2.016,3.14}){var f=all(4,6,40);f.scale=zoom;var fp=FarmFields.Paint(f);var gp=SandGround.Paint(new SandGround.Site{kind=1,col=4,row=6,width=40,scale=zoom});int bare=0,mixed=0;for(int i=0;i<fp.Length;i++){if(gp[i]!=0&&fp[i]==0)bare++;if(!whole.Contains(fp[i]))mixed++;}
+   check(fp.Length==gp.Length&&bare==0,"no ground shows through the fields at zoom "+zoom+" ("+bare+" pixels)");check(mixed*200<fp.Length,"and they are in whole tones there ("+mixed+" pixels are not)");
+   f=all(4,6,40);f.scale=zoom;f.road=Enumerable.Repeat(true,7).ToArray();fp=FarmFields.Paint(f);int over=0;for(int i=0;i<fp.Length;i++)if(fp[i]!=0&&gp[i]==0)over++;check(over==0,"nor do they cover a neighbour's road at zoom "+zoom+" ("+over+" pixels)");}
   RiverShapesTogether(check);
   // A tile keeps the colours of the world it was asked for in, whichever world is on screen by the time it is painted.
   int shown=PixelArt.Skin;try{

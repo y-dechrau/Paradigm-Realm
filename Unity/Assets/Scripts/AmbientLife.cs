@@ -48,6 +48,13 @@ public partial class RealmGame {
  static int GustFrame(float u,int frames){if(u<0)return 0;float v=u<.32f?u/.32f*.5f:u<.55f?.5f+.07f*Mathf.Sin((u-.32f)*20):.5f+(u-.55f)/.45f*.5f;return Mathf.Clamp(Mathf.RoundToInt(v*(frames-1)),0,frames-1);}
  // Ripe wheat on a worked-looking field: at rest it is the painted field alone; as a gust passes, clumps at different depths rise out of
  // the furrows, lean, pause and settle back into them, pale-tipped, so the gust is a pale band crossing the field. Roots stay still.
+ // The bent stalks in the fields' own pixels and tones; they had been large soft pictures drawn small, and lay on the crop like smears.
+ Texture2D Stalks(string name,Texture2D art)
+ {
+  Texture2D t;name="stalks-"+name;if(ambientArt.TryGetValue(name,out t))return t;if(art==null)return null;
+  try{var cv=new PixelCanvas(art.width,art.height);Array.Copy(ReadArtPixels(art),cv.p,cv.p.Length);cv=FieldPixels(cv,2);bool wheat=name.StartsWith("stalks-wheat");if(wheat){var ears=new PixelCanvas(cv.w,cv.h);for(int y=0;y<cv.h*3/5;y++)for(int x=0;x<cv.w;x++)if(cv.p[y*cv.w+x]>>24!=0&&(y==0||cv.p[(y-1)*cv.w+x]>>24==0)){ears.p[y*cv.w+x]=0xffecd284u;ears.p[(y+1)*cv.w+x]=0xffd6b864u;}cv=ears;}/* only the ears: the crop itself is the stalk */t=PixelTexture(cv);themeTextures.Add(t);}catch(Exception){t=art;}
+  ambientArt[name]=t;return t;
+ }
  void DrawWheat(Tile t,int i,int j,Rect ground,float s){
   if(!ambientPass||ambientLevel<1)return;int crop=IsoVariant(t.x,t.y)%3;int want=ambientLevel==2?23:13;var place=AmbientPlace(i,j);float hw=.36f*ground.width,hh=hw*.5f;bool river=t.terrain==7;int mask=river?RiverMaskOf(t):0,variant=(t.x*7+t.y*3)%3;
   for(int row=0;row<5;row++)for(int n=0;n<(want+2)/5;n++){
@@ -56,7 +63,7 @@ public partial class RealmGame {
    float px=ground.center.x+fx,py=ground.center.y+fy;
    if(river){int x2=(int)((px-ground.x)/ground.width*PixelArt.HW*2),y2=(int)((py-ground.y)/ground.height*PixelArt.HH*2);bool wet=false;for(int q=-4;q<=4&&!wet;q+=4)for(int w=-4;w<=4&&!wet;w+=4)wet=x2+q>=0&&y2+w>=0&&x2+q<PixelArt.HW*2&&y2+w<PixelArt.HH*2&&PixelArt.HexRiverWet(mask,variant,x2+q,y2+w);if(wet)continue;}
    float strength,u=GustPhase(place.x+fx/ground.width,place.y+fy/ground.width,H01(t.x+n,t.y+row,3)*.22f,out strength);if(u<0)continue;if(world.Hex&&t.terrain!=2){crop=FieldCrop(t,fx/ground.width*64,fy/ground.height*40);if(crop<0)continue;}int frame=GustFrame(u,8);if(strength<.7f&&frame==4)frame=3;
-   var art=crop==0?Amb("wheat-"+frame):AmbientMark(Tufts[Mathf.Clamp((int)(Swell(u)*5),0,4)]);if(art==null)return;float size=(7.2f+1.3f*H01(t.x,t.y+row,n))*s;var ink=GUI.color;var dye=crop==0?Color.white:crop==1?new Color(.42f,.66f,.28f):new Color(.84f,.86f,.5f);GUI.color=new Color(ink.r*dye.r,ink.g*dye.g,ink.b*dye.b,ink.a*Mathf.Clamp01(Mathf.Min(u,1-u)*5.5f));GUI.DrawTexture(new Rect(px-size/2,py-size*.97f,size,size),art,ScaleMode.StretchToFill,true);GUI.color=ink;Count("wheat");}}
+   string blade=crop==0?"wheat-"+frame:Tufts[Mathf.Clamp((int)(Swell(u)*5),0,4)];var art=Stalks(blade,crop==0?Amb(blade):AmbientMark(blade));if(art==null)return;float size=art.width*.5f*s;px=ground.x+Mathf.Round((px-ground.x)/s*2)*.5f*s;py=ground.y+Mathf.Round((py-ground.y)/s*2)*.5f*s;/* on the fields' own pixels */var ink=GUI.color;var dye=crop==0?Color.white:crop==1?new Color(.42f,.66f,.28f):new Color(.84f,.86f,.5f);GUI.color=new Color(ink.r*dye.r,ink.g*dye.g,ink.b*dye.b,ink.a*Mathf.Clamp01(Mathf.Min(u,1-u)*5.5f));GUI.DrawTexture(new Rect(px-size/2,py-size,size,size),art,ScaleMode.StretchToFill,true);GUI.color=ink;Count("wheat");}}
  // A crown leaning a pixel or two: the trunk and roots are drawn as they are, the upper part in slices that lean more towards the top.
  void DrawSway(Rect r,Texture2D tex,float lean,float amount){
   if(lean<=.03f){GUI.DrawTexture(r,tex);return;}
