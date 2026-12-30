@@ -14,14 +14,14 @@ foreach($s in $z){$cr=if($s -le 48){@(38,59,145)}else{@(29,48,163)};$i=[Paradigm
 $b=[ParadigmRealm.IconMaker]::Icon($g,1024,[single[]]@(29,48,163),$c);$b.Save("$Dest\gate-a-1024.png");$b.Dispose()
 $o=New-Object IO.MemoryStream;$w=New-Object IO.BinaryWriter $o;$w.Write([int16]0);$w.Write([int16]1);$w.Write([int16]$z.Count);$at=6+16*$z.Count
 for($n=0;$n -lt $z.Count;$n++){$v=[byte]($z[$n]%256);$w.Write($v);$w.Write($v);$w.Write([int16]0);$w.Write([int16]1);$w.Write([int16]32);$w.Write([int]$parts[$n].Length);$w.Write([int]$at);$at+=$parts[$n].Length}
-foreach($q in $parts){$w.Write([byte[]]$q)};$w.Flush();[IO.File]::WriteAllBytes("$Dest\ParadigmRealm.ico",$o.ToArray());Copy-Item "$Dest\ParadigmRealm.ico" "$Bld\ParadigmRealm.ico"
+foreach($q in $parts){$w.Write([byte[]]$q)};$w.Flush();[IO.File]::WriteAllBytes("$Dest\ParadigmRealm-Gate.ico",$o.ToArray());Copy-Item "$Dest\ParadigmRealm-Gate.ico" "$Bld\ParadigmRealm-Gate.ico"
 $l=(New-Object -ComObject WScript.Shell).CreateShortcut("$env:USERPROFILE\Desktop\Paradigm Realm v.0.29.lnk")
 "before: $($l.TargetPath) | $($l.Arguments) | $($l.WorkingDirectory) | $($l.IconLocation)"
-$l.IconLocation="$Bld\ParadigmRealm.ico,0";$l.Save()
+$l.IconLocation="$Bld\ParadigmRealm-Gate.ico,0";$l.Save()
 $l=(New-Object -ComObject WScript.Shell).CreateShortcut("$env:USERPROFILE\Desktop\Paradigm Realm v.0.29.lnk")
 "after:  $($l.TargetPath) | $($l.Arguments) | $($l.WorkingDirectory) | $($l.IconLocation)"
 Add-Type -Namespace W -Name S -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e,uint f,System.IntPtr a,System.IntPtr b);[DllImport("shell32.dll",CharSet=CharSet.Unicode)] public static extern System.IntPtr SHGetFileInfo(string p,uint a,ref I i,uint n,uint f);[StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)] public struct I{public System.IntPtr h;public int n;public uint a;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)]public string d;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=80)]public string t;}'
 [W.S]::SHChangeNotify(0x8000000,0,[IntPtr]::Zero,[IntPtr]::Zero)
 $f=New-Object W.S+I;[void][W.S]::SHGetFileInfo("$env:USERPROFILE\Desktop\Paradigm Realm v.0.29.lnk",0,[ref]$f,[Runtime.InteropServices.Marshal]::SizeOf($f),0x100)
 $sh=New-Object Drawing.Bitmap 420,270;$gg=[Drawing.Graphics]::FromImage($sh);$gg.Clear([Drawing.Color]::SteelBlue);$gg.DrawIcon([Drawing.Icon]::FromHandle($f.h),10,10);$x=60
-foreach($s in 128,64,48,32,16){$q=New-Object Drawing.Icon "$Dest\ParadigmRealm.ico",$s,$s;$gg.DrawIcon($q,$x,10);$x+=$s+8};$sh.Save("$PSScriptRoot\ico-check.png")
+foreach($s in 128,64,48,32,16){$q=New-Object Drawing.Icon "$Dest\ParadigmRealm-Gate.ico",$s,$s;$gg.DrawIcon($q,$x,10);$x+=$s+8};$sh.Save("$PSScriptRoot\ico-check.png")
