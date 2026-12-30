@@ -73,7 +73,7 @@ public partial class RealmGame {
  }
  // Drawn with the mini-map's tab, before the tab's own list (which lies over this bar when it is open).
  void DrawMiniResControls(){
-  if(MiniLayer!=7){miniResOpen=false;return;}if(miniLayerOpen)miniResOpen=false;
+  if(MiniLayer!=ResourcesLayer){miniResOpen=false;return;}if(miniLayerOpen)miniResOpen=false;
   var e=Event.current;var bar=MiniResBar;MiniResRefresh();var st=MiniResStyle();st.fontSize=13;st.normal.textColor=hudSmall.normal.textColor;
   // A press on the list is first taken from everything under it (UnderFrontPanel), so it is read here from the raw event.
   bool press=e.rawType==EventType.MouseDown&&e.button==0&&MiniResIdle()&&(GUI.enabled||hudCovered);

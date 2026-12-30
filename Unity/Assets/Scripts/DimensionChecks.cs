@@ -69,7 +69,7 @@ public static class DimensionChecks {
   // Postponing costs nothing and says nothing.
   Rich(w,0);for(int k=0;k<4;k++)w.GateExpeditionTurn();Check(w.StudyOf(0,g).known&&!w.GateSteady(g),"a read gateway can be left alone for as long as the player likes");
   // Dormant: only a small activation, no seal's demand.
-  var need=w.GateNeed(g,0);Check(need.gold>0&&need.gold<=DimensionSettings.ActivateGold&&need.faith==0&&need.techs.Count==0&&need.resource==0,"a dormant gateway asks only a small activation ("+need.gold+" gold)");
+  var need=w.GateNeed(g,0);Check(need.gold>0&&need.gold<=DimensionSettings.ActivateGold&&need.influence==0&&need.techs.Count==0&&need.resource==0,"a dormant gateway asks only a small activation ("+need.gold+" gold)");
   w.Add(0,2,g.x,g.y);Check(w.BeginApproach(0,g,GateApproach.Stabilise),"it can be woken");w.turn+=w.StabiliseTurnsNow+6;w.GateExpeditionTurn();Check(w.GateSteady(g),"and stays open");
   // Damaged: repair first, with metal.
   var w2=Fresh();var broken=Gate(w2,GateCondition.Damaged);var c2=MoveCityNear(w2,broken);w2.StudyOfForCheck(0,broken).known=true;

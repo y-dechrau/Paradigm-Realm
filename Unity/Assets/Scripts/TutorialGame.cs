@@ -9,7 +9,7 @@ namespace ParadigmRealm {
 // The 23 lessons shown over an ordinary game (Tutorial.cs) are a separate thing and stay as they were.
 //   act      does the step's work itself: used by "Do it for me", and by the checks, which play every chapter through.
 //   rings    what to point at: "hud:...", "act:..." and the like are places on the screen, "tile:...", "unit:..." and "city:home" on the map.
-//   allow    which things that open by themselves belong to this step ("research", "pantheon", "contact", "list"); others are held back.
+//   allow    which things that open by themselves belong to this step ("research", "contact", "list"); others are held back.
 public sealed class TutStep {
  public string id,text,todo,allow="";public Func<RealmGame,bool> done;public Action<RealmGame> act,begin;public Func<RealmGame,string> rings,mend;/* mend: other words while something must be put right first */public string who;
 }
@@ -32,6 +32,7 @@ public partial class RealmGame {
  void TutTurns(Func<bool> until,int most){for(int k=0;k<most&&!until()&&world.result=="";k++)world.EndTurn();}
  void TutWalk(string who,Tile to){var u=TutUnit(who);if(u==null)return;for(int k=0;k<8&&!(u.x==to.x&&u.y==to.y)&&world.units.Contains(u);k++){world.Order(u,to.x,to.y);if(!(u.x==to.x&&u.y==to.y))u.moves=world.MaxMoves(u);}}
  void TutFocus(params Tile[] seen){float x=(float)seen.Average(t=>(double)t.x),y=(float)seen.Average(t=>(double)t.y);globeZoom=false;if(isoWidth<64||isoWidth>128)isoWidth=96;FocusTile(Mathf.RoundToInt(x),Mathf.RoundToInt(y));}
+ void TutFaithReady(){if(world.OwnFaith(0)>=0)return;world.nations[0].faith=Math.Max(world.nations[0].faith,world.FaithCost(0));}
  bool TutAllows(string what){return !tutorialGame||!tutOver&&TutNow!=null&&TutNow.allow.Contains(what);}
  TutStep TutNow{get{return tutChapter<1||tutChapter>TutChapters.Length||tutStep<0||tutStep>=TutChapters[tutChapter-1].steps.Length?null:TutChapters[tutChapter-1].steps[tutStep];}}
  string TutFoundRings(){return foundStage>0?"found:box":TutSelected("settler")?"act:Found":"unit:settler";}
@@ -122,15 +123,15 @@ public partial class RealmGame {
    Do("mood","People must also be content. If more of them are unhappy than content, a town falls into disorder and makes nothing at all.","Go back to the map, double-click your first town, then press \"Why?\" beside its happiness.",g=>g.cityScreen&&g.moodPanel,g=>{g.TutOpenCity();g.moodPanel=true;},g=>g.cityScreen?"city:mood":g.detailsScreen!=""?"page:back":"city:home",g=>{g.moodPanel=false;g.selected=-1;var c=g.TutHome();if(c!=null)g.TutFocus(g.world.At(c.x,c.y));}),
    Tell("calm","This list shows everything that pleases or angers them. A Temple, luxuries such as wine or furs, and soldiers at home all help. In a hurry, turn a few citizens into entertainers."),
   }},
-  new TutChapter{title="Neighbours and faith",about="Meet another people, send an envoy and choose a god.",steps=new[]{
+  new TutChapter{title="Neighbours and faith",about="Meet another people, send an envoy and choose a faith.",steps=new[]{
    Do("scout","Your Scout has walked a long way and found smoke on the horizon.","Left-click the Scout.",g=>g.TutSelected("scout")||g.world.met[1],g=>g.TutSelect("scout"),g=>"unit:scout",g=>{g.selected=-1;g.TutFocus(g.tutAt.scout,g.tutAt.meet);},who:"scout"),
    Do("meet","Other peoples live in this world. You meet them when you first see their land, their towns or their units.","Right-click the ringed tile. If the Scout does not arrive, end the turn.",g=>g.world.met[1]&&!g.turnRunning&&g.detailsScreen=="Diplomacy",g=>{g.TutWalk("scout",g.tutAt.meet);g.world.Reveal();g.TutCourt();},g=>g.TutSelected("scout")?"tile:meet":"unit:scout",g=>{g.TutSelect("scout");g.TutRest("scout");},allow:"contact",who:"scout"),
    Tell("court","You have met, and their leader receives you. This page shows what they think of you and why, the agreements between you, and what you may offer or ask. What you can agree on grows with what your two peoples have learned.",null,g=>g.TutCourt()),
    Do("envoy","An envoy at their court makes them like you a little more every turn.","Press \"Send Envoy\".",g=>g.world.Envoy(0,1),g=>g.world.SetEnvoy(0,1,true),g=>g.detailsScreen=="Diplomacy"?g.diplomacyChooser?"dip:audience":"dip:envoy":"rail:Diplomacy",g=>g.TutCourt()),
    Do("leave","You can come back at any time: press their leader's portrait, or Diplomacy.","Go back to the map: press the Esc key until the map shows.",g=>g.detailsScreen=="",g=>g.TutClosePages(),g=>g.diplomacyChooser?"dip:map":"dip:leave"),
-   Do("god","Faith gathers in your towns too, a little each turn. Once there is enough, your people choose a god to look after them. The choice is for good.","Choose the god whose blessing you like best.",g=>g.world.nations[0].pantheon>=0,g=>g.world.ChoosePantheon(0,0),null,g=>{g.TutClosePages();g.world.nations[0].faith=Math.Max(g.world.nations[0].faith,World.PantheonCost);},allow:"pantheon"),
-   Do("religion","The Religion page shows what your people believe and what it gives them.","Press Religion.",g=>g.detailsScreen=="Religion",g=>{g.TutClosePages();g.detailsScreen="Religion";},g=>"rail:Religion"),
-   Tell("faith","Your god's blessing already helps every town. Later, when your people know Mysticism, you can found a faith of your own here, shape its beliefs and send it out to other lands.",null,g=>{if(g.detailsScreen!="Religion"){g.TutClosePages();g.detailsScreen="Religion";}}),
+   Do("religion","Faith gathers in your towns too, a little each turn, and fills a bar. It is full now, so your people can choose what they believe.","Press Religion.",g=>g.detailsScreen=="Religion",g=>{g.TutClosePages();g.detailsScreen="Religion";},g=>"rail:Religion",g=>g.TutFaithReady()),
+   Do("god","Your land suggests three faiths. Each has a gift that works in every town that follows it. The choice is for good.","Press \"Found this faith\" under the one you like best.",g=>g.world.OwnFaith(0)>=0,g=>{g.TutFaithReady();var pick=g.world.SuggestedFaiths(0);g.world.FoundReligion(0,pick[0]);},g=>g.detailsScreen=="Religion"?"faith:choose":"rail:Religion",g=>{g.TutFaithReady();g.faithShowAll=false;if(g.detailsScreen!="Religion"){g.TutClosePages();g.detailsScreen="Religion";}}),
+   Tell("faith","Your faith now spreads by itself, along roads and trade. Each time the bar fills again you choose a teaching: three more in a whole game. Shrines and Temples fill it faster.",null,g=>{if(g.detailsScreen!="Religion"){g.TutClosePages();g.detailsScreen="Religion";}}),
    Tell("peace","Treat your neighbours fairly and they become partners in trade and war. Break your word, or crowd them, and they remember it. War is never far away, so keep some soldiers even in peace.",null,g=>g.TutClosePages()),
   }},
   new TutChapter{title="Winning and carrying on",about="See how a game is won, where its story is kept and how to save it.",steps=new[]{

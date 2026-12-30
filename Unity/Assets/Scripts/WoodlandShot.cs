@@ -39,12 +39,12 @@ public partial class RealmGame {
   foreach(var t in world.tiles.Where(q=>world.Distance(q.x,q.y,cap.x,cap.y)<=2))if(t.owner==0&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&!(t.x==cap.x&&t.y==cap.y)&&t.terrain!=7&&!World.Wooded(t)&&t.terrain!=2)t.farm=true;
   ClosePrompts();isoWidth=128;FocusTile(cap.x,cap.y);for(int age=0;age<FarmDesigns.Length;age++){farmAgeForShots=age;yield return Frames(20);yield return Shot(folder,"wood-farms-age-"+age+".bmp",20);}farmAgeForShots=-1;isoWidth=96;
   // Religion, simplified, and its full details.
-  OpenDetailsQuiet("Religion");yield return Frames(15);yield return Shot(folder,"wood-religion.bmp",20);religionDetail=true;yield return Frames(10);yield return Shot(folder,"wood-religion-details.bmp",20);detailsScreen="";religionDetail=false;
+  OpenDetailsQuiet("Religion");yield return Frames(15);yield return Shot(folder,"wood-religion.bmp",20);detailsScreen="";
   // The Court's full page: "All leaders" sits above the text.
   diplomacyPartner=1;diplomacyDirect=true;OpenDetailsQuiet("Diplomacy");diplomacyChooser=false;diplomacyDiscuss=true;yield return Frames(20);yield return Shot(folder,"wood-court-discuss.bmp",20);detailsScreen="";diplomacyDiscuss=false;
   Application.Quit();
  }
- void OpenDetailsQuiet(string name){detailsScreen=name;faithsView=false;religionDetail=false;diplomacyDiscuss=false;diplomacyChooser=name=="Diplomacy"&&!diplomacyDirect;diplomacyDirect=false;researchScreen=false;detailsScroll=Vector2.zero;}
- void ClosePrompts(){if(world.researchPrompts!=null)world.researchPrompts.Clear();if(world.buildPrompts!=null)world.buildPrompts.Clear();if(world.buildNotices!=null)world.buildNotices.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();if(world.newContacts!=null)world.newContacts.Clear();if(world.wayChoices!=null)world.wayChoices.Clear();gateScene=null;}
+ void OpenDetailsQuiet(string name){detailsScreen=name;diplomacyDiscuss=false;diplomacyChooser=name=="Diplomacy"&&!diplomacyDirect;diplomacyDirect=false;researchScreen=false;detailsScroll=Vector2.zero;}
+ void ClosePrompts(){if(world.researchPrompts!=null)world.researchPrompts.Clear();if(world.buildPrompts!=null)world.buildPrompts.Clear();if(world.buildNotices!=null)world.buildNotices.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();if(world.newContacts!=null)world.newContacts.Clear();gateScene=null;}
 }
 }

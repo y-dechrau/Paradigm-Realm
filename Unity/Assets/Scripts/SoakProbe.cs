@@ -24,18 +24,21 @@ public partial class RealmGame {
    string name="?";
    try{w=Soak.Begin(g,out name);}catch(Exception e){log.AppendLine("GAME "+g+" could not begin: "+e);File.WriteAllText(file,log.ToString());continue;}
    log.AppendLine("GAME "+g+": "+name+", seed "+w.seed+", "+w.civCount+" peoples, fantasy world "+w.FantasyLand+", Depths "+w.WorldMade(Infernal.Realm));File.WriteAllText(file,log.ToString());
-   var target=new Dictionary<int,int>();int wait=0,logRead=0;double worst=0,sum=0;bool crashed=false;var inside=new Dictionary<int,int>();int earnedAt=-1;
+   var target=new Dictionary<int,int>();int wait=0,logRead=0;double worst=0,sum=0;bool crashed=false;var inside=new Dictionary<int,int>();var choices=new Dictionary<int,int>();int earnedAt=-1;
    for(int t=0;t<turns&&w.result=="";t++){
     try{
      if(w.turn==30)Soak.OpenTheDepths(w,once);
      Soak.Bot(w,target,ref wait);
      var clock=System.Diagnostics.Stopwatch.StartNew();w.EndTurn();double ms=clock.Elapsed.TotalMilliseconds;sum+=ms;if(ms>worst)worst=ms;
+     for(int o=0;o<w.civCount;o++)if(w.FaithChoices(o)!=(choices.ContainsKey(o)?choices[o]:0)){choices[o]=w.FaithChoices(o);if(!w.IsNativeNation(o))log.AppendLine("  faith: turn "+w.turn+" people "+o+" choice "+choices[o]+" "+w.FaithName(w.OwnFaith(o))+(w.nations[o].joinedFaith>0?" (joined)":"")+", "+w.cities.Count(c=>c.owner==o)+" cities, +"+w.FaithPerTurn(o));}
      Soak.Look(w,once,inside);Soak.Words(w,once,ref logRead);
      if(w.masteries!=0&&earnedAt<0){earnedAt=w.turn;log.AppendLine("  note: achievement bits "+w.masteries+" earned at turn "+w.turn);}
      if(w.turn%10==0)Soak.SaveAndLoad(w,once);
     }catch(Exception e){once("EXCEPTION",e.ToString().Replace("\r","").Split('\n').Take(7).Aggregate((a,b)=>a+" | "+b.Trim()));crashed=true;break;}
     if(t%5==4)yield return null;
    }
+   for(int r=0;r<ReligionCatalog.Count;r++)if(w.ReligionTaken(r))log.AppendLine("  faith: "+w.FaithName(r)+" of people "+w.FounderOf(r)+": "+w.WorldShare(r)/10+"% of the world, "+w.Followers(r)+" cities");
+   if(!crashed){var time=System.Diagnostics.Stopwatch.StartNew();for(int k=0;k<5;k++)w.UpdateReligion();log.AppendLine("  faith takes "+(time.Elapsed.TotalMilliseconds/5).ToString("0.0")+" ms a turn with "+w.cities.Count+" cities");}
    log.AppendLine("  ended at turn "+w.turn+(crashed?" (stopped by an exception)":"")+(w.result!=""?" with result: "+w.result:"")+"; "+seen.Count+" kinds of problem; End Turn "+(sum/Math.Max(1,w.turn)).ToString("0")+" ms on average, "+worst.ToString("0")+" ms at worst; "+Soak.Census(w));
    File.WriteAllText(file,log.ToString());yield return null;
   }
@@ -52,7 +55,7 @@ static class Soak {
   World.variedStarts=true;World w;
   try{w=World.New(9100+g*37+Shift*1013,CivilisationCatalog.Names[civ],1,1,1,0,size,1,5,civ,"",7,6,8,false,hex:true,peoplesPerWorld:4,level:3,wild:true,rations:true,animalShare:World.AnimalShares[2],climate:0,worlds:World.WorldsInPlay,fantasyRivals:fantasy);}
   finally{World.variedStarts=false;}
-  w.religiousVictory=World.FaithStandard;w.barbarians=true;w.nationalForces=true;w.dormantWorlds=true;w.lifeways=true;w.EnableStatecraft();w.EnableDiplomacyTech();w.EnableGarrisons();w.EnableMaterials();w.EnableDimensions();
+  w.religiousVictory=World.FaithStandard;w.barbarians=true;w.nationalForces=true;w.dormantWorlds=true;w.EnableStatecraft();w.EnableDiplomacyTech();w.EnableGarrisons();w.EnableMaterials();w.EnableDimensions();
   return w;
  }
  // Every gateway opened, and a Settler, a Worker and two Warriors of the player's set down beside the far end.
@@ -70,8 +73,8 @@ static class Soak {
   w.researchPrompts.Clear();w.buildPrompts.Clear();w.buildNotices.Clear();w.rivalCalls.Clear();w.newContacts.Clear();
   if(w.research<0||!w.AvailableTech(0).Contains(w.research)){var open=w.AvailableTech(0);if(open.Count>0)w.SelectResearch(open[(w.turn/7)%open.Count]);}
   int era=w.PendingEdict(0);if(era>=0)w.ChooseEdict(0,era,(w.seed+era)%3);
-  var me=w.nations[0];if(me.pantheon<0&&me.faith>=World.PantheonCost)for(int p=0;p<ReligionCatalog.PantheonNames.Length;p++)if(w.ChoosePantheon(0,(p+w.seed)%ReligionCatalog.PantheonNames.Length))break;
-  if(w.wayChoices!=null)foreach(var e in w.wayChoices.Where(x=>x.owner==0).ToList())for(int k=0;k<3;k++)if(w.WayOptionProblem(e,k)==""&&w.WayResolve(e,k))break;
+  if(w.FaithReady(0)){if(w.OwnFaith(0)>=0)w.Teach(0,(w.seed+w.FaithChoices(0))%3);else{var pick=w.SuggestedFaiths(0);if(pick.Count>0)w.FoundReligion(0,pick[w.seed%pick.Count]);else for(int r=0;r<ReligionCatalog.Count;r++)if(w.JoinFaith(0,r))break;}}
+  if((w.turn+w.seed)%40==0)w.SetKeepOwn(0,!w.nations[0].keepOwn);
   foreach(var c in w.cities)if(c.owner==0)c.autoManage=true;
   var cities=w.cities.Where(c=>c.owner==0).ToList();
   foreach(var u in w.units.Where(x=>x.owner==0).ToList()){
@@ -193,7 +196,7 @@ static class Soak {
  public static void SaveAndLoad(World w,Action<string,string> once){
   string json=JsonUtility.ToJson(w,false);var back=SaveCompaction.FromSave(json);if(back==null){once("the save does not load","");return;}
   back.UpgradeSave();if(!back.Valid()){once("the save rules refuse the game's own save",back.WhyInvalid());return;}
-  back.dormantWorlds=true;back.lifeways=true;back.EnableStatecraft();back.EnableDiplomacyTech();back.EnableGarrisons();back.ForgetRumouredGates();back.PartRaiders();back.RetireMegatheriums();
+  back.dormantWorlds=true;back.EnableStatecraft();back.EnableDiplomacyTech();back.EnableGarrisons();back.ForgetRumouredGates();back.PartRaiders();back.RetireMegatheriums();
   int beasts=back.animals==null?0:back.animals.Count,dens=back.dens==null?0:back.dens.Count;string kinds=back.animals==null?"":string.Join(",",back.animals.Select(a=>a.kind.ToString()).ToArray());
   back.SettleFauna();back.RetireConcord();back.RebalanceOpinion();back.EnableMaterials();
   if(back.units.Count!=w.units.Count||back.cities.Count!=w.cities.Count||back.turn!=w.turn||back.gold!=w.gold)once("a loaded save differs from the game","units "+back.units.Count+"/"+w.units.Count+" cities "+back.cities.Count+"/"+w.cities.Count);

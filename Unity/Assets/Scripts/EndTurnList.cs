@@ -6,15 +6,15 @@ namespace ParadigmRealm {
 // What is still waiting when the player ends the turn (owner brief, 6 Dec 2026). The End Turn button carries a count; pressing it
 // (or Enter: the same path, RequestEndTurn) with something waiting opens a short list above the button instead of ending the turn.
 // Each line goes to the thing it names: the research screen, the unit, the leader. "End turn anyway", or Enter again,
-// ends the turn. Everything on the list is a reminder: the decisions the game already insists on (a pantheon, a way of life, a
-// faith event) are prompts that hold the End Turn button themselves, and nothing here adds another. A line can be put aside for
+// ends the turn. Everything on the list is a reminder: nothing here holds the turn up. A choice of faith that is ready
+// (SimpleFaith.cs) stands here too, for there are only four in a game. A line can be put aside for
 // this turn with its x, and each kind of reminder can be switched off in Settings (kept on this computer, not in the save).
 // A city that is making nothing is never listed and never holds up the turn (owner order, 29 Dec 2026).
 // Units that are asleep, fortified, exploring, working or on a route are never listed: only World.UnitIdle ones with movement left.
 public partial class RealmGame {
- sealed class TurnItem{public string key,text;public int kind,id;}// kind: 0 research, 1 unit, 3 leader (2 was a city making nothing)
- static readonly string[] RemindLabels={"no research chosen","units awaiting orders",null,"leaders awaiting an answer"};
- static readonly bool?[] remind=new bool?[4];
+ sealed class TurnItem{public string key,text;public int kind,id;}// kind: 0 research, 1 unit, 3 leader, 4 faith (2 was a city making nothing)
+ static readonly string[] RemindLabels={"no research chosen","units awaiting orders",null,"leaders awaiting an answer","a faith or teaching ready to choose"};
+ static readonly bool?[] remind=new bool?[5];
  static bool Remind(int k){if(!remind[k].HasValue){try{remind[k]=PlayerPrefs.GetInt("RealmRemind"+k,1)!=0;}catch{remind[k]=true;}}return remind[k].Value;}
  static void SetRemind(int k,bool on){if(remind[k].HasValue&&remind[k].Value==on)return;remind[k]=on;try{PlayerPrefs.SetInt("RealmRemind"+k,on?1:0);}catch{}}
  bool endTurnList;float endTurnListAt,turnBusyAt=-10;const int TurnListRows=8;
@@ -27,6 +27,7 @@ public partial class RealmGame {
   if(turnDismissedWorld!=world||turnDismissedTurn!=world.turn){turnDismissed.Clear();turnDismissedWorld=world;turnDismissedTurn=world.turn;}
   Action<TurnItem> add=i=>{if(!turnDismissed.Contains(i.key))list.Add(i);};
   if(Remind(0)&&world.research<0&&world.AvailableTech(0).Count>0)add(new TurnItem{key="r",kind=0,text="Choose research: no technology is being studied"});
+  if(Remind(4)&&world.FaithReady(0))add(new TurnItem{key="f",kind=4,text=world.OwnFaith(0)<0?"Your people are ready to choose a faith":"A new teaching is ready to choose"});
   if(Remind(3)){
    var asked=new HashSet<int>();
    if(world.offers!=null)foreach(var o in world.offers)if(o.to==0&&o.status==0&&o.from>0&&o.from<world.civCount&&asked.Add(o.from))add(new TurnItem{key="o"+o.id,kind=3,id=o.from,text=world.NationName(o.from)+": a proposal awaits your answer"});
@@ -50,6 +51,7 @@ public partial class RealmGame {
  void GoToTurnItem(TurnItem i){
   endTurnList=false;turnItemsFrame=-1;
   if(i.kind==0){researchScreen=true;detailsScreen="";ResetMapGesture();GUI.FocusControl(null);GUIUtility.ExitGUI();}
+  if(i.kind==4){detailsScreen="Religion";researchScreen=false;detailsScroll=Vector2.zero;ResetMapGesture();GUIUtility.ExitGUI();}
   if(i.kind==1){var u=world.units.Find(a=>a.id==i.id&&a.owner==0);if(u!=null){selected=u.id;cityId=-1;idleWatched=u.id;idleLast=new Vector2Int(u.x,u.y);viewRealm=world.RealmOf(u.x,u.y);Center();status=world.UnitName(u)+" is waiting for orders.";}GUIUtility.ExitGUI();}
   if(i.kind==3){diplomacyPartner=i.id;diplomacyChooser=false;diplomacyDiscuss=false;detailsScreen="Diplomacy";researchScreen=false;detailsScroll=Vector2.zero;ResetMapGesture();GUIUtility.ExitGUI();}}
  void DrawEndTurnList(){

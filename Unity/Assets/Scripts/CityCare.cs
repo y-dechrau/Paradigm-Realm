@@ -14,7 +14,7 @@ public partial class World {
   add("Empire's food: "+(n.foodState>0?"well fed":"hungry"),n.foodState>0?1:n.foodState<0?-1:0);
   add("Not joined to your capital by road, river or sea",modernRules&&CutOff(c)?-1:0);
   add("The ruler and the city's memories",LivingContent(c));
-  add("Edicts",EdictContent(c.owner));add("The realm is changing how it is governed",StatecraftContent(c.owner));add("Technologies",MinorContent(c.owner));add("Faith",ReligionContent(c));add("Traditions",WayContent(c));add("Your civilisation",CivContent(c));
+  add("Edicts",EdictContent(c.owner));add("The realm is changing how it is governed",StatecraftContent(c.owner));add("Technologies",MinorContent(c.owner));add("Faith",ReligionContent(c));add("Your civilisation",CivContent(c));
   add("Priests nearby",PriestContent(c));add("The age (golden or dark)",AgeContent(c));add("Spiritual trait",HasTrait(c.owner,TraitSpiritual)?1:0);
   add("Entertainers (2 each)",c.entertainers*2);add("Luxury spending",n.luxury*2);add("Government",n.government==1?1:0);
   add("Temple",HasBuilding(c,36)?2:0);add("Cathedral",HasBuilding(c,CathedralBuilding)?3:0);add("Colosseum",HasBuilding(c,42)?3:0);add("Gardens",HasBuilding(c,33)?2:0);
@@ -100,7 +100,7 @@ public partial class World {
 namespace ParadigmRealm {
 public partial class World {
  // Gold a building costs on top of its shields (owner request, 9 Nov 2026): a quarter of its shield cost, paid on completion.
- // Projects (Transcendence) and the faith buildings bought with faith cost no gold.
- public int BuildingGold(int b){if(b<0||BuildUnit(b)>=0||IsProject(b)||IsGateProject(b)||IsFaithBuilding(b))return 0;return Math.Max(5,Cost(b)/4);}
+ // Projects (Transcendence), Shrines and Temples cost no gold.
+ public int BuildingGold(int b){if(b<0||BuildUnit(b)>=0||IsProject(b)||IsGateProject(b)||b==ShrineBuilding||b==36)return 0;return Math.Max(5,Cost(b)/4);}
 }
 }

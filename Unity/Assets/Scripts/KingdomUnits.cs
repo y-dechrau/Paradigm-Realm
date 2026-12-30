@@ -29,7 +29,7 @@ public static class KingdomUnits {
   {1,new[]{U("Well Warden",7,0,1,0,DesertRiver,"On desert beside a river: +2 defence more."),U("Camel Rider",8,1,1,0),
    U("Salt Caravan",11,0,0,2,RouteGold,"+2 gold when it founds a trade route."),U("Dune Rifleman",6,0,1,0,DesertAttack,"+1 attack while it stands on desert."),
    U("Astronomer's Battery",21,1,0,2,DesertSight,"Sees one tile further from desert.")}},
-  {3,new[]{U("Pilgrim Militia",2,0,1,0,HealsAtHome,"Heals 1 more each turn inside your borders."),U("Cathedral Bishop",15,0,0,0,Bishop,"Three sermons, not two, and preaches from two tiles away."),
+  {3,new[]{U("Pilgrim Militia",2,0,1,0,HealsAtHome,"Heals 1 more each turn inside your borders."),U("Cathedral Bishop",15,0,0,0,Bishop,"Heals units up to two tiles away, not one."),
    U("Templar",5,0,2,0),U("Imperial Grenadier",6,1,0,0,OtherFaith,"+1 attack against a people of another state faith."),
    U("Cathedral Bombard",21,2,0,0,BesidePriest,"+1 defence beside one of your Priests.")}},
   {4,new[]{U("Mandekalu Spearman",7,1,0,0),U("Tonjon Bowman",4,1,0,0,Wounded,"Poisoned arrows: +1 attack against a wounded unit."),
@@ -141,8 +141,7 @@ public partial class World {
  public bool KingdomVeteran(int owner,int type){var k=KingdomUnitOf(owner,type);return k!=null&&k.Rule==KingdomUnits.Veteran;}
  public int KingdomArms(int owner,int type,int cost){var k=KingdomUnitOf(owner,type);return k!=null&&k.Rule==KingdomUnits.Dearer?cost+(cost+9)/10:cost;}
  public int KingdomRouteGold(Unit u){return KingdomRule(u)==KingdomUnits.RouteGold?RouteGoldMore:0;}
- public int KingdomSermons(int owner){var k=KingdomUnitOf(owner,PriestUnit);return k!=null&&k.Rule==KingdomUnits.Bishop?1:0;}
- public int KingdomPreachReach(Unit u){return KingdomRule(u)==KingdomUnits.Bishop?2:1;}
+ public int KingdomHealReach(Unit u){return KingdomRule(u)==KingdomUnits.Bishop?2:1;}
  // Gold a turn the kingdom's units add to (or take from) the army's upkeep.
  public int KingdomUpkeep(int owner){if(owner<0||owner>=civCount)return 0;{var l=KingdomUnits.Of(nations[owner].civ);if(l==null||!l.Any(k=>k.Rule==KingdomUnits.Upkeep||k.Rule==KingdomUnits.CheapAtHome))return 0;}int g=0;foreach(var u in units)if(u.owner==owner){int r=KingdomRule(u);if(r==KingdomUnits.Upkeep)g++;else if(r==KingdomUnits.CheapAtHome&&AtHome(u))g--;}return g;}
  // One line for a card or a hover: what this people's unit is and does ("" for a common unit).

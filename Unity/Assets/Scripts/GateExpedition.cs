@@ -16,7 +16,7 @@ namespace ParadigmRealm {
  public int pair,owner,turns,approach,ready,partner=-1,side,method; public bool known,sunstone;// side: which half of a Rift seal is empowered (0 living, 1 burning); sunstone: recovered from a ruin for a Sun seal
 }
 public class GateCost {
- public int gold,faith,influence,resource,techCount; public List<string> techs=new List<string>(); public string main="",activation="";
+ public int gold,influence,resource,techCount; public List<string> techs=new List<string>(); public string main="",activation="";
 }
 public static class GateApproach {
  public const int None=0,Stabilise=1,Force=2,Negotiate=3,Closing=4;
@@ -50,10 +50,10 @@ public partial class World {
   switch(far)
   {
    case 0:c.techs.Add("writing");c.gold+=h(40);c.main="Frost seal: read its frozen inscription ("+TechnologyCatalog.Called("writing")+") and bring fuel to thaw it ("+h(40)+" gold).";break;
-   case 1:if(shrine)c.main="Grove seal: the Shrine in your city nearby tends the shrine before the gate. Nothing more is asked.";else{c.faith+=h(40);c.main="Grove seal: restore the shrine that stands before it ("+h(40)+" faith), or build a Shrine in a city of yours within "+GateApproach.ShrineReach+" tiles.";}break;
+   case 1:if(shrine)c.main="Grove seal: the Shrine in your city nearby tends the shrine before the gate. Nothing more is asked.";else{c.gold+=h(40);c.main="Grove seal: restore the shrine that stands before it ("+h(40)+" gold), or build a Shrine in a city of yours within "+GateApproach.ShrineReach+" tiles.";}break;
    case 2:c.resource=2;c.main="Obsidian seal: break it with iron (a source of Iron), and expect its guardians to fight harder.";break;
    case 4:if(stone)c.main="Sun seal: the sunstone your people found among the ruins is ready to set in its arch.";else{c.gold+=h(80);c.main="Sun seal: set a sunstone in its arch, bought from traders ("+h(80)+" gold)"+(RuinNear(gate)?", or found by the first people to search a ruin within "+GateApproach.RuinReach+" tiles.":".");}break;
-   case 8:c.faith+=h(30);c.gold+=h(30);c.main="Rift seal: feed both of its halves ("+h(30)+" faith and "+h(30)+" gold) and choose which to empower: the living side makes the landing fertile, the burning side dries it and shows more of the land beyond.";break;
+   case 8:c.gold+=h(60);c.main="Rift seal: feed both of its halves ("+h(60)+" gold) and choose which to empower: the living side makes the landing fertile, the burning side dries it and shows more of the land beyond.";break;
    default:c.gold+=h(50);c.main="An old seal: pay for the work of breaking it ("+h(50)+" gold).";break;
   }
   switch(near)
@@ -61,7 +61,7 @@ public partial class World {
    case 5:c.influence+=h(20);c.activation="Arcane gate: its custodians must give leave ("+h(20)+" influence).";break;
    case 7:c.techs.Add("bronze");c.gold+=h(30);c.activation="Steam gate: mend its works with metal ("+TechnologyCatalog.Called("bronze")+" and "+h(30)+" gold).";break;
    case 6:c.techCount=8;c.activation="Sky gate: charge its crystals with learning (know 8 technologies).";break;
-   case 3:c.faith+=h(20);c.activation="Void gate: quiet what whispers in it ("+h(20)+" faith).";break;
+   case 3:c.influence+=h(20);c.activation="Void gate: quiet what whispers in it ("+h(20)+" influence).";break;
    default:c.activation="";break;
   }
   // The gateway's condition decides what kind of thing is asked (DimensionGates.cs): only a sealed gateway keeps its seal's demand.
@@ -75,18 +75,17 @@ public partial class World {
  // What of the requirement the owner still lacks, or "" when it can pay. With a partner the gold, faith and influence are halved.
  public string GateLacks(int owner,Tile gate,bool shared=false,int extraGold=0)
  {
-  var c=GateNeed(gate,owner);var n=nations[owner];var lacks=new List<string>();int gold=(shared?Half(c.gold):c.gold)+extraGold,faith=shared?Half(c.faith):c.faith,influence=shared?Half(c.influence):c.influence;
+  var c=GateNeed(gate,owner);var n=nations[owner];var lacks=new List<string>();int gold=(shared?Half(c.gold):c.gold)+extraGold,influence=shared?Half(c.influence):c.influence;
   foreach(string id in c.techs)if(!HasTech(owner,id)){int t=TechnologyCatalog.Index(id);lacks.Add(t>=0?TechNames[t]:id);}
   if(c.techCount>0&&KnownTechs(owner)<c.techCount)lacks.Add(c.techCount+" technologies (you know "+KnownTechs(owner)+")");
   if(c.resource>0&&!HasResource(owner,c.resource))lacks.Add("a source of "+ResourceNames[c.resource]);
   if(Treasury(owner)<gold)lacks.Add(gold+" gold ("+Treasury(owner)+")");
-  if(n.faith<faith)lacks.Add(faith+" faith ("+n.faith+")");
   if(n.influence<influence)lacks.Add(influence+" influence ("+n.influence+")");
   return lacks.Count==0?"":"Needs "+string.Join(", ",lacks.ToArray())+".";
  }
  int KnownTechs(int owner){int k=0;var t=nations[owner].tech;for(int i=0;i<t.Length;i++)if(t[i])k++;return k;}
- public string GatePrice(Tile gate,bool shared=false,int extraGold=0,int owner=-1){var c=GateNeed(gate,owner);var parts=new List<string>();int gold=(shared?Half(c.gold):c.gold)+extraGold,faith=shared?Half(c.faith):c.faith,influence=shared?Half(c.influence):c.influence;if(gold>0)parts.Add(gold+" gold");if(faith>0)parts.Add(faith+" faith");if(influence>0)parts.Add(influence+" influence");return parts.Count==0?"nothing more":string.Join(", ",parts.ToArray());}
- void PayGate(int owner,Tile gate,bool shared,int extraGold){var c=GateNeed(gate,owner);AddDiplomaticGold(owner,-((shared?Half(c.gold):c.gold)+extraGold));nations[owner].faith-=shared?Half(c.faith):c.faith;nations[owner].influence-=shared?Half(c.influence):c.influence;}
+ public string GatePrice(Tile gate,bool shared=false,int extraGold=0,int owner=-1){var c=GateNeed(gate,owner);var parts=new List<string>();int gold=(shared?Half(c.gold):c.gold)+extraGold,influence=shared?Half(c.influence):c.influence;if(gold>0)parts.Add(gold+" gold");if(influence>0)parts.Add(influence+" influence");return parts.Count==0?"nothing more":string.Join(", ",parts.ToArray());}
+ void PayGate(int owner,Tile gate,bool shared,int extraGold){var c=GateNeed(gate,owner);AddDiplomaticGold(owner,-((shared?Half(c.gold):c.gold)+extraGold));nations[owner].influence-=shared?Half(c.influence):c.influence;}
  List<Unit> Holders(int owner,Tile gate){var list=new List<Unit>();foreach(var u in units)if(u.owner==owner&&u.x==gate.x&&u.y==gate.y)list.Add(u);return list;}
  // The guardians of a seal: stronger with the danger beyond, with the age of whoever wakes them, and half as strong again
  // behind an obsidian seal.

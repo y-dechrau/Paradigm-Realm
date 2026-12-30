@@ -62,7 +62,7 @@ public partial class RealmGame {
      else if(s.id=="leave"&&n==8||s.id=="out")yield return TutKey(KeyCode.Escape);
      else if(s.id=="return"){var c=centredMatrix.MultiplyPoint3x4(new Vector3(640,290,0));yield return TutPress(new Vector2(c.x,c.y));}
      else if(s.id=="next"){var c=centredMatrix.MultiplyPoint3x4(new Vector3(640,GuideFirstRow,0));yield return TutPress(new Vector2(c.x,c.y));}
-     else if(s.id=="god"){var c=centredMatrix.MultiplyPoint3x4(new Vector3(640,GuideFirstRow,0));yield return TutPress(new Vector2(c.x,c.y));}
+
      else if(foundStage>0){yield return Shot(folder,"tut-"+name+"-ask"+foundStage+".bmp",20);if(tutMarksSeen.Count>0)yield return TutPress(tutMarksSeen[0].center);}
      else if(t!=null){
       if(!TutInSight(t)){Debug.Log("PROBE note: "+name+" needs Show me for "+key);TutShow();yield return Frames(4);}

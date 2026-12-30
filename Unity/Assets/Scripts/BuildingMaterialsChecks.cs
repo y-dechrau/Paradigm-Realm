@@ -10,7 +10,7 @@ public static class BuildingMaterialsChecks {
   Check(w.BuildingTimber(7)==0&&w.PayReason(c,7)=="","off until switched on");
   w.EnableMaterials();var n=w.nations[0];Check(n.timber==MaterialRules.StartStock+MaterialRules.StartStockPerCity&&n.stone==n.timber,"a starting stockpile ("+n.timber+")");
   int g=w.BuildingGold(7),t=w.BuildingTimber(7),s=w.BuildingStone(7);Check(g>0&&t>0&&t+s>=MaterialRules.Minimum,"a Granary costs gold, timber and stone ("+w.BuildingPriceText(7)+")");
-  Check(w.BuildingTimber(9)==0&&w.BuildingStone(9)>0,"Walls are stone");Check(w.BuildingTimber(36)+w.BuildingStone(36)==0,"faith buildings need no materials");
+  Check(w.BuildingTimber(9)==0&&w.BuildingStone(9)>0,"Walls are stone");Check(w.BuildingTimber(36)+w.BuildingStone(36)==0,"a Temple needs no materials");
   n.gold=500;w.gold=500;int gold0=n.gold,timber0=n.timber,stone0=n.stone;w.ChooseProject(c,7,false);w.SettleBuilding(c);
   // Since 26 Nov 2026 only the gold is paid at the start; timber and stone are drawn as the work goes (MaterialEconomyChecks).
   Check(c.paidFor==7&&n.gold==gold0-g&&n.timber==timber0&&n.stone==stone0,"the gold is paid the moment it starts, timber and stone as it is built");

@@ -48,15 +48,14 @@ namespace ParadigmRealm
             }catch(Exception e){loadError="Could not delete: "+e.Message;}
             deleteCandidate=null;
         }
-        void OpenDetails(string name){detailsScreen=name;if(name=="Religion")religionTab=0;faithsView=false;religionDetail=false;diplomacyDiscuss=false;diplomacyChooser=name=="Diplomacy"&&!diplomacyDirect;diplomacyDirect=false;researchScreen=false;detailsScroll=Vector2.zero;ResetMapGesture();GUI.FocusControl(null);GUIUtility.ExitGUI();}
+        void OpenDetails(string name){detailsScreen=name;diplomacyDiscuss=false;diplomacyChooser=name=="Diplomacy"&&!diplomacyDirect;diplomacyDirect=false;researchScreen=false;detailsScroll=Vector2.zero;ResetMapGesture();GUI.FocusControl(null);GUIUtility.ExitGUI();}
         void DrawDetailsScreen()
         {
             if(detailsScreen=="Diplomacy"){DrawDiplomacyScreen();return;}
             if(detailsScreen=="Civics"){DrawRealmState();return;}
             if(detailsScreen=="Cities"){DrawCityLedger();return;}
             if(detailsScreen=="Heraldry"){DrawHeraldry();return;}
-            if(detailsScreen=="Religion"&&world.lifeways&&!religionDetail){DrawSimpleReligion();return;}if(detailsScreen=="Religion"&&world.lifeways&&!faithsView){DrawTraditionsScreen();return;}
-            if(detailsScreen=="Religion"&&world.modernRules){DrawFaithScreen();return;}
+            if(detailsScreen=="Religion"){DrawFaithPage();return;}
             if(detailsScreen=="Economy"&&empireTab==2){detailsScreen="Military";militaryTab=0;empireTab=0;}
             if(detailsScreen=="Economy"&&empireTab==3&&world.statecraft){DrawStatecraftScreen();return;}if(empireTab==3&&!world.statecraft)empireTab=0;
             if(detailsScreen=="Military"&&militaryTab==0&&world.nationalForces){DrawForcesScreen();return;}
@@ -78,7 +77,6 @@ namespace ParadigmRealm
             DrawEmpireEconomy();}
             }else if(detailsScreen=="Settlement adviser"){DrawSettlementAdviser();
             }else if(detailsScreen=="Citizens"){DrawCitizenManagement();
-            }else if(detailsScreen=="Religion"){DrawReligion();
             }else if(detailsScreen=="Victory"){DrawVictoryStatus();
             }else if(detailsScreen=="Diplomacy"){
                 DrawAdvancedDiplomacy();
@@ -288,11 +286,11 @@ namespace ParadigmRealm
             var v=world.Yield(c);int trade=world.Trade(c),need=world.FoodNeeded(c);
             GUI.Label(new Rect(x,y,w,24),"Food "+(v[0]>=0?"+":"")+v[0]+"   Shields "+v[1]+"   Trade "+trade,heading);y+=28;
             GUI.Label(new Rect(x,y,w,22),"Trade at "+world.nations[0].scienceRate+"% science: Science "+v[2]+"  Gold "+v[3]+(world.nations[0].militaryRate>0?"  Army +"+world.ArmyBudget(c)+" shields":"")+(world.LinkTrade(c)>0?"  (joined cities +"+world.LinkTrade(c)+" Trade)":world.modernRules&&world.CutOff(c)?"  Not joined to your other cities: -1 content, -"+World.CutOffGold+" gold":""),small);y+=26;
-            GUI.Label(new Rect(x,y,w,22),"Faith +"+world.FaithYield(c)+""+"  •  "+(world.modernRules?FaithShareText(c):c.religion>=0?"Follows "+world.TheFaith(c.religion)+(world.IsHolyCity(c)?" (holy city)":""):"No majority faith")+"  •  Influence "+world.CityInfluence(c),small);y+=22;
+            GUI.Label(new Rect(x,y,w,22),"Faith +"+world.FaithYield(c)+""+"  •  "+FaithShareText(c)+"  •  Influence "+world.CityInfluence(c),small);y+=22;
             GUI.Label(new Rect(x,y,w,22),"Growth  "+c.food+" / "+need+" food   •   "+World.PeopleText(world.CityPeople(c))+" people",body);y+=22;DrawBar(new Rect(x,y,w,12),c.food/(float)Math.Max(1,need),new Color(.45f,.75f,.35f));y+=16;
             GUI.Label(new Rect(x,y,w,40),world.GrowthStatus(c),small);y+=42;
             int content=world.ContentCitizens(c),unhappy=world.UnhappyCitizens(c),workers=Math.Max(1,world.Workers(c));
-            GUI.Label(new Rect(x,y,w-64,22),"Content "+content+"   Unhappy "+unhappy+(world.Disorder(c)?"   — disorder: no shields or gold":"")+(world.ReligiousUnrest(c)>0?"   (religious unrest -"+world.ReligiousUnrest(c)+")":""),body);
+            GUI.Label(new Rect(x,y,w-64,22),"Content "+content+"   Unhappy "+unhappy+(world.Disorder(c)?"   — disorder: no shields or gold":""),body);
             if(GUI.Button(new Rect(x+w-60,y-1,60,22),moodPanel?"Close":"Why?",button)){moodPanel=!moodPanel;resourcePanel=false;}y+=22;
             Fill(new Rect(x,y,w,12),UiTrough);Fill(new Rect(x,y,w*content/workers,12),new Color(.4f,.72f,.5f));Fill(new Rect(x+w*content/workers,y,w*unhappy/workers,12),new Color(.9f,.45f,.35f));y+=22;
             GUI.Label(new Rect(x,y,w,24),"Citizens",heading);y+=26;
@@ -311,7 +309,7 @@ namespace ParadigmRealm
             GUI.enabled=enabled&&c.entertainers+c.scientists+c.merchants>0;if(GUI.Button(new Rect(x+half+6,y,half,26),"Specialist → back to work",button))world.ReturnToWork(c);GUI.enabled=enabled;y+=32;
             GUI.Label(new Rect(x,y,w,36),"Entertainers +2 content • Scientists +3 science\nTax collectors +3 gold",small);y+=38;
             GUI.Label(new Rect(x,y,w,24),"Buildings",heading);if(world.modernRules&&GUI.Button(new Rect(x+w-100,y,100,22),resourcePanel?"Close":"Resources",button)){resourcePanel=!resourcePanel;moodPanel=false;moodScroll=Vector2.zero;}y+=26;
-            var buildings=World.BuildingIds.Where(b=>world.HasBuilding(c,b)).Concat(World.FaithBuildingIds.Where(b=>b!=36&&world.HasBuilding(c,b))).Select(World.BuildName).ToArray();
+            var buildings=World.BuildingIds.Concat(World.OldHolyBuildings).Where(b=>world.HasBuilding(c,b)).Select(World.BuildName).ToArray();
             GUI.Label(new Rect(x,y,w,area.yMax-y-6),buildings.Length==0?"None yet.":string.Join(", ",buildings),small);
         }        void DrawProductionLine(City c,bool building,Rect area)
         {
@@ -332,9 +330,7 @@ namespace ParadigmRealm
             // Only what the civilisation's current technology allows (and is not already built) is listed (owner request).
             int[] options=(building?World.BuildingIds:Enumerable.Range(0,World.UnitNames.Length).Select(World.UnitBuild).ToArray()).Where(p=>world.TechAllows(c,p)).ToArray();
             Vector2 scroll=building?buildingQueueScroll:unitQueueScroll;
-            // Religious buildings (owner request, 8 Nov 2026): bought with the faith this city has gathered, listed under the others.
-            int[] holy=building&&world.modernRules?World.FaithBuildingIds.Where(b=>world.FaithAllows(c,b)).ToArray():new int[0];
-            scroll=GUI.BeginScrollView(new Rect(area.x+8,area.y+130,area.width-16,area.height-140),scroll,new Rect(0,0,area.width-34,options.Length*67+4+(holy.Length>0?30+holy.Length*67:0)));
+            scroll=GUI.BeginScrollView(new Rect(area.x+8,area.y+130,area.width-16,area.height-140),scroll,new Rect(0,0,area.width-34,options.Length*67+4));
             for(int i=0;i<options.Length;i++){
                 int project=options[i];float y=i*67;if(building)DrawBuildingIcon(new Rect(2,y+3,30,30),project);
                 if(!building)GUI.DrawTexture(new Rect(4,y+5,26,26),people[World.BuildUnit(project)]);
@@ -345,10 +341,6 @@ namespace ParadigmRealm
                 bool append=e.control;if(GUI.Button(r,world.BuildNameFor(c,project),button)){bool ok=world.ChooseProject(c,project,append);status=ok?(append?"Added to queue.":"Selected one "+world.BuildNameFor(c,project)+"."):"Already built/queued or queue full.";GUIUtility.ExitGUI();}
                 GUI.enabled=enabled;GUI.Label(new Rect(37,y+34,area.width-78,31),reason!=""?reason:world.CostFor(c,project)+" production"+(building&&world.BuildingGold(project)>0?" + "+world.BuildingGold(project)+" gold":"")+(building?" | "+World.BuildingEffect(project):"")+(ordered?" | Ordered: right-click to cancel":""),small);
             }
-            if(holy.Length>0){float hy=options.Length*67+4;GUI.Label(new Rect(4,hy,area.width-40,24),"Religious buildings — paid from your "+world.nations[0].faith+" faith (+"+world.FaithPerTurn(0)+" a turn)",heading);hy+=30;
-                for(int i=0;i<holy.Length;i++){int b=holy[i];float y=hy+i*67;if(BuildingArt(b)!=null)GUI.DrawTexture(new Rect(2,y+3,30,30),BuildingArt(b),ScaleMode.ScaleToFit,true);else DrawIcon(PixelArt.IconFaith,new Rect(4,y+5,26,26));var r=new Rect(37,y,area.width-78,32);string reason=world.FaithBuildReason(c,b);bool enabled=GUI.enabled;
-                    GUI.enabled=enabled&&reason==""&&world.result=="";if(GUI.Button(r,World.FaithBuildingName(b)+" — "+world.FaithBuildingCost(b)+" faith",button)){status=world.BuildWithFaith(c,b)?World.FaithBuildingName(b)+" consecrated.":world.FaithBuildReason(c,b);GUIUtility.ExitGUI();}
-                    GUI.enabled=enabled;int faithTurns=world.FaithTurns(c,b);GUI.Label(new Rect(37,y+34,area.width-78,31),(reason!=""?reason+(faithTurns>0&&reason.StartsWith("Needs ")&&reason.Contains("faith in")?" — about "+faithTurns+" turns":""):"Ready")+" | "+World.FaithBuildingTexts[Array.IndexOf(World.FaithBuildingIds,b)],small);}}
             GUI.EndScrollView();if(building)buildingQueueScroll=scroll;else unitQueueScroll=scroll;
         }
         void DrawResearchScreen(){GUI.tooltip="";DrawExpandedResearch();}// only this screen's own hints (27 Nov 2026: the flag designer's "Tricolour" followed the pointer here)

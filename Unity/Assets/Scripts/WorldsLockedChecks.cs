@@ -26,7 +26,7 @@ public static class WorldsLockedChecks {
    check(sound,"eighty turns with elf, orc and dwarf rivals stay valid "+why);
    check(Enumerable.Range(1,6).All(o=>founded[o])&&w.cities.Count(c=>c.owner!=0)>=8,"every such rival has founded a city and they have spread ("+string.Join("; ",Enumerable.Range(1,6).Select(o=>w.NationName(o)+" "+w.cities.Count(c=>c.owner==o)+" cities, "+w.units.Count(u=>u.owner==o)+" units"+(w.Survives(o)?"":", gone")))+")");
    check(w.gatesLocked&&(w.openedGates==null||w.openedGates.Count==0)&&w.units.All(u=>w.At(u.x,u.y).realm==0),"nothing opens and nobody leaves the home world");
-   check(Enumerable.Range(1,6).All(o=>!w.Survives(o)||w.nations[o].tech.Count(a=>a)>=3),"they research as home rivals do");
+   check(Enumerable.Range(1,6).All(o=>!w.Survives(o)||w.nations[o].tech.Count(a=>a)>=3),"they research as home rivals do ("+string.Join("; ",Enumerable.Range(1,6).Select(o=>w.NationName(o)+" "+w.nations[o].tech.Count(a=>a)+(w.Survives(o)?"":" gone")+", "+w.cities.Count(c=>c.owner==o)+" cities, science "+w.cities.Where(c=>c.owner==o).Sum(c=>w.Yield(c)[2])+", "+string.Join(" ",w.cities.Where(c=>c.owner==o).Select(c=>World.BuildName(c.buildingProject<0?36:c.buildingProject)+(w.Disorder(c)?"!":"")))))+")");
   }
   // The kingdoms as rivals when that is chosen.
   {var w=Game(613,5,0,0,false);check(!w.HasRealms&&Enumerable.Range(1,4).All(o=>CivilisationCatalog.Enabled[w.nations[o].civ]&&!CivilisationCatalog.InFantasyWorld(w.nations[o].civ)),"with the kingdoms chosen the rivals are kingdoms");}
@@ -41,7 +41,7 @@ public static class WorldsLockedChecks {
  public static void Measure()
  {
   foreach(int worlds in new[]{World.AllWorlds,0}){
-   var w=World.New(4242,"Measure",0,1,1,0,3,2,6,0,hex:true,peoplesPerWorld:10,wild:true,rations:true,worlds:worlds);w.nationalForces=true;w.dormantWorlds=true;w.lifeways=true;w.barbarians=true;w.EnableStatecraft();w.EnableGarrisons();w.EnableMaterials();w.EnableDimensions();
+   var w=World.New(4242,"Measure",0,1,1,0,3,2,6,0,hex:true,peoplesPerWorld:10,wild:true,rations:true,worlds:worlds);w.nationalForces=true;w.dormantWorlds=true;w.barbarians=true;w.EnableStatecraft();w.EnableGarrisons();w.EnableMaterials();w.EnableDimensions();
    var founder=w.units.FirstOrDefault(u=>u.owner==0&&u.type==0);if(founder!=null)w.Found(founder);var clock=new System.Diagnostics.Stopwatch();
    Console.WriteLine("MEASURE "+(worlds==0?"home world alone":"all seven worlds")+": "+w.tiles.Length+" tiles, "+w.civCount+" civilisations");
    foreach(int upTo in new[]{50,100,150}){clock.Restart();int from=w.turn;while(w.turn<upTo&&w.result=="")w.EndTurn();clock.Stop();Console.WriteLine("MEASURE   turns "+from+"-"+w.turn+": "+(clock.ElapsedMilliseconds/Math.Max(1,w.turn-from))+" ms a turn, "+w.cities.Count+" cities, "+w.units.Count+" units"+(w.Valid()?"":" INVALID "+w.WhyInvalid()));}

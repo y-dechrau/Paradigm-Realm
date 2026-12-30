@@ -9,7 +9,7 @@ public partial class RealmGame {
   seedText="421";setupSize=1;mainMenu=false;nameSetup=false;guide=false;tutorialOn=false;tutorialStep=-1;StartGame();hasSession=true;guide=false;tutorialOn=false;tutorialStep=-1;yield return Frames(20);
   // Everything is known in the second run (-resourceAll), to fill the list past what fits; in the first only what a new player knows.
   bool all=System.Environment.GetCommandLineArgs().Contains("-resourceAll");world.LearnHomeWorldForShots();if(all)for(int k=0;k<world.nations[0].tech.Length;k++)world.nations[0].tech[k]=true;
-  world.Reveal();while(world.NextNewGate()!=null){}gateScene=null;gateScenePicture=null;world.newContacts.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();detailsScreen="";selected=-1;int keep=MiniLayer;MiniLayer=7;miniBuilt=-99;resBuilt=-99;yield return Frames(30);
+  world.Reveal();while(world.NextNewGate()!=null){}gateScene=null;gateScenePicture=null;world.newContacts.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();detailsScreen="";selected=-1;int keep=MiniLayer;MiniLayer=ResourcesLayer;miniBuilt=-99;resBuilt=-99;yield return Frames(30);
   System.Func<Rect,Vector2> mid=r=>{var p=wideMatrix.MultiplyPoint3x4(new Vector3(r.center.x,r.center.y,0));return new Vector2(p.x,p.y);};
   int hidden=world.tiles.Count(t=>t.realm==0&&t.resource>0&&!world.ResourceSeen(0,t.resource));
   Probe("resource filter: the bar shows on the Resources view, "+resFound.Count+" kinds found, "+MiniResCount(0)+" places ("+hidden+" places are of resources not yet known)",resFound.Count>0&&resFound.All(r=>world.ResourceSeen(0,r))&&(all||hidden>0));

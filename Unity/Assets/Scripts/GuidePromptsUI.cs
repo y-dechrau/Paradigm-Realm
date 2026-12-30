@@ -7,8 +7,7 @@ namespace ParadigmRealm {
 // can now build something new. They were spoken by the guide character with his picture and toast; the owner had him removed
 // on 12 Dec 2026, so they are plain words from an unnamed adviser.
 public partial class RealmGame {
- bool PantheonDue(){if(!TutAllows("pantheon"))return false;var n=world.nations[0];return n.pantheon<0&&n.faith>=World.PantheonCost&&world.PantheonReason(0)=="";}
- bool GuidePromptOpen(){return (TutAllows("research")||TutAllows("pantheon"))&&world!=null&&!turnRunning&&world.result==""&&!guide&&!confirmNew&&pendingUnit==-1&&((world.researchPrompts!=null&&world.researchPrompts.Count>0)||PantheonDue()||world.NextBuildPrompt()!=null);}
+ bool GuidePromptOpen(){return TutAllows("research")&&world!=null&&!turnRunning&&world.result==""&&!guide&&!confirmNew&&pendingUnit==-1&&((world.researchPrompts!=null&&world.researchPrompts.Count>0)||world.NextBuildPrompt()!=null);}
  // The End Turn button runs the turn a little at a time, so the map keeps moving and never freezes.
  // The turn runs in slices with a frame drawn between them. The interface is locked meanwhile, so a slice grows with how long a
  // frame takes (owner report, 26 Nov 2026: with many animals and barbarians in view the frames between slices made turns long):
@@ -41,17 +40,7 @@ public partial class RealmGame {
  void DrawGuidePrompt(){
   GUI.enabled=true;
   if(world.researchPrompts!=null&&world.researchPrompts.Count>0){DrawResearchPrompt();return;}
-  if(PantheonDue()){DrawPantheonPrompt();return;}
   var p=world.NextBuildPrompt();if(p!=null)DrawBuildPrompt(p);
- }
- // Enough faith has gathered: the player must name a god (owner request, 6 Nov 2026). There is no putting it off.
- const string PantheonPlea="Your people are leaving offerings at every shrine, but each village prays to a different power and they quarrel over whose feast comes first, so their devotion is wasted. Choose one god as patron of your whole civilisation: its priests put your cities on one calendar of rites, and its blessing reaches every one of them. The choice is for good, so choose what your people most need.";
- void DrawPantheonPrompt(){
-  float y;var names=ReligionCatalog.PantheonNames;var box=GuidePanel(PantheonPlea,44+156+names.Length*40+14+26,out y,156);
-  var text=new GUIStyle(hudSmall){wordWrap=true,alignment=TextAnchor.MiddleLeft};text.normal.textColor=UiText;
-  for(int p=0;p<names.Length;p++){if(GUI.Button(new Rect(box.x+14,y,box.width-28,36),"",button)){world.ChoosePantheon(0,p);status="Your people now follow the "+names[p]+": "+World.PantheonCost+" faith was offered up to adopt them.";GUIUtility.ExitGUI();}GUI.Label(new Rect(box.x+24,y,150,36),names[p],new GUIStyle(hudCaption){alignment=TextAnchor.MiddleLeft});GUI.Label(new Rect(box.x+176,y,box.width-200,36),ReligionCatalog.PantheonText[p],text);y+=40;}
-  // The pantheon is bought with the faith gathered so far (owner report, 21 Nov 2026: the drop to nothing was a surprise).
-  GUI.Label(new Rect(box.x+24,y+2,box.width-48,22),"Adopting a pantheon offers up "+World.PantheonCost+" of your "+world.nations[0].faith+" faith; its blessing begins next turn.",text);
  }
  void DrawResearchPrompt(){
   int found=world.researchPrompts[0];var choices=world.AvailableTech(0).OrderBy(t=>world.ResearchCost(t,0)).ToList();

@@ -38,7 +38,7 @@ public partial class RealmGame {
   tutorialGame=false;
   mainMenu=true;tutorialPage=toPage;}
  // At the very end the little country may be kept as an ordinary game.
- void TutKeep(){if(!tutorialGame)return;bool yields=tutKept!=null&&tutKept.yields;TileYieldsOn=yields;tutorialGame=false;tutKept=null;tutWanted.Clear();TutScreensClear();world.TutorialCalm(false);world.lifeways=true;activeSavePath=null;hasSession=true;var u=world.units.FirstOrDefault(a=>a.owner==0);selected=u==null?-1:u.id;Center();status="This land is yours now. Save it when you like.";}
+ void TutKeep(){if(!tutorialGame)return;bool yields=tutKept!=null&&tutKept.yields;TileYieldsOn=yields;tutorialGame=false;tutKept=null;tutWanted.Clear();TutScreensClear();world.TutorialCalm(false);activeSavePath=null;hasSession=true;var u=world.units.FirstOrDefault(a=>a.owner==0);selected=u==null?-1:u.id;Center();status="This land is yours now. Save it when you like.";}
  // ---------- each frame ----------
  void TutTick(){
   if(!tutorialGame||world==null||mainMenu||turnRunning)return;
@@ -46,7 +46,7 @@ public partial class RealmGame {
   if(world.result!=""){int again=tutChapter;TutStart(again);status="Your people were lost, so the chapter begins again.";return;}
   // Nothing opens by itself but what the step in hand is about.
   if(!TutAllows("research"))world.researchPrompts.Clear();world.buildPrompts.Clear();if(!TutAllows("contact"))world.newContacts.Clear();
-  world.buildNotices.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();if(world.faithEvents!=null)world.faithEvents.Clear();if(world.offers!=null)world.offers.RemoveAll(o=>o.to==0);
+  world.buildNotices.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();if(world.offers!=null)world.offers.RemoveAll(o=>o.to==0);
   if(tutOver)return;var s=TutNow;if(s==null)return;
   // A new step never begins with its place out of sight or behind a panel.
   if(tutLook>0&&--tutLook==0&&tutDoneAt<0){var t=TutTarget();if(t!=null&&!PromptOpen()&&!TutInSight(t)){TutShow();tutCamI=camI;tutCamJ=camJ;}}

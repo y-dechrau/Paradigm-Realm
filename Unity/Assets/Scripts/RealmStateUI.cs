@@ -193,13 +193,13 @@ public partial class RealmGame {
   void Line(string name,string value,Color tone){KitPair(new Rect(x+14,y+8,w-28,24),name,value,tone);y+=26;}
   Line("Government",World.Governments[n.government],KitIvory);
   Line("Age",TechnologyCatalog.EraNames[world.Era(0)]+(world.AgeOf(0)!=World.AgeNormal?" ("+World.AgeNames[world.AgeOf(0)]+")":""),KitIvory);
-  Line("Faith",n.founded>=0?world.FaithName(n.founded)+" (founder)":own.Any(c=>c.religion>=0)?world.FaithName(own.Where(c=>c.religion>=0).GroupBy(c=>c.religion).OrderByDescending(g=>g.Count()).First().Key):"None yet",KitIvory);
+  Line("Faith",n.founded>=0?world.FaithName(n.founded)+" (founder)":world.OwnFaith(0)>=0?world.FaithName(world.OwnFaith(0)):own.Any(c=>c.religion>=0)?world.FaithName(own.Where(c=>c.religion>=0).GroupBy(c=>c.religion).OrderByDescending(g=>g.Count()).First().Key):"None yet",KitIvory);
   Line("Largest city",largest==null?"none":largest.name+" (size "+largest.pop+")",KitIvory);
   int unrest=own.Count(world.Disorder);Line("Cities in disorder",unrest.ToString(),unrest>0?KitBad:KitGood);
   Line("Approval",me.approval+"%",me.approval>=50?KitGood:KitWarn);Line("Literacy",me.literacy+"%",KitIvory);Line("Life expectancy",me.lifeExpectancy+" years",KitIvory);
   Line("Technologies known",n.tech.Count(known=>known).ToString(),KitIvory);Line("Wonders",own.Sum(c=>c.buildings.Count(World.IsWonder)).ToString(),KitIvory);Line("Roads",me.roads+" tiles",KitIvory);
   y=342;if(KitPrimary(new Rect(x,y,236,32),"Government and policies")){empireTab=0;OpenDetails("Economy");}
-  if(world.lifeways||world.modernRules){if(KitPrimary(new Rect(x+248,y,w-248,32),"Faith and traditions"))OpenDetails("Religion");}
+  if(KitPrimary(new Rect(x+248,y,w-248,32),"Religion"))OpenDetails("Religion");
   y=392;KitHeading(new Rect(x,y,w,24),"What the cities carry");y+=30;
   var scarred=own.Where(c=>c.scars!=null&&c.scars.Count>0).Select(c=>c.name+" remembers "+string.Join(", ",c.scars.Select(s=>LivingCatalog.Scars[s].ToLower()).ToArray())+".").ToList();
   KitText(new Rect(x,y,w,a.height-y),scarred.Count==0?"No city of yours bears an old wound.":string.Join("  ",scarred.ToArray())+"  A scarred city has one citizen fewer content for each wound, two at most.",kitBody,scarred.Count==0?KitMuted:KitIvory,10);

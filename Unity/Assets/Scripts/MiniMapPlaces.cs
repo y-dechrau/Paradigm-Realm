@@ -26,7 +26,7 @@ public partial class World {
   if(p.tile.realm!=0)return GateName(p.tile);return LandmarkTitle(0,p.tile);}
 }
 public partial class RealmGame {
- const int PlacesLayer=8;List<FoundPlace> miniPlaces=new List<FoundPlace>();World placesWorld;int placesRealm=-1,placesTurn=-1;float placesBuilt=-99;bool placesWays;
+ const int ResourcesLayer=6,PlacesLayer=7;List<FoundPlace> miniPlaces=new List<FoundPlace>();World placesWorld;int placesRealm=-1,placesTurn=-1;float placesBuilt=-99;bool placesWays;
  static readonly Color InkOld=new Color(.93f,.5f,.95f),InkOldSpent=new Color(.52f,.32f,.55f),InkRelic=new Color(1f,.6f,.3f),InkLandmark=new Color(1f,.82f,.25f),InkOpenGate=new Color(.5f,.9f,1f),InkOldWay=new Color(.86f,.86f,.8f);
  static Color PlaceInk(FoundPlace p){return p.kind==World.PlaceOpenGate?InkOpenGate:p.kind==World.PlaceLandmark?InkLandmark:p.kind==World.PlaceRelic?InkRelic:p.spent?InkOldSpent:InkOld;}
  void PlacesRefresh(){

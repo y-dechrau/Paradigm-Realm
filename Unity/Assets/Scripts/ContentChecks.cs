@@ -40,7 +40,7 @@ public static void Run(){
     HillWoodsChecks.Run();HillReliefChecks.Run(Check);FarmFieldsChecks.Run(Check);SandGroundChecks.Run(Check);QuietPeoplesChecks.Run(Check);WorldsLockedChecks.Run(Check);WorkerArrivalChecks.Run(Check);MakeWayChecks.Run();TradeNetworkChecks.Run();
     DormantChecks.Run();
     BuildingMaterialsChecks.Run();MaterialEconomyChecks.Run();SiteChecks.Run();ValleyTalksChecks.Run();OpinionBalanceChecks.Run();LimitsAndTreasuryChecks.Run();VillageLureChecks.Run();GarrisonChecks.Run();AnimalRosterChecks.Run();FaithRealmChecks.Run();RealmHistoryChecks.Run();HeraldryChecks.Run();StageOneChecks.Run();GateSiteChecks.Run();SaveCompactionChecks.Run();WorldNewsChecks.Run();
-    NegotiationChecks.Run();LifewaysChecks.Run();GodsChecks.Run();StatecraftChecks.Run();NovemberRequestChecks.Run();AmbientChecks.Run();
+    NegotiationChecks.Run();StatecraftChecks.Run();NovemberRequestChecks.Run();AmbientChecks.Run();
     SiegeChecks();
     var cold=World.New(3);var settler=cold.units.First(u=>u.owner==0&&u.type==0);cold.At(settler.x,settler.y).terrain=8;cold.tech[K("fire")]=false;Check(cold.Found(settler)==null,"cold settlement needs Fire");cold.tech[K("fire")]=true;Check(cold.Found(settler)!=null,"Fire (Stone Tools) permits cold settlement");
     var terrainTypes=new HashSet<int>();for(int seed=0;seed<6;seed++){var map=World.New(seed);Check(map.Valid(),"biome map validates");foreach(var tile in map.tiles){terrainTypes.Add(tile.terrain);Check(map.TileYield(tile).Length==3,"all terrain has yields");}}
@@ -136,21 +136,16 @@ static void StageFive(){
 }
 // Owner requests 31 Oct, third batch: religion, border influence, settler cost, worker activities (save version 22).
 static void ReligionChecks(){
-    Check(ReligionCatalog.FoundableCount==23&&ReligionCatalog.Name(22)=="Long Road"&&ReligionCatalog.Name(12)=="Raised Stone"&&Enumerable.Range(0,ReligionCatalog.Count).All(r=>TechnologyCatalog.Index(ReligionCatalog.Tech(r))>=0&&ReligionCatalog.Tenet(r)>=0&&ReligionCatalog.Tenet(r)<=6),"23 foundable faiths, each with a founding technology of the game and a gift, plus branch slots");
+    Check(ReligionCatalog.FoundableCount==23&&ReligionCatalog.Name(22)=="Long Road"&&ReligionCatalog.Name(12)=="Raised Stone"&&Enumerable.Range(0,ReligionCatalog.Count).All(r=>ReligionCatalog.Tenet(r)>=0&&ReligionCatalog.Tenet(r)<=6),"23 foundable faiths, each with a gift, plus branch slots");
     Check(World.UnitCosts[0]==90,"settlers cost three times as much (90)");
     var w=World.New(61);var founder=w.units.First(u=>u.owner==0&&u.type==0);var home=w.Found(founder);Check(home!=null&&w.Valid()&&w.version==World.SaveVersion,"new games are valid version 41");
     Check(w.JobTechMissing(0,1)=="Requires The Wheel."&&w.JobTechMissing(0,5)=="","worker jobs report a missing technology (Road needs The Wheel; clearing has Stone Tools)");
-    Check(w.FaithYield(home)==1&&w.ChoosePantheon(0,4)==false,"a capital gives 1 faith; a pantheon needs 25 faith");
-    w.nations[0].faith=300;Check(w.ChoosePantheon(0,4)&&w.nations[0].pantheon==4&&w.nations[0].faith==275,"pantheon adopted for 25 faith");
-    Check(w.FoundingReason(0,3)=="Requires Mysticism.","founding needs Mysticism");
-    foreach(var id in new[]{"agriculture","writing","mysticism","laws","philosophy"})w.nations[0].tech[K(id)]=true;
-    Check(w.FoundingReason(0,3)=="Needs a city with a Temple to be the holy city.","founding needs a Temple");home.buildings.Add(36);
-    Check(w.FoundingReason(0,5)=="Requires Printing Press."&&w.FoundReligion(0,3)&&home.religion==3&&w.IsHolyCity(home)&&!w.FoundReligion(0,4),"a faith founded in the capital, which becomes its holy city; only one faith each");
-    Check(w.FaithYield(home)==7&&w.ReligionContent(home)==2,"holy capital with a Temple and Ancestor Spirits: 7 faith; the gift of the Empty Chair and own faith: +2 content");
+    Check(w.FaithYield(home)==1&&w.FoundingReason(0,3).Contains("more faith is needed"),"a city gives 1 faith; a faith needs a full bar");
+    w.nations[0].faith=w.FaithCost(0)+40;home.buildings.Add(36);
+    Check(w.FoundReligion(0,3)&&home.religion==3&&w.nations[0].faith==40&&!w.FoundReligion(0,4),"a faith is founded in the capital and what was over stays in the bar; only one faith each");
+    Check(w.FaithYield(home)==3&&w.ReligionContent(home)==1,"a city with a Temple makes 3 faith; the gift of the Empty Chair is +1 content");
     var far=w.tiles.First(t=>w.Distance(t.x,t.y,home.x,home.y)==6);var rival=new City{id=w.nextId++,owner=1,x=far.x,y=far.y,name="Testholm",pop=3};w.cities.Add(rival);
-    for(int i=0;i<20;i++)w.UpdateReligion();Check(rival.religion==3&&w.Followers(3)>=2&&w.ReligionTithe(0)>=1,"the holy city's pressure converts a rival city 6 tiles away; the founder gains a tithe");
-    var other=new City{id=w.nextId++,owner=2,x=w.tiles.First(t=>w.Distance(t.x,t.y,home.x,home.y)==11).x,y=w.tiles.First(t=>w.Distance(t.x,t.y,home.x,home.y)==11).y,name="Farpost",pop=2};w.cities.Add(other);w.At(other.x,other.y).seen=true;
-    int before=w.nations[0].faith;Check(w.MissionReason(0,other)==""&&w.SendMissionaries(0,other)&&w.nations[0].faith==before-World.MissionCost&&other.religion==3,"missionaries convert a known city within 12 tiles of a faithful city");
+    int took=0;while(rival.religion!=3&&took<80){w.UpdateReligion();took++;}Check(rival.religion==3&&took>5&&w.Followers(3)>=2&&w.FollowersAbroad(0)>=1,"faith spreads by itself to a rival city 6 tiles away (in "+took+" turns)");
     Check(w.Valid(),"world with religion stays valid");
     // Border influence: a much stronger rival city slowly wins a contested tile; it takes many turns and flips at 90%.
     var b=World.New(62);var a=new City{id=b.nextId++,owner=0,x=b.Width/2,y=b.MainHeight/2,name="Weakton",pop=1};b.cities.Add(a);
@@ -162,7 +157,7 @@ static void ReligionChecks(){
     var same=World.New(63);var c1=new City{id=same.nextId++,owner=0,x=same.Width/2,y=same.MainHeight/2,name="Oneton",pop=4};same.cities.Add(c1);var s2=same.tiles.First(t=>same.Distance(t.x,t.y,c1.x,c1.y)==4);same.cities.Add(new City{id=same.nextId++,owner=0,x=s2.x,y=s2.y,name="Twoton",pop=4});same.RebuildTerritory();
     Check(same.tiles.Where(t=>same.Distance(t.x,t.y,c1.x,c1.y)<=2||same.Distance(t.x,t.y,s2.x,s2.y)<=2).All(t=>t.owner==0),"two cities of one civilisation share one territory (their borders merge)");
     // Version 21 saves gain religion and influence fields.
-    var v=World.New(64);v.version=21;v.nations[1].pantheon=5;foreach(var t in v.tiles)t.swayCiv=-7;v.UpgradeSave();Check(v.version==World.SaveVersion&&v.Valid()&&v.nations.All(n=>n.pantheon==-1&&n.founded==-1&&n.faith==0)&&v.tiles.All(t=>t.swayCiv==-1),"version 21 saves upgrade to version 26");
+    var v=World.New(64);v.version=21;foreach(var t in v.tiles)t.swayCiv=-7;v.UpgradeSave();Check(v.version==World.SaveVersion&&v.Valid()&&v.nations.All(n=>n.founded==-1&&n.faith==0)&&v.tiles.All(t=>t.swayCiv==-1),"version 21 saves upgrade to version 26");
     CivilisationAndAgeChecks();
 }
 // Owner requests 31 Oct, fifth batch: civilisations in full, real civilisations, priests, era score and ages (save version 26).
@@ -178,17 +173,13 @@ static void CivilisationAndAgeChecks(){
      nile.buildings.Add(36);Check(e2.FaithYield(nile)==1+2+2,"Mortuary Temple: capital 1 + Temple 2 + 2 more faith");}
     // Agendas: Keeper of the Peace dislikes a civilisation at war.
     var a=World.New(73);a.nations[1].civ=5;int calm=a.AgendaOpinion(1,0);a.war[1]=true;a.nations[2].civ=5;Check(calm==5&&a.AgendaOpinion(2,0)==-12,"Keeper of the Peace agenda: +5 at peace, -12 when at war");
-    // Priests: need a city following a faith with a Temple; bought for faith; preach converts; content and healing.
+    // Priests: need a city following a faith with a Temple; content and healing.
     var p=World.New(74);var founder=p.units.First(u=>u.owner==0&&u.type==0);var holy=p.Found(founder);Check(holy!=null,"city for priests");
     Check(p.BuildReason(holy,World.UnitBuild(World.PriestUnit))!="","priests need a faith and a Temple");
-    foreach(var id in new[]{"agriculture","writing","mysticism","laws","philosophy"})p.nations[0].tech[K(id)]=true;holy.buildings.Add(36);p.nations[0].faith=500;p.ChoosePantheon(0,0);Check(p.FoundReligion(0,3),"a faith founded");
+    p.nations[0].tech[K("mysticism")]=true;holy.buildings.Add(36);p.nations[0].faith=p.FaithCost(0);Check(p.FoundReligion(0,3)&&p.nations[0].faith==0,"a faith founded for a full bar");
     Check(p.BuildReason(holy,World.UnitBuild(World.PriestUnit))=="","a Temple city following a faith can train priests");
-    var priest=p.BuyPriest(0,holy);Check(priest!=null&&priest.faith==3&&priest.charges==World.PriestCharges&&p.nations[0].faith==500-World.PantheonCost-60-World.PriestFaithCost,"a priest is bought for faith and carries the city's faith");
-    Check(p.PriestContent(holy)==1,"a priest in its city keeps a citizen content");
-    var spot=p.tiles.First(t=>p.Distance(t.x,t.y,holy.x,holy.y)==7&&!PixelArt.IsWater(t.terrain));var heathen=new City{id=p.nextId++,owner=1,x=spot.x,y=spot.y,name="Faraway",pop=3};p.cities.Add(heathen);
-    priest.x=spot.x;priest.y=spot.y;priest.moves=4;Check(p.Preach(priest)&&heathen.faithPressure[3]>=World.PreachPressure&&heathen.religion==3&&priest.charges==1,"preaching converts a city and uses a sermon");
-    priest.moves=4;Check(p.PreachReason(priest)=="",  "a second sermon is possible");p.Preach(priest);Check(!p.units.Contains(priest),"after two sermons the priest retires");
-    var wounded=p.Add(0,2,holy.x,holy.y);wounded.hp=4;var healer=p.BuyPriest(0,holy)??p.Add(0,World.PriestUnit,holy.x,holy.y);healer.faith=3;p.EndTurn();Check(wounded.hp>=6,"a priest heals units beside it by 2 a turn (hp "+wounded.hp+")");
+    p.Add(0,World.PriestUnit,holy.x,holy.y).faith=3;Check(p.PriestContent(holy)==1,"a priest in its city keeps a citizen content");
+    var wounded=p.Add(0,2,holy.x,holy.y);wounded.hp=4;p.EndTurn();Check(wounded.hp>=6,"a priest heals units beside it by 2 a turn (hp "+wounded.hp+")");
     Check(p.Valid(),"world with priests stays valid");
     // Era score and ages: deeds add score; the next era starts a Golden Age when the score is high, a Dark Age when low.
     var g=World.New(75);var settler=g.units.First(u=>u.owner==0&&u.type==0);g.Found(settler);Check(g.nations[0].eraScore>=2,"founding a city earns era score");
@@ -353,11 +344,6 @@ static void EveningRequestChecks(){
      w.AutoManageCity(home);Check(home.build==World.UnitBuild(0),"auto-manage keeps a Settler the player chose");
      home.autoPick=World.UnitBuild(0)+1;w.AutoManageCity(home);Check(home.build!=World.UnitBuild(0),"auto-manage takes back a Settler of its own choosing that the town cannot spare");
      home.pop=popWas;home.build=buildWas;home.production=madeWas;home.autoPick=pickWas;home.queue.Clear();home.queue.AddRange(lineWas);}
-    // Faiths in the order of their technologies: Mysticism alone offers two.
-    {var g=World.New(422,"Faiths",0,1,1,0,1,2,3,hex:true,natives:false,rations:true);foreach(var id in new[]{"mysticism","writing"})g.nations[0].tech[K(id)]=true;
-     var open=Enumerable.Range(0,ReligionCatalog.FoundableCount).Where(r=>g.HasTech(0,ReligionCatalog.Tech(r))).Select(ReligionCatalog.Name).ToList();
-     Check(open.Count==2&&open.Contains("Giants' Table")&&open.Contains("Raised Stone"),"Mysticism opens only the Giants' Table and the Raised Stone ("+string.Join(", ",open)+")");
-     Check(TechnologyCatalog.Index(ReligionCatalog.Tech(1))>TechnologyCatalog.Index(ReligionCatalog.Tech(0)),"the Fair Scale comes after the Found Kin");}
     // Scenery: the painted ground diamond goes, the object on it stays; grove fruit turns to leaves.
     {int n=64;var px=new uint[n*n];float cx=31.5f,cy=47.5f;for(int y=0;y<n;y++)for(int x=0;x<n;x++){if(Math.Abs(x-cx)/32f+Math.Abs(y-cy)/16f<=1)px[y*n+x]=0xFF8CCD4Fu;}
      for(int y=14;y<44;y++)for(int x=24;x<40;x++)px[y*n+x]=(x==24||x==39||y==14||y==43)?0xFF000000u:0xFF2E6B30u;px[20*n+30]=0xFFD02020u;
@@ -380,13 +366,13 @@ static void GateExpeditionChecks(){
     g.gold=0;g.nations[0].gold=0;g.nations[0].faith=0;g.nations[0].influence=0;Check(g.ApproachReason(0,a,GateApproach.Stabilise).StartsWith("Needs"),"a gateway cannot be opened without what its seal asks for");rich();
     // Stabilise: dearer and slower, no fight.
     int gold=g.gold,faith=g.nations[0].faith,influence=g.nations[0].influence,wait=g.StabiliseTurnsNow;Check(wait==GateApproach.FirstStabiliseTurns&&g.FirstGateway,"the first gateway stabilises in half the usual time ("+wait+" turns)");Check(g.ApproachReason(0,a,GateApproach.Stabilise)==""&&g.BeginApproach(0,a,GateApproach.Stabilise)&&!g.GateOpen(a),"stabilising begins and does not open at once");
-    Check(g.gold==gold-need.gold-GateApproach.StabiliseGold&&g.nations[0].faith==faith-need.faith&&g.nations[0].influence==influence-need.influence&&warrior.hp==10,"it costs the requirement and 30 gold more, and no one is hurt");
+    Check(g.gold==gold-need.gold-GateApproach.StabiliseGold&&g.nations[0].faith==faith&&g.nations[0].influence==influence-need.influence&&warrior.hp==10,"it costs the requirement and 30 gold more, and no one is hurt");
     Check(g.ApproachReason(0,a,GateApproach.Force).Contains("under way"),"one approach at a time");
     g.turn+=wait-1;g.GateExpeditionTurn();Check(!g.GateOpen(a),"not before its time");g.turn++;g.GateExpeditionTurn();var far=g.GateTwin(a);
     Check(g.GateOpen(a)&&far.seen&&g.tiles.Where(t=>t.realm==far.realm&&g.Distance(t.x,t.y,far.x,far.y)<=GateApproach.LandingSight).All(t=>t.seen)&&g.tiles.Any(t=>t.realm==far.realm&&!t.seen),"it opens when the work is done and shows the landing, not the whole world beyond");
     // After the first, gateways ask the full price and take six turns; the first asked half.
     {var later=g.GateNeed(gates[1]);Check(!g.FirstGateway&&g.StabiliseTurnsNow==GateApproach.StabiliseTurns,"later gateways take the full time ("+g.StabiliseTurnsNow+" turns)");
-     g.openedGates.Clear();var asFirst=g.GateNeed(gates[1]);g.openedGates.Add(0);g.openedGates.Clear();g.OpenGateForCheck(a);Check(asFirst.gold*2>=later.gold&&asFirst.gold<=later.gold&&(later.gold+later.faith+later.influence==0||asFirst.gold+asFirst.faith+asFirst.influence<later.gold+later.faith+later.influence),"the first gateway asks half ("+asFirst.gold+" gold against "+later.gold+")");}
+     g.openedGates.Clear();var asFirst=g.GateNeed(gates[1]);g.openedGates.Add(0);g.openedGates.Clear();g.OpenGateForCheck(a);Check(asFirst.gold*2>=later.gold&&asFirst.gold<=later.gold&&(later.gold+later.influence==0||asFirst.gold+asFirst.influence<later.gold+later.influence),"the first gateway asks half ("+asFirst.gold+" gold against "+later.gold+")");}
     // Force: at once, with a fight whose result is known beforehand.
     var b=gates[1];g.Add(0,World.PriestUnit,b.x,b.y);g.GateExpeditionTurn();g.GateExpeditionTurn();rich();Check(g.ApproachReason(0,b,GateApproach.Force).Contains("soldier"),"forcing needs a soldier on the gateway");
     var guard=g.Add(0,2,b.x,b.y);int loss=g.ForceLoss(0,b),deaths=g.ForceDeaths(0,b);Check(loss>=1&&loss<=9&&deaths==0,"the guardians' blow is worked out before the choice ("+loss+")");
@@ -414,7 +400,7 @@ static void GateExpeditionChecks(){
      Check(sun!=null&&grove!=null&&rift!=null,"this world has sun, grove and rift seals");
      if(sun!=null){int before=w2.GateNeed(sun,0).gold;var site=w2.Step(sun.x,sun.y,1,0)??w2.Step(sun.x,sun.y,-1,0);site.terrain=0;site.ruin=true;site.oldSite=1;site.oldDepths=false;site.seen=true;Check(w2.RuinNear(sun)&&w2.GateNeed(sun,0).main.Contains("ruin"),"a sun seal points to the ruin nearby");
       var finder=w2.Add(0,2,site.x,site.y);w2.ExploreRuinForCheck(finder);Check(w2.HasSunstone(0,sun)&&w2.GateNeed(sun,0).gold<before&&w2.GateNeed(sun,1).gold==before,"exploring it wins the sunstone, for the finder only ("+before+" gold to "+w2.GateNeed(sun,0).gold+")");}
-     if(grove!=null){int before=w2.GateNeed(grove,0).faith;city.x=grove.x;city.y=grove.y;Check(!w2.ShrineNear(0,grove),"no shrine yet");w2.GiveBuildingForCheck(city,World.ShrineBuilding);Check(w2.ShrineNear(0,grove)&&w2.GateNeed(grove,0).faith<before,"a Shrine near a grove seal stands in for the faith ("+before+" to "+w2.GateNeed(grove,0).faith+")");}
+     if(grove!=null){int before=w2.GateNeed(grove,0).gold;city.x=grove.x;city.y=grove.y;Check(!w2.ShrineNear(0,grove),"no shrine yet");w2.GiveBuildingForCheck(city,World.ShrineBuilding);Check(w2.ShrineNear(0,grove)&&w2.GateNeed(grove,0).gold<before,"a Shrine near a grove seal stands in for the gold ("+before+" to "+w2.GateNeed(grove,0).gold+")");}
      if(rift!=null){foreach(int side in new[]{0,1}){var w3=World.New(306,"Keys",0,1,1,0,1,2,4,hex:true,rations:true);var r3=w3.tiles.First(t=>t.realm==0&&t.gateLink>0&&w3.FarStyle(t)==8);var far3=w3.GateTwin(r3);
        w3.Add(0,3,r3.x,r3.y);w3.Add(0,2,r3.x,r3.y);w3.GateExpeditionTurn();w3.GateExpeditionTurn();w3.gold=1000;w3.nations[0].gold=1000;w3.nations[0].faith=500;w3.nations[0].influence=200;for(int k=0;k<w3.nations[0].tech.Length;k++)w3.nations[0].tech[k]=true;w3.tech=w3.nations[0].tech;
        Check(w3.BeginApproach(0,r3,GateApproach.Force,-1,side)&&w3.GateOpen(r3),"a rift seal opens with a side chosen");int want=side==1?10:0;
@@ -626,8 +612,6 @@ static void SiegeChecks(){
      var a2=w.Add(1,2,ground.x,ground.y);var a3=w.Add(1,2,ground.x,ground.y);g=w.AttackGroup(a1);Check(g.Count==3&&w.GroupAttack(g,guard)==g.Sum(m=>w.Strength(m,guard,false)),"rival soldiers on one tile attack together at their combined strength");
      int before=g.Sum(m=>m.hp);w.ShareDamage(g,7);Check(before-g.Sum(m=>m.hp)==7&&g.All(m=>10-m.hp>=2&&10-m.hp<=3),"a stack shares the damage it takes");}
     ground.terrain=keep;
-    // Religious buildings are paid from the civilisation's faith.
-    if(w.modernRules){w.nations[0].faith=500;home.faith=0;int cost=w.FaithBuildingCost(World.ShrineBuilding);Check(w.FaithBuildReason(home,World.ShrineBuilding)==""&&w.BuildWithFaith(home,World.ShrineBuilding)&&w.nations[0].faith==500-cost,"a Shrine is paid from the civilisation's faith");}
 }
 // Governors were removed on 12 Nov 2026 (owner: too unpredictable, no value). None is appointed, and an older save loses the ones
 // it had together with the corruption, strikes and brewing rebellions they caused.
@@ -645,35 +629,7 @@ static void GovernorChecks(){
     for(int t=0;t<12;t++)w.EndTurn();Check(w.characters.All(p=>p.city<0)&&w.cities.All(c=>c.corruption==0&&c.strike==0),"and none comes back as turns pass");
 }
 static void FaithDesignChecks(){
-    var w=World.New(311,"Faith",0,1,1,0,1,2,4,hex:true,natives:false,rations:true);var home=w.Found(w.units.First(u=>u.owner==0&&u.type==0));var me=w.nations[0];
-    foreach(var id in new[]{"mysticism","laws","philosophy","writing"})me.tech[K(id)]=true;home.buildings.Add(36);me.faith=500;w.ChoosePantheon(0,0);
-    Check(ReligionCatalog.Count==ReligionCatalog.FoundableCount+FaithCatalog.BranchSlots&&w.FoundingReason(0,ReligionCatalog.FoundableCount)!="","branch slots exist and cannot be founded directly");
-    Check(w.FoundReligion(0,3,1,9,0,2),"a faith is founded with chosen beliefs");var f=w.Record(3);
-    Check(f!=null&&f.core==1&&f.social==9&&f.economic==0&&f.afterlife==2&&f.founder==0&&f.holyCity==home.id&&f.origin>=0&&f.origin<FaithCatalog.Origins.Length,"the beliefs, origin and holy city are recorded");
-    Check(w.faithHistory.Count>0&&w.faithHistory[0].Contains("founded"),"the founding enters religious history");
-    {var s=w.CityShares(home);Check(s.Sum()==100&&s[3]>0,"a city's faiths and the unaffiliated add up to 100%");}
-    Check(w.InstitutionLevel(3)>=3,"a holy city with a Temple makes at least a temple-level institution");
-    // Tithes double the founder's tithe.
-    {int one=w.cities.Count(c=>c.religion==3)/2;Check(w.ReligionTithe(0)==one*2,"Tithes double the tithe");}
-    // Policy and unrest: a banned minority worships in secret.
-    {World.Grow(home);int other=4;home.faithPressure[other]=home.faithPressure[3];Check(w.ShareOf(home,other)>=15,"a large minority of another faith");Check(w.ReligiousUnrest(home)==0,"a tolerant faith permits it without unrest");w.SetPolicy(0,2);Check(w.ReligiousUnrest(home)>=1,"banning foreign faiths drives a 15% minority underground");w.SetPolicy(0,0);home.faithPressure[other]=0;}
-    // Rival missionaries are barred by policy.
-    {var rival=w.cities.FirstOrDefault(c=>c.owner!=0);if(rival!=null){int o=rival.owner;w.At(rival.x,rival.y).seen=true;w.nations[o].religionPolicy=1;Check(w.MissionReason(0,rival).Contains("bars")||w.MissionReason(0,rival).StartsWith("Too far"),"a civilisation can bar foreign missionaries ("+w.MissionReason(0,rival)+")");w.nations[o].religionPolicy=0;}}
-    // Reformation.
-    {int auth=f.authority;Check(w.ReformReason(0)==""&&w.Reform(0,4,1)&&f.social==4&&f.economic==1&&f.authority==Math.Max(0,auth-10),"reformation changes doctrine at a cost in authority");}
-    // Events: a prophet arrives and is turned away.
-    {int reform=f.reform;w.RaiseEventForChecks(new FaithEvent{kind=FaithCatalog.ProphetEvent,owner=0,religion=3,city=home.id});var e=w.NextFaithEvent();Check(e!=null&&w.EventText(e).Contains(home.name),"a religious event waits for the player");Check(w.ResolveEvent(e,3)&&f.reform==Math.Min(100,reform+10)&&w.NextFaithEvent()==null,"rejecting the prophet feeds the reform movement");}
-    // Schism: a branch is born with its own name and doctrine.
-    {var far=w.cities.Where(c=>c.owner!=0).OrderByDescending(c=>w.Distance(c.x,c.y,home.x,home.y)).FirstOrDefault();if(far!=null){World.Grow(far);far.faithPressure[3]=400;w.UpdateMajorityForChecks(far);}
-     int slot=w.Schism(3);var b=w.Record(slot);Check(slot>=ReligionCatalog.FoundableCount&&b!=null&&b.parent==3&&w.FaithName(slot).Contains(w.FaithName(3))&&b.social!=f.social,"a schism makes a named branch with a different doctrine ("+(slot>=0?w.FaithName(slot):"none")+")");Check(f.reform==0,"the parent's reform movement is spent");}
-    // Diplomacy: a shared faith counts in opinion; condemnation raises authority.
-    {int o=Enumerable.Range(1,w.civCount-1).First(x=>w.cities.Any(c=>c.owner==x)&&w.nations[x].founded<0);var cap=w.cities.Where(c=>c.owner==o).OrderBy(c=>c.id).First();World.Grow(cap);for(int k=0;k<cap.faithPressure.Length;k++)cap.faithPressure[k]=0;cap.faithPressure[3]=2000;w.UpdateMajorityForChecks(cap);w.met[o]=true;
-     Check(w.StateReligion(o)==3&&w.OpinionLines(o,0).Any(l=>l.Key.StartsWith("Shares our faith")&&l.Value==10),"a shared faith is +10 opinion, and named");
-     int auth=f.authority;me.faith=100;Check(w.Condemn(0,4)||w.CondemnReason(0,4)=="Nobody follows it.","condemning a heresy works when it has followers");}
-    // Religion is the third victory bar.
-    {float[] progress;var lines=w.VictoryText(out progress);string line;float p=w.ReligiousProgress(0,out line);Check(lines.Length==3&&progress.Length==3&&p>=0f&&p<=1f&&line.Contains("% of the world"),"religious victory is measured");}
-    // Older saves gain the new records.
-    {var old=World.New(312,natives:false,rations:true);old.version=35;old.faithRecords=null;foreach(var c in old.cities)c.faithPressure=new int[ReligionCatalog.FoundableCount];old.UpgradeSave();Check(old.version==World.SaveVersion&&old.faithRecords!=null&&old.Valid(),"version 35 saves upgrade to 37");}
+    NewFaithChecks.Rules();
 }
 // Owner request of 13 Nov 2026: the research queue of the Chronicle of Discovery screen (ResearchQueue.cs).
 static void ResearchQueueChecks(){
@@ -766,11 +722,10 @@ static void EighthNovemberChecks(){
     // Hills.
     {var hill=s.tiles.First(t=>t.terrain==2);Check(World.TerrainDefence(2)==2&&s.DefenceNote(hill.x,hill.y).Contains("+2"),"hills give +2 defence and the battle preview says so");}
     // Faith and religious buildings.
-    {Check(!s.TechAllows(city,36)&&s.BuildReason(city,36).Contains("faith"),"Temples are not built with production");Check(s.FaithAllows(city,World.ShrineBuilding)&&!s.FaithAllows(city,World.MonasteryBuilding),"a Shrine is open at once, a Monastery needs Philosophy");
-     city.faith=0;s.GatherCityFaith();Check(city.faith==s.FaithYield(city)&&city.faith>=1,"a city gathers its own faith each turn");s.nations[0].faith=0;Check(s.FaithBuildReason(city,World.ShrineBuilding).Contains("faith"),"not enough faith yet");
-     s.nations[0].faith=s.FaithBuildingCost(World.ShrineBuilding);int before=s.FaithYield(city);Check(s.BuildWithFaith(city,World.ShrineBuilding)&&s.nations[0].faith==0&&s.HasBuilding(city,World.ShrineBuilding)&&s.FaithYield(city)==before+1,"a Shrine is bought with the civilisation's faith and adds 1 faith");
-     s.nations[0].tech[K("mysticism")]=true;s.nations[0].faith=1000;Check(s.FaithBuildReason(city,36)==""&&s.BuildWithFaith(city,36)&&s.HasBuilding(city,36)&&s.nations[0].faith==1000-s.FaithBuildingCost(36),"a Temple follows the Shrine, paid in faith");
-     Check(s.FaithBuildReason(city,World.CathedralBuilding).StartsWith("Requires"),"a Cathedral needs its technology");Check(World.BuildName(World.MonasteryBuilding)=="Monastery","religious buildings have names");}
+    {Check(!s.TechAllows(city,36)&&s.TechAllows(city,World.ShrineBuilding)&&s.BuildReason(city,World.ShrineBuilding)==""&&s.BuildReason(city,36).StartsWith("Requires"),"a Shrine can be built at once, a Temple needs Mysticism");
+     int before=s.FaithYield(city);city.buildings.Add(World.ShrineBuilding);Check(s.FaithYield(city)==before+1&&s.BuildingGold(World.ShrineBuilding)==0,"a Shrine adds 1 faith and costs no gold");
+     s.nations[0].tech[K("mysticism")]=true;Check(s.BuildReason(city,36)==""&&s.ChooseProject(city,36,false)&&city.buildingProject==36,"a Temple is built with production");s.ChooseProject(city,-1,false);city.buildingProject=-1;city.buildingProduction=0;city.buildings.Add(36);
+     Check(s.FaithYield(city)==before+3,"and adds 2 faith");Check(s.BuildReason(city,World.CathedralBuilding)!=""&&World.BuildName(World.MonasteryBuilding)=="Monastery","Monasteries and Cathedrals are no longer built, but older ones keep their name");}
     // Workers: never run from animals on their own land; run from enemy soldiers anywhere; run for own or friendly land, not a city.
     {var g=World.New(303,"Flee",0,1,1,0,1,2,4,hex:true,natives:false,wild:true,rations:true);var c=g.Found(g.units.First(u=>u.owner==0&&u.type==0));g.Reveal();foreach(var u in g.units.Where(u=>u.owner==0).ToList())g.units.Remove(u);g.animals.Clear();
      /* 14 Dec 2026: a tile of home land with open land right beside it, so the animal and the enemy stand in plain view whatever the map */var home=g.tiles.First(t=>t.owner==0&&!(t.x==c.x&&t.y==c.y)&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&g.tiles.Any(o=>o.realm==0&&o.owner<0&&!PixelArt.IsWater(o.terrain)&&!World.IsImpassable(o.terrain)&&g.Distance(o.x,o.y,t.x,t.y)<=1));var hand=g.Add(0,1,home.x,home.y);hand.job=2;hand.jobTurns=3;
@@ -785,7 +740,7 @@ static void EighthNovemberChecks(){
      Check(gw.OpenGate(gate)&&gw.GateOpen(gate)&&gw.GateOpen(twin)&&(other==null||!gw.GateOpen(other)),"opening one gateway opens both its ends and no other");}}
     {var gk=World.New(306,"Keys",0,1,1,0,1,2,4,hex:true,rations:true);var fae=gk.tiles.FirstOrDefault(t=>t.realm==0&&t.gateLink>0&&gk.GateTwin(t).realm==1);var deep=gk.tiles.FirstOrDefault(t=>t.realm==0&&t.gateLink>0&&gk.GateTwin(t).realm==5);
      if(fae!=null){gk.nations[0].tech[K("philosophy")]=true;gk.OpenGatesByKnowledge();Check(gk.GateOpen(fae)&&(deep==null||!gk.GateOpen(deep)),"learning Philosophy opens the gateway to the Fae Wilds, and only that one");}
-     if(deep!=null){var priest=gk.Add(0,World.PriestUnit,deep.x,deep.y);priest.moves=2;gk.nations[0].faith=0;Check(gk.RiteReason(priest)!="","the rite needs Mysticism and faith");gk.nations[0].tech[K("mysticism")]=true;gk.nations[0].faith=150;Check(gk.PerformRite(priest)&&gk.GateOpen(deep)&&!gk.units.Contains(priest)&&gk.nations[0].faith==50,"a priest's rite opens a sealed gateway for 100 faith");}
+     if(deep!=null){var priest=gk.Add(0,World.PriestUnit,deep.x,deep.y);priest.moves=2;gk.nations[0].influence=0;Check(gk.RiteReason(priest)!="","the rite needs Mysticism and influence");gk.nations[0].tech[K("mysticism")]=true;gk.nations[0].influence=100;Check(gk.PerformRite(priest)&&gk.GateOpen(deep)&&!gk.units.Contains(priest)&&gk.nations[0].influence==100-World.RiteInfluence,"a priest's rite opens a sealed gateway for influence");}
      var near=gk.tiles.FirstOrDefault(t=>t.realm==0&&t.gateLink>0&&!gk.GateOpen(t));if(near!=null){var town=new City{id=gk.nextId++,owner=1,x=near.x,y=near.y,name="Keyhold"};Check(gk.PlaceAllows(town,World.GateKeyWonder)&&World.IsWonder(World.GateKeyWonder),"the Gatekeeper's Key can be built beside a sealed gateway");}}
      // Diplomacy: named reasons, threat, influence, envoys, needs, postures.
     {var d=World.New(304,"Talks",0,1,1,0,2,2,5,hex:true,natives:false,rations:true);d.Found(d.units.First(u=>u.owner==0&&u.type==0));for(int o=1;o<d.civCount;o++){d.met[o]=true;}
@@ -838,11 +793,6 @@ static void SixthRequestChecks(){
     Check(AnimalCatalog.Attack[5]==1&&AnimalCatalog.Defence[5]==2,"animals are weaker than before (rebalanced 26 Nov 2026)");
     {var g=World.New(272,"Wild",0,1,1,0,1,2,4,hex:true,natives:false,wild:true,rations:true);g.Found(g.units.First(u=>u.owner==0&&u.type==0));g.RebuildTerritory();g.turn=20;for(int k=0;k<40;k++)g.TickAnimalsForChecks(true);Check(g.animals.Count>0&&g.animals.All(a=>g.At(a.x,a.y).owner<0),"no animal stands inside a border ("+g.animals.Count+")");
      var inside=g.units.FirstOrDefault(u=>u.owner==0&&g.At(u.x,u.y).owner==0);if(inside!=null){var spot=g.tiles.FirstOrDefault(t=>t.owner<0&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&g.Distance(t.x,t.y,inside.x,inside.y)==1);if(spot!=null){g.animals.Clear();g.animals.Add(new Animal{id=99,kind=1,x=spot.x,y=spot.y});int hp=inside.hp;g.TickAnimalsForChecks(false);Check(inside.hp==hp,"a unit inside its borders is safe from hunters");}}}
-    // The faith tree.
-    {var n=w.nations[0];Check(n.doctrines!=null&&n.doctrines.Length==DoctrineCatalog.Count&&DoctrineCatalog.Count==18,"eighteen doctrines");Check(w.DoctrineOpen(0,0)&&w.DoctrineOpen(0,1)&&!w.DoctrineOpen(0,3)&&!w.DoctrineOpen(0,6),"the first age is open; later ones wait for science and their line");
-     Check(w.ChooseDoctrine(0,2)&&n.doctrine==2,"a doctrine can be chosen");int faithBefore=w.FaithYield(city);n.devotion=DoctrineCatalog.Cost(2);n.faith=0;w.UpdateReligion();Check(n.doctrines[2]&&n.faith>0,"devotion fills the tree without spending faith");Check(w.FaithYield(city)>=faithBefore,"Shamans add faith ("+faithBefore+" to "+w.FaithYield(city)+")");
-     Check(w.DoctrineReason(0,5)!=""&&w.DoctrineReason(0,5).Contains("Age"),"the next age's doctrine waits for science");}
-    {var old=World.New(273,natives:false);foreach(var nn in old.nations)nn.doctrines=null;old.version=32;old.UpgradeSave();Check(old.version==World.SaveVersion&&old.nations.All(nn=>nn.doctrines!=null&&nn.doctrine==-1)&&old.Valid(),"older saves start with an empty faith tree");}
 }
 // Owner requests of 7 Nov 2026.
 static void FifthRequestChecks(){

@@ -8,7 +8,7 @@ public partial class RealmGame {
   System.IO.Directory.CreateDirectory(folder);tutorialOn=false;tutorialStep=-1;guide=false;
   string scenario=System.IO.Path.Combine(Application.temporaryCachePath,"news-shot.json");System.IO.File.WriteAllText(scenario,JsonUtility.ToJson(World.ValleyTalkScenario("plenty")));LoadFile(scenario);activeSavePath=null;mainMenu=false;nameSetup=false;viewRealm=0;
   world.valleyIssues.Clear();for(int o=1;o<world.civCount;o++)world.met[o]=true;world.Reveal();
-  void Quiet(){world.rivalCalls.Clear();if(world.researchPrompts!=null)world.researchPrompts.Clear();if(world.buildPrompts!=null)world.buildPrompts.Clear();if(world.wayChoices!=null)world.wayChoices.Clear();if(world.newContacts!=null)world.newContacts.Clear();}
+  void Quiet(){world.rivalCalls.Clear();if(world.researchPrompts!=null)world.researchPrompts.Clear();if(world.buildPrompts!=null)world.buildPrompts.Clear();if(world.newContacts!=null)world.newContacts.Clear();}
   Quiet();world.news.Clear();var home=world.cities.First(c=>c.owner==0);var rival=world.cities.FirstOrDefault(c=>c.owner==1);
   var before=world.TakeNewsSnapshot();
   var spot=world.tiles.Where(t=>t.realm==0&&t.seen&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain)&&t.owner<0&&!world.cities.Any(c=>world.Distance(c.x,c.y,t.x,t.y)<3)).OrderBy(t=>world.Distance(t.x,t.y,home.x,home.y)).FirstOrDefault();

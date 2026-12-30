@@ -128,7 +128,7 @@ public partial class RealmGame {
   System.IO.Directory.CreateDirectory(folder);tutorialOn=false;tutorialStep=-1;guide=false;
   string scenario=System.IO.Path.Combine(Application.temporaryCachePath,"treasury-shot.json");System.IO.File.WriteAllText(scenario,JsonUtility.ToJson(World.ValleyTalkScenario("plenty")));LoadFile(scenario);activeSavePath=null;mainMenu=false;nameSetup=false;viewRealm=0;
   world.valleyIssues.Clear();var n=world.nations[0];n.militaryRate=20;n.luxury=1;{var away=world.tiles.First(t=>t.realm==0&&t.owner<0&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain));world.Add(0,2,away.x,away.y);world.Add(0,7,away.x,away.y);}
-  world.gold=n.gold=0;n.arrears=1;EndTurn();while(turnRunning)yield return null;yield return Frames(10);world.rivalCalls.Clear();if(world.researchPrompts!=null)world.researchPrompts.Clear();if(world.buildPrompts!=null)world.buildPrompts.Clear();if(world.wayChoices!=null)world.wayChoices.Clear();
+  world.gold=n.gold=0;n.arrears=1;EndTurn();while(turnRunning)yield return null;yield return Frames(10);world.rivalCalls.Clear();if(world.researchPrompts!=null)world.researchPrompts.Clear();if(world.buildPrompts!=null)world.buildPrompts.Clear();
   if(!DebtAdviserOpen()){world.gold=n.gold=0;n.arrears=Math.Max(1,n.arrears);CheckTreasurer();}
   Probe("treasury: the treasurer opens when the treasury is empty",DebtAdviserOpen());yield return Shot(folder,"treasurer.bmp",20);
   debtAdviserOpen=false;detailsScreen="Economy";empireTab=0;yield return Frames(10);yield return Shot(folder,"treasurer-empire.bmp",10);
@@ -172,7 +172,7 @@ public partial class RealmGame {
    var spot=world.tiles.Where(t=>t.realm==0&&kinds.Contains(t.terrain)&&t.owner<0&&!world.units.Any(u=>u.x==t.x&&u.y==t.y)).OrderBy(t=>world.Distance(t.x,t.y,home.x,home.y)).FirstOrDefault();if(spot==null)continue;
    foreach(var n in world.tiles.Where(n=>n.realm==0&&world.Distance(n.x,n.y,spot.x,spot.y)<=3))n.seen=true;world.Add(0,3,spot.x,spot.y+1);world.Reveal();world.camps.Add(new BarbarianCamp{id=id++,x=spot.x,y=spot.y,seen=true});
    isoWidth=192;FocusTile(spot.x,spot.y);yield return Frames(40);yield return Shot(folder,"camp-"+World.TerrainNames[spot.terrain].Replace(' ','-')+".bmp",20);}
-  foreach(var n in world.tiles)if(n.realm==0&&n.gateLink==0)n.seen=true;int keepLayer=MiniLayer;isoWidth=96;MiniLayer=7;miniBuilt=-99;yield return Frames(20);miniKeyAlways=true;yield return Frames(10);gateScene=null;yield return CleanShot(folder,"minimap-resources.bmp");miniKeyAlways=false;MiniLayer=keepLayer;// the player's own choice of layer is kept
+  foreach(var n in world.tiles)if(n.realm==0&&n.gateLink==0)n.seen=true;int keepLayer=MiniLayer;isoWidth=96;MiniLayer=ResourcesLayer;miniBuilt=-99;yield return Frames(20);miniKeyAlways=true;yield return Frames(10);gateScene=null;yield return CleanShot(folder,"minimap-resources.bmp");miniKeyAlways=false;MiniLayer=keepLayer;// the player's own choice of layer is kept
   Application.Quit();
  }
 }

@@ -362,7 +362,7 @@ public partial class World {
    case 24:return UniqueBuilding(c,36)?1:0;
    case 25:return c.pop>=10?-1:0;
    case 26:return HasBuilding(c,34)?1:0;
-   case 27:return (UniqueBuilding(c,36)?1:0)+(c.religion>=0&&c.religion==nations[c.owner].founded?1:0);
+   case 27:return (UniqueBuilding(c,36)?1:0)+(c.religion>=0&&c.religion==OwnFaith(c.owner)?1:0);
    case 28:return (HasBuilding(c,34)?1:0)-(c.walls?0:1);
    case 32:return AtWarWithAnyone(c.owner)?-1:0;
    case 36:return UniqueBuilding(c,33)?1:0;

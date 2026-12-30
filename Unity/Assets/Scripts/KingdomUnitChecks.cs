@@ -52,7 +52,7 @@ public static class KingdomUnitChecks {
   // ---- Holy Imperium ----
   Realm(3,603);
   {var u=Own("Pilgrim Militia");int abroad=w.HealAmount(u);spot.owner=0;Check(w.HealAmount(u)-abroad==1,"a Pilgrim Militia heals 1 more inside its borders");Level();Gone(u);
-   u=Own("Cathedral Bishop");Check(w.KingdomSermons(0)==1&&w.KingdomPreachReach(u)==2&&w.KingdomSermons(1)==0,"a Cathedral Bishop: one more sermon, from two tiles");Gone(u);
+   u=Own("Cathedral Bishop");Check(w.KingdomHealReach(u)==2,"a Cathedral Bishop heals units two tiles away");Gone(u);
    u=Own("Imperial Grenadier");w.nations[0].founded=0;w.nations[1].founded=1;Check(A(u)==2,"an Imperial Grenadier against another state faith: +2 attack");w.nations[1].founded=0;Check(A(u)==1,"against its own faith: +1");Gone(u);
    u=Own("Cathedral Bombard");Check(A(u)==2&&D(u)==0,"a Cathedral Bombard alone");var p=w.Add(0,15,Next().x,Next().y);Check(D(u)==1,"and +1 defence beside a Priest");Gone(p);Gone(u);u=Own("Templar");Check(D(u)==2,"the Templar as before");Gone(u);}
   // ---- Sahel Empire ----

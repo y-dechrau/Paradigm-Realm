@@ -13,7 +13,7 @@ public partial class RealmGame {
   foreach(string variant in new[]{"lasting","farmland"}){
    string scenario=Path.Combine(Application.temporaryCachePath,"valley-shot.json");File.WriteAllText(scenario,JsonUtility.ToJson(World.ValleyTalkScenario(variant)));LoadFile(scenario);activeSavePath=null;autoSaveFolder=folder;mainMenu=false;nameSetup=false;viewRealm=0;isoWidth=96;
    selected=-1;cityId=-1;int turns=0;
-   while(world.OpenIssue(1)==null&&turns<6){EndTurn();while(turnRunning)yield return null;yield return Frames(3);if(world.researchPrompts!=null)world.researchPrompts.Clear();if(world.buildPrompts!=null)world.buildPrompts.Clear();if(world.wayChoices!=null)world.wayChoices.Clear();if(world.OpenIssue(1)==null)world.rivalCalls.Clear();else world.rivalCalls.RemoveAll(c=>!c.text.Contains("talk about"));turns++;}
+   while(world.OpenIssue(1)==null&&turns<6){EndTurn();while(turnRunning)yield return null;yield return Frames(3);if(world.researchPrompts!=null)world.researchPrompts.Clear();if(world.buildPrompts!=null)world.buildPrompts.Clear();if(world.OpenIssue(1)==null)world.rivalCalls.Clear();else world.rivalCalls.RemoveAll(c=>!c.text.Contains("talk about"));turns++;}
    world.nations[0].faith=0;var issue=world.OpenIssue(1);Probe(variant+": the neighbour raises the ford after "+turns+" turns",issue!=null);if(issue==null)continue;
    Debug.Log("PROBE "+variant+" reasoning: "+world.ValleyReasoningText(1));
    var s=world.tiles[issue.site];FocusTile(s.x,s.y);yield return Frames(20);yield return Shot(folder,"valley-"+variant+"-call.bmp",20);

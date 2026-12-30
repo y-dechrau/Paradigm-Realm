@@ -19,7 +19,7 @@ public static class FaithRealmChecks {
   {int[] need={1,1,2,2,3,4,4,5};for(int rivals=0;rivals<need.Length;rivals++)Check(World.ReligiousCapitalsNeeded(rivals)==need[rivals],"a religious victory needs two thirds of "+rivals+" rival capitals, rounded up");}
   Check(World.ReligiousHoldTurns==40,"a religious victory is held for 40 turns");
   {var v=World.New(7743,"Faith",0,1,1,0,1,2,3,hex:true);v.modernRules=true;string line;float p=v.ReligiousProgress(0,out line);Check(p==0f&&line.StartsWith("Found a faith to compete.")&&line.Contains("Standard:")&&line.Contains("65%"),"no faith, no progress, and the line says what the game asks");
-   v.nations[0].founded=0;p=v.ReligiousProgress(0,out line);Check(p<.9f&&line.Contains("(65% needed)")&&line.Contains("of 40 turns"),"the victory line states the new bar");
+   v.nations[0].founded=0;v.nations[0].faithChoices=1;p=v.ReligiousProgress(0,out line);Check(p<.9f&&line.Contains("(65% needed)")&&line.Contains("of 40 turns"),"the victory line states the new bar");
    v.nations[0].faithHold=39;v.UpdateReligiousVictory();Check(v.result==""&&v.nations[0].faithHold==0,"a hold is lost the turn the bar is no longer met");
    // The player's choice on New Game: an older save and a plain new world have the standard bar.
    Check(v.religiousVictory==World.FaithStandard&&World.FaithStandard==0&&World.ReligiousChoices.Length==4&&World.ReligiousChoiceNames.Length==4&&World.ReligiousChoices.Distinct().Count()==4&&World.ReligiousChoiceNames[Array.IndexOf(World.ReligiousChoices,World.FaithStandard)]=="Standard","four choices, and a game that never chose has the standard bar");

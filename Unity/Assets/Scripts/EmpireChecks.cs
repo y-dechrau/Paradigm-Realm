@@ -347,7 +347,7 @@ public static class EmpireChecks {
   foreach(int b in new[]{70,71,72}){w.ChooseProject(c,b,false);w.Produce(c,w.Cost(b));Check(n.projectStage==b-69,"stage "+(b-69)+" built");for(int i=0;i<5&&w.result=="";i++)w.UpdateProjects();}
   Check(w.result.StartsWith("Transcendence victory"),"three activated stages win");
   // A rival's project ends the game in defeat; the AI pursues it in its best city.
-  w=Setup();var rc=w.cities.First(a=>a.owner==1);rc.pop=8;Grant(w,1,"computers");
+  w=Setup();var rc=w.cities.First(a=>a.owner==1);rc.pop=8;rc.buildings.Add(World.ShrineBuilding);Grant(w,1,"computers");
   Check(w.PreferredBuilding(rc)==70,"AI starts Transcendence in its best eligible city");
   var rn=w.nations[1];rn.projectCity=rc.id;rn.projectStage=3;rn.projectActivation=1;w.UpdateProjects();Check(w.result.Contains("has achieved Transcendence"),"a rival's third stage is a defeat");
   // Version 13 saves gain capitals and empty projects.

@@ -115,11 +115,10 @@ namespace ParadigmRealm {
    if(modernRules)Epidemic(c);
    int oldPop=c.pop,previous=c.food,threshold=FoodNeeded(c);c.food+=net;
    if(c.food>=threshold&&c.pop<GrowthLimit(c)&&Happiness(c)>=0){
-    c.food=c.granary?threshold/2:0;c.pop++;GodCityGrew(c);
+    c.food=c.granary?threshold/2:0;c.pop++;
     if(c.owner==0)Note(c.name+" grew to population "+c.pop+".");
    }
-   if(c.food<0&&WayReserve(c))c.food=0;
-   if(c.food<0){WayStarved(c);GodCityStarved(c);if(livingWorld&&c.pop>1){AddScar(c,LivingCatalog.ScarFamine);if(c.owner==0)Note(c.name+" will remember this famine.");}c.pop=Math.Max(1,c.pop-1);c.food=0;NormaliseSpecialists(c);if(c.owner==0)Note(c.name+(c.pop<oldPop?" lost a citizen to starvation.":" has no food reserves.")+" Reduce specialists or improve food tiles.");}
+   if(c.food<0){if(livingWorld&&c.pop>1){AddScar(c,LivingCatalog.ScarFamine);if(c.owner==0)Note(c.name+" will remember this famine.");}c.pop=Math.Max(1,c.pop-1);c.food=0;NormaliseSpecialists(c);if(c.owner==0)Note(c.name+(c.pop<oldPop?" lost a citizen to starvation.":" has no food reserves.")+" Reduce specialists or improve food tiles.");}
    // Blocked cities cannot bank centuries of food and grow every turn later.
    c.food=Math.Min(c.food,FoodNeeded(c));
    if(c.owner==0&&previous<threshold&&c.food>=threshold&&c.pop==oldPop)Note(c.name+": "+GrowthStatus(c));
@@ -147,6 +146,8 @@ namespace ParadigmRealm {
    c.scientists=c.merchants=c.entertainers=0;
    int balance=aiBalanceFor==c.owner?aiBalance:Budget(c.owner)[2];
    c.focus=ManagedFocus(c,balance);
+   // A poor people used to put every town on Commerce and then never learn anything again: its capital goes on studying when no other town does.
+   if(c.focus==4&&CapitalOf(c.owner)==c&&!cities.Any(a=>a.owner==c.owner&&a!=c&&Yield(a)[2]>0))c.focus=3;
    if(Happiness(c)<0){while(Happiness(c)<0&&c.entertainers<c.pop){c.entertainers++;if(Yield(c)[0]<0){c.entertainers--;break;}}}
    if(c.pop>=3&&Happiness(c)>=0){
     if(balance<0)c.merchants=1;else if(c.library)c.scientists=1;

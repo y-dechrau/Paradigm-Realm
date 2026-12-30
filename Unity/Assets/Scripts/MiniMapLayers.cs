@@ -15,22 +15,22 @@ namespace ParadigmRealm {
 //  Military   - the units you can see: yours, theirs, enemies at war in red, barbarian raiders and camps.
 // Only what you know is shown: unexplored land stays dark and foreign units only where you can see them.
 public partial class RealmGame {
- static readonly string[] MiniLayerNames={"Terrain","Political","Religion","Trade routes","Diplomacy","Military","Traditions","Resources","Ruins & landmarks"};/* the last: MiniMapPlaces.cs */
+ static readonly string[] MiniLayerNames={"Terrain","Political","Religion","Trade routes","Diplomacy","Military","Resources","Ruins & landmarks"};/* the last: MiniMapPlaces.cs */
  // Resources (owner request, 28 Nov 2026): every resource you know of, by kind, on dimmed land; brighter where it is developed.
  static readonly Color InkFood=new Color(.4f,.9f,.35f),InkLuxury=new Color(.95f,.45f,.9f),InkStrategic=new Color(1f,.62f,.2f),InkSea=new Color(.35f,.85f,1f);
  Color ResourceInk(Tile t){int r=t.resource;if(r<=0||r>=ResourceRegistry.Count||!world.ResourceSeen(0,r))return Color.clear;
   var ink=ResourceRegistry.Sea[r]?InkSea:ResourceRegistry.Kind[r]==ResourceRegistry.Luxury?InkLuxury:ResourceRegistry.Kind[r]==ResourceRegistry.Strategic?InkStrategic:InkFood;
   bool developed=t.farm||t.mine||ResourceRegistry.Sea[r]&&t.owner>=0;return developed?ink:Dim(ink,.72f);}
  int miniLayer=-1,miniLayerBuilt=-1;bool miniLayerOpen,miniKeyAlways;// miniKeyAlways: -hudShot shows the key without a pointer
- int MiniLayer{get{if(miniLayer<0){try{miniLayer=Mathf.Clamp(PlayerPrefs.GetInt("MiniMapLayer2",1),0,MiniLayerNames.Length-1);}catch{miniLayer=0;}}return miniLayer;}
-  set{miniLayer=value;try{PlayerPrefs.SetInt("MiniMapLayer2",value);}catch{}}}
+ int MiniLayer{get{if(miniLayer<0){try{miniLayer=Mathf.Clamp(PlayerPrefs.GetInt("MiniMapLayer3",1),0,MiniLayerNames.Length-1);}catch{miniLayer=0;}}return miniLayer;}
+  set{miniLayer=value;try{PlayerPrefs.SetInt("MiniMapLayer3",value);}catch{}}}
  static Rect MiniLayerTab{get{return new Rect(MiniMap.x,MiniMap.y-26,MiniMap.width,24);}}
  static Rect MiniLayerList{get{return new Rect(MiniMap.x,MiniMap.y-26-MiniLayerNames.Length*24-4,MiniMap.width,MiniLayerNames.Length*24+4);}}
  readonly Dictionary<int,City> miniCityLand=new Dictionary<int,City>();
  static Color MiniWater{get{return MiniSea;}}static Color MiniWild{get{return MiniLand;}}
  // Before the minimap is painted: which city each owned tile belongs to (the nearest of its owner's), for the religion layer.
  void PrepareMiniLayer(){
-  miniCityLand.Clear();if(MiniLayer!=2&&MiniLayer!=6)return;var best=new Dictionary<int,int>();
+  miniCityLand.Clear();if(MiniLayer!=2)return;var best=new Dictionary<int,int>();
   foreach(var c in world.cities){var ct=world.At(c.x,c.y);if(ct==null||ct.realm!=viewRealm)continue;int r=world.TerritoryRadius(c)+1;
    for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){var t=world.StepIn(c.x,c.y,dx,dy,r);if(t==null||t.owner!=c.owner)continue;int d=world.Distance(c.x,c.y,t.x,t.y);if(d>r)continue;int cell=t.y*world.Width+t.x;int had;
     if(!best.TryGetValue(cell,out had)||d<had){best[cell]=d;miniCityLand[cell]=c;}}}
@@ -48,8 +48,7 @@ public partial class RealmGame {
    case 4:{if(t.owner<0)return water?MiniWater:MiniWild;return Color.Lerp(MiniUnknown,DiplomacyInk(t.owner),.7f);}
    case 5:return water?Dim(MiniWater,.8f):t.owner>=0?Dim(Color.Lerp(NationInk(t.owner),terrain,.6f),.5f):Dim(terrain,.45f);
    case PlacesLayer:return t.oldWay>0&&!water?InkOldWay:water?Dim(MiniWater,.7f):Dim(terrain,.5f);
-   case 7:return water?Dim(MiniWater,.7f):Dim(terrain,.5f);// the resources themselves are dots over it (DrawMiniMarks)
-   case 6:{if(t.owner<0)return water?MiniWater:MiniWild;City c;if(!miniCityLand.TryGetValue(cell,out c)||!world.lifeways)return new Color(.55f,.55f,.58f);int way=world.WayOf(c).tradition;return way>=0?WayInk[way]:new Color(.55f,.55f,.58f);}
+   case ResourcesLayer:return water?Dim(MiniWater,.7f):Dim(terrain,.5f);// the resources themselves are dots over it (DrawMiniMarks)
   }
   return terrain;
  }
@@ -106,12 +105,11 @@ public partial class RealmGame {
    case 3:rows.Add(new KeyValuePair<Color,string>(new Color(1f,.82f,.3f),"Roads and rivers joining cities to their capital"));rows.Add(new KeyValuePair<Color,string>(new Color(.75f,.62f,.42f),"Other roads"));rows.Add(new KeyValuePair<Color,string>(new Color(1f,.85f,.35f),"Dotted: your commercial pacts"));break;
    case 4:rows.Add(new KeyValuePair<Color,string>(InkYou,"You"));rows.Add(new KeyValuePair<Color,string>(InkFriend,"Friendly"));rows.Add(new KeyValuePair<Color,string>(InkNeutral,"Neutral"));rows.Add(new KeyValuePair<Color,string>(InkWary,"Wary or threatened"));rows.Add(new KeyValuePair<Color,string>(InkCold,"Unfriendly or rival"));rows.Add(new KeyValuePair<Color,string>(InkWar,"At war with you"));rows.Add(new KeyValuePair<Color,string>(InkUnmet,"Not yet met"));break;
    case PlacesLayer:PlaceKeyRows(rows);break;
-   case 7:rows.Add(new KeyValuePair<Color,string>(InkFood,"Food (grain, livestock, fruit)"));rows.Add(new KeyValuePair<Color,string>(InkStrategic,"Strategic (metals, horses, stone, timber)"));rows.Add(new KeyValuePair<Color,string>(InkLuxury,"Luxuries"));rows.Add(new KeyValuePair<Color,string>(InkSea,"Sea resources"));rows.Add(new KeyValuePair<Color,string>(Dim(InkFood,.72f),"Darker: not yet developed"));break;
-   case 6:for(int way=0;way<Lifeways.Count;way++)rows.Add(new KeyValuePair<Color,string>(WayInk[way],Lifeways.Names[way]));rows.Add(new KeyValuePair<Color,string>(new Color(.55f,.55f,.58f),"No settled tradition"));break;
+   case ResourcesLayer:rows.Add(new KeyValuePair<Color,string>(InkFood,"Food (grain, livestock, fruit)"));rows.Add(new KeyValuePair<Color,string>(InkStrategic,"Strategic (metals, horses, stone, timber)"));rows.Add(new KeyValuePair<Color,string>(InkLuxury,"Luxuries"));rows.Add(new KeyValuePair<Color,string>(InkSea,"Sea resources"));rows.Add(new KeyValuePair<Color,string>(Dim(InkFood,.72f),"Darker: not yet developed"));break;
    case 5:rows.Add(new KeyValuePair<Color,string>(InkYou,"Your units"));rows.Add(new KeyValuePair<Color,string>(InkWar,"Enemies at war, barbarians"));rows.Add(new KeyValuePair<Color,string>(new Color(.85f,.85f,.85f),"Others' units (pale: civilians)"));break;
   }
   if(rows.Count==0)return;var st=new GUIStyle(hudSmall){fontSize=12,alignment=TextAnchor.MiddleLeft,wordWrap=false,clipping=TextClipping.Overflow};float w=24+rows.Max(r=>st.CalcSize(new GUIContent(r.Value)).x)+12,h=rows.Count*20+10;
-  var box=new Rect(MiniMap.xMax-w,(MiniLayer==7?MiniResBar.y:MiniLayerTab.y)-h-6,w,h);Fill(box,new Color(.04f,.06f,.12f,.95f));Fill(new Rect(box.x,box.y,box.width,1),UiGold);
+  var box=new Rect(MiniMap.xMax-w,(MiniLayer==ResourcesLayer?MiniResBar.y:MiniLayerTab.y)-h-6,w,h);Fill(box,new Color(.04f,.06f,.12f,.95f));Fill(new Rect(box.x,box.y,box.width,1),UiGold);
   for(int i=0;i<rows.Count;i++){Fill(new Rect(box.x+8,box.y+10+i*20,12,10),rows[i].Key);GUI.Label(new Rect(box.x+26,box.y+5+i*20,w-28,20),rows[i].Value,st);}
  }
 }

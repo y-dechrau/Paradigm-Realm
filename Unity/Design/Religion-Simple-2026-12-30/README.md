@@ -1,6 +1,6 @@
-# One faith, one page (proposal, 30 December 2026)
+# One faith, one page (30 December 2026)
 
-**Status: a proposal. Nothing of this is in the game. It waits for the owner's word.**
+**Status: built the same day (owner: "Build it all / One page, four choices; missionaries, faith tree, traditions and vows leave the game"). See "Built" at the end; the proposal is kept below as it was.**
 
 Owner: "i still think that the religion aspect of the game is way to complex, there are too many submenus, consult with GPT and
 research other games that implement highly successful but simple and effective systems". Third time asked (26 Nov, 29 Dec): the
@@ -57,3 +57,25 @@ with faith bonuses); technology cards that promise faith things; border influenc
 `TutorialGame.cs`); a new save version that keeps each faith, its founder and followers.
 Order: rules, save step and checks; then buildings, units, gateways, peoples, technologies; then spread, rivals, diplomacy, victory; then
 the one page and removal of the old pages; then old saves and a full check. All numbers are first guesses, unmeasured.
+
+## Built (30 Dec 2026, save version 53)
+- Rules `SimpleFaith.cs`; victory `FaithVictory.cs`; the page `FaithPage.cs`; the 23 faiths `Religion.cs` (no technologies, no pantheons);
+  Priests `Priests.cs`. Fourteen files of the old religion are deleted (git keeps them).
+- The bar costs 60, 150, 300, 500 (two thirds on Quick, half again on Long). A city makes 1, a Shrine 1, a Temple 2.
+- **Changed from the proposal: no technology for the first faith.** With Mysticism asked for, the first faith in the test games came at turn 128
+  and all four choices followed in four turns. Without it: first faith turns 35-44, then about 56-78, 77-117 and 107-168.
+- A ready choice is a note and a line in the End Turn list (it can be switched off in Settings). It never holds the turn up.
+- The rite at a gateway costs 40 influence (was 100 faith); Grove seals 40 gold, Rift seals 60 gold, Void seals 20 influence.
+- Older saves: a faith founded stays its people's; a people without one takes its capital's; that is its first choice, and the faith gathered
+  goes into the bar. Monasteries and Cathedrals stay and work; no more are built. Priests keep healing.
+- ChatGPT reviewed the code: nine faults, all taken. Among them: a distant city could never turn (it stopped at 50 of 60); founding in a
+  capital full of another faith could fail; a captured capital ended the Golden Road; rivals with no city were counted as capitals to win;
+  the page advised a Temple where it would have hurt; the page's lists went stale after a capture.
+- **One rule for rivals beside it** (`ManageCityAI` in `CityStrategy.cs`): a poor rival put every town on Commerce and then learned nothing for
+  the rest of the game (six of fifteen rivals knew three technologies or fewer at turn 120, before this change too; the old faith income hid it for
+  the Holy Imperium). Its capital now studies when no other town does: four of fifteen; technologies at turn 120 on average 6.2
+  (5.8 with the old religion, 5.7 without this rule). Five games. Such rivals are still poor.
+- The Shrine costs 40 production like the other small buildings.
+- In two games of 260 turns nobody won by faith; the widest reached a quarter of the world.
+- Not measured: a win by faith, balance of the nine teachings. Not hand-played.
+- The desktop shortcut "Gods Test" (`-gods`) now opens the same game as the usual one.

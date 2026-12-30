@@ -19,7 +19,7 @@ public partial class RealmGame {
   realmTab=1;yield return Shot(folder,"realm-2-society-unmet.bmp",20);realmTab=3;yield return Shot(folder,"realm-3-military-unmet.bmp",20);
   for(int o=0;o<world.met.Length;o++)world.met[o]=metKeep[o];
   // Forty turns on, so there is a record to draw.
-  detailsScreen="";int start=world.turn;for(int i=0;i<40&&world.result=="";i++){world.EndTurn();world.rivalCalls.Clear();if(world.researchPrompts!=null)world.researchPrompts.Clear();if(world.buildPrompts!=null)world.buildPrompts.Clear();if(world.wayChoices!=null)world.wayChoices.Clear();}
+  detailsScreen="";int start=world.turn;for(int i=0;i<40&&world.result=="";i++){world.EndTurn();world.rivalCalls.Clear();if(world.researchPrompts!=null)world.researchPrompts.Clear();if(world.buildPrompts!=null)world.buildPrompts.Clear();}
   Probe("realm: one line of history for each turn played",world.realmHistory.Count==world.turn-start&&world.realmHistory[world.realmHistory.Count-1].turn==world.turn);
   realmTab=0;realmAdvice=null;OpenRealmForShot();yield return Frames(10);
   {var s=world.StatsFor(0);Probe("realm: the figures shown are the rules' own",realmNow.people==s.population&&realmNow.goods==s.goods&&realmNow.science==s.science&&realmNow.food==world.cities.Where(c=>c.owner==0).Sum(c=>world.Yield(c)[0])&&realmBudget.Net==world.BudgetDetail(0).Net);}

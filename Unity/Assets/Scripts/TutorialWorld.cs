@@ -50,7 +50,7 @@ public partial class World {
   for(int attempt=0;attempt<60;attempt++){
    var w=World.New(TutorialSeed+attempt,TutorialPeople,0,0,1,0,1,1,2,hex:true,natives:false,level:0,wild:true,rations:true,animalShare:100,worlds:0);
    var p=w.TutorialFind();if(p==null)continue;
-   w.nationalForces=true;w.dormantWorlds=true;w.lifeways=false;/* its questions would come between the lessons; switched on if the land is kept */w.barbarians=true;w.EnableStatecraft();w.EnableDiplomacyTech();w.EnableGarrisons();w.EnableMaterials();w.EnableDimensions();
+   w.nationalForces=true;w.dormantWorlds=true;w.barbarians=true;w.EnableStatecraft();w.EnableDiplomacyTech();w.EnableGarrisons();w.EnableMaterials();w.EnableDimensions();
    w.TutorialCalm(true);w.animals.Clear();if(w.dens!=null)w.dens.Clear();w.EnsureBarbarianLists();w.camps.Clear();w.raiders.Clear();
    // The neighbour is set down at its place with a town and one guard.
    w.units.RemoveAll(u=>u.owner==1);w.cities.RemoveAll(c=>c.owner==1);w.nations[1].capital=-1;w.TutorialLevel(p.rival,0);var seat=w.Found(w.Add(1,0,p.rival.x,p.rival.y));if(seat==null)continue;w.Add(1,2,p.rival.x,p.rival.y);

@@ -277,7 +277,7 @@ public partial class World {
   b.army+=Math.Max(0,soldiers-2*own.Count)/3;b.army=Math.Max(0,b.army+KingdomUpkeep(owner));b.forceShortfall=ServiceShortfall(owner)*ForcesRules.ShortfallGold;b.roads=RoadUpkeep(owner);
   if(modernRules){b.expansion=StatecraftExpansion(owner,ExpansionCost(own.Count));}// the flat fee on a cut-off town is gone (18 Dec 2026): it keeps half its Trade instead (TradeNetwork.cs)
   b.civilians=Math.Max(0,free-FreeUnitsPerCity*own.Count-GovernmentSupport(owner));b.luxury=own.Count*nations[owner].luxury;
-  b.routes=TradeIncome(owner);b.treaties=DiplomaticIncome(owner);b.tribute=VillageTribute(owner)+ReligionTithe(owner);b.treatyCost=DiplomaticExpense(owner);return b;
+  b.routes=TradeIncome(owner);b.treaties=DiplomaticIncome(owner);b.tribute=VillageTribute(owner);b.treatyCost=DiplomaticExpense(owner);return b;
  }
  // Cities joined by road, by river (Sailing) or by sea between linked ports (Sailing) trade with each other (owner request):
  // +1 Trade for each other city joined, at most LinkTradeLimit. Worked out once a turn for each civilisation.

@@ -50,7 +50,6 @@ namespace ParadigmRealm { public partial class RealmGame {
   if(System.Environment.GetCommandLineArgs().Contains("-newsOnly")){yield return NewsShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-tutorialOnly")){yield return TutorialShots(folder);yield break;}
 if(System.Environment.GetCommandLineArgs().Contains("-realmOnly")){yield return RealmShots(folder);yield break;}
-if(System.Environment.GetCommandLineArgs().Contains("-godsOnly")){yield return GodsShots(folder);yield break;}
 if(System.Environment.GetCommandLineArgs().Contains("-reportOnly")){yield return ReportShots(folder);yield break;}
 if(System.Environment.GetCommandLineArgs().Contains("-improveOnly")){yield return ImprovementShots(folder);yield break;}
 if(System.Environment.GetCommandLineArgs().Contains("-lookOnly")){yield return LookShots(folder);yield break;}
@@ -162,18 +161,12 @@ if(System.Environment.GetCommandLineArgs().Contains("-hillOnly")){yield return H
    world.gatesFound.Clear();world.gateHints.Clear();foreach(var g0 in world.HomeGates())g0.seen=false;var hears=world.HomeGates().FirstOrDefault();if(hears!=null){world.HearOfGateForChecks(hears,"the Sahel Empire");yield return Frames(20);yield return Shot(folder,"hud-gate-hint.bmp");}
    var door=world.HomeGates().Skip(1).FirstOrDefault();if(door!=null){foreach(var t in world.tiles)if(t.realm==0&&world.Distance(t.x,t.y,door.x,door.y)<=2)t.seen=true;yield return new WaitForSecondsRealtime(6f);Debug.Log("PROBE "+(gateScene==door?"pass":"FAIL")+": a gateway coming into view opens its screen");yield return Shot(folder,"hud-gate-discovery.bmp",0);gateScene=null;gateScenePicture=null;}
    devRun=true;}
-  {for(int k=0;k<60&&world.result=="";k++)world.EndTurn();world.wayChoices.Clear();world.LearnHomeWorldForShots();for(int o=1;o<world.civCount;o++)world.met[o]=true;world.Reveal();world.buildNotices.Clear();world.nations[0].faith=0;selected=-1;cityId=-1;miniKeyAlways=true;int keep=MiniLayer;for(int k=0;k<40;k++){gateScene=null;world.newContacts.Clear();world.researchPrompts.Clear();world.buildPrompts.Clear();yield return null;}
+  {for(int k=0;k<60&&world.result=="";k++)world.EndTurn();world.LearnHomeWorldForShots();for(int o=1;o<world.civCount;o++)world.met[o]=true;world.Reveal();world.buildNotices.Clear();world.nations[0].faith=0;selected=-1;cityId=-1;miniKeyAlways=true;int keep=MiniLayer;for(int k=0;k<40;k++){gateScene=null;world.newContacts.Clear();world.researchPrompts.Clear();world.buildPrompts.Clear();yield return null;}
    for(int k=0;k<MiniLayerNames.Length;k++){MiniLayer=k;miniBuilt=-99;yield return Frames(4);gateScene=null;yield return CleanShot(folder,"hud-minimap-"+k+".bmp");}
    miniLayerOpen=true;yield return Frames(3);gateScene=null;yield return CleanShot(folder,"hud-minimap-list.bmp");miniLayerOpen=false;miniKeyAlways=false;MiniLayer=keep;}
    {var woodHill=world.tiles.FirstOrDefault(t=>t.realm==0&&World.HillWoods(t)&&t.seen);if(woodHill!=null){isoWidth=192;FocusTile(woodHill.x,woodHill.y);yield return Frames(10);yield return CleanShot(folder,"hud-hill-woods.bmp");}}
    detailsScreen="Military";militaryTab=1;yield return Frames(10);yield return Shot(folder,"hud-military-units.bmp");detailsScreen="";militaryTab=0;
-  // Beliefs & Traditions (23 Nov 2026): the first question, then the First Granary scenario from shortage to a lean feast.
-  {detailsScreen="";cityScreen=false;selected=-1;world.wayChoices.Clear();world.NationWayOf(0).opening=-1;int keepTurn=world.turn;world.turn=1;world.LifewaysTurn();world.turn=keepTurn;yield return Frames(10);yield return Shot(folder,"hud-way-opening.bmp");
-   world=World.GranaryScenario();viewRealm=0;var gc=world.cities.First(c=>c.owner==0);FocusTile(gc.x,gc.y);world.LifewaysTurn();world.turn++;world.LifewaysTurn();yield return Frames(15);yield return Shot(folder,"hud-way-shortage.bmp");
-   world.WayResolve(world.NextWayChoice(),0);for(int k=0;k<Lifeways.RememberAfter;k++){world.turn++;world.LifewaysTurn();}yield return Frames(10);yield return Shot(folder,"hud-way-remember.bmp");
-   world.WayResolve(world.NextWayChoice(),0);var feast=world.practices[0];gc.food=0;world.turn=feast.nextDue;world.LifewaysTurn();yield return Frames(10);yield return Shot(folder,"hud-way-lean.bmp");
-   world.WayResolve(world.NextWayChoice(),1);world.met[1]=true;world.Relation(0,1).contact=true;foreach(var c in world.cities.Where(c=>c.owner==0)){var l=world.WayOf(c);l.adherence[Lifeways.Remembrance]=Mathf.Max(l.adherence[Lifeways.Remembrance],62);l.tradition=Lifeways.Remembrance;l.conviction=55;l.cause="it grew out of the relief of turn 2";}
-   world.TakeCommitment(0,Lifeways.Remembrance);world.DeclareVow(0,2,gc.id,-1,20);detailsScreen="Religion";faithsView=false;religionDetail=false;yield return Frames(15);yield return Shot(folder,"hud-religion.bmp");religionDetail=true;yield return Frames(15);yield return Shot(folder,"hud-traditions.bmp");religionDetail=false;detailsScreen="";}
+  {world.newContacts.Clear();selected=-1;detailsScreen="Religion";yield return Frames(15);yield return Shot(folder,"hud-religion.bmp");detailsScreen="";}
   Application.Quit();
  }
 }}

@@ -80,7 +80,7 @@ public partial class RealmGame {
    }
   }
   if(DipButton(new Rect(box.x+24,box.yMax-60,230,40),"Close",navy)){gatePanel=null;GUIUtility.ExitGUI();}
-  GUI.Label(new Rect(box.x+24,box.y+312,230,230),(world.ConditionOf(gate)==GateCondition.Cycling?GateCondition.Names[GateCondition.Cycling]+". ":"")+world.GateSchedule(gate)+"\n\nGold "+world.gold+"\nFaith "+world.nations[0].faith+"\nInfluence "+world.nations[0].influence+"\n\nOne of your units must be on the gateway to begin, and again when it opens.",small2);
+  GUI.Label(new Rect(box.x+24,box.y+312,230,230),(world.ConditionOf(gate)==GateCondition.Cycling?GateCondition.Names[GateCondition.Cycling]+". ":"")+world.GateSchedule(gate)+"\n\nGold "+world.gold+"\nInfluence "+world.nations[0].influence+"\n\nOne of your units must be on the gateway to begin, and again when it opens.",small2);
  }
 }
 }

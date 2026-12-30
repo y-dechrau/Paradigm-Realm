@@ -21,7 +21,9 @@ public static class OpinionBalanceChecks {
   var kept=World.ValleyTalkScenario("lasting");var issue=kept.AskAboutValley(1);Check(issue!=null,"the lasting shortage opens a talk");kept.AgreeSupplyCounter(issue,3,12);Quiet(kept,50);
   int keptOp=kept.Opinion(1,0),keptTrust=kept.Trust(1,0);sb.AppendLine("fulfilled agreement, turn "+kept.turn+": "+kept.RelationshipBreakdown(1,0)+" | "+string.Join(", ",kept.TrustHistory(1,0).ToArray()));
   Check(keptTrust>=idleTrust+OpinionTuning.FulfilledTrust/2,"a fulfilled agreement earns trust ("+keptTrust+" against idle "+idleTrust+")");
-  Check(keptOp>idleOp,"and warmth ("+keptOp+" against idle "+idleOp+" | KEPT "+kept.RelationshipBreakdown(1,0)+" | IDLE "+idle.RelationshipBreakdown(1,0)+")");
+  // What they think of each other's faith is left out: faith spreads by itself now, and not to the same towns in the two games.
+  Func<World,int> cool=w=>w.Opinion(1,0)-w.OpinionLines(1,0).Where(l=>l.Key.IndexOf("faith",StringComparison.OrdinalIgnoreCase)>=0).Sum(l=>l.Value);
+  Check(cool(kept)>cool(idle),"and warmth ("+keptOp+" against idle "+idleOp+" | KEPT "+kept.RelationshipBreakdown(1,0)+" | IDLE "+idle.RelationshipBreakdown(1,0)+")");
   // A broken border promise: paid to leave the ford, then settled it.
   var broken=World.ValleyTalkScenario("farmland");var bi=broken.AskAboutValley(1);Check(bi!=null&&broken.AcceptValley(bi)=="","the farmland talk is accepted for payment");
   var site=broken.tiles[bi.site];var settler=broken.units.First(u=>u.owner==0&&u.type==0);settler.x=site.x;settler.y=site.y;settler.moves=1;broken.Found(settler);Turns(broken,50);

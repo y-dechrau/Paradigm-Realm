@@ -59,7 +59,7 @@ namespace ParadigmRealm
             if(NoticeShown()&&NoticeRect.Contains(p)||CallShown()&&CallRect.Contains(p)||AgeCardShown()&&AgeCardRect.Contains(p))return true;
             if(TutorialShown()){var t=TutorialRect();t.x+=MidShift;t.y+=VShift;if(t.Contains(p))return true;}
             if(materialsPanel&&world.buildingMaterials&&MaterialsPanelRect.Contains(p))return true;
-            if(miniResOpen&&MiniLayer==7&&MiniResLayout().Contains(p))return true;
+            if(miniResOpen&&MiniLayer==ResourcesLayer&&MiniResLayout().Contains(p))return true;
             if(realmMenuOpen&&RealmMenuRect.Contains(p))return true;if(EndTurnListShown()&&EndTurnListRect.Contains(p))return true;
             return false;}
         bool InMap(Vector2 p){return MapView.Contains(p)&&!OverHud(p);}
@@ -93,7 +93,7 @@ namespace ParadigmRealm
         void BuildHudRects()
         {
             hudRects.Clear();if(world==null)return;
-            hudRects.Add(TopBar);hudRects.Add(RailRect);hudRects.Add(ResearchCard);AddGoalRect(hudRects);hudRects.Add(MiniMap);hudRects.Add(MiniButtons);hudRects.Add(MiniLayerTab);if(miniLayerOpen)hudRects.Add(MiniLayerList);if(MiniLayer==7){hudRects.Add(MiniResBar);if(miniResOpen)hudRects.Add(MiniResLayout());}if(realmMenuOpen)hudRects.Add(RealmMenuRect);hudRects.Add(EndTurnRect);if(EndTurnListShown())hudRects.Add(EndTurnListRect);hudRects.Add(TileCard);
+            hudRects.Add(TopBar);hudRects.Add(RailRect);hudRects.Add(ResearchCard);AddGoalRect(hudRects);hudRects.Add(MiniMap);hudRects.Add(MiniButtons);hudRects.Add(MiniLayerTab);if(miniLayerOpen)hudRects.Add(MiniLayerList);if(MiniLayer==ResourcesLayer){hudRects.Add(MiniResBar);if(miniResOpen)hudRects.Add(MiniResLayout());}if(realmMenuOpen)hudRects.Add(RealmMenuRect);hudRects.Add(EndTurnRect);if(EndTurnListShown())hudRects.Add(EndTurnListRect);hudRects.Add(TileCard);
             if(materialsPanel&&world.buildingMaterials)hudRects.Add(MaterialsPanelRect);if(CardShown())hudRects.Add(UnitCard);if(moreActions&&CardShown())hudRects.Add(MorePanel);
             for(int i=0;i<MetRivals().Count;i++)hudRects.Add(LeaderRect(i));
             for(int i=0;i<RecentNotes().Count;i++)hudRects.Add(NoteRect(i));AddNewsRects(hudRects);
@@ -178,7 +178,7 @@ namespace ParadigmRealm
                 new KeyValuePair<int,string[]>(PixelArt.IconGold,new[]{world.gold.ToString(),(budget>=0?"+":"")+budget+(world.nations[0].arrears>0?"  IN DEBT":""),"Gold in the treasury and the change per turn"+GoldTooltipDetail()}),
                 new KeyValuePair<int,string[]>(PixelArt.IconScience,new[]{"","+"+SciencePerTurn(),"Science per turn"}),
                 new KeyValuePair<int,string[]>(PixelArt.IconFood,new[]{world.FoodStateName(0),(hudFood>=0?"+":"")+hudFood,"Food for the army: "+world.FoodStateName(0)}),
-                new KeyValuePair<int,string[]>(PixelArt.IconFaith,new[]{world.nations[0].faith.ToString(),"+"+hudFaith,"Faith and faith per turn"}),
+                new KeyValuePair<int,string[]>(PixelArt.IconFaith,new[]{world.FaithChoices(0)>=Teachings.Choices?"":world.nations[0].faith+"/"+world.FaithCost(0),"+"+hudFaith,world.FaithChoices(0)>=Teachings.Choices?"Faith per turn: all four choices are made, and it helps your faith spread":"Faith gathered for the next choice, and faith per turn"}),
                 new KeyValuePair<int,string[]>(PixelArt.IconAge,new[]{TechnologyCatalog.EraNames[hudEra]+(world.AgeOf(0)!=World.AgeNormal?" · "+World.AgeNames[world.AgeOf(0)].Replace(" Age",""):""),"","Your age"}),
                 new KeyValuePair<int,string[]>(PixelArt.IconOrder,new[]{ownCities==0?"—":(calm*100/ownCities)+"%","","Cities in order"})};
             float x=244;string hoverTip=null;var mouse=Event.current.mousePosition;
@@ -368,7 +368,6 @@ namespace ParadigmRealm
             // Workers always show Road, Farm, Mine and Clear (woodland); a job the civilisation lacks the technology for is greyed
             // out (owner request). Fort and the rest are in More.
             if(u.type==1){actions.Add(new KeyValuePair<int,string>(PixelArt.IconRoad,"Road"));actions.Add(new KeyValuePair<int,string>(PixelArt.IconCities,"Connect"));actions.Add(new KeyValuePair<int,string>(PixelArt.IconFood,"Farm"));actions.Add(new KeyValuePair<int,string>(PixelArt.IconShields,"Mine"));if(World.Wooded(world.At(u.x,u.y)))actions.Add(new KeyValuePair<int,string>(PixelArt.IconAxe,"Clear"));}
-            if(u.type==World.PriestUnit)actions.Add(new KeyValuePair<int,string>(PixelArt.IconFaith,"Preach"));
             if(u.type==World.PriestUnit&&world.At(u.x,u.y)!=null&&world.At(u.x,u.y).gateLink>0&&!world.GateOpen(world.At(u.x,u.y)))actions.Add(new KeyValuePair<int,string>(PixelArt.IconRealms,"Unseal"));
             // Any unit standing on a sealed gateway can open the gateway panel (investigate, then choose how to open it). Until its seal is
             // read the place is only a landmark, so the order is "Examine" (GateLandmarks.cs).
@@ -405,7 +404,6 @@ namespace ParadigmRealm
                         // Connect: join the cut-off towns to the capital, one after another (ConnectTowns.cs). A second click stops it.
                         case "Connect":if(u.connectOrder&&u.connectGoal<0){world.CancelActivity(u);status="The worker stops joining towns.";}else status=world.OrderConnect(u);break;
                         case "Farm":case "Mine":case "Clear":{int job=a.Value=="Farm"?2:a.Value=="Clear"?5:3;string reason=world.WorkerTeam(u).Select(m=>world.JobReason(m,job)).FirstOrDefault(s=>s!="")??"";if(OldRoadAsks(u,job))break;world.EndConnectOrder(u);if(!world.StartJob(u,job))status=reason;break;}
-                        case "Preach":if(!world.Preach(u))status=world.PreachReason(u);break;
                         case "Gateway":case "Examine":OpenGatePanel(world.At(u.x,u.y));break;
                         case "Foothold":{var planted=world.FoundColony(u);status=planted!=null?"Foothold planted: "+planted.name+". It becomes a colony once supplies reach it.":world.ColonyReason(u);if(planted!=null)selected=-1;break;}
                     case "Unseal":{var gateTile=world.At(u.x,u.y);string why=world.RiteReason(u);if(why!=""||!world.PerformRite(u))status=why;else{status="The rite is done: the gateway opens.";StartGateScene(gateTile);}break;}

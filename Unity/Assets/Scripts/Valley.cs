@@ -86,7 +86,7 @@ public partial class RealmGame {
  // be checked (logged as PROBE lines), measures both, and saves a fixed-camera run of frames for a clip; then quits.
  IEnumerator ValleyShot(string folder){
   Directory.CreateDirectory(folder);devRun=true;yield return Frames(5);OpenValley(false);yield return Frames(10);
-  bool was=AmbientOn;Action quiet=()=>{world.newContacts.Clear();world.researchPrompts.Clear();world.buildPrompts.Clear();world.buildNotices.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();if(world.wayChoices!=null)world.wayChoices.Clear();gateScene=null;detailsScreen="";};quiet();
+  bool was=AmbientOn;Action quiet=()=>{world.newContacts.Clear();world.researchPrompts.Clear();world.buildPrompts.Clear();world.buildNotices.Clear();if(world.rivalCalls!=null)world.rivalCalls.Clear();gateScene=null;detailsScreen="";};quiet();
   var centre=world.ValleyCentre();Action aim=()=>{if(centre!=null)FocusTile(centre.x,centre.y);};
   Action<bool,string> probe=(ok,what)=>Debug.Log("PROBE "+(ok?"pass":"FAIL")+": "+what);Func<string,int> seen=what=>{int n;return ambientCounts.TryGetValue(what,out n)?n:0;};
   Debug.Log("PROBEINFO valley seed "+world.seed);foreach(int zoom in new[]{64,96,128}){isoWidth=zoom;aim();AmbientOn=false;yield return Frames(60);yield return Shot(folder,"valley-"+zoom+"-without.bmp",20);AmbientOn=true;yield return new WaitForSecondsRealtime(4f);yield return Shot(folder,"valley-"+zoom+"-with.bmp",0);}
