@@ -41,7 +41,7 @@ public partial class RealmGame {
   var edged=(Color32[])pixels.Clone();for(int y=0;y<th;y+=16){EdgeMiniRows(pixels,edged,keys,tw,th,wrap,y,Math.Min(th,y+16));yield return 0;}
   miniTileKey=key;miniTileInk=ink;miniPixels=edged;miniKey=keys;
   if(devRun)Debug.Log("PROBEINFO minimap "+tw+"x"+th+" painted in "+((Time.realtimeSinceStartup-began)*1000).ToString("0")+" ms");
-  PaintMiniOverlay(miniPixels,tw,th,scale,scale*share,top,0,0);miniSig=sig;miniRepaints++;
+  float baseW,baseH;MiniBase(out baseW,out baseH);BuildTradeLines();yield return 0;PaintMiniOverlay(miniPixels,tw,th,scale,scale*share,top,0,0,tw/baseW);miniSig=sig;miniRepaints++;
   if(miniTexture==null||miniTexture.width!=tw||miniTexture.height!=th){if(miniTexture!=null)Destroy(miniTexture);miniTexture=new Texture2D(tw,th,TextureFormat.RGBA32,true){filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,anisoLevel=2};}
   miniTexture.SetPixels32(miniPixels);miniTexture.Apply(true);miniWorld=world;miniBuilt=Time.realtimeSinceStartup;miniRealm=viewRealm;miniLayerBuilt=MiniLayer;
  }

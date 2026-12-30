@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 30 Dec 2026: trade routes as smooth lines, and an icon
+
+Built (no rule or save change). The mini-map's "Trade routes" view draws each joined town's shortest way to its capital as one smooth gold line and other known roads as thin brown lines, in place of whole coloured tiles; rivals' ways use known tiles only (`Trade-Lines-2026-12-30`). The desktop shortcut has the owner's chosen gate icon (`Game-Icon-2026-12-30`); planned: the same icon inside the program at the next editor build. Not hand-played.
+
 ## 30 Dec 2026: one simple religion
 
 Built (save version 53; `Religion-Simple-2026-12-30`). Faith fills a bar; a full bar is one of four choices in a game: a faith, then three teachings of three options each. Faith spreads by itself, along roads and trade; Shrines and Temples are ordinary buildings; one switch welcomes other faiths or keeps to your own; victory by faith asks for people and rival capitals only. One page without tabs. Removed: pantheons, the faith tree, church ranks, holy cities, missionaries, councils, holy war, traditions, practices, vows and the private gods test. Older saves keep their faiths and the faith they gathered. Not hand-played; numbers measured only in five test games.

@@ -1,0 +1,26 @@
+using System;using System.Drawing;using System.Drawing.Drawing2D;using System.Drawing.Imaging;using System.IO;using System.Collections.Generic;
+namespace ParadigmRealm{
+public static class IconMaker{
+ const int S=4; // big pixels to a cut pixel
+ static readonly PixelFormat F=PixelFormat.Format32bppArgb;
+ static void Hq(Graphics g){g.InterpolationMode=InterpolationMode.HighQualityBicubic;g.PixelOffsetMode=PixelOffsetMode.HighQuality;g.SmoothingMode=SmoothingMode.AntiAlias;g.CompositingQuality=CompositingQuality.HighQuality;}
+ static void Put(Graphics g,Image im,RectangleF to){using(var a=new ImageAttributes()){a.SetWrapMode(WrapMode.TileFlipXY);g.DrawImage(im,new[]{new PointF(to.Left,to.Top),new PointF(to.Right,to.Top),new PointF(to.Left,to.Bottom)},new RectangleF(0,0,im.Width,im.Height),GraphicsUnit.Pixel,a);}}
+ // the gate with its liquid, S big pixels to a cut pixel
+ public static Bitmap Gate(string art,string front,int design,double t,Color rim,float[] poly){
+  using(var a=new Bitmap(art)){var b=new Bitmap(a.Width*S,a.Height*S,F);using(var g=Graphics.FromImage(b)){Hq(g);Put(g,a,new RectangleF(0,0,b.Width,b.Height));
+   var s=BlackLiquid.Make(design,S);var H=new float[s.wide*(s.h+2)];var tone=new byte[s.px.Length];BlackLiquid.Paint(s,t,H,tone);
+   if(poly!=null&&poly.Length>0){var pt=new PointF[poly.Length/2];for(int k=0;k<pt.Length;k++)pt[k]=new PointF(poly[k*2]*S,poly[k*2+1]*S);for(int k=9;k>0;k--)using(var pen=new Pen(Color.FromArgb(k==1?230:26,rim),(k==1?3.6f:k*2.4f)*S)){pen.LineJoin=LineJoin.Round;g.DrawPolygon(pen,pt);}}
+   using(var l=new Bitmap(s.w,s.h,F)){for(int n=0;n<s.px.Length;n++){uint c=BlackLiquid.Tones[tone[n]];l.SetPixel(s.px[n]%s.w,s.px[n]/s.w,Color.FromArgb(s.cover[n],(int)(c>>16&255),(int)(c>>8&255),(int)(c&255)));}g.DrawImage(l,new Rectangle((int)(s.x0*S),(int)(s.y0*S),s.w,s.h));}
+   if(!string.IsNullOrEmpty(front))using(var f=new Bitmap(front))Put(g,f,new RectangleF(0,0,b.Width,b.Height));}
+  return b;}}
+ static GraphicsPath Round(RectangleF r,float d){var p=new GraphicsPath();p.AddArc(r.X,r.Y,d,d,180,90);p.AddArc(r.Right-d,r.Y,d,d,270,90);p.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);p.AddArc(r.X,r.Bottom-d,d,d,90,90);p.CloseFigure();return p;}
+ // one icon: crop in cut pixels (x, y, side); worked at four times the size and brought down
+ public static Bitmap Icon(Bitmap gate,int size,float[] crop,Color glow){
+  int B=Math.Max(size*4,512);if(size>=128)B=size*4;using(var b=new Bitmap(B,B,F)){using(var g=Graphics.FromImage(b)){Hq(g);g.Clear(Color.Transparent);
+   float line=B*(size<=16?.055f:size<=32?.045f:.03f);var r=new RectangleF(line*.5f,line*.5f,B-line,B-line);
+   using(var p=Round(r,B*.24f)){using(var back=new LinearGradientBrush(new Rectangle(0,0,B,B),Color.FromArgb(34,46,74),Color.FromArgb(10,14,27),90f))g.FillPath(back,p);
+    g.SetClip(p);using(var q=new GraphicsPath()){q.AddEllipse(-B*.1f,-B*.1f,B*1.2f,B*1.2f);using(var h=new PathGradientBrush(q)){h.CenterColor=Color.FromArgb(150,glow);h.SurroundColors=new[]{Color.FromArgb(0,glow)};g.FillPath(h,q);}}
+    float k=B/crop[2];Put(g,gate,new RectangleF(-crop[0]*k,-crop[1]*k,gate.Width/(float)S*k,gate.Height/(float)S*k));g.ResetClip();
+    using(var dark=new Pen(Color.FromArgb(255,58,40,14),line*1.0f))g.DrawPath(dark,p);using(var gold=new LinearGradientBrush(new Rectangle(0,0,B,B),Color.FromArgb(250,222,142),Color.FromArgb(176,122,44),90f))using(var pen=new Pen(gold,line*.72f))g.DrawPath(pen,p);}}
+   var o=new Bitmap(size,size,F);using(var g=Graphics.FromImage(o)){Hq(g);Put(g,b,new RectangleF(0,0,size,size));}return o;}}
+}}

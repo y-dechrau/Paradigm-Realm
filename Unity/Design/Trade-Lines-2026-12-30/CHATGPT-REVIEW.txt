@@ -1,0 +1,17 @@
+**Six findings.** The screenshot looks substantially smoother at all four zoom levels. The gold routes read as continuous lines, though some minor roads still resemble isolated flecks.
+
+1. **Hidden information — `TradeWays.cs:17–18,64`.** `Network(o)` uses the actual world, including unseen roads and enemy blockades (`TradeNetwork.cs:33–41`). A rival’s visible road can change colour when something happens beyond sight. Smoothing also pins undiscovered towns. Derive rival routes and town anchors from visible or remembered information exclusively.
+
+2. **False gold routes — `TradeWays.cs:29,37–39`.** A rival’s dead-end road can appear gold even when it joins no known towns. `glimpsed` also combines different owners before tracing, allowing continuous gold lines across national borders. Keep owners separate and render unconfirmed connections in brown.
+
+3. **Missing road connections — `TradeWays.cs:48`.** When a brown road tile touches two established gold routes, the smaller cell number wins regardless of geometry. A genuine bridge between separate routes loses one end. Suppress redundant triangle edges only when the established neighbours are themselves connected locally.
+
+4. **Incorrect wrapping — `MiniMapLayers.cs:78–80`.** Commercial-pact dots interpolate directly between screen coordinates. Capitals immediately across the east-west seam produce a dotted line across almost the entire map. Interpolate using the shortest wrapped displacement and draw clipped copies at both edges.
+
+5. **Frame stalls — `MiniMapArt.cs:44`, `TradeWays.cs:63–75,81–89`, `MiniMapZoom.cs:64`.** Route discovery, four smoothing passes and rasterisation execute synchronously after the incremental painting. Zoomed rendering also visits every segment, including off-screen ones. Budget these stages across frames, reject off-screen line bounds early and reuse the distance buffer.
+
+6. **Probe crash — `BlurShot.cs:20`.** The new capture path dereferences `home.x` without checking whether the player has a capital. A pre-founding or eliminated-player save can throw. Guard against null and use a known tile as fallback.
+
+I found no obvious missing-key exception or infinite loop in the chain traversal. Single-tile roads render as circles.
+
+**Read-only review.** No files changed. I inspected the code and supplied screenshot, but did not run Unity, rule checks or large-map benchmarks.

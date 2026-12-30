@@ -61,7 +61,7 @@ public partial class RealmGame {
   float until=Time.realtimeSinceStartup+.005f,sx=detailW/detailAt.width,sy=detailH/detailAt.height;
   while(detailRow<detailH&&Time.realtimeSinceStartup<until)PaintMiniRow(detailRow++,detailW,detailH,sx,sy,detailAt.x,detailAt.y,detailPixels,detailKey);
   if(detailRow<detailH)return;
-  var made=EdgeMini(detailPixels,detailKey,detailW,detailH,false);PaintMiniOverlay(made,detailW,detailH,sx,sy,ViewTop,detailAt.x,detailAt.y);
+  var made=EdgeMini(detailPixels,detailKey,detailW,detailH,false);PaintMiniOverlay(made,detailW,detailH,sx,sy,ViewTop,detailAt.x,detailAt.y,sx/(drawn.width/world.Width));
   if(miniDetail==null||miniDetail.width!=detailW||miniDetail.height!=detailH){if(miniDetail!=null)Destroy(miniDetail);miniDetail=new Texture2D(detailW,detailH,TextureFormat.RGBA32,true){filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,anisoLevel=2};}
   miniDetail.SetPixels32(made);miniDetail.Apply(true);miniDetailAt=detailAt;miniDetailFrom=detailFrom;miniDetailWorld=world;miniDetailRealm=viewRealm;miniDetailLayer=miniLayerBuilt;miniDetailScale=detailScale;detailRow=-1;detailPixels=null;detailKey=null;}
  // A window may reach past the edge of the world where the world is narrower than the panel.

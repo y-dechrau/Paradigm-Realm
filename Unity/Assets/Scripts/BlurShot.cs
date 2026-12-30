@@ -14,6 +14,17 @@ public partial class RealmGame {
   string copy=Path.Combine(Application.temporaryCachePath,"blur-save-"+System.Diagnostics.Process.GetCurrentProcess().Id+".json");File.Copy(args[from+1],copy,true);LoadFile(copy);File.Delete(copy);activeSavePath=null;mainMenu=false;viewRealm=0;selected=-1;cityId=-1;yield return Frames(20);
   var list=world.tiles.Where(t=>t.realm==0&&t.seen&&!PixelArt.IsWater(t.terrain)&&(t.owner==0||world.cities.Any(c=>c.owner==0&&world.Distance(c.x,c.y,t.x,t.y)<=4))).ToList();
   foreach(var t in list.Where(t=>t.resource>0||t.farm||t.mine))Debug.Log("PROBE tile "+t.x+","+t.y+" "+World.TerrainNames[t.terrain]+" woods "+t.woods+" "+(t.resource>0?World.ResourceNames[t.resource]:"-")+(t.farm?" farm":"")+(t.mine?" mine":"")+(t.road?" road":"")+" owner "+t.owner+(world.units.Any(u=>u.x==t.x&&u.y==t.y)?" unit":"")+(Enumerable.Range(0,6).Select(k=>world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k])).Any(n=>n!=null&&n.terrain==4)?" coast":""));
+  // "-blurTrade": the mini-map's trade routes on the save as it is, whole and zoomed in, with the time they take; nothing is changed.
+  if(args.Contains("-blurTrade"))
+  {
+   var home=world.CapitalCity(0);if(home==null){Debug.Log("PROBE FAIL: this save has no capital");Application.Quit();yield break;}FocusTile(home.x,home.y);int keep=MiniLayer;MiniLayer=3;miniBuilt=-99;yield return Frames(30);Quiet();
+   var watch=System.Diagnostics.Stopwatch.StartNew();BuildTradeLines();double found=watch.Elapsed.TotalMilliseconds;var trial=new Color32[miniTexture.width*miniTexture.height];watch.Restart();float bw,bh;MiniBase(out bw,out bh);PaintTradeLines(trial,miniTexture.width,miniTexture.height,miniTexture.width/(float)world.Width,miniTexture.height/(float)ViewRows,0,0,miniTexture.width/bw);
+   Debug.Log("PROBEINFO trade lines "+tradeLines.Count(l=>l.joined)+" joined, "+tradeLines.Count(l=>!l.joined)+" other; found in "+found.ToString("0.0")+" ms, painted in "+watch.Elapsed.TotalMilliseconds.ToString("0.0")+" ms on "+miniTexture.width+"x"+miniTexture.height);
+   miniKeyAlways=true;yield return Shot(folder,"trade-whole.bmp",10);miniKeyAlways=false;
+   foreach(float z in new[]{2.5f,5f,10f}){miniZoom=Mathf.Min(z,MiniZoomMost());var p=MiniPoint(new Rect(0,0,1,1),home.x,home.y);miniU=p.x;miniV=p.y;miniTouched=-9;yield return Frames(120);Quiet();yield return Shot(folder,"trade-zoom-"+z+".bmp",10);}
+   if(miniDetail!=null){var big=new Color32[900*600];float sx=detailScale,sy=detailScale*MiniRowShare();watch.Restart();PaintTradeLines(big,900,600,sx,sy,detailAt.x,detailAt.y,1.6f);Debug.Log("PROBEINFO trade lines at the largest close-up painted in "+watch.Elapsed.TotalMilliseconds.ToString("0.0")+" ms");}
+   MiniLayer=keep;Application.Quit();yield break;
+  }
   if(args.Contains("-blurLands"))
   {
    // One place of each land that was left on the old soft ground, where it meets the most kinds of other land; and a clump of it.

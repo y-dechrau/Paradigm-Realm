@@ -30,7 +30,7 @@ public partial class RealmGame {
  static Color MiniWater{get{return MiniSea;}}static Color MiniWild{get{return MiniLand;}}
  // Before the minimap is painted: which city each owned tile belongs to (the nearest of its owner's), for the religion layer.
  void PrepareMiniLayer(){
-  miniCityLand.Clear();if(MiniLayer!=2)return;var best=new Dictionary<int,int>();
+  miniCityLand.Clear();tradeKnown.Clear();if(MiniLayer!=2)return;var best=new Dictionary<int,int>();
   foreach(var c in world.cities){var ct=world.At(c.x,c.y);if(ct==null||ct.realm!=viewRealm)continue;int r=world.TerritoryRadius(c)+1;
    for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){var t=world.StepIn(c.x,c.y,dx,dy,r);if(t==null||t.owner!=c.owner)continue;int d=world.Distance(c.x,c.y,t.x,t.y);if(d>r)continue;int cell=t.y*world.Width+t.x;int had;
     if(!best.TryGetValue(cell,out had)||d<had){best[cell]=d;miniCityLand[cell]=c;}}}
@@ -43,7 +43,7 @@ public partial class RealmGame {
   switch(MiniLayer){
    case 2:{if(t.owner<0)return water?MiniWater:MiniWild;City c;return miniCityLand.TryGetValue(cell,out c)?FaithColour(c.religion>=0?c.religion:-1):new Color(.55f,.55f,.58f);}
    case 3:{var basic=water?Dim(MiniWater,.8f):t.owner>=0?Dim(Color.Lerp(NationInk(t.owner),terrain,.5f),.55f):Dim(terrain,.45f);
-    if(world.Paved(t)||t.terrain==7&&t.owner>=0){bool linked=t.owner>=0&&world.OnTradeNetwork(t.owner,cell);return linked?new Color(1f,.82f,.3f):Color.Lerp(basic,new Color(.75f,.62f,.42f),.6f);}
+    if(world.Paved(t)||t.terrain==7&&t.owner>=0)tradeKnown[cell]=t.owner*2+(world.Paved(t)?1:0);/* drawn over the land as smooth lines, TradeWays.cs */
     return basic;}
    case 4:{if(t.owner<0)return water?MiniWater:MiniWild;return Color.Lerp(MiniUnknown,DiplomacyInk(t.owner),.7f);}
    case 5:return water?Dim(MiniWater,.8f):t.owner>=0?Dim(Color.Lerp(NationInk(t.owner),terrain,.6f),.5f):Dim(terrain,.45f);
@@ -60,8 +60,9 @@ public partial class RealmGame {
   if(a==Attitudes.Loyal||a==Attitudes.Friendly||a==Attitudes.Cordial)return InkFriend;
   if(a==Attitudes.Wary||a==Attitudes.Threatened||a==Attitudes.Domineering)return InkWary;return InkNeutral;
  }
- // Marks painted after the cities: units on the Military layer.
- void PaintMiniOverlay(Color32[] pixels,int tw,int th,float scale,float rowPixels,int top,float x0,float y0){
+ // Marks painted over the land: trade routes, and units on the Military layer. unit: the picture's pixels to one unit of the screen.
+ void PaintMiniOverlay(Color32[] pixels,int tw,int th,float scale,float rowPixels,int top,float x0,float y0,float unit){
+  if(MiniLayer==3)PaintTradeLines(pixels,tw,th,scale,rowPixels,x0,y0,unit);
   if(MiniLayer!=5)return;
   Action<int,int,int,Color32> dot=(x,y,r,ink)=>{int cx=Mathf.FloorToInt((x+.5f+MiniShift(y)-x0)*scale),cy=th-1-Mathf.FloorToInt((y-top+.5f-y0)*rowPixels);for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;int qx=cx+dx,qy=cy+dy;if(qx<0||qy<0||qx>=tw||qy>=th)continue;pixels[qy*tw+qx]=ink;}};
   int r0=Mathf.Clamp((int)(scale/2)+1,1,6);
@@ -75,8 +76,8 @@ public partial class RealmGame {
  void DrawMiniTrade(Rect drawn){
   // Trade: dotted gold lines from your capital to your commercial-pact partners' capitals that you have seen.
   if(MiniLayer==3){var home=world.CapitalCity(0);if(home!=null&&world.At(home.x,home.y).realm==viewRealm)for(int o=1;o<world.civCount;o++){if(!world.met[o]||!world.Pact(0,o,Pacts.Commercial))continue;var cap=world.CapitalCity(o);if(cap==null)continue;var ct=world.At(cap.x,cap.y);if(ct.realm!=viewRealm||!ct.seen)continue;
-   Vector2 a=MiniPoint(drawn,home.x,home.y),b=MiniPoint(drawn,cap.x,cap.y);float len=(b-a).magnitude;
-   for(float d=0;d<len;d+=5){var p=Vector2.Lerp(a,b,d/Math.Max(1,len));Fill(new Rect(p.x-1,p.y-1,3,3),new Color(1f,.85f,.35f,.95f));}}}
+   Vector2 a=MiniPoint(drawn,home.x,home.y),b=MiniPoint(drawn,cap.x,cap.y);if(world.Sphere)b.x+=Mathf.Round((a.x-b.x)/drawn.width)*drawn.width;/* the short way round; the world's next copy draws the other end */float len=(b-a).magnitude;
+   for(float d=0;d<len;d+=6){var p=Vector2.Lerp(a,b,d/Math.Max(1,len));Mark("dot",p,4.6f,new Color(0,0,0,.7f));Mark("dot",p,3f,InkPact);}}}
  }
  // The tab, the list and the key, drawn with the minimap.
  void DrawMiniLayerControls(){
@@ -102,7 +103,7 @@ public partial class RealmGame {
    case 1:foreach(int o in world.cities.Where(c=>{var ct=world.At(c.x,c.y);return ct!=null&&ct.realm==viewRealm&&(c.owner==0||ct.seen);}).GroupBy(c=>c.owner).OrderBy(g=>g.Key==0?0:1).ThenByDescending(g=>g.Count()).Take(8).Select(g=>g.Key))rows.Add(new KeyValuePair<Color,string>(NationInk(o),o==0?world.NationName(0)+" (you)":world.met[o]?world.NationName(o):"An unknown people"));rows.Add(new KeyValuePair<Color,string>(MiniLand,"Unclaimed land"));break;
    case 2:{var seen=world.cities.Where(c=>{var t=world.At(c.x,c.y);return t!=null&&t.realm==viewRealm&&(c.owner==0||t.seen);}).GroupBy(c=>c.religion).OrderByDescending(g=>g.Count()).Take(6);
     foreach(var g in seen)rows.Add(new KeyValuePair<Color,string>(FaithColour(g.Key>=0?g.Key:-1),(g.Key>=0?world.FaithName(g.Key):"No main faith yet")+" ("+g.Count()+(g.Count()==1?" city)":" cities)")));break;}
-   case 3:rows.Add(new KeyValuePair<Color,string>(new Color(1f,.82f,.3f),"Roads and rivers joining cities to their capital"));rows.Add(new KeyValuePair<Color,string>(new Color(.75f,.62f,.42f),"Other roads"));rows.Add(new KeyValuePair<Color,string>(new Color(1f,.85f,.35f),"Dotted: your commercial pacts"));break;
+   case 3:rows.Add(new KeyValuePair<Color,string>(InkTrade,"Roads and rivers joining cities to their capital"));rows.Add(new KeyValuePair<Color,string>(InkRoad,"Other roads"));rows.Add(new KeyValuePair<Color,string>(InkPact,"Dotted: your commercial pacts"));break;
    case 4:rows.Add(new KeyValuePair<Color,string>(InkYou,"You"));rows.Add(new KeyValuePair<Color,string>(InkFriend,"Friendly"));rows.Add(new KeyValuePair<Color,string>(InkNeutral,"Neutral"));rows.Add(new KeyValuePair<Color,string>(InkWary,"Wary or threatened"));rows.Add(new KeyValuePair<Color,string>(InkCold,"Unfriendly or rival"));rows.Add(new KeyValuePair<Color,string>(InkWar,"At war with you"));rows.Add(new KeyValuePair<Color,string>(InkUnmet,"Not yet met"));break;
    case PlacesLayer:PlaceKeyRows(rows);break;
    case ResourcesLayer:rows.Add(new KeyValuePair<Color,string>(InkFood,"Food (grain, livestock, fruit)"));rows.Add(new KeyValuePair<Color,string>(InkStrategic,"Strategic (metals, horses, stone, timber)"));rows.Add(new KeyValuePair<Color,string>(InkLuxury,"Luxuries"));rows.Add(new KeyValuePair<Color,string>(InkSea,"Sea resources"));rows.Add(new KeyValuePair<Color,string>(Dim(InkFood,.72f),"Darker: not yet developed"));break;

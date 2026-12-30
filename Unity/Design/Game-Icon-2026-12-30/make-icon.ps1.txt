@@ -1,0 +1,27 @@
+param($Proj,$Dest,$Bld)
+$ErrorActionPreference="Stop"
+Add-Type -AssemblyName System.Drawing
+Add-Type -ReferencedAssemblies System.Drawing -Path "$Proj\Assets\Scripts\BlackLiquid.cs","$PSScriptRoot\IconMaker.cs"
+$c=[Drawing.Color]::FromArgb(60,170,190);$r=[Drawing.Color]::FromArgb(110,240,255);$poly=@(117,62,141,88,141,176,128,192,112,200,84,188,80,170,80,98)
+$g=[ParadigmRealm.IconMaker]::Gate("$Proj\Assets\Resources\Gates\gate-03-active.png",$null,3,20,$r,[single[]]$poly)
+$z=256,128,64,48,40,32,24,20,16;$parts=@()
+foreach($s in $z){$cr=if($s -le 48){@(38,59,145)}else{@(29,48,163)};$i=[ParadigmRealm.IconMaker]::Icon($g,$s,[single[]]$cr,$c);$m=New-Object IO.MemoryStream
+ if($s -eq 256){$i.Save($m,[Drawing.Imaging.ImageFormat]::Png);$i.Save("$Dest\gate-a-256.png")}else{
+  $w=New-Object IO.BinaryWriter $m;$row=[int]([math]::Ceiling($s/32)*4);$w.Write([int]40);$w.Write([int]$s);$w.Write([int](2*$s));$w.Write([int16]1);$w.Write([int16]32);$w.Write([int]0);$w.Write([int]($s*$s*4+$row*$s));1..4|%{$w.Write([int]0)}
+  for($y=$s-1;$y -ge 0;$y--){for($x=0;$x -lt $s;$x++){$q=$i.GetPixel($x,$y);$w.Write([byte]$q.B);$w.Write([byte]$q.G);$w.Write([byte]$q.R);$w.Write([byte]$q.A)}}
+  for($y=$s-1;$y -ge 0;$y--){$k=New-Object byte[] $row;for($x=0;$x -lt $s;$x++){if($i.GetPixel($x,$y).A -eq 0){$k[$x -shr 3]=$k[$x -shr 3] -bor (128 -shr ($x -band 7))}};$w.Write($k)};$w.Flush()}
+ $parts+=,($m.ToArray());$i.Dispose()}
+$b=[ParadigmRealm.IconMaker]::Icon($g,1024,[single[]]@(29,48,163),$c);$b.Save("$Dest\gate-a-1024.png");$b.Dispose()
+$o=New-Object IO.MemoryStream;$w=New-Object IO.BinaryWriter $o;$w.Write([int16]0);$w.Write([int16]1);$w.Write([int16]$z.Count);$at=6+16*$z.Count
+for($n=0;$n -lt $z.Count;$n++){$v=[byte]($z[$n]%256);$w.Write($v);$w.Write($v);$w.Write([int16]0);$w.Write([int16]1);$w.Write([int16]32);$w.Write([int]$parts[$n].Length);$w.Write([int]$at);$at+=$parts[$n].Length}
+foreach($q in $parts){$w.Write([byte[]]$q)};$w.Flush();[IO.File]::WriteAllBytes("$Dest\ParadigmRealm.ico",$o.ToArray());Copy-Item "$Dest\ParadigmRealm.ico" "$Bld\ParadigmRealm.ico"
+$l=(New-Object -ComObject WScript.Shell).CreateShortcut("$env:USERPROFILE\Desktop\Paradigm Realm v.0.29.lnk")
+"before: $($l.TargetPath) | $($l.Arguments) | $($l.WorkingDirectory) | $($l.IconLocation)"
+$l.IconLocation="$Bld\ParadigmRealm.ico,0";$l.Save()
+$l=(New-Object -ComObject WScript.Shell).CreateShortcut("$env:USERPROFILE\Desktop\Paradigm Realm v.0.29.lnk")
+"after:  $($l.TargetPath) | $($l.Arguments) | $($l.WorkingDirectory) | $($l.IconLocation)"
+Add-Type -Namespace W -Name S -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e,uint f,System.IntPtr a,System.IntPtr b);[DllImport("shell32.dll",CharSet=CharSet.Unicode)] public static extern System.IntPtr SHGetFileInfo(string p,uint a,ref I i,uint n,uint f);[StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)] public struct I{public System.IntPtr h;public int n;public uint a;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)]public string d;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=80)]public string t;}'
+[W.S]::SHChangeNotify(0x8000000,0,[IntPtr]::Zero,[IntPtr]::Zero)
+$f=New-Object W.S+I;[void][W.S]::SHGetFileInfo("$env:USERPROFILE\Desktop\Paradigm Realm v.0.29.lnk",0,[ref]$f,[Runtime.InteropServices.Marshal]::SizeOf($f),0x100)
+$sh=New-Object Drawing.Bitmap 420,270;$gg=[Drawing.Graphics]::FromImage($sh);$gg.Clear([Drawing.Color]::SteelBlue);$gg.DrawIcon([Drawing.Icon]::FromHandle($f.h),10,10);$x=60
+foreach($s in 128,64,48,32,16){$q=New-Object Drawing.Icon "$Dest\ParadigmRealm.ico",$s,$s;$gg.DrawIcon($q,$x,10);$x+=$s+8};$sh.Save("$PSScriptRoot\ico-check.png")
