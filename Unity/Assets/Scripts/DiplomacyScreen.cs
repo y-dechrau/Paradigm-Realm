@@ -313,7 +313,7 @@ public partial class RealmGame {
   var pn=world.nations[partner];GoldFrame(scene);var inner=new Rect(scene.x+46,scene.y+46,scene.width-92,scene.height-92);
   // The owner's redesigned courts (27 Nov 2026; CourtPaintings.cs): the leader's own hall fills the frame, under its corner scrolls,
   // with the live flag and name plate where the painting had them. Leaders without one keep the portrait over the shared backdrop.
-  Rect paintedPlate=default(Rect),paintedFlag=default(Rect);bool painted=pn.civ>=0&&DrawCourtPainting(pn.civ,new Rect(scene.x+10,scene.y+10,scene.width-20,scene.height-20),out paintedPlate,out paintedFlag);
+  Rect paintedPlate=default(Rect),paintedFlag=default(Rect);bool painted=DrawCourtPainting(pn,world.Era(partner),new Rect(scene.x+10,scene.y+10,scene.width-20,scene.height-20),out paintedPlate,out paintedFlag);
   if(painted)GoldFrame(scene,true);else{
   var backdrop=Art("diplomacy-backdrop");if(backdrop!=null)DrawCropped(inner,backdrop,BackdropAspect);else Fill(inner,new Color(.3f,.28f,.36f));
   var face=Portrait(pn.portrait,world.Era(partner));if(face!=null){float h=inner.height-6,w2=Mathf.Min(inner.width-40,h*.9f);DrawPortrait(new Rect(inner.center.x-w2/2,inner.y+6,w2,h),face);}}
@@ -380,7 +380,7 @@ public partial class RealmGame {
   y+=66;
   // Their strength beside yours, their trust in you, their fear of you.
   {float third=wide2/3;string[] icons={"crown","handshake","mask"};string[] text={"Strength: "+Attitudes.Power[world.PowerLevel(0,partner)],"Trust: "+world.Trust(partner,0),"Fear: "+world.Threat(partner,0)};
-   for(int k=0;k<3;k++){var cell=new Rect(left+k*third,y,third,26);var s=new GUIStyle(courtText){fontSize=15,alignment=TextAnchor.MiddleLeft};float tw=s.CalcSize(new GUIContent(text[k])).x+30;float cx=cell.center.x-tw/2;DrawDipIcon(icons[k],new Rect(cx,cell.y+1,24,24));GUI.Label(new Rect(cx+30,cell.y,tw,26),text[k],s);if(k>0)Fill(new Rect(cell.x,cell.y+3,1,20),new Color(CourtGold.r,CourtGold.g,CourtGold.b,.5f));}
+   for(int k=0;k<3;k++){var cell=new Rect(left+k*third,y,third,26);var s=new GUIStyle(courtText){fontSize=15,alignment=TextAnchor.MiddleLeft};while(s.fontSize>10&&s.CalcSize(new GUIContent(text[k])).x+30>third-14)s.fontSize--;float tw=s.CalcSize(new GUIContent(text[k])).x+30;float cx=cell.center.x-tw/2;DrawDipIcon(icons[k],new Rect(cx,cell.y+1,24,24));GUI.Label(new Rect(cx+30,cell.y,tw,26),text[k],s);if(k>0)Fill(new Rect(cell.x,cell.y+3,1,20),new Color(CourtGold.r,CourtGold.g,CourtGold.b,.5f));}
    Tip(new Rect(left,y,wide2,26),"Strength is what you can see of their army and cities beside your own. Trust grows by 1 every second turn while agreements stand, up to the ceiling of the strongest one (an envoy alone allows 20); each 2 trust is 1 opinion. Fear comes from conquest and war without cause; at 50 they become Threatened.");y+=32;}
   var pending=world.offers.Where(o=>o.to==0&&o.status==0&&o.expires>world.turn).ToList();int asked=world.requests.Count(r=>r.to==0&&r.status==RequestStatus.Pending);
   if(pending.Count+asked>0){var strip=new Rect(left,y,wide2,28);Fill(strip,new Color(.5f,.38f,.12f,.9f));GUI.Label(new Rect(strip.x+10,strip.y,strip.width-110,28),(pending.Count+asked)+" proposal"+(pending.Count+asked==1?"":"s")+" and request"+(pending.Count+asked==1?"":"s")+" await your answer",dipRow);if(GUI.Button(new Rect(strip.xMax-96,strip.y+2,90,24),"Review")){diplomacyDiscuss=true;detailsScroll=Vector2.zero;}y+=34;}

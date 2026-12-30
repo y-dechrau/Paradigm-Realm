@@ -20,7 +20,7 @@ public partial class RealmGame {
  void DrawCivilisationLore(int civ,int detail=3){
   var e=CivLore.Of(civ);if(e==null){civLoreOpen=false;legendsPeople=-1;return;}
   var panel=new Rect(60,60,1160,690);Fill(FullCanvas,UiDim);GUI.Box(panel,"");
-  var face=Portrait(CivilisationCatalog.Portraits[civ]);if(face!=null)DrawPortrait(new Rect(84,84,300,400),face);
+  bool aged=FirstPeoples.Is(civ);var face=Portrait(CivilisationCatalog.Portraits[civ],aged?Mathf.Max(0,loreAge):-1);if(face!=null)DrawPortrait(new Rect(84,84,300,400),face);if(aged)DrawAgeStrip(civ,84,572,300);
   GUI.Label(new Rect(84,494,300,30),CivilisationCatalog.Leaders[civ],heading);GUI.Label(new Rect(84,524,300,44),CivilisationCatalog.PortraitTitles[CivilisationCatalog.Portraits[civ]],small);
   GUILayout.BeginArea(new Rect(408,80,792,600));civLoreScroll=GUILayout.BeginScrollView(civLoreScroll);
   GUILayout.Label(CivilisationCatalog.Names[civ],title);GUILayout.Label(e.Epithet,heading);
@@ -34,7 +34,7 @@ public partial class RealmGame {
   GUILayout.Label("Faiths",heading);GUILayout.Label(CivFaiths(e),body);}
   GUILayout.EndScrollView();GUILayout.EndArea();
   // ExitGUI leaves this method at once, so everything that closes the page has to happen before it.
-  if(GUI.Button(new Rect(84,690,300,40),"Close",button)){civLoreOpen=false;legendsPeople=-1;GUIUtility.ExitGUI();}
+  if(GUI.Button(new Rect(84,690,300,40),"Close",button)){civLoreOpen=false;loreAge=-1;legendsPeople=-1;GUIUtility.ExitGUI();}
  }
  // The player's own civilisation, for the Identity screen.
  void DrawOwnCivilisationLore(){

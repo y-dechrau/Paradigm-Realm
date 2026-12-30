@@ -52,11 +52,11 @@ public partial class RealmGame {
   }else setupGroup=0;
   bool firstPage=setupGroup==FirstPage&&!CivilisationCatalog.RealWorldOffered;
   setupPageLocked=setupGroup>0&&!firstPage&&!MasteryOpen(Mastery.PageNeeds(setupGroup));
-  var cards=firstPage?FirstPeoples.All().ToList():setupGroup>0?CivilisationCatalog.FantasyPeoples(Mastery.PageSpecies[setupGroup-1]):CivilisationCatalog.Offered(civGroupReal).Concat(new[]{CivilisationCatalog.Count}).ToList();
+  var cards=firstPage?FirstPeoples.All().Concat(new[]{CivilisationCatalog.Count}).ToList():setupGroup>0?CivilisationCatalog.FantasyPeoples(Mastery.PageSpecies[setupGroup-1]):CivilisationCatalog.Offered(civGroupReal).Concat(new[]{CivilisationCatalog.Count}).ToList();
   if(setupPageLocked){if(setupCiv<0||setupCiv<CivilisationCatalog.Count&&!PeopleOpen(setupCiv)){setupCiv=CivilisationCatalog.Offered(civGroupReal).First();proposedName=CivilisationCatalog.Names[setupCiv];}civLoreOpen=false;}
   else if(setupGroup>0){if(!cards.Contains(setupCiv)){setupCiv=cards[0];proposedName=CivilisationCatalog.Names[setupCiv];}}
   else if(setupCiv<0||setupCiv<CivilisationCatalog.Count&&(!CivilisationCatalog.Enabled[setupCiv]||CivilisationCatalog.IsReal(setupCiv)!=civGroupReal)){setupCiv=cards[0];proposedName=CivilisationCatalog.Names[setupCiv];}
-  if(CivilisationCatalog.RealPortrait(customPortrait)!=civGroupReal)customPortrait=NextPortrait(civGroupReal?CivilisationCatalog.FirstReal-1:CivilisationCatalog.PortraitCount-1,1);
+  if(firstPage?!FirstPeoples.Is(customPortrait):CivilisationCatalog.RealPortrait(customPortrait)!=civGroupReal||FirstPeoples.Is(customPortrait))customPortrait=firstPage?NextPortrait(FirstPeoples.First-1,1):NextPortrait(civGroupReal?CivilisationCatalog.FirstReal-1:CivilisationCatalog.PortraitCount-1,1);
   // ---------- the cards: the first row takes the larger half, both centred ----------
   int perRow=(cards.Count+1)/2;float w=CivCardW,h=CivCardH,gap=20,top=cards.Count>perRow*2?100:107;
   if(perRow*(w+gap)-gap>1580){float k=1580/(perRow*(w+gap)-gap);w*=k;h*=k;gap*=k;}
@@ -70,7 +70,7 @@ public partial class RealmGame {
    // Two lines as in the picture: the first word, then the rest ("Azure / Crown", "Create / your own").
    string name=i<CivilisationCatalog.Count?CivilisationCatalog.Names[i]:"Create your own";{int sp=name.IndexOf(' ');if(sp>0)name=name.Substring(0,sp)+"\n"+name.Substring(sp+1);}
    SetupWrite(new Rect(x+6,y+face+2,w-12,h-face-6),name,civCard,12);
-   if(setupPageLocked)Line(r,new Color(.02f,.04f,.08f,.62f));else if(GUI.Button(r,"",GUIStyle.none)){setupCiv=i;if(i<CivilisationCatalog.Count)proposedName=CivilisationCatalog.Names[i];civLoreOpen=false;}
+   if(setupPageLocked)Line(r,new Color(.02f,.04f,.08f,.62f));else if(GUI.Button(r,"",GUIStyle.none)){setupCiv=i;if(i<CivilisationCatalog.Count)proposedName=CivilisationCatalog.Names[i];else if(CivilisationCatalog.Names.Contains(proposedName))proposedName=firstPage?"First Hearth People":"My civilisation";/* a name of its own to begin with */civLoreOpen=false;loreAge=-1;}
   }
   // ---------- the chosen civilisation ----------
   bool lore=false;
@@ -119,7 +119,7 @@ public partial class RealmGame {
   SetupWrite(new Rect(468,594,380,22),"Leader",label);SetupBar(new Rect(466,617,392,34),"setup2-button",18);customLeader=GUI.TextField(new Rect(470,619,384,30),customLeader,32,fit(customLeader));
   SetupWrite(new Rect(60,664,790,22),"Portrait: "+CivilisationCatalog.PortraitTitles[customPortrait],label);
   if(SetupOption(new Rect(60,690,60,30),"<",false))customPortrait=NextPortrait(customPortrait,-1);
-  {var group=Enumerable.Range(0,CivilisationCatalog.PortraitCount).Where(p=>CivilisationCatalog.RealPortrait(p)==civGroupReal&&Portrait(p)!=null).ToList();SetupWrite(new Rect(126,690,90,30),(group.IndexOf(customPortrait)+1)+" / "+group.Count,new GUIStyle(setOption){fontSize=18});}
+  {var group=Enumerable.Range(0,CivilisationCatalog.PortraitCount).Where(CustomFace).ToList();SetupWrite(new Rect(126,690,90,30),(group.IndexOf(customPortrait)+1)+" / "+group.Count,new GUIStyle(setOption){fontSize=18});}
   if(SetupOption(new Rect(222,690,60,30),">",false))customPortrait=NextPortrait(customPortrait,1);
   SetupWrite(new Rect(60,732,790,54),customTraitA==customTraitB?"Choose two different traits.":CivilisationCatalog.TraitLine(new[]{customTraitA,customTraitB}),new GUIStyle(setText){fontSize=17});
   SetupWrite(new Rect(916,594,340,22),"First trait",label);SetupWrite(new Rect(1280,594,340,22),"Second trait",label);

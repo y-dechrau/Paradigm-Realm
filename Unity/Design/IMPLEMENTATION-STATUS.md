@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 30 Dec 2026: the First Peoples change with the ages, sit on their thrones, and two more are written
+
+Built: a portrait for each of the six ages, a card at each new age, the player's own leader in State of the Realm, "Create your own" on the First Peoples page, and each of the eight leaders on their own seat in the Court for the Dawn to Industrial Ages. Written but waiting for pictures, so not offered yet: Underspan Folk and Honeyoak Steads (168, 169). Not built: thrones for the Modern and Dimensional Ages. See `Unity/Design/First-Peoples-Ages-2026-12-30`. Not hand-played.
+
 ## 29 Dec 2026: goals, rivals who march, leaders who remember, thin outlines, the Earth, the First Peoples
 
 Four orders of the owner on one day; see `Driven-And-Leaders-2026-12-29`, `Thin-Outlines-2026-12-29`, `Earth-2026-12-29` and `First-Peoples-2026-12-29` in `Unity/Design`. The player has goals and a calling with a lasting gift; rivals gather, march and besiege; leaders demand, remember and say why; Religion has two tabs; the real Earth is a land type with its own biomes, resources and ruins; eight stone-age leaders have a tab of their own. Saves gain new fields with defaults; no version change. Checked by rule checks and pictures; not played through by a person.

@@ -22,7 +22,9 @@ namespace ParadigmRealm {
    if(i<0||i>=CivilisationCatalog.PortraitCount)return null;Texture2D t;
    // An age without its own picture borrows the nearest earlier one in its group (owner request, 31 Oct): Dawn and
    // Classical share the ancient look (e0), Industrial onwards the modern look (e3); the Medieval Age uses the base portrait.
-   if(era>=0){for(int e=era;e>=(era>=3?3:era==2?2:0);e--){int key=1000+i*10+e;if(!portraits.TryGetValue(key,out t)){t=Crisp(Resources.Load<Texture2D>("Leaders/leader-"+i.ToString("00")+"-e"+e));portraits[key]=t;}if(t!=null)return t;}}
+   // A First People has a picture of its own for every age (30 Dec 2026); one that is missing borrows the age before it.
+   if(era>0&&FirstPeoples.Is(i)){for(int e=Mathf.Min(era,5);e>0;e--){int key=1000+i*10+e;if(!portraits.TryGetValue(key,out t)){t=Crisp(LooseLook("leader-"+i+"-e"+e)??Resources.Load<Texture2D>("Look/leader-"+i+"-e"+e));portraits[key]=t;}if(t!=null)return t;}}
+   else if(era>=0&&!FirstPeoples.Is(i)){for(int e=era;e>=(era>=3?3:era==2?2:0);e--){int key=1000+i*10+e;if(!portraits.TryGetValue(key,out t)){t=Crisp(Resources.Load<Texture2D>("Leaders/leader-"+i.ToString("00")+"-e"+e));portraits[key]=t;}if(t!=null)return t;}}
    if(!portraits.TryGetValue(i,out t)){t=Crisp(Resources.Load<Texture2D>("Leaders/leader-"+i.ToString("00")));
     // Real civilisations (portraits 17-28) use a generated placeholder until their painted portrait is supplied.
     if(t==null&&FirstPeoples.Is(i)){t=Crisp(LooseLook("leader-"+i)??Resources.Load<Texture2D>("Look/leader-"+i));portraits[i]=t;return t;}/* loose files; without its picture a First People is not offered */if(t==null&&i>=SealedPeoples.First&&i<FantasyKingdoms.First)t=Crisp(PixelTexture(PixelArt.PeoplePortrait(SealedPeoples.Of(i))));

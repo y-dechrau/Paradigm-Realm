@@ -130,7 +130,9 @@ namespace ParadigmRealm
         int setupPage,setupCiv,customPortrait=7,customTraitA=6,customTraitB=8;string customLeader="";
         GUIStyle cardLabel;
         // Step through the portraits that exist (pictures still to be supplied are skipped).
-        int NextPortrait(int from,int step){for(int k=1;k<=CivilisationCatalog.PortraitCount;k++){int i=((from+step*k)%CivilisationCatalog.PortraitCount+CivilisationCatalog.PortraitCount)%CivilisationCatalog.PortraitCount;if(CivilisationCatalog.RealPortrait(i)==civGroupReal&&Portrait(i)!=null)return i;}return from;}
+        int NextPortrait(int from,int step){for(int k=1;k<=CivilisationCatalog.PortraitCount;k++){int i=((from+step*k)%CivilisationCatalog.PortraitCount+CivilisationCatalog.PortraitCount)%CivilisationCatalog.PortraitCount;if(CustomFace(i))return i;}return from;}
+        // The faces "Create your own" offers: on the First Peoples' page theirs, elsewhere everybody else's.
+        bool CustomFace(int p){bool first=setupGroup==FirstPage&&!CivilisationCatalog.RealWorldOffered;return FirstPeoples.Is(p)==first&&(first||CivilisationCatalog.RealPortrait(p)==civGroupReal)&&Portrait(p)!=null;}
         bool civGroupReal;
         // New Game (19 Dec 2026): setupGroup is the page of cards on show (0 the kingdoms, 1 elves, 2 orcs, 3 dwarves);
         // setupFantasyRivals draws the rivals from the elf, orc and dwarf civilisations.

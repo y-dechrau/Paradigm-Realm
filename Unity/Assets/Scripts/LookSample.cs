@@ -32,7 +32,7 @@ public partial class RealmGame {
  readonly Dictionary<string,Texture2D> lookArt=new Dictionary<string,Texture2D>();
  // A picture the build was not made with (19 Dec 2026: Unity's licence had lapsed, so the lesser mountains could not be built in)
  // is read from a `Look` folder inside the game's data folder; a build made by the editor has every picture and never looks there.
- static Texture2D LooseLook(string name){try{string file=System.IO.Path.Combine(Application.dataPath,"Look",name+".png");if(!System.IO.File.Exists(file))return null;var t=new Texture2D(2,2,TextureFormat.RGBA32,true);if(!t.LoadImage(System.IO.File.ReadAllBytes(file),true)){UnityEngine.Object.Destroy(t);return null;}t.name=name;return t;}catch(System.Exception){return null;}}
+ static Texture2D LooseLook(string name){try{string file=System.IO.Path.Combine(Application.dataPath,"Look",name+".png");if(!System.IO.File.Exists(file))file=System.IO.Path.ChangeExtension(file,".jpg");if(!System.IO.File.Exists(file))return null;var t=new Texture2D(2,2,TextureFormat.RGBA32,true);if(!t.LoadImage(System.IO.File.ReadAllBytes(file),true)){UnityEngine.Object.Destroy(t);return null;}t.name=name;return t;}catch(System.Exception){return null;}}
  // The fantasy world (FantasyLand.cs): every Earth picture has its fantasy one, asked for at this one door. A picture not yet
  // painted falls back to the Earth one. Town pictures are the peoples' own and are not changed.
  static string FantasyLook(string n){

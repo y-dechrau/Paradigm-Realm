@@ -49,7 +49,7 @@ public partial class RealmGame {
   Fill(FullCanvas,new Color(0,0,0,.45f));var box=new Rect(150,70,980,660);DipPanel(box,.98f);
   string place=world.PlaceName(o,issue.site);
   GUI.Label(new Rect(box.x,box.y+12,box.width,36),(string.IsNullOrEmpty(nation.leader)?world.NationName(o):nation.leader+" of "+world.NationName(o)).ToUpperInvariant(),dipTitle);
-  var face=nation.portrait>=0?Portrait(nation.portrait):null;if(face!=null)DrawPortrait(new Rect(box.x+28,box.y+60,150,200),face);
+  var face=nation.portrait>=0?Portrait(nation.portrait,world.Era(o)):null;if(face!=null)DrawPortrait(new Rect(box.x+28,box.y+60,150,200),face);
   var text=new GUIStyle(dipRow){fontSize=15,wordWrap=true,alignment=TextAnchor.UpperLeft};var said=new GUIStyle(text){fontStyle=FontStyle.Italic};var you=new GUIStyle(text){normal={textColor=new Color(.86f,.7f,.39f)}};
   float x=box.x+200,w=box.width-228,y=box.y+62;
   Action<string,GUIStyle> line=(s,st)=>{float h=st.CalcHeight(new GUIContent(s),w);GUI.Label(new Rect(x,y,w,h),s,st);y+=h+8;};
@@ -134,7 +134,7 @@ public partial class RealmGame {
   GUI.enabled=true;DiplomacyStyles();HudStyles();int o=composeWith;var nation=world.nations[o];
   Fill(FullCanvas,new Color(0,0,0,.45f));var box=new Rect(150,70,980,660);DipPanel(box,.98f);
   GUI.Label(new Rect(box.x,box.y+12,box.width,36),("Your proposal to "+(string.IsNullOrEmpty(nation.leader)?world.NationName(o):nation.leader+" of "+world.NationName(o))).ToUpperInvariant(),dipTitle);
-  var face=nation.portrait>=0?Portrait(nation.portrait):null;if(face!=null)DrawPortrait(new Rect(box.x+28,box.y+60,150,200),face);
+  var face=nation.portrait>=0?Portrait(nation.portrait,world.Era(o)):null;if(face!=null)DrawPortrait(new Rect(box.x+28,box.y+60,150,200),face);
   var text=new GUIStyle(dipRow){fontSize=15,wordWrap=true,alignment=TextAnchor.UpperLeft};var said=new GUIStyle(text){fontStyle=FontStyle.Italic};
   Color navy=new Color(.1f,.16f,.3f),teal=new Color(.07f,.38f,.4f),gold=new Color(.45f,.36f,.12f);float x=box.x+200,w=box.width-228,y=box.y+62;
   // What kind.

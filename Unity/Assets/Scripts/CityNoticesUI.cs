@@ -36,7 +36,7 @@ public partial class RealmGame {
  bool CallShown(){return !tutorialGame&&world!=null&&world.result==""&&world.NextRivalCall()!=null;}
  void DrawRivalCall(){
   var call=world.NextRivalCall();if(call==null||world.result!="")return;if(Event.current.type==EventType.Layout)callMore=Mathf.Clamp(new GUIStyle(small){wordWrap=true}.CalcHeight(new GUIContent(CallWords(call)),420-72)+2-36,0,64);var r=CallRect;GUI.Box(r,"");Fill(new Rect(r.x,r.y,r.width,2),GlowGold);
-  var n=world.nations[call.from];var face=n.portrait>=0?Portrait(n.portrait):null;if(face!=null)DrawPortrait(new Rect(r.x+8,r.y+8,48,64),face);
+  var n=world.nations[call.from];var face=n.portrait>=0?Portrait(n.portrait,world.Era(call.from)):null;if(face!=null)DrawPortrait(new Rect(r.x+8,r.y+8,48,64),face);
   int more=world.rivalCalls.Count-1;GUI.Label(new Rect(r.x+64,r.y+6,r.width-72,22),world.NationName(call.from)+(more>0?"  (+"+more+" more)":""),hudCaption);
   // The whole sentence, on up to two lines, shrinking rather than cut (owner report, 27 Nov 2026).
   {string said=CallWords(call);var st=new GUIStyle(small){wordWrap=true,clipping=TextClipping.Overflow};var tr=new Rect(r.x+64,r.y+27,r.width-72,36+callMore);while(st.fontSize>9&&st.CalcHeight(new GUIContent(said),tr.width)>tr.height)st.fontSize--;GUI.Label(tr,said,st);}

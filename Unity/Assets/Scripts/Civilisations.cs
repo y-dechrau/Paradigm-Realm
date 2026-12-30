@@ -13,7 +13,8 @@ public static class CivilisationCatalog {
  // 159 since 12 Nov 2026: the seventy-five species civilisations of SpeciesPeoples follow the first eighty-four.
  // 160 since 18 Nov 2026: the Zarevan Crown (FantasyKingdoms, 159) follows them, a fantasy kingdom numbered last so nothing moves.
  // 168 since 29 Dec 2026: the eight First Peoples (FirstPeoples.cs, 160-167), on a page of their own.
- public const int Count=168,TraitCount=12,PortraitCount=168;
+ // 170 since 30 Dec 2026: two more First Peoples (168, 169).
+ public const int Count=170,TraitCount=12,PortraitCount=170;
  // The forty later peoples of the sealed worlds (SealedPeoples) follow the first thirty-nine in every table.
  static CivilisationCatalog(){
   var more=SealedPeoples.People.Concat(SpeciesPeoples.People).Concat(FantasyKingdoms.People).ToList();int sealedCount=SealedPeoples.People.Count;
@@ -133,8 +134,9 @@ public partial class World {
   // kingdoms if more are needed.
   var fantasy=new List<int>();if(fantasyRivals){var lists=CivilisationCatalog.FantasySpecies.Select(sp=>CivilisationCatalog.FantasyPeoples(sp).Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()).ToList()).OrderBy(l=>r.Next()).ToList();for(int j=0;j<10;j++)foreach(var l in lists)if(j<l.Count)fantasy.Add(l[j]);}
   // Lead one of the First Peoples and the others are the first of your rivals (29 Dec 2026).
-  if(FirstPeoples.Is(nations[0].civ))fantasy.AddRange(FirstPeoples.All().Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()));
-  var pool=fantasy.Concat(CivilisationCatalog.Offered(realWorld).Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()).Concat(CivilisationCatalog.Offered(!realWorld).Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()))).Distinct().ToList();// never the player's own civilisation, from either group (owner report, 27 Nov 2026)
+  // The same for a people of your own making with one of their faces; nobody else then wears that face or that name (30 Dec 2026).
+  if(FirstPeoples.Is(nations[0].civ,nations[0].portrait))fantasy.AddRange(FirstPeoples.All().Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()));
+  var pool=fantasy.Concat(CivilisationCatalog.Offered(realWorld).Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()).Concat(CivilisationCatalog.Offered(!realWorld).Where(i=>i!=nations[0].civ).OrderBy(i=>r.Next()))).Distinct().Where(i=>nations[0].civ>=0||CivilisationCatalog.Portraits[i]!=nations[0].portrait&&!string.Equals(CivilisationCatalog.Names[i],civilisationName,StringComparison.OrdinalIgnoreCase)).ToList();// never the player's own civilisation, from either group (owner report, 27 Nov 2026)
   for(int o=1;o<civCount;o++)
   {
    var n=nations[o];

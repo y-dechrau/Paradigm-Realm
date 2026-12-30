@@ -56,7 +56,7 @@ namespace ParadigmRealm
         bool hudCovered;
         bool UnderFrontPanel(Vector2 p){
             if(CardShown()){if(UnitCard.Contains(p)||moreActions&&MorePanel.Contains(p))return true;Rect site;if(SiteCard(Selected(),out site,out _,out _)&&site.Contains(p))return true;}
-            if(NoticeShown()&&NoticeRect.Contains(p)||CallShown()&&CallRect.Contains(p))return true;
+            if(NoticeShown()&&NoticeRect.Contains(p)||CallShown()&&CallRect.Contains(p)||AgeCardShown()&&AgeCardRect.Contains(p))return true;
             if(TutorialShown()){var t=TutorialRect();t.x+=MidShift;t.y+=VShift;if(t.Contains(p))return true;}
             if(materialsPanel&&world.buildingMaterials&&MaterialsPanelRect.Contains(p))return true;
             if(miniResOpen&&MiniLayer==7&&MiniResLayout().Contains(p))return true;
@@ -101,7 +101,7 @@ namespace ParadigmRealm
             // The tutorial panel takes its own clicks (its Next, Hide and End buttons), not the map underneath.
             // The tutorial panel is drawn in the centred frame, so its box is moved into the map's frame here.
             if(TutorialShown()){var tr=TutorialRect();tr.x+=MidShift;tr.y+=VShift;hudRects.Add(tr);}
-            if(NoticeShown())hudRects.Add(NoticeRect);if(CallShown())hudRects.Add(CallRect);
+            if(NoticeShown())hudRects.Add(NoticeRect);if(CallShown())hudRects.Add(CallRect);if(AgeCardShown())hudRects.Add(AgeCardRect);
             if(RealmBannerShown())hudRects.Add(RealmBannerRect);
 
         }
@@ -149,7 +149,7 @@ namespace ParadigmRealm
             DrawRail();DrawResearchCard();DrawGoals();DrawLeaders();DrawNotices();DrawWorldNews();DrawMiniMap();
             hudCovered=false;GUI.enabled=idle;
             if(CardShown()){if(moreActions)DrawMoreActions();DrawUnitCard();DrawSiteCard(Selected());}else moreActions=false;
-            DrawTileCard();DrawBuildNotice();DrawRivalCall();
+            DrawTileCard();DrawBuildNotice();DrawRivalCall();DrawAgeCard();
 
             GUI.enabled=idle&&world.result=="";
 

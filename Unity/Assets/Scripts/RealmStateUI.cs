@@ -111,6 +111,7 @@ public partial class RealmGame {
   RealmFrame(new Rect(24,60,1232,724),1f,false,false,true);
   KitText(new Rect(54,72,760,40),"State of the Realm",kitTitle,KitGold);
   KitText(new Rect(56,110,900,20),world.NationName(0)+"   •   "+World.Governments[n.government]+"   •   "+TechnologyCatalog.EraNames[world.Era(0)]+"   •   Turn "+world.turn,kitLine,KitMuted);
+  {var face=OwnFace(world.Era(0));if(face!=null){var pr=new Rect(1056,66,72,96);Fill(new Rect(pr.x-2,pr.y-2,pr.width+4,pr.height+4),CourtGold);DrawPortrait(pr,face);}}/* your own leader, in the dress of the age (AgeFaces.cs) */
   if(KitBack(new Rect(1146,80,82,28))){detailsScreen="";GUI.FocusControl(null);GUIUtility.ExitGUI();}
   for(int i=0;i<RealmTabs.Length;i++){var r=new Rect(52+i*150,136,146,30);realmTabRects[i]=r;if(KitTab(r,RealmTabs[i],realmTab==i)){realmTab=i;realmScroll=Vector2.zero;}}
   Fill(new Rect(52,166,1176,1),KitEdge);

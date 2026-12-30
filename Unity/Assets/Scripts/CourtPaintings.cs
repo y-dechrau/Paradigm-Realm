@@ -27,14 +27,26 @@ public static class CourtPaintings {
  };
  public static int[] Of(int civ){int[] d;return Data.TryGetValue(civ,out d)?d:null;}
  public static bool Has(int civ){return Data.ContainsKey(civ);}
+ // The First Peoples (owner, 30 Dec 2026: "model these characters into their individual thrones ready for the diplomacy screen"):
+ // each leader on their own seat, one picture to an age, Look/court-<id>-e<age>.jpg, ages 0 Dawn to 3 Industrial. All are cut to
+ // one size, so one row of numbers serves them all. A later age has no throne yet: the leader's portrait of that age is shown.
+ public static readonly int[] Throne={776,560,113,466,550,82,40,18,110,74};
+ public static string ThroneName(int id,int era){return "court-"+id+"-e"+era;}
 }
 public partial class RealmGame {
  readonly Dictionary<int,Texture2D> courtPaintings=new Dictionary<int,Texture2D>();
  Texture2D CourtPainting(int civ){if(!CourtPaintings.Has(civ))return null;Texture2D t;if(!courtPaintings.TryGetValue(civ,out t)){t=Resources.Load<Texture2D>("Leaders/Court/court-"+civ.ToString("000"));if(t!=null)t.filterMode=FilterMode.Trilinear;courtPaintings[civ]=t;}return t;}
  // Draws the painting to cover the area (centred, cut evenly at the sides or top and bottom) and gives back where its plate and
  // flag landed on screen.
- bool DrawCourtPainting(int civ,Rect area,out Rect plate,out Rect flag){
-  plate=flag=default(Rect);var t=CourtPainting(civ);var d=CourtPaintings.Of(civ);if(t==null||d==null)return false;
+ Texture2D ThronePainting(int id,int era){if(!FirstPeoples.Is(id))return null;Texture2D t;int key=1000+id*10+era;if(!courtPaintings.TryGetValue(key,out t)){string n=CourtPaintings.ThroneName(id,era);t=LooseLook(n)??Resources.Load<Texture2D>("Look/"+n);if(t!=null){t.filterMode=FilterMode.Trilinear;t.wrapMode=TextureWrapMode.Clamp;}courtPaintings[key]=t;}return t;}
+ bool DrawCourtPaintingFound(Nation n,int era){return ThronePainting(FirstPeoples.Is(n.civ,n.portrait)?n.portrait:n.civ,era)!=null||CourtPainting(n.civ)!=null;}
+ bool DrawCourtPainting(Nation n,int era,Rect area,out Rect plate,out Rect flag){
+  // A people made by the player that wears a First People's face sits on that leader's seat.
+  int id=FirstPeoples.Is(n.civ,n.portrait)?n.portrait:n.civ;var throne=ThronePainting(id,era);
+  if(throne!=null)return DrawCourtPainting(throne,CourtPaintings.Throne,area,out plate,out flag);
+  return DrawCourtPainting(CourtPainting(n.civ),CourtPaintings.Of(n.civ),area,out plate,out flag);}
+ bool DrawCourtPainting(Texture2D t,int[] d,Rect area,out Rect plate,out Rect flag){
+  plate=flag=default(Rect);if(t==null||d==null)return false;
   float W=d[0],H=d[1],k=Mathf.Max(area.width/W,area.height/H);float dw=W*k,dh=H*k,ox=area.x+(area.width-dw)/2,oy=area.y+(area.height-dh)/2;
   float u0=(area.x-ox)/dw,v0=(area.y-oy)/dh;GUI.DrawTextureWithTexCoords(area,t,new Rect(u0,1-v0-area.height/dh,area.width/dw,area.height/dh));
   plate=new Rect(ox+d[2]*k,oy+d[3]*k,d[4]*k,d[5]*k);flag=new Rect(ox+d[6]*k,oy+d[7]*k,d[8]*k,d[9]*k);

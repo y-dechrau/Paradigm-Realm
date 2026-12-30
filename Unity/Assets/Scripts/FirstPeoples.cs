@@ -5,13 +5,17 @@ namespace ParadigmRealm {
 // The First Peoples (owner, 29 Dec 2026: "the current ones dont really make sense as they all look medieval/renaissance and the
 // premise of this game is that the civs are starting from a stone age tech again. i think we start with 8 new ones and for now they
 // will go into their own tab"). Eight peoples as they are in Year 1, a thousand years after the fall: hide, reed, bone and stone, and
-// a few worn scraps of the old world that nobody can explain. Written with ChatGPT; every name is made up, and no real people, faith
-// or living culture is pictured. They are numbered after everyone else (160-167), at the end of FantasyKingdoms.People, so no save,
+// a few worn scraps of the old world that nobody can explain. Two more followed on 30 Dec (168, 169). Written with ChatGPT; every name is made up, and no real people, faith
+// or living culture is pictured. They are numbered after everyone else (160-169), at the end of FantasyKingdoms.People, so no save,
 // portrait or rule changes number. Lead one of them and the other seven are the first of your rivals; lead a kingdom and they stay
-// away. Portraits: ParadigmRealm_Data/Look/leader-160 ... 167 (loose files, see LookSample.LooseLook).
+// away. Portraits: ParadigmRealm_Data/Look/leader-160 ... 169 (loose files, see LookSample.LooseLook).
 public static class FirstPeoples {
- public const int First=160,Count=8;
+ public const int First=160,Count=10;
  public static bool Is(int civ){return civ>=First&&civ<First+Count;}
+ // Is this nation one of them, or a people of the player's own making with one of their faces ("Create your own" on their page)?
+ public static bool Is(int civ,int portrait){return Is(civ)||civ<0&&Is(portrait);}
+ // The towns of a people the player made on this page.
+ public static readonly string[] OwnTowns={"First Hearth","Crossing Stone","Long Shelter","Bright Water","Old Wall","Windbreak","Berry Hollow","Quiet Ford","Smoke Hill","Bonefield","Broad Oak","The Leaning Tower","Cold Spring","Herdgate","Sunward","Rustmere","Two Paths","Moss Steps","Glasswell","Far Fire"};
  public static IEnumerable<int> All(){return Enumerable.Range(First,Count).Where(c=>c<CivilisationCatalog.Count&&CivilisationCatalog.Enabled[c]);}
  static PeopleRule R(int food=0,int production=0,int science=0,int gold=0,int content=0,int faith=0,int attack=0,int defence=0,int sight=0){return new PeopleRule{Food=food,Production=production,Science=science,Gold=gold,Content=content,Faith=faith,Attack=attack,Defence=defence,Sight=sight};}
  // Traits: 0 Seafaring 1 Mercantile 2 Agrarian 3 Spiritual 4 Monumental 5 Diplomatic 6 Scholarly 7 Stalwart 8 Industrious 9 Militaristic
@@ -97,6 +101,27 @@ public static class FirstPeoples {
    "Hard fighters who respect hard fighting.",
    "The desert feeds nobody well.",
    "Whoever Can Dig, Digs",R(attack:1),"Well Guard",7,1,1,0,"Deep Well",37,R(food:1),"Short Rations",R(food:-1));
+  // Two more (owner, 30 Dec 2026: "make 2 more Caucasian civs with all the same steps"). Written with ChatGPT.
+  yield return SealedPeoples.Make(0,"Underspan Folk","Heska Last-Across","Keeper of the Lower Walk",
+   "You can look down if you like. It is much the same river you saw yesterday. I am Heska. Give me your hand.",
+   10,1,8,1,3,
+   new[]{"Underspan","Lower Walk","Swallow Ledge","Long Knot","Far Pier","Windhang","Second Rope","Ninepost","Slow Crossing","Bellhang","Gullside","Plaitwell","Handhold","The Broken End","Cradle Rock","Over-and-Back"},
+   "The people under the bridge",
+   "One bridge of the old world still hangs across the gorge, broken in the middle, and they live beneath it: on ledges, in net houses, along rope walks as thin as a wrist. They say the people before them built it to prove that nowhere was too far, and that somebody ought to finish the job.",
+   "There is one law on the Lower Walk, and it is about rope: whoever makes it is the first to hang from it. There is one custom, which is kept harder than the law: whoever leads a crossing goes back for the slowest. Heska was seventeen when a line parted in a wind and the leader did not go back. She did, four times, and the fourth time she carried a man who had never liked her. She has been last across ever since. She is quick, dry and hard to thank. She says her apprentices plait better rope than she ever did, and it is true, and in all these years she has not once let any of them hang from it before her, which breaks her own law every time. Everybody knows, and nobody says so. She keeps a frayed handful of the bridge's own hair, grey strands no fire will take, and has spent twenty years wondering how anybody persuaded a stone to grow it.",
+   "Clever hands, good trade, and nobody left behind.",
+   "Little grows on a ledge, and every mouthful is carried down a rope.",
+   "Back for the Slowest",R(content:1),"Line Warden",7,0,1,1,"Hanging Plots",33,R(food:1),"Every Mouthful Carried",R(food:-1));
+  yield return SealedPeoples.Make(0,"Honeyoak Steads","Orven Softword","Hearer of Both Sides",
+   "I have heard your neighbour's account of you. Sit down. I am Orven, and I expect yours will be a good deal more entertaining.",
+   3,3,2,3,5,
+   new[]{"Honeyoak","Hearing Tree","Applegarth","Crooked Orchard","Lifted Road","Bee Hollow","Windfall","Nutwood","Medlar","Waxhouse","Acorn Stead","Brother's Field","Drowsy Lane","Sloe Bank","Late Blossom","Hazelturn"},
+   "Those who hear both sides",
+   "They keep bees and crooked orchards in the old broad woods, where the roots have lifted a whole road of the people before them clean into the air. They believe that world ended in an argument, and that it was probably about something small.",
+   "In the Steads a tree belongs to whoever tends it, and that has always worked until the spring, when the blossom opens and the bees go wherever they please, and nobody alive can say whose flowers made whose honey. So every spring there is a quarrel, and every spring there is Orven. He hears one side, then the other, then goes and looks at his hives until both of them are embarrassed. He has not raised his voice in thirty years and is a little vain about it. He owns a jar you can see straight through, with a ridge winding round its neck like a vine, and he has had forty-three different stoppers made for it, none of which will stay in; he keeps the stoppers too. There is always an empty place beside him on his seat, so that nobody has to plead standing. He has settled every quarrel in the woods but one. His brother lives two orchards away, and has not sat there in nineteen years.",
+   "Full stores, contented steads, and honey that everybody wants.",
+   "They will talk until the last moment, and a little after it.",
+   "Honey Keeps",R(gold:1),"Hive Slinger",4,1,0,0,"Hearing Oak",34,R(content:1),"Slow to Strike",R(attack:-1));
  }
 }
 }
