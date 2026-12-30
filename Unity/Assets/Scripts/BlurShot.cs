@@ -18,7 +18,7 @@ public partial class RealmGame {
   if(args.Contains("-blurTrade"))
   {
    var home=world.CapitalCity(0);if(home==null){Debug.Log("PROBE FAIL: this save has no capital");Application.Quit();yield break;}FocusTile(home.x,home.y);int keep=MiniLayer;MiniLayer=3;miniBuilt=-99;yield return Frames(30);Quiet();
-   var watch=System.Diagnostics.Stopwatch.StartNew();BuildTradeLines();double found=watch.Elapsed.TotalMilliseconds;var trial=new Color32[miniTexture.width*miniTexture.height];watch.Restart();float bw,bh;MiniBase(out bw,out bh);PaintTradeLines(trial,miniTexture.width,miniTexture.height,miniTexture.width/(float)world.Width,miniTexture.height/(float)ViewRows,0,0,miniTexture.width/bw);
+   world.TraceJoins(s=>Debug.Log("PROBEJOIN "+s));var watch=System.Diagnostics.Stopwatch.StartNew();BuildTradeLines();double found=watch.Elapsed.TotalMilliseconds;var trial=new Color32[miniTexture.width*miniTexture.height];watch.Restart();float bw,bh;MiniBase(out bw,out bh);PaintTradeLines(trial,miniTexture.width,miniTexture.height,miniTexture.width/(float)world.Width,miniTexture.height/(float)ViewRows,0,0,miniTexture.width/bw);
    Debug.Log("PROBEINFO trade lines "+tradeLines.Count(l=>l.joined)+" joined, "+tradeLines.Count(l=>!l.joined)+" other; found in "+found.ToString("0.0")+" ms, painted in "+watch.Elapsed.TotalMilliseconds.ToString("0.0")+" ms on "+miniTexture.width+"x"+miniTexture.height);
    miniKeyAlways=true;yield return Shot(folder,"trade-whole.bmp",10);miniKeyAlways=false;
    foreach(float z in new[]{2.5f,5f,10f}){miniZoom=Mathf.Min(z,MiniZoomMost());var p=MiniPoint(new Rect(0,0,1,1),home.x,home.y);miniU=p.x;miniV=p.y;miniTouched=-9;yield return Frames(120);Quiet();yield return Shot(folder,"trade-zoom-"+z+".bmp",10);}
