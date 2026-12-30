@@ -25,6 +25,26 @@ public partial class RealmGame {
    if(miniDetail!=null){var big=new Color32[900*600];float sx=detailScale,sy=detailScale*MiniRowShare();watch.Restart();PaintTradeLines(big,900,600,sx,sy,detailAt.x,detailAt.y,1.6f);Debug.Log("PROBEINFO trade lines at the largest close-up painted in "+watch.Elapsed.TotalMilliseconds.ToString("0.0")+" ms");}
    MiniLayer=keep;Application.Quit();yield break;
   }
+  // "-blurHighway": highways laid to every joined town of the save, in each age, at three zooms; the order, its questions and the mini-map.
+  if(args.Contains("-blurHighway"))
+  {
+   int laid=world.HighwaysToEveryTown(0);foreach(var t in world.tiles)t.rememberedHighway=world.HighwayHere(t);ClearIso();Debug.Log("PROBEINFO "+laid+" tiles of highway laid");Func<Tile,int> arms=t=>Enumerable.Range(0,6).Count(k=>world.RoadConnects(t,World.HexDi[k],World.HexDj[k])),high=t=>Enumerable.Range(0,6).Count(k=>world.HighwayHere(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k])));
+   var way=world.tiles.Where(t=>world.HighwayHere(t)&&!world.cities.Any(c=>c.x==t.x&&c.y==t.y)).ToList();if(way.Count==0){Debug.Log("PROBE FAIL: no highway");Application.Quit();yield break;}
+   var mid=way.OrderByDescending(t=>(arms(t)>=3&&high(t)>=2?20:0)-world.cities.Where(c=>c.owner==0).Min(c=>world.Distance(c.x,c.y,t.x,t.y))).First();Quiet();
+   foreach(int era in new[]{1,2,3,4,5}){roadEraProbe=era;ClearIso();isoWidth=128;FocusTile(mid.x,mid.y);yield return Frames(era==1?90:40);Quiet();yield return Shot(folder,"way-"+era+".bmp",10);}
+   roadEraProbe=-1;ClearIso();foreach(int z in new[]{64,32}){isoWidth=z;FocusTile(mid.x,mid.y);yield return Frames(60);yield return Shot(folder,"far-"+z+".bmp",10);}
+   var wet=way.FirstOrDefault(t=>t.terrain==7);if(wet!=null){isoWidth=128;FocusTile(wet.x,wet.y);yield return Frames(60);yield return Shot(folder,"bridge.bmp",10);}
+   var hill=way.FirstOrDefault(t=>t.terrain==2);if(hill!=null){isoWidth=128;FocusTile(hill.x,hill.y);yield return Frames(120);yield return Shot(folder,"hill.bmp",10);}
+   // One tile of highway alone in a plain road.
+   {var had=way.Select(t=>t.highway).ToList();foreach(var t in way)if(t!=mid){t.highway=0;t.rememberedHighway=false;}ClearIso();isoWidth=128;FocusTile(mid.x,mid.y);yield return Frames(60);yield return Shot(folder,"lone.bmp",10);for(int i=0;i<way.Count;i++){way[i].highway=had[i];way[i].rememberedHighway=true;}ClearIso();}
+   // The order.
+   isoWidth=96;var hand=world.Add(0,1,mid.x,mid.y);hand.moves=4;selected=hand.id;FocusTile(mid.x,mid.y);yield return Frames(30);yield return Shot(folder,"worker.bmp",10);
+   moreActions=true;yield return Frames(10);yield return Shot(folder,"more.bmp",10);moreActions=false;highwayAsk=mid.y*world.Width+mid.x;yield return Frames(10);Debug.Log("PROBE "+(PromptOpen()?"pass":"FAIL")+": the question stops the map");yield return Shot(folder,"ask.bmp",10);
+   highwayAsk=-1;var stretch=world.HighwayStretch(0,mid);world.GiveUpHighway(0,stretch);HighwayKey(hand);Debug.Log("PROBE "+(roadMode&&roadHigh?"pass":"FAIL")+": H plots a highway");yield return Frames(20);yield return Shot(folder,"plot.bmp",10);HighwayKey(hand);Debug.Log("PROBE "+(roadMode&&!roadHigh?"pass":"FAIL")+": H again changes to a road");yield return Frames(10);yield return Shot(folder,"plot-road.bmp",10);roadMode=false;world.HighwaysToEveryTown(0);foreach(var t in world.tiles)t.rememberedHighway=world.HighwayHere(t);selected=-1;
+   int layer=MiniLayer;MiniLayer=3;miniBuilt=-99;miniKeyAlways=true;var home=world.CapitalCity(0);yield return Frames(30);yield return Shot(folder,"mini-whole.bmp",10);miniKeyAlways=false;foreach(float z in new[]{2.5f,5f}){miniZoom=z;var p=MiniPoint(new Rect(0,0,1,1),home.x,home.y);miniU=p.x;miniV=p.y;miniTouched=-9;yield return Frames(120);yield return Shot(folder,"mini-"+z+".bmp",10);}
+   MiniLayer=layer;var linked=world.cities.FirstOrDefault(c=>c.owner==0&&world.OnHighway(c));if(linked!=null){try{OpenCity(linked);}catch(ExitGUIException){}yield return Frames(40);yield return Shot(folder,"town.bmp",10);cityScreen=false;}
+   Application.Quit();yield break;
+  }
   if(args.Contains("-blurLands"))
   {
    // One place of each land that was left on the old soft ground, where it meets the most kinds of other land; and a clump of it.

@@ -128,10 +128,10 @@ namespace ParadigmRealm
                 // Feudalism (DiplomacyGain, above, says so on those cards), so the old lines promised what the Court refused (review, 22 Dec 2026).
                 case "laws":benefits.Add("Choose a Statecraft");break;
                 case "agriculture":benefits.Add("Workers can build farms / pastures");break;
-                case "wheel":benefits.Add("Workers can build roads");benefits.Add("Roads join towns to your capital: a joined town pays gold by its size, a town left cut off keeps only half its trade");break;
+                case "wheel":benefits.Add("Workers can build roads, which cost nothing to keep");benefits.Add("Roads join towns to your capital: a joined town pays gold by its size, a town left cut off keeps only half its trade");break;
                 case "sailing":benefits.Add("Rivers through your land and the sea between your coastal towns join them to your capital, with no road to keep up");break;
                 case "mining":benefits.Add("Workers can build mines");break;
-                case "engineering":benefits.Add("Workers can build forts");benefits.Add("Workers can build farms / pastures on "+(TechnologyCatalog.Skin==1?FantasyTerrainNames:TerrainNames)[3].ToLower());break;
+                case "engineering":benefits.Add("Workers can build highways: +"+HighwayRules.Moves+" movement, +"+HighwayRules.TradePercent+"% trade for a town joined to your capital by one; "+HighwayRules.TileGold+" gold a turn for each tile");benefits.Add("Workers can build forts");benefits.Add("Workers can build farms / pastures on "+(TechnologyCatalog.Skin==1?FantasyTerrainNames:TerrainNames)[3].ToLower());break;
                 case "fire":benefits.Add("Found cities in tundra / arctic forest");break;
                 case "electricity":benefits.Add("+3 science per city");break;
                 case "irrigation":benefits.Add("+1 food per worked farm beside a river");break;

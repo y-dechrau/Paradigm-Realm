@@ -96,7 +96,7 @@ public partial class World {
  // Growing too fast costs money: nothing up to four cities, then more with each one. A city not joined to any other by road, river or
  // sea costs more again and has one citizen fewer content, so it pays to connect what you settle (owner request).
  public const int FreeCities=4,CutOffGold=2;
- public static int ExpansionCost(int cityCount){return cityCount>FreeCities?(cityCount-FreeCities)*(cityCount-FreeCities+1)/6:0;}
+ public static int ExpansionCost(int cityCount){return cityCount>FreeCities?(cityCount-FreeCities)*(cityCount-FreeCities+1)/3:0;}// doubled on 30 Dec 2026, when roads became free (Highways.cs): an empire of 15 towns pays 44, one of 6 pays 2
  public bool CutOff(City c){return Isolated(c);}
  // Ports and ships need a body of water of at least this many tiles beside the city or its port (owner request).
  public const int BigWater=50;
@@ -194,20 +194,21 @@ public partial class World {
  // Raised to 1 gold per 2 road tiles (owner request, 9 Nov 2026: roads must cost money to maintain); shown in the gold tooltip.
  // Dearer again (owner, 11 Nov 2026: "roads need to be costly to maintain"): 1 gold a turn for every road tile, and a bridge (a road
  // on a river tile, once its owner has Bridge Building) counts as two. The bridge rules are in Bridges.cs.
- public const int RoadTilesPerGold=1,BridgeTiles=2;
+ // Free again since 30 Dec 2026 (owner: "smaller roads shouldnt" cost): only highways cost gold (Highways.cs).
  [NonSerialized] Dictionary<int,int> roadCount;[NonSerialized] int roadCountTurn=-1;
- internal void ResetRoadCount(){roadCountTurn=-1;}
- public int RoadTiles(int owner){if(roadCount==null||roadCountTurn!=turn){roadCount=new Dictionary<int,int>();roadCountTurn=turn;var centres=CityCentres();foreach(var t in tiles){if(!t.road||t.owner<0||centres.Contains(t.y*Width+t.x))continue;int n;roadCount.TryGetValue(t.owner,out n);roadCount[t.owner]=n+(t.terrain==7&&HasBridges(t.owner)?BridgeTiles:1);}}int found;roadCount.TryGetValue(owner,out found);return found;}
- public int RoadUpkeep(int owner){return (RoadTiles(owner)+RoadTilesPerGold-1)/RoadTilesPerGold;}
+ internal void ResetRoadCount(){roadCountTurn=-1;highwayCountTurn=-1;}
+ public int RoadTiles(int owner){if(roadCount==null||roadCountTurn!=turn){roadCount=new Dictionary<int,int>();roadCountTurn=turn;var centres=CityCentres();foreach(var t in tiles){if(!t.road||t.owner<0||centres.Contains(t.y*Width+t.x))continue;int n;roadCount.TryGetValue(t.owner,out n);roadCount[t.owner]=n+1;}}int found;roadCount.TryGetValue(owner,out found);return found;}
+ // What a people's roads cost it a turn: its highways.
+ public int RoadUpkeep(int owner){return HighwayUpkeep(owner);}
  // ---------- plotting a road ----------
  // The way a road would run from one tile to another, for a worker of this civilisation; existing roads are followed where they help.
  public List<Tile> RoadCourse(int owner,int fromX,int fromY,int toX,int toY){var probe=new Unit{id=-1,owner=owner,type=1,x=fromX,y=fromY,moves=4};roadPlanning=true;try{return Route(probe,toX,toY,true);}finally{roadPlanning=false;}}
  public int NewRoadTiles(IEnumerable<Tile> course,int owner=0){int n=0;foreach(var t in course)n+=NewRoadTile(t,owner);return n;}
  // Land its owner has not explored counts as plain ground: a plotted road must not betray a highway, a river or a sea nobody has seen.
- public int NewRoadTile(Tile t,int owner=0){if(!nations[owner].known[t.y*Width+t.x])return 1;return Paved(t)||IsWater(t.terrain)?0:t.terrain==7&&HasBridges(owner)?BridgeTiles:1;}
- public string PlanRoad(Unit u,List<Tile> course){
+ public int NewRoadTile(Tile t,int owner=0){if(!nations[owner].known[t.y*Width+t.x])return 1;return Paved(t)||IsWater(t.terrain)?0:1;}
+ public string PlanRoad(Unit u,List<Tile> course,bool highway=false){
   if(u==null||u.type!=1)return "Only workers build roads.";if(!HasTech(u.owner,"wheel"))return "Requires "+TechnologyCatalog.Called("wheel")+".";if(course==null||course.Count==0)return "No land route to that destination.";
-  var last=course[course.Count-1];foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.connectOrder=false;a.connectGoal=-1;a.roadOrder=true;a.roadX=last.x;a.roadY=last.y;if(a.roadPath==null)a.roadPath=new List<int>();a.roadPath.Clear();foreach(var t in course)a.roadPath.Add(t.y*Width+t.x);}
+  var last=course[course.Count-1];foreach(var a in WorkerTeam(u)){CancelOrder(a);a.autoWork=false;a.connectOrder=false;a.connectGoal=-1;a.roadOrder=true;a.roadHigh=highway;a.roadX=last.x;a.roadY=last.y;if(a.roadPath==null)a.roadPath=new List<int>();a.roadPath.Clear();foreach(var t in course)a.roadPath.Add(t.y*Width+t.x);}
   foreach(var a in WorkerTeam(u))RoadStep(a);return "Road ordered: "+NewRoadTiles(course,u.owner)+" new tiles.";
  }
  // ---------- sealed gateways the player has found ----------

@@ -127,7 +127,7 @@ public partial class RealmGame {
  }
  // The gold hover lists where the money goes (owner request, 9 Nov 2026: road upkeep must be visible).
  string goldTip="";float goldTipAt=-9;
- string GoldTooltipDetail(){if(Time.realtimeSinceStartup-goldTipAt<.5f)return goldTip;goldTipAt=Time.realtimeSinceStartup;var b=world.BudgetDetail(0);return goldTip=" (income "+b.Income+"; units "+(b.army+b.civilians)+", buildings "+(b.cityUpkeep+b.buildingUpkeep)+", roads "+b.roads+" for "+world.RoadTiles(0)+" road tiles)";}
+ string GoldTooltipDetail(){if(Time.realtimeSinceStartup-goldTipAt<.5f)return goldTip;goldTipAt=Time.realtimeSinceStartup;var b=world.BudgetDetail(0);return goldTip=" (income "+b.Income+"; units "+(b.army+b.civilians)+", buildings "+(b.cityUpkeep+b.buildingUpkeep)+(b.roads>0?", highways "+b.roads+" for "+world.HighwayTiles(0)+" tiles":"")+")";}
  static float Hash01(int x,int y){unchecked{int h=x*374761393+y*668265263;h=(h^(h>>13))*1274126177;return ((h^(h>>16))&1023)/1023f;}}
 }
 }

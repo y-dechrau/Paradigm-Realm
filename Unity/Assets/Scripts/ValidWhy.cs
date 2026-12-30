@@ -8,7 +8,7 @@ public partial class World {
  public string WhyInvalid(){
   var tests=new List<KeyValuePair<string,Func<bool>>>();Action<string,Func<bool>> t=(n,f)=>tests.Add(new KeyValuePair<string,Func<bool>>(n,f));
   t("materials",()=>!MaterialsValid());t("forces",()=>!ForcesValid());t("empire",()=>!EmpireValid());t("diplomacy",()=>!DiplomacyValid());t("flags",()=>!FlagsValid());
-  t("version",()=>version!=SaveVersion);t("old-world sites",()=>!OldSitesValid());t("older faiths",()=>!OlderFaithsValid());t("gate studies",()=>!GateStudiesValid());t("dimension data",()=>!DimensionDataValid());t("living-world lists",()=>characters==null||grudges==null||stories==null||artifacts==null);
+  t("version",()=>version!=SaveVersion);t("old-world sites",()=>!OldSitesValid());t("highways",()=>!HighwaysValid());t("older faiths",()=>!OlderFaithsValid());t("gate studies",()=>!GateStudiesValid());t("dimension data",()=>!DimensionDataValid());t("living-world lists",()=>characters==null||grudges==null||stories==null||artifacts==null);
   t("priority rates",()=>nations.Any(n=>n.militaryRate<0||n.scienceRate<0||n.militaryRate+n.scienceRate>100));
   t("religion",()=>!ReligionValid());t("realms",()=>!RealmsValid());t("ports",()=>!PortValid());t("village owners",()=>tiles.Any(x=>x.villageOwner< -1||x.villageOwner>=civCount));
   t("civilisations",()=>!CivilisationsValid());t("edicts",()=>!EdictsValid());t("projects",()=>!ProjectsValid());
@@ -18,7 +18,7 @@ public partial class World {
    t("nation "+k+" science rate "+n.scienceRate,()=>n.scienceRate<0||n.scienceRate>MaxScienceRate||n.scienceRate%10!=0);t("nation "+k+" research",()=>n.research< -1||n.research>=TechnologyCatalog.Count);}
   foreach(var u in units){var a=u;
    t("unit "+UnitNames[Math.Max(0,Math.Min(UnitNames.Length-1,a.type))]+" of "+a.owner+": hp "+a.hp,()=>a.hp<1||a.hp>10);t("unit "+a.type+" of "+a.owner+": moves "+a.moves+" above "+MaxMoves(a),()=>a.moves<0||a.moves>MaxMoves(a));
-   t("unit of "+a.owner+": job "+a.job+" turns "+a.jobTurns,()=>a.job<0||a.job>6||a.jobTurns<0);t("unit of "+a.owner+": worker group on type "+a.type,()=>a.workerGroup<0||(a.workerGroup>0&&a.type!=1));
+   t("unit of "+a.owner+": job "+a.job+" turns "+a.jobTurns,()=>a.job<0||a.job>HighwayRules.Job||a.jobTurns<0);t("unit of "+a.owner+": worker group on type "+a.type,()=>a.workerGroup<0||(a.workerGroup>0&&a.type!=1));
    t("unit of "+a.owner+": promotion "+a.promotion+" victories "+a.victories,()=>a.promotion<0||a.promotion>2||a.victories<0);t("unit of "+a.owner+": order to nowhere",()=>a.hasOrder&&At(a.destinationX,a.destinationY)==null);t("unit id",()=>a.id<1||a.id>=nextId);}
   foreach(var city in cities){var c=city;string who="city "+c.name+" of "+c.owner+": ";
    t(who+"size "+c.pop,()=>c.pop<1||c.pop>MaxCitySize);t(who+"queues too long "+c.queue.Count+"/"+c.buildingQueue.Count,()=>c.queue.Count>8||c.buildingQueue.Count>8);t(who+"food "+c.food+" production "+c.production,()=>c.food<0||c.production<0);

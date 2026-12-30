@@ -498,7 +498,7 @@ static void EleventhNovemberChecks(){
     {var grass=Enumerable.Repeat(0,9).ToArray();var a=PixelArt.ComposeHex(grass,14,9,0,0);var tones=new HashSet<uint>();foreach(uint p in a.p)if((p>>24)!=0)tones.Add(p);
      Check(tones.Count>120,"grassland is painted in many tones ("+tones.Count+")");Check(a.p.SequenceEqual(PixelArt.ComposeHex(grass,14,9,0,0).p),"and is the same every time");}
     // Bridges (as in Civilization IV, 24 Nov 2026): a road may be laid on a river at once but is forded, with no road speed, until the
-    // unit's people know Bridge Building; then it is a bridge and costs twice a road tile to keep. Every road tile costs gold.
+    // unit's people know Bridge Building; then it is a bridge. Roads are free since 30 Dec 2026; a highway's bridge costs twice its tile.
     {var w=World.New(331,natives:false);var c=w.Found(w.units.First(u=>u.owner==0&&u.type==0));var t=w.Step(c.x,c.y,1,0);t.terrain=7;t.road=false;t.resource=0;w.RebuildTerritory();
      Action<string,bool> know=(id,on)=>{w.nations[0].tech[TechnologyCatalog.Index(id)]=on;w.tech=w.nations[0].tech;};know("wheel",true);know(World.BridgeTech,false);
      var worker=w.Add(0,1,t.x,t.y);worker.moves=2;Check(w.JobReason(worker,1)=="","a road can be laid on a river before bridges ("+w.JobReason(worker,1)+")");
@@ -507,9 +507,9 @@ static void EleventhNovemberChecks(){
      know(World.BridgeTech,true);Check(w.StepCost(rider,c.x,c.y,t)==1&&w.Bridged(t),"Bridge Building gives the road its speed over the river");
      var foe=new Unit{id=-5,owner=1,type=2,x=c.x,y=c.y};w.nations[1].tech[World.BridgeTechIndex]=false;Check(w.StepCost(foe,c.x,c.y,t)==plain,"a people without the knowledge still fords it");
      Check(World.TerrainDefence(7)==1,"a bridge takes nothing from a river's defence");
-     w.ResetRoadCount();Check(w.RoadTiles(0)==before+World.BridgeTiles,"a bridge counts as two road tiles ("+before+" to "+w.RoadTiles(0)+")");
+     w.ResetRoadCount();Check(w.RoadTiles(0)==before+1&&w.RoadUpkeep(0)==0,"a bridge is one road tile, and free as every road ("+before+" to "+w.RoadTiles(0)+")");
      {var old=World.New(332,natives:false);old.version=44;old.nations[0].tech[TechnologyCatalog.Index("engineering")]=true;old.tech=old.nations[0].tech;foreach(var p in old.diplomacy){p.modsA=new int[12];p.modsB=new int[12];}old.UpgradeSave();Check(old.version==World.SaveVersion&&old.HasBridges(0)&&!old.HasBridges(1)&&old.Valid(),"a version 44 save whose people know Engineering keeps its bridges");}
-     Check(w.RoadUpkeep(0)==w.RoadTiles(0)&&World.RoadTilesPerGold==1,"each road tile costs 1 gold a turn");}
+     t.highway=1;w.ResetRoadCount();Check(w.RoadUpkeep(0)==HighwayRules.BridgeGold,"a highway's bridge costs 2 gold a turn ("+w.RoadUpkeep(0)+")");}
     // Roads wander four ways and a river tile carries a bridge; a town on a river tile has a second bank to build on.
     {var looks=new HashSet<string>();for(int look=0;look<4;look++)looks.Add(string.Join(",",PixelArt.HexRoad(1|1<<3,2,look).p.Select(p=>p.ToString("x")).ToArray()));Check(looks.Count==4,"a road lies four different ways ("+looks.Count+")");
      Check(ink(PixelArt.HexRoad(1|1<<3,2,PixelArt.RoadBridge))>ink(PixelArt.HexRoad(1|1<<3,2,0)),"a bridge is drawn with rails");
@@ -808,7 +808,7 @@ static void FifthRequestChecks(){
     // Older saves that were researching a retired technology move on.
     {var old=World.New(252,natives:false);int minor=Enumerable.Range(TechnologyCatalog.KeystoneCount,144).First(t=>!TechnologyCatalog.Active[t]);old.research=minor;old.nations[0].research=minor;old.version=31;old.UpgradeSave();Check(old.version==World.SaveVersion&&old.research<TechnologyCatalog.KeystoneCount&&old.modernRules&&old.Valid(),"an older save researching a retired technology moves on");}
     // Expansion costs more, especially cut off from the rest.
-    Check(World.ExpansionCost(4)==0&&World.ExpansionCost(6)==1&&World.ExpansionCost(10)==7&&World.ExpansionCost(16)==26,"a large empire costs more and more");
+    Check(World.ExpansionCost(4)==0&&World.ExpansionCost(6)==2&&World.ExpansionCost(10)==14&&World.ExpansionCost(16)==52,"a large empire costs more and more");
     {var g=World.New(253,"Links",0,1,1,0,1,1,3,natives:false,rations:true);var a=g.Found(g.units.First(u=>u.owner==0&&u.type==0));var land=g.tiles.First(t=>!World.IsImpassable(t.terrain)&&!PixelArt.IsWater(t.terrain)&&g.Distance(t.x,t.y,a.x,a.y)==7&&!g.cities.Any(c=>g.Distance(c.x,c.y,t.x,t.y)<6));var b=g.Found(g.Add(0,0,land.x,land.y));g.RebuildTerritory();g.ResetLinks();Check(!g.CutOff(a)&&!g.CutOff(b),"before The Wheel or Sailing no town is held to be cut off");int whole=g.Trade(b);
      g.nations[0].tech[TechnologyCatalog.Index("wheel")]=true;g.tech=g.nations[0].tech;g.ResetLinks();Check(!g.CutOff(a)&&g.CutOff(b)&&g.BudgetDetail(0).cutOff==0&&g.Trade(b)==(whole+1)/2&&g.JoinedGold(b)==0,"a town not joined to its capital keeps half its trade (the capital never loses any)");int content=g.ContentSlots(b);
      var walker=g.Add(0,3,a.x,a.y);var path=g.Route(walker,b.x,b.y,true);g.units.Remove(walker);foreach(var t in path){t.road=true;t.owner=0;}g.At(a.x,a.y).owner=0;g.At(b.x,b.y).owner=0;g.ResetLinks();Check(!g.CutOff(b)&&g.Trade(b)>=whole&&g.ContentSlots(b)==content+1&&g.JoinedGold(b)==System.Math.Min(TradeRules.JoinedGoldCap,TradeRules.JoinedGoldBase+b.pop/TradeRules.JoinedGoldPerSize)&&g.JoinedBy(b)=="road","a road gives back the trade, clears the unrest and pays by the town's size");}
@@ -848,9 +848,9 @@ static void FourthRequestChecks(){
     w.LeaveStack(soldier);Check(soldier.stack==0&&worker.stack==0,"a stack can be broken up");w.units.Remove(soldier);w.units.Remove(worker);
     // Auto-develop says what it is doing.
     {var hand=w.Add(0,1,open.x,open.y);hand.autoWork=true;Check(w.Activity(hand).Contains("looking for work"),"an idle developer says so");hand.autoJob=2;hand.hasOrder=true;Check(w.Activity(hand).Contains("build a farm"),"on the way it says what to");hand.hasOrder=false;hand.job=3;Check(w.Activity(hand).Contains("mine"),"and at work what it is building");w.units.Remove(hand);}
-    // Roads cost upkeep and can be plotted.
+    // Roads are free (30 Dec 2026) and can be plotted.
     w.ResetRoadCount();int upkeep=w.BudgetDetail(0).roads;Check(upkeep==w.RoadUpkeep(0),"roads appear in the budget");var course=w.RoadCourse(0,city.x,city.y,open.x,open.y);Check(course.Count>=2,"a road can be plotted");foreach(var t in course){t.road=false;}
-    int fresh=w.NewRoadTiles(course);Check(fresh==course.Count,"new tiles are counted");foreach(var t in course)t.road=true;w.ResetRoadCount();Check(w.RoadTiles(0)>=course.Count-1&&w.RoadUpkeep(0)>=1,"roads cost gold");foreach(var t in w.tiles)if(t.road&&!w.cities.Any(c=>c.x==t.x&&c.y==t.y))t.road=false;w.ResetRoadCount();Check(w.RoadUpkeep(0)==0,"a city's own tile costs nothing");
+    int fresh=w.NewRoadTiles(course);Check(fresh==course.Count,"new tiles are counted");foreach(var t in course)t.road=true;w.ResetRoadCount();Check(w.RoadTiles(0)>=course.Count-1&&w.RoadUpkeep(0)==0,"roads cost no gold");foreach(var t in w.tiles)if(t.road&&!w.cities.Any(c=>c.x==t.x&&c.y==t.y))t.road=false;w.ResetRoadCount();Check(w.RoadUpkeep(0)==0,"a city's own tile costs nothing");
     w.tech[K("wheel")]=true;w.nations[0].tech=w.tech;var builder=w.Add(0,1,city.x,city.y);builder.moves=4;var plan=w.RoadCourse(0,city.x,city.y,open.x,open.y);Check(w.PlanRoad(builder,plan).StartsWith("Road ordered")&&builder.roadOrder&&builder.roadX==open.x,"a plotted road sets the worker going");
     // Wild animals slow down inside borders; scouts keep clear of them.
     {var g=World.New(242,"Beasts",0,1,1,0,1,2,4,hex:true,natives:false,wild:true);var c=g.Found(g.units.First(u=>u.owner==0&&u.type==0));var inside=g.tiles.First(t=>t.owner==0&&!PixelArt.IsWater(t.terrain));var outside=g.tiles.First(t=>t.realm==0&&t.owner<0&&!PixelArt.IsWater(t.terrain)&&!World.IsImpassable(t.terrain));var lion=new Animal{id=7,kind=0,x=outside.x,y=outside.y};Check(g.AnimalSteps(lion)==3,"a lion runs free outside borders");lion.x=inside.x;lion.y=inside.y;int one=g.AnimalSteps(lion);lion.id=8;int two=g.AnimalSteps(lion);Check(one+two==3,"and at half speed inside them ("+one+","+two+")");}

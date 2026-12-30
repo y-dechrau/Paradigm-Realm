@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 namespace ParadigmRealm {
 // Owner order, 18 Dec 2026: roads, rivers and the sea decide what a town is worth. One network joins a civilisation's towns:
-// roads on its own land, its own river tiles once it knows Sailing (no upkeep: the river is the road), and the sea between its
+// roads on its own land and on land nobody owns, its own river tiles once it knows Sailing (no upkeep: the river is the road), and the sea between its
 // coastal towns once it knows Sailing. A town not joined to its capital keeps only half its Trade. After Civilization IV (rivers
 // and coast carry trade with Sailing), Civilization V (a joined town pays by its size) and Old World (roads, rivers and open
 // water are one network). Every number is in TradeRules.
@@ -12,8 +12,9 @@ public static class TradeRules {
  public const int JoinedGoldBase=1,JoinedGoldPerSize=3,JoinedGoldCap=5; // gold from a town joined to the capital: 1 + size/3, at most 5
  public const int HarbourGold=2;      // more for a joined coastal town with a Harbour
  public const int IsolatedKeeps=2;    // a town not joined keeps 1/2 of its Trade, rounded up
- // Whose land a road must lie on to carry trade for a people: its own.
- public static bool RoadJoins(int owner,int landOwner){return landOwner==owner;}
+ // Whose land a road must lie on to carry trade for a people: its own, or land nobody owns (owner order, 30 Dec 2026, after a town two
+ // tiles beyond the border was held to be cut off from the capital its road led to).
+ public static bool RoadJoins(int owner,int landOwner){return landOwner==owner||landOwner<0;}
 }
 public partial class World {
  [NonSerialized] Dictionary<int,bool> joinedBefore;
@@ -29,11 +30,11 @@ public partial class World {
   var seas=new HashSet<int>();int px=c.portLinked&&c.portX>=0?c.portX:c.x,py=c.portLinked&&c.portX>=0?c.portY:c.y;
   for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){var n=Step(px,py,dx,dy);if(n!=null&&IsWater(n.terrain)&&WaterBodySize(n.x,n.y)>=BigWater)seas.Add(SeaRegionOf(n.y*Width+n.x));}
   return seas;}
- sealed class JoinPlan {public int owner;public bool sailing;public Dictionary<int,City> cityAt=new Dictionary<int,City>();public HashSet<int> blocked;public List<City> ports=new List<City>();public Dictionary<int,HashSet<int>> seas=new Dictionary<int,HashSet<int>>();}
+ sealed class JoinPlan {public int owner;public bool sailing,highways;/* by highway only, for HighwayNetwork */public Dictionary<int,City> cityAt=new Dictionary<int,City>();public HashSet<int> blocked;public List<City> ports=new List<City>();public Dictionary<int,HashSet<int>> seas=new Dictionary<int,HashSet<int>>();}
  JoinPlan PlanJoins(int owner){
   var plan=new JoinPlan{owner=owner,sailing=HasTech(owner,"sailing")};
   foreach(var c in cities)if(c.owner==owner)plan.cityAt[c.y*Width+c.x]=c;
-  if(AtWarWithAnyone(owner)){plan.blocked=new HashSet<int>();foreach(var u in units)if(u.owner!=owner&&AtWar(owner,u.owner))plan.blocked.Add(u.y*Width+u.x);}
+  if(AtWarWithAnyone(owner)){plan.blocked=new HashSet<int>();foreach(var u in units)if(u.owner!=owner&&AtWar(owner,u.owner)&&(!seenBlocksOnly||VisibleTo(owner,u.x,u.y)))plan.blocked.Add(u.y*Width+u.x);}
   if(plan.sailing&&plan.cityAt.Count>1)foreach(var c in plan.cityAt.Values)if(SeaTown(c)&&!Blockaded(c)){var seas=SeasOf(c);if(seas.Count>0){plan.ports.Add(c);plan.seas[c.id]=seas;}}
   return plan;}
  // Every tile joined to this town: roads and towns on the owner's land, its rivers and sea lanes with Sailing; never through a
@@ -48,7 +49,7 @@ public partial class World {
      if(!harbour&&!HasHarbour(other)&&Distance(here.x,here.y,other.x,other.y)>TradeRules.SeaReach)continue;set.Add(cell);q.Enqueue(tiles[cell]);}}
    for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){
     var n=Step(t.x,t.y,dx,dy);if(n==null||!TradeRules.RoadJoins(plan.owner,n.owner))continue;int at=n.y*Width+n.x;
-    if(!Paved(n)&&!plan.cityAt.ContainsKey(at)&&!(plan.sailing&&n.terrain==7))continue;
+    if(!(plan.highways?HighwayCarries(plan.owner,n):Paved(n))&&!plan.cityAt.ContainsKey(at)&&!(plan.sailing&&n.terrain==7&&n.owner==plan.owner))continue;
     if(plan.blocked!=null&&plan.blocked.Contains(at))continue;if(set.Add(at))q.Enqueue(n);}}
   return set;}
  // A town that could be joined to its capital and is not: it keeps half its Trade and has one content citizen fewer.

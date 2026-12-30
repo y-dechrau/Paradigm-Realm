@@ -22,9 +22,9 @@ public partial class World {
  string OldRoadCalled(int owner){return HasTech(owner,OldRoads.Tech)?"The old world's highway":OldRoads.Folk;}
  public string OldRoadTold(int owner){return OldRoadCalled(owner)+" runs here. A unit that begins its turn on it has +"+OldRoadBonus+" movement.";}
  public string OldRoadTaken(int owner){return OldRoadCalled(owner)+" already runs here: +"+OldRoadBonus+" movement. Roads built up to it join it.";}
- internal void LiftDoubledRoads(){if(tiles==null)return;var towns=CityCentres();for(int i=0;i<tiles.Length;i++){var t=tiles[i];if(t.oldWay==0||!t.road||towns.Contains(i)||!OldRoadHere(t))continue;t.road=t.rememberedRoad=false;networks=null;ResetRoadCount();}
+ internal void LiftDoubledRoads(){if(tiles==null)return;var towns=CityCentres();for(int i=0;i<tiles.Length;i++){var t=tiles[i];if(t.oldWay==0||!t.road||towns.Contains(i)||!OldRoadHere(t))continue;t.road=t.rememberedRoad=t.rememberedHighway=false;t.highway=0;networks=null;ResetRoadCount();}
   // Work begun before the order on what may no longer be built.
-  if(units!=null)foreach(var u in units)if(u.job>0){var t=At(u.x,u.y);if(t!=null&&(t.oldSite>0||u.job==1&&OldRoadHere(t)))u.job=u.jobTurns=u.nextJob=0;}}
+  if(units!=null)foreach(var u in units)if(u.job>0){var t=At(u.x,u.y);if(t!=null&&(t.oldSite>0||(u.job==1||u.job==HighwayRules.Job)&&OldRoadHere(t)))u.job=u.jobTurns=u.nextJob=0;}}
 }
 public partial class RealmGame {
  int oldRoadUnit=-1,oldRoadJob;

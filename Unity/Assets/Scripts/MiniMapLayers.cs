@@ -30,7 +30,7 @@ public partial class RealmGame {
  static Color MiniWater{get{return MiniSea;}}static Color MiniWild{get{return MiniLand;}}
  // Before the minimap is painted: which city each owned tile belongs to (the nearest of its owner's), for the religion layer.
  void PrepareMiniLayer(){
-  miniCityLand.Clear();tradeKnown.Clear();if(MiniLayer!=2)return;var best=new Dictionary<int,int>();
+  miniCityLand.Clear();tradeKnown.Clear();tradeHigh.Clear();if(MiniLayer!=2)return;var best=new Dictionary<int,int>();
   foreach(var c in world.cities){var ct=world.At(c.x,c.y);if(ct==null||ct.realm!=viewRealm)continue;int r=world.TerritoryRadius(c)+1;
    for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){var t=world.StepIn(c.x,c.y,dx,dy,r);if(t==null||t.owner!=c.owner)continue;int d=world.Distance(c.x,c.y,t.x,t.y);if(d>r)continue;int cell=t.y*world.Width+t.x;int had;
     if(!best.TryGetValue(cell,out had)||d<had){best[cell]=d;miniCityLand[cell]=c;}}}
@@ -43,7 +43,7 @@ public partial class RealmGame {
   switch(MiniLayer){
    case 2:{if(t.owner<0)return water?MiniWater:MiniWild;City c;return miniCityLand.TryGetValue(cell,out c)?FaithColour(c.religion>=0?c.religion:-1):new Color(.55f,.55f,.58f);}
    case 3:{var basic=water?Dim(MiniWater,.8f):t.owner>=0?Dim(Color.Lerp(NationInk(t.owner),terrain,.5f),.55f):Dim(terrain,.45f);
-    if(world.Paved(t)||t.terrain==7&&t.owner>=0)tradeKnown[cell]=t.owner*2+(world.Paved(t)?1:0);/* drawn over the land as smooth lines, TradeWays.cs */
+    if(world.Paved(t)||t.terrain==7&&t.owner>=0)tradeKnown[cell]=t.owner*2+(world.Paved(t)?1:0);if(world.HighwayGround(t))tradeHigh.Add(cell);/* drawn over the land as smooth lines, TradeWays.cs */
     return basic;}
    case 4:{if(t.owner<0)return water?MiniWater:MiniWild;return Color.Lerp(MiniUnknown,DiplomacyInk(t.owner),.7f);}
    case 5:return water?Dim(MiniWater,.8f):t.owner>=0?Dim(Color.Lerp(NationInk(t.owner),terrain,.6f),.5f):Dim(terrain,.45f);
@@ -103,7 +103,7 @@ public partial class RealmGame {
    case 1:foreach(int o in world.cities.Where(c=>{var ct=world.At(c.x,c.y);return ct!=null&&ct.realm==viewRealm&&(c.owner==0||ct.seen);}).GroupBy(c=>c.owner).OrderBy(g=>g.Key==0?0:1).ThenByDescending(g=>g.Count()).Take(8).Select(g=>g.Key))rows.Add(new KeyValuePair<Color,string>(NationInk(o),o==0?world.NationName(0)+" (you)":world.met[o]?world.NationName(o):"An unknown people"));rows.Add(new KeyValuePair<Color,string>(MiniLand,"Unclaimed land"));break;
    case 2:{var seen=world.cities.Where(c=>{var t=world.At(c.x,c.y);return t!=null&&t.realm==viewRealm&&(c.owner==0||t.seen);}).GroupBy(c=>c.religion).OrderByDescending(g=>g.Count()).Take(6);
     foreach(var g in seen)rows.Add(new KeyValuePair<Color,string>(FaithColour(g.Key>=0?g.Key:-1),(g.Key>=0?world.FaithName(g.Key):"No main faith yet")+" ("+g.Count()+(g.Count()==1?" city)":" cities)")));break;}
-   case 3:rows.Add(new KeyValuePair<Color,string>(InkTrade,"Roads and rivers joining cities to their capital"));rows.Add(new KeyValuePair<Color,string>(InkRoad,"Other roads"));rows.Add(new KeyValuePair<Color,string>(InkPact,"Dotted: your commercial pacts"));break;
+   case 3:rows.Add(new KeyValuePair<Color,string>(InkTrade,"Roads and rivers joining cities to their capital"));if(tradeHigh.Count>0)rows.Add(new KeyValuePair<Color,string>(InkHighway,"Highways"));rows.Add(new KeyValuePair<Color,string>(InkRoad,"Other roads"));rows.Add(new KeyValuePair<Color,string>(InkPact,"Dotted: your commercial pacts"));break;
    case 4:rows.Add(new KeyValuePair<Color,string>(InkYou,"You"));rows.Add(new KeyValuePair<Color,string>(InkFriend,"Friendly"));rows.Add(new KeyValuePair<Color,string>(InkNeutral,"Neutral"));rows.Add(new KeyValuePair<Color,string>(InkWary,"Wary or threatened"));rows.Add(new KeyValuePair<Color,string>(InkCold,"Unfriendly or rival"));rows.Add(new KeyValuePair<Color,string>(InkWar,"At war with you"));rows.Add(new KeyValuePair<Color,string>(InkUnmet,"Not yet met"));break;
    case PlacesLayer:PlaceKeyRows(rows);break;
    case ResourcesLayer:rows.Add(new KeyValuePair<Color,string>(InkFood,"Food (grain, livestock, fruit)"));rows.Add(new KeyValuePair<Color,string>(InkStrategic,"Strategic (metals, horses, stone, timber)"));rows.Add(new KeyValuePair<Color,string>(InkLuxury,"Luxuries"));rows.Add(new KeyValuePair<Color,string>(InkSea,"Sea resources"));rows.Add(new KeyValuePair<Color,string>(Dim(InkFood,.72f),"Darker: not yet developed"));break;

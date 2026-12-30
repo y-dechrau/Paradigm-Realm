@@ -76,7 +76,7 @@ namespace ParadigmRealm
             PixelCanvas cv=null;
             if(kind==1)cv=PixelArt.Sprite(a,b);else if(kind==6)cv=PixelArt.Hamlet(a,b);else if(kind==7)cv=PixelArt.PortSprite();else if(kind==8)cv=PixelArt.HudIcon(a);else if(kind==9)cv=PixelArt.CloudPuff(a);else if(kind==2)cv=PixelArt.Farm(a);else if(kind==3)cv=PixelArt.Road(a,b&7,b>>3);else if(kind==5)cv=PixelArt.ResourceIcon(a);else if(kind==15)cv=PixelArt.HexBorder(a,b==1,b==2);else cv=PixelArt.Misc(a);
             // Tile-shaped overlays (farms, roads, borders, selection, unexplored) are drawn as diamonds in the diagonal view.
-            if(kind==10)cv=PixelArt.HexEdge(a);else if(kind==11)cv=PixelArt.HexRoad(a,b&7,b>>3,PixelArt.RoadFine);else if(kind==12)cv=PixelArt.AnimalSprite(a);else if(kind==13)cv=PixelArt.GateClearing(a);else if(kind==14)cv=PixelArt.GateOvergrowth(a);
+            if(kind==10)cv=PixelArt.HexEdge(a);else if(kind==11)cv=PixelArt.HexRoad(a&63,b&7,b>>3,PixelArt.RoadFine,a>>6);else if(kind==12)cv=PixelArt.AnimalSprite(a);else if(kind==13)cv=PixelArt.GateClearing(a);else if(kind==14)cv=PixelArt.GateOvergrowth(a);
             else if(kind==15){}// a tile's whole border, smooth (PixelArt.HexBorder): a is the mask of frontier edges, b 1 the selection outline
             else if(cv!=null&&(kind==2||kind==3||kind==4&&(a<=6||a==9)))cv=hexShape?PixelArt.ToHex(cv):PixelArt.ToDiamond(cv);
             // Icons are drawn at four times their design size and sprites at twice, so they stay sharp on large screens.
@@ -95,7 +95,7 @@ namespace ParadigmRealm
         Texture2D RoadPicture(Tile t)
         {
             int mask=0;
-            if(world.Hex){for(int k=0;k<6;k++)if(world.RoadConnects(t,World.HexDi[k],World.HexDj[k]))mask|=1<<k;if(t.terrain==7&&RoadLook(t)!=PixelArt.RoadStub){var bank=RiverRoadPicture(t,mask);if(bank!=null)return bank;}if(t.farm&&!(t.terrain==2&&ReliefOn)&&RoadLook(t)!=PixelArt.RoadStub){var lane=FarmRoadPicture(t,mask);if(lane!=null)return lane;}return IsoPicture(11,mask,RoadEra(t)|RoadLook(t)<<3);}
+            if(world.Hex){for(int k=0;k<6;k++)if(world.RoadConnects(t,World.HexDi[k],World.HexDj[k]))mask|=1<<k;int high=HighArms(t,mask);if(t.terrain==7&&RoadLook(t)!=PixelArt.RoadStub){var bank=RiverRoadPicture(t,mask,high);if(bank!=null)return bank;}if(t.farm&&!(t.terrain==2&&ReliefOn)&&RoadLook(t)!=PixelArt.RoadStub){var lane=FarmRoadPicture(t,mask,high);if(lane!=null)return lane;}return IsoPicture(11,mask|high<<6,RoadEra(t)|RoadLook(t)<<3);}
             for(int k=0;k<8;k++)if(world.RoadConnects(t,RoadDx[k],RoadDy[k]))mask|=1<<k;
             if(t.terrain==7&&RoadLook(t)!=PixelArt.RoadStub){var bank=RiverRoadPicture(t,mask);if(bank!=null)return bank;}
             return IsoPicture(3,mask,RoadEra(t)|RoadLook(t)<<3);
@@ -105,14 +105,22 @@ namespace ParadigmRealm
         // A road on a river tile keeps to the bank and bridges the river square on (PixelArt.RiverRoad). Null when the tile's river
         // has no arms the player knows, and the plain bridge picture is used.
         readonly Dictionary<string,Texture2D> riverRoadPictures=new Dictionary<string,Texture2D>();
-        Texture2D RiverRoadPicture(Tile t,int roadMask)
+        // Which of a known tile's roads are highway: those that lead on to a highway of today or of the old world, or into a town. 64 where
+        // none does: the middle of the tile is highway and its sides are road, so that they meet the plain road of the next tile.
+        int HighArms(Tile t,int mask)
+        {
+            bool town=TownOnRoad(t);if(!t.road||!town&&t.highway==0)return 0;int high=0;
+            for(int k=0;k<6;k++){if((mask>>k&1)==0)continue;var n=world.KnownTile(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]));if(n!=null&&(world.HighwayHere(n)||!town&&(world.OldRoadHere(n)||TownOnRoad(n))))high|=1<<k;}
+            return high!=0||town?high:64;
+        }
+        Texture2D RiverRoadPicture(Tile t,int roadMask,int high=0)
         {
             int riverMask=RiverMaskOf(t),dirs=world.Hex?6:4;if((riverMask&((1<<dirs)-1))==0)return null;
             int[] offI=world.Hex?World.HexDi:new[]{0,1,0,-1},offJ=world.Hex?World.HexDj:new[]{-1,0,1,0};int shifted=0;
             // Where river and road leave by the same side into another river tile, the road steps aside along that edge.
             for(int r=0;r<dirs;r++){int k=world.Hex?r:r*2+1;if((roadMask&(1<<k))==0||(riverMask&(1<<r))==0)continue;if(IsoKnownTerrain(world.Step(t.x,t.y,offI[r],offJ[r]))==7){shifted|=1<<k;if(((riverMask>>PixelArt.RiverDownShift)&7)-1==r)shifted|=256<<k;}}
-            int era=RoadEra(t),variant=(t.x*7+t.y*3)%3;bool ford=!world.Bridged(t);string key=(world.Hex?"h":"s")+roadMask+"."+era+"."+riverMask+"."+variant+"."+shifted+(ford?"f":"");Texture2D tex;
-            if(!riverRoadPictures.TryGetValue(key,out tex)){var cv=PixelArt.RiverRoad(world.Hex,roadMask,era,riverMask,variant,shifted,ford,world.Hex?PixelArt.RoadFine:1);tex=world.Hex?PixelTexture(cv):TileTexture(PixelArt.Scale2x(PixelArt.ToDiamond(cv)));riverRoadPictures[key]=tex;}
+            int era=RoadEra(t),variant=(t.x*7+t.y*3)%3;bool ford=!world.Bridged(t);string key=(world.Hex?"h":"s")+(high>0?"H"+high+".":"")+roadMask+"."+era+"."+riverMask+"."+variant+"."+shifted+(ford?"f":"");Texture2D tex;
+            if(!riverRoadPictures.TryGetValue(key,out tex)){var cv=PixelArt.RiverRoad(world.Hex,roadMask,era,riverMask,variant,shifted,ford,world.Hex?PixelArt.RoadFine:1,high);tex=world.Hex?PixelTexture(cv):TileTexture(PixelArt.Scale2x(PixelArt.ToDiamond(cv)));riverRoadPictures[key]=tex;}
             return tex;
         }
         // How the road lies on this tile: one of four wanderings by place, or a straight bridge on a river tile once the land's owner
@@ -483,10 +491,11 @@ namespace ParadigmRealm
         {
             var road=TileRoad(source,t);if(road==null)return;var old=GUI.color;if(!visible)GUI.color=Remembered;GUI.DrawTexture(ground,road);GUI.color=old;
         }
+        int HighJoins(Tile t,int join){int high=0;for(int k=0;k<6;k++)if((join>>k&1)!=0&&world.HighwayHere(world.KnownTile(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]))))high|=1<<k;return high;}
         Texture2D TileRoad(Tile source,Tile t)
         {
             if(t.road)return RoadPicture(t);
-            if(world.Hex&&!PixelArt.IsWater(world.ShownTerrain(source,t.terrain))&&world.OldRoadShown(source,t)){int join=OldRoadJoins(source);if(join!=0)return IsoPicture(11,join,RoadEra(t)|RoadLook(t)<<3);}/* a road that merges onto an ancient highway */
+            if(world.Hex&&!PixelArt.IsWater(world.ShownTerrain(source,t.terrain))&&world.OldRoadShown(source,t)){int join=OldRoadJoins(source);if(join!=0)return IsoPicture(11,join|HighJoins(source,join)<<6,RoadEra(t)|RoadLook(t)<<3);}/* a road that merges onto an ancient highway */
             return null;
         }
         // Everything that stands on the tile: trees or farmstead, improvements, resource, city and colony.
@@ -607,6 +616,7 @@ namespace ParadigmRealm
                 e.Use();var picked=world.At(x,y);if(picked==null)return true;
                 if(e.shift){roadBends.Add(picked);roadPlotKey=-1;status="Bend added. Keep plotting.";return true;}
                 var course=RoadCourseTo(u,x,y);roadMode=false;roadBends.Clear();
+                if(roadHigh){status=PlaceHighway(u,x,y,course);return true;}
                 if(course.Count==0&&u.x==x&&u.y==y){status=world.StartJob(u,1)?"Building a road here.":world.JobReason(u,1);return true;}
                 status=world.PlanRoad(u,course);return true;
             }
@@ -615,16 +625,17 @@ namespace ParadigmRealm
         void DrawRoadPlot(Unit u,float s)
         {
             if(u.type!=1)return;var mouse=Event.current.mousePosition;int x,y;bool over=MapView.Contains(mouse)&&!OverHud(mouse)&&IsoPick(mouse,out x,out y);if(!over){x=u.x;y=u.y;}IsoPick(mouse,out x,out y);
-            long key;unchecked{key=x*100000L+y;key=key*31+u.x;key=key*31+u.y;key=key*31+roadBends.Count;}
-            if(key!=roadPlotKey){roadPlotKey=key;roadPlotted=world.At(x,y)!=null?RoadCourseTo(u,x,y):new List<Tile>();}
+            long key;unchecked{key=x*100000L+y;key=key*31+u.x;key=key*31+u.y;key=key*31+roadBends.Count;key=key*2+(roadHigh?1:0);}
+            if(key!=roadPlotKey){roadPlotKey=key;roadPlotted=world.At(x,y)!=null?RoadCourseTo(u,x,y):new List<Tile>();ReckonHighway(u);}
             var gold=new Color(1f,.82f,.3f,.95f);float ax,ay;RouteAnchor(u.x,u.y,out ax,out ay);var at=new Vector2(ax,ay);
             foreach(var t in roadPlotted){RouteAnchor(t.x,t.y,out ax,out ay);var to=new Vector2(ax,ay);float length=(to-at).magnitude;if(length<=2*isoWidth&&length>0)for(float d=0;d<length;d+=3){var p=at+(to-at)*(d/length);Fill(new Rect(p.x-2.5f,p.y-2.5f,5,5),new Color(.1f,.07f,.02f,.7f));Fill(new Rect(p.x-1.5f,p.y-1.5f,3,3),gold);}at=to;
-                if(world.NewRoadTile(t)>0){var old=GUI.color;GUI.color=new Color(1f,.82f,.3f,.8f);GUI.DrawTexture(TileRect(ax,ay,s),SelectionPicture());GUI.color=old;}}
+                if(roadHigh?world.NewHighwayTile(t):world.NewRoadTile(t)>0){var old=GUI.color;GUI.color=new Color(1f,.82f,.3f,.8f);GUI.DrawTexture(TileRect(ax,ay,s),SelectionPicture());GUI.color=old;}}
             foreach(var bend in roadBends){RouteAnchor(bend.x,bend.y,out ax,out ay);Fill(new Rect(ax-6,ay-6,12,12),new Color(.1f,.07f,.02f,.9f));Fill(new Rect(ax-4,ay-4,8,8),gold);}
-            int fresh=world.NewRoadTiles(roadPlotted),team=Math.Max(1,world.WorkerTeam(u).Count),turns=Math.Max(1,(fresh*3+team-1)/team+roadPlotted.Count/2),upkeep=(world.RoadTiles(u.owner)+fresh+World.RoadTilesPerGold-1)/World.RoadTilesPerGold-world.RoadUpkeep(u.owner);
-            var panel=new Rect(mouse.x+18,mouse.y+14,280,70);if(panel.xMax>MapW-4)panel.x=mouse.x-298;if(panel.yMax>MapH-4)panel.y=mouse.y-84;DrawGuideFrame(panel);
-            GUI.Label(new Rect(panel.x+8,panel.y+5,panel.width-16,20),roadPlotted.Count==0?"No way there":fresh+" new road tiles  •  about "+turns+" turns",hudLabel);
-            var plotNote=new GUIStyle(hudSmall){wordWrap=false,clipping=TextClipping.Overflow};GUI.Label(new Rect(panel.x+8,panel.y+26,panel.width-16,18),"Upkeep +"+upkeep+" gold a turn",plotNote);GUI.Label(new Rect(panel.x+8,panel.y+45,panel.width-16,18),"Click: build  •  Shift-click: bend  •  Right-click: cancel",new GUIStyle(plotNote){fontSize=11});
+            int fresh=roadHigh?world.NewHighwayTiles(highwayPlot):world.NewRoadTiles(roadPlotted),team=Math.Max(1,world.WorkerTeam(u).Count),work=roadHigh?world.NewHighwayWork(u,highwayPlot):fresh*3,turns=Math.Max(1,(work+team-1)/team+roadPlotted.Count/2),upkeep=roadHigh?world.NewHighwayGold(highwayPlot):0;
+            bool canHigh=world.HighwayTechMissing(u.owner)=="";var lines=new List<string>{roadHigh?"Upkeep +"+upkeep+" gold a turn":"A road costs nothing to keep"};if(roadHigh&&roadGainLine!="")lines.Add(roadGainLine);if(canHigh)lines.Add(roadHigh?"H: a plain road instead":"H: make it a highway ("+world.NewHighwayGold(highwayPlot)+" gold a turn)");
+            float tall=52+lines.Count*19;var panel=new Rect(mouse.x+18,mouse.y+14,300,tall);if(panel.xMax>MapW-4)panel.x=mouse.x-318;if(panel.yMax>MapH-4)panel.y=mouse.y-tall-14;DrawGuideFrame(panel);
+            GUI.Label(new Rect(panel.x+8,panel.y+5,panel.width-16,20),roadPlotted.Count==0?"No way there":fresh+(roadHigh?" new highway tile":" new road tile")+(fresh==1?"":"s")+"  •  about "+turns+(turns==1?" turn":" turns"),hudLabel);
+            var plotNote=new GUIStyle(hudSmall){wordWrap=false,clipping=TextClipping.Overflow};for(int i=0;i<lines.Count;i++)FitLabel(new Rect(panel.x+8,panel.y+26+i*19,panel.width-16,18),lines[i],plotNote);GUI.Label(new Rect(panel.x+8,panel.y+26+lines.Count*19,panel.width-16,18),"Click: build  •  Shift-click: bend  •  Right-click: cancel",new GUIStyle(plotNote){fontSize=11});
         }
         // A faint dotted line along the way a selected unit's order will go (owner request, 6 Nov 2026). The route is only worked
         // out again when something it depends on changes.

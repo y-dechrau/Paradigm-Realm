@@ -17,7 +17,7 @@ public static class OldWorldChecks {
   int longest=0;foreach(var t in ways){int k=t.oldWay==1?0:t.oldWay==2?1:2,n=0;for(var a=t;a!=null&&a.oldWay==t.oldWay&&n<60;a=w.Step(a.x,a.y,World.HexDi[k],World.HexDj[k]))n++;longest=Math.Max(longest,n);
    var on=w.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);var back=w.Step(t.x,t.y,World.HexDi[k+3],World.HexDj[k+3]);Check(on!=null&&on.oldWay==t.oldWay||back!=null&&back.oldWay==t.oldWay,"no piece is a single tile");}
   Check(longest>=5,"one runs at least five tiles without a bend or a break ("+longest+")");Check(Ways(Menu(seed))==Ways(w),"the same world has the same highways");string was=Ways(w);w.LayOldRoads();Check(Ways(w)==was,"laying them twice changes nothing");
-  Check(ways.All(t=>{int keep=t.oldWay;var v=string.Join(",",w.TileYield(t).Select(n=>n.ToString()).ToArray());t.oldWay=0;bool road=t.road;t.road=true;var v2=string.Join(",",w.TileYield(t).Select(n=>n.ToString()).ToArray());t.oldWay=keep;t.road=road;return v==v2;}),"a tile with one yields what it would with a road (OldRoadRules.cs)");
+  Check(ways.All(t=>{int keep=t.oldWay;var v=string.Join(",",w.TileYield(t).Select(n=>n.ToString()).ToArray());t.oldWay=0;bool road=t.road;int high=t.highway;t.road=true;t.highway=1;var v2=string.Join(",",w.TileYield(t).Select(n=>n.ToString()).ToArray());t.oldWay=keep;t.road=road;t.highway=high;return v==v2;}),"a tile with one yields what it would with a highway (OldRoadRules.cs)");
   Check(w.OldRoadText(0)==OldRoads.Folk,"nobody knows at first who built them");}
  public static void Run(){
   foreach(int seed in new[]{901,902,903}){

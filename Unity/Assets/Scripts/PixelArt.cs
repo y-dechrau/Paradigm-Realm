@@ -86,11 +86,12 @@ namespace ParadigmRealm
         }
         static readonly Dictionary<int,PixelCanvas> hexRoads=new Dictionary<int,PixelCanvas>();
         // mask bits follow the six directions E, SE, SW, W, NW, NE.
-        public static PixelCanvas HexRoad(int mask,int era=0,int look=0,int fine=1)
+        // high: the arms of mask that are highway (Highways.cs); 64 where only the middle of the tile is.
+        public static PixelCanvas HexRoad(int mask,int era=0,int look=0,int fine=1,int high=0)
         {
-            int key=mask|era<<8|look<<12|fine<<20;PixelCanvas cv;if(hexRoads.TryGetValue(key,out cv))return cv;
+            int key=mask|era<<8|look<<12|fine<<20|high<<24;PixelCanvas cv;if(hexRoads.TryGetValue(key,out cv))return cv;
             var ex=new double[6];var ey=new double[6];for(int k=0;k<6;k++){ex[k]=HW/2.0+HexEdgeX[k];ey[k]=HH/2.0+HexEdgeY[k];}
-            cv=PaintRoad(HW,HH,HW/2.0,HH/2.0,ex,ey,mask,era,1.25,look,null,null,null,0,0,false,null,0,0,fine);hexRoads[key]=cv;return cv;
+            cv=PaintRoad(HW,HH,HW/2.0,HH/2.0,ex,ey,mask,era,1.25,look,null,null,null,0,0,false,null,0,0,fine,high);hexRoads[key]=cv;return cv;
         }
         // ---------- roads through the ages (owner request, 11 Nov 2026) ----------
         // A road is built the way its owner's age built roads, after the history of road making (History of road transport and
@@ -114,8 +115,10 @@ namespace ParadigmRealm
         // A town's own tile (owner request, 27 Nov 2026: "roads should not cross over cities"): each road arrives from its edge and
         // stops at the outskirts, under the edge of the town picture; nothing runs through the middle.
         public const int RoadStub=8;
-        static PixelCanvas PaintRoad(int w,int h,double cx,double cy,double[] ex,double[] ey,int mask,int era,double squash,int look=0,PixelCanvas river=null,double[] riverDist=null,Func<int,int,bool> onTile=null,double dryX=0,double dryY=0,bool ford=false,List<List<double[]>> laid=null,double laidX=0,double laidY=0,int fine=1)
+        static PixelCanvas PaintRoad(int w,int h,double cx,double cy,double[] ex,double[] ey,int mask,int era,double squash,int look=0,PixelCanvas river=null,double[] riverDist=null,Func<int,int,bool> onTile=null,double dryX=0,double dryY=0,bool ford=false,List<List<double[]>> laid=null,double laidX=0,double laidY=0,int fine=1,int high=0)
         {
+            // Which arms are highway, point by point: a road through the tile may change from one to the other at its middle.
+            var ph=new List<bool>();Func<int,bool> hi=k=>k>=0&&k<6?(high>>k&1)!=0:high!=0;int headArm=-1,tailArm=-1;
             // fine: how many pixels of the picture to one design pixel. The map's roads are painted at RoadFine, in whole tones and with a
             // smooth outline (RoadTexel); until 29 Dec 2026 they were painted finer and softened
             // (owner, 13 Dec 2026, night: "the roads look extremely pixelated"); the checks read the plain 1:1 picture.
@@ -129,57 +132,58 @@ namespace ParadigmRealm
              for(int i=0;i<=80;i++){double t=i/80.0,a=(1-t)*(1-t),b=2*t*(1-t),c=t*t,x=a*x0+b*x1+c*x2,y=a*y0+b*y1+c*y2;
                 {double tx=2*(1-t)*(x1-x0)+2*t*(x2-x1),ty=2*(1-t)*(y1-y0)+2*t*(y2-y1),tl=Math.Sqrt(tx*tx+ty*ty),sw=Math.Sin(t*Math.PI);sw=sw*sw*Math.Sin(t*Math.PI*2)*sway;if(tl>0){x+=-ty/tl*sw;y+=tx/tl*sw/squash;}}
                 along+=Math.Sqrt((x-lx)*(x-lx)+(y-ly)*(y-ly)*squash*squash);
-                double gx=2*(1-t)*(x1-x0)+2*t*(x2-x1),gy=(2*(1-t)*(y1-y0)+2*t*(y2-y1))*squash;lx=x;ly=y;px.Add(x);py.Add(y);pa.Add(along);pt.Add(Math.Atan2(gy,gx));}};
+                double gx=2*(1-t)*(x1-x0)+2*t*(x2-x1),gy=(2*(1-t)*(y1-y0)+2*t*(y2-y1))*squash;lx=x;ly=y;px.Add(x);py.Add(y);pa.Add(along);pt.Add(Math.Atan2(gy,gx));ph.Add(hi(i<=40?headArm:tailArm));}};
             // On a river tile the line is found, not drawn: the cheapest way over ground that is dear near the water and dearest on
             // it (see RiverRoad). line() lays a found way down as the road's centre line.
-            Action<List<double[]>> line=pts=>{double along=0;for(int i=0;i<pts.Count;i++){var a=pts[Math.Max(0,i-1)];var b=pts[Math.Min(pts.Count-1,i+1)];if(i>0)along+=Math.Sqrt((pts[i][0]-pts[i-1][0])*(pts[i][0]-pts[i-1][0])+(pts[i][1]-pts[i-1][1])*(pts[i][1]-pts[i-1][1])*squash*squash);px.Add(pts[i][0]);py.Add(pts[i][1]);pa.Add(along);pt.Add(Math.Atan2((b[1]-a[1])*squash,b[0]-a[0]));}};
+            Action<List<double[]>> line=pts=>{double along=0;for(int i=0;i<pts.Count;i++){var a=pts[Math.Max(0,i-1)];var b=pts[Math.Min(pts.Count-1,i+1)];if(i>0)along+=Math.Sqrt((pts[i][0]-pts[i-1][0])*(pts[i][0]-pts[i-1][0])+(pts[i][1]-pts[i-1][1])*(pts[i][1]-pts[i-1][1])*squash*squash);px.Add(pts[i][0]);py.Add(pts[i][1]);pa.Add(along);pt.Add(Math.Atan2((b[1]-a[1])*squash,b[0]-a[0]));ph.Add(hi(i*2<=pts.Count?headArm:tailArm));}};
             // On a farm tile the lines are found beforehand, round the fields (FarmRoads.cs), and only laid down here.
-            if(laid!=null){foreach(var l in laid)if(l.Count>1)line(l);if(arms.Count>=3&&NewLook.On){hub=true;hx=laidX;hy=laidY;}}
+            if(laid!=null){for(int k=0;k<laid.Count;k++)if(laid[k].Count>1){headArm=tailArm=k;line(laid[k]);}if(arms.Count>=3&&NewLook.On){hub=true;hx=laidX;hy=laidY;}}
             else if(river!=null)
             {
                 if(arms.Count==0)return cv;
-                if(arms.Count==1)line(BankPath(riverDist,onTile,w,h,ex[arms[0]],ey[arms[0]],dryX,dryY,squash));
+                headArm=tailArm=arms[0];if(arms.Count==1)line(BankPath(riverDist,onTile,w,h,ex[arms[0]],ey[arms[0]],dryX,dryY,squash));
                 else
                 {
                     int a0=arms[0],a1=arms[1];double best=9;
                     foreach(int i in arms)foreach(int j in arms){if(j<=i)continue;double ix=ex[i]-cx,iy=ey[i]-cy,jx=ex[j]-cx,jy=ey[j]-cy,dot=(ix*jx+iy*jy)/Math.Sqrt((ix*ix+iy*iy)*(jx*jx+jy*jy));if(dot<best){best=dot;a0=i;a1=j;}}
-                    var main=BankPath(riverDist,onTile,w,h,ex[a0],ey[a0],ex[a1],ey[a1],squash);line(main);var mid=main[main.Count/2];
-                    foreach(int k in arms)if(k!=a0&&k!=a1)line(BankPath(riverDist,onTile,w,h,ex[k],ey[k],mid[0],mid[1],squash));
+                    var main=BankPath(riverDist,onTile,w,h,ex[a0],ey[a0],ex[a1],ey[a1],squash);headArm=a0;tailArm=a1;line(main);var mid=main[main.Count/2];
+                    foreach(int k in arms)if(k!=a0&&k!=a1&&(headArm=tailArm=k)>=0)line(BankPath(riverDist,onTile,w,h,ex[k],ey[k],mid[0],mid[1],squash));
                 }
             }
-            else if((look&RoadStub)!=0){foreach(int k in arms){double tx=ex[k]+(cx-ex[k])*.3,ty=ey[k]+(cy-ey[k])*.3;curve(ex[k],ey[k],(ex[k]+tx)/2,(ey[k]+ty)/2,tx,ty);}}
+            else if((look&RoadStub)!=0){foreach(int k in arms){headArm=tailArm=k;double tx=ex[k]+(cx-ex[k])*.3,ty=ey[k]+(cy-ey[k])*.3;curve(ex[k],ey[k],(ex[k]+tx)/2,(ey[k]+ty)/2,tx,ty);}}
             else if(arms.Count==0)curve(cx-3,cy,cx,cy,cx+3,cy);
-            else if(arms.Count==1)curve(ex[arms[0]],ey[arms[0]],(ex[arms[0]]+cx)/2,(ey[arms[0]]+cy)/2,cx,cy);
+            else if(arms.Count==1&&(headArm=tailArm=arms[0])>=0)curve(ex[arms[0]],ey[arms[0]],(ex[arms[0]]+cx)/2,(ey[arms[0]]+cy)/2,cx,cy);
             else
             {
                 // The through road is the pair of arms most nearly opposite each other; the others branch from its middle.
                 int a0=arms[0],a1=arms[1];double best=9;
                 foreach(int i in arms)foreach(int j in arms){if(j<=i)continue;double ix=ex[i]-cx,iy=ey[i]-cy,jx=ex[j]-cx,jy=ey[j]-cy,dot=(ix*jx+iy*jy)/Math.Sqrt((ix*ix+iy*iy)*(jx*jx+jy*jy));if(dot<best){best=dot;a0=i;a1=j;}}
-                curve(ex[a0],ey[a0],cx,cy,ex[a1],ey[a1]);double mx=.25*ex[a0]+.5*cx+.25*ex[a1],my=.25*ey[a0]+.5*cy+.25*ey[a1];
+                headArm=a0;tailArm=a1;curve(ex[a0],ey[a0],cx,cy,ex[a1],ey[a1]);double mx=.25*ex[a0]+.5*cx+.25*ex[a1],my=.25*ey[a0]+.5*cy+.25*ey[a1];
                 if(arms.Count>=3&&NewLook.On&&(look&(RoadBridge|RoadStub))==0){hub=true;hx=mx;hy=my;}
-                foreach(int k in arms)if(k!=a0&&k!=a1)curve(ex[k],ey[k],(ex[k]+cx)/2,(ey[k]+cy)/2,mx,my);
+                foreach(int k in arms)if(k!=a0&&k!=a1&&(headArm=tailArm=k)>=0)curve(ex[k],ey[k],(ex[k]+cx)/2,(ey[k]+cy)/2,mx,my);
             }
+            if((high&64)!=0)for(int i=0;i<px.Count;i++)ph[i]=arms.TrueForAll(k=>{double dx=px[i]-ex[k],dy=(py[i]-ey[k])*squash;return dx*dx+dy*dy>100;});
             bool crisp=fine>1,hexagon=squash!=1;double stoneX=0,stoneY=0;
             if(crisp)
             {
                 // Each road runs straight on a little past the edge of its tile, where the picture is cut: so its sides meet the next tile's, with no end drawn round.
-                if((look&RoadStub)==0||arms.Count>0){int laidTo=px.Count;foreach(int k in arms){double ux=ex[k]-cx,uy=(ey[k]-cy)*squash,mx=0,my=0;int near=0;for(int i=0;i<laidTo;i++){double dx=ex[k]-px[i],dy=(ey[k]-py[i])*squash;if(dx*dx+dy*dy<9){mx+=dx;my+=dy;near++;}}double turn=mx*ux+my*uy;if(near>2&&turn>0&&turn*turn>.4*(mx*mx+my*my)*(ux*ux+uy*uy)){ux=mx;uy=my;}/* the way it was going, unless it had turned sharply there */double ul=Math.Sqrt(ux*ux+uy*uy);if(ul<1)continue;ux/=ul;uy/=ul;for(int j=1;j<=8;j++){px.Add(ex[k]+ux*j*.5);py.Add(ey[k]+uy*j*.5/squash);pa.Add(j*.5);pt.Add(Math.Atan2(uy,ux));}}}
+                if((look&RoadStub)==0||arms.Count>0){int laidTo=px.Count;foreach(int k in arms){double ux=ex[k]-cx,uy=(ey[k]-cy)*squash,mx=0,my=0;int near=0;for(int i=0;i<laidTo;i++){double dx=ex[k]-px[i],dy=(ey[k]-py[i])*squash;if(dx*dx+dy*dy<9){mx+=dx;my+=dy;near++;}}double turn=mx*ux+my*uy;if(near>2&&turn>0&&turn*turn>.4*(mx*mx+my*my)*(ux*ux+uy*uy)){ux=mx;uy=my;}/* the way it was going, unless it had turned sharply there */double ul=Math.Sqrt(ux*ux+uy*uy);if(ul<1)continue;ux/=ul;uy/=ul;for(int j=1;j<=8;j++){px.Add(ex[k]+ux*j*.5);py.Add(ey[k]+uy*j*.5/squash);pa.Add(j*.5);pt.Add(Math.Atan2(uy,ux));ph.Add(hi(k));}}}
                 // The milestone stands clear of every road: up and to the right of the crossroads if there is room, or the nearest place that has it.
                 if(hub){double most=-1;foreach(var at in new[]{new[]{3.6,-2.6},new[]{-3.6,-2.6},new[]{0,-3.8},new[]{4.6,2.4},new[]{-4.6,2.4}}){double near=99;for(int i=0;i<px.Count;i++){double dx=hx+at[0]-px[i],dy=(hy+at[1]-py[i])*squash;near=Math.Min(near,Math.Sqrt(dx*dx+dy*dy));}if(near>most+.8){most=near;stoneX=hx+at[0];stoneY=hy+at[1];}}}
             }
             for(int Y=0;Y<h*fine;Y++)for(int X=0;X<w*fine;X++)
             {
                 int x=X/fine,y=Y/fine;double fx=(X+.5)/fine,fy=(Y+.5)/fine;
-                double best=99,along=0,side=1,ox=0,oy=0,way=0;if(crisp&&hexagon&&!InHex(fx-cx,fy-cy,HW,.35))continue;
-                for(int i=0;i<px.Count;i++){double dx=fx-px[i],dy=(fy-py[i])*squash,d=dx*dx+dy*dy;if(d<best){best=d;ox=dx;oy=dy;way=pt[i];along=pa[i];side=Math.Cos(pt[i])*dy-Math.Sin(pt[i])*dx>=0?1:-1;}}
+                double best=99,near=99,along=0,side=1,ox=0,oy=0,way=0;bool grand=false;if(crisp&&hexagon&&!InHex(fx-cx,fy-cy,HW,.35))continue;
+                for(int i=0;i<px.Count;i++){double dx=fx-px[i],dy=(fy-py[i])*squash,d=dx*dx+dy*dy,by=ph[i]?d/(HighwayWide*HighwayWide):d;if(by<near){near=by;grand=ph[i];best=d;ox=dx;oy=dy;way=pt[i];along=pa[i];side=Math.Cos(pt[i])*dy-Math.Sin(pt[i])*dx>=0?1:-1;}}
                 if(best>30)continue;double dd=Math.Sqrt(best)/RoadWidth;uint c;
                 if(crisp)
                 {
                     // The line is known by points: between two of them the distance is taken to the line itself, or thin marks came and went like a bar code.
                     double run=Math.Cos(way)*ox+Math.Sin(way)*oy;if(Math.Abs(run)<.7){dd=Math.Abs(Math.Cos(way)*oy-Math.Sin(way)*ox)/RoadWidth;along+=run;}
-                    double half=RoadHalf(era,along),inset=half-dd,low=ox*.5+oy*.86;bool plain=false;
+                    double half=grand?HighwayHalf:RoadHalf(era,along),inset=half-dd,low=ox*.5+oy*.86;bool plain=false;
                     if(hub){double qx=fx-hx,qy=(fy-hy)*squash,r=Math.Sqrt(qx*qx+qy*qy)/RoadWidth,round=half+.8-r;plain=r<half+.4;if(round>inset){inset=round;low=qx*.5+qy*.86;}}
-                    c=inset<=0?0:RoadTexel(era,dd,inset,low>0,side,along/RoadPattern,plain,fx,fy);
+                    c=inset<=0?0:grand?HighwayTexel(era,dd,inset,low>0,side,along/RoadPattern,plain,fx,fy):RoadTexel(era,dd,inset,low>0,side,along/RoadPattern,plain,fx,fy);
                     if(hub){double mx=fx-stoneX,my=fy-stoneY;if(Math.Abs(mx)<.5&&my<=.5&&my>-1.5)c=my<-1?Rgb(240,236,222):mx<0?Rgb(196,192,180):Rgb(150,146,136);else if(mx>=-.5&&mx<1&&my>.5&&my<1)c=Rgb(52,48,44);}
                 }
                 else c=RoadPixel(era,dd,side,along/RoadPattern,X,Y);
@@ -194,9 +198,9 @@ namespace ParadigmRealm
                 }
                 // A ford (no Bridge Building yet): the road stops at each bank and a line of stepping stones crosses the water.
                 if(ford&&river!=null&&riverDist[y*w+x]<=1.2){if((river.Get(x,y)>>24)!=0&&dd<=1.5&&((int)Math.Floor(along/1.7)&1)==0)cv.Set(X,Y,dd<=.8?Rgb(172,168,158):Rgb(116,114,110));continue;}
-                if(river!=null?riverDist[y*w+x]<=1.7:(look&RoadBridge)!=0){double bx=(fx-cx)/11.0,by=(fy-cy)*squash/9.0;if((river!=null||bx*bx+by*by<=1)&&dd<=3.4){
-                    if(dd>2.5)c=era==0?Rgb(86,60,36):era<3?Rgb(120,116,112):Rgb(66,72,84);
-                    else if(era==0)c=((int)Math.Floor(along/1.2)&1)==0?Rgb(152,114,72):Rgb(126,92,56);
+                if(river!=null?riverDist[y*w+x]<=1.7:(look&RoadBridge)!=0){double bx=(fx-cx)/11.0,by=(fy-cy)*squash/9.0;if((river!=null||bx*bx+by*by<=1)&&dd<=(grand?HighwayHalf+.8:3.4)){
+                    if(dd>(grand?HighwayHalf-.1:2.5))c=era==0?Rgb(86,60,36):era<3?Rgb(120,116,112):Rgb(66,72,84);
+                    else if(era==0&&!grand)c=((int)Math.Floor(along/1.2)&1)==0?Rgb(152,114,72):Rgb(126,92,56);
                     else if(c==0)c=era<3?Rgb(150,146,140):Rgb(96,100,108);}}
                 if(c!=0)cv.Set(X,Y,c);
             }
@@ -208,6 +212,30 @@ namespace ParadigmRealm
         public const int RoadFine=2;
         // Half a road's width in RoadWidths: it wanders gently on the two earth roads.
         static double RoadHalf(int era,double along){switch(era){case 0:return 1.75+.4*VNoise(along/8.0,1,813);case 1:return 2.7;case 2:return 2.4+.3*VNoise(along/8.0,1,817);case 3:return 2.8;case 4:return 3.0;default:return 2.9;}}
+        // A highway (owner order, 30 Dec 2026): half as wide again as a road and dressed with pale kerb stones on both sides, so that the main
+        // arteries of a realm are told from its plain roads at any zoom. Each age builds its own: fitted slabs, cobbles between kerbs, a
+        // turnpike with worn wheel ways, a motorway with a middle strip, a causeway with three lines of light.
+        const double HighwayWide=1.5,HighwayHalf=4.1;
+        static uint HighwayTexel(int era,double d,double inset,bool low,double side,double along,bool plain,double x,double y)
+        {
+            if(inset<.75)return low?(era==5?Rgb(40,120,160):Rgb(92,84,74)):era==5?Rgb(108,226,238):Rgb(214,206,186);
+            if(inset<1.5&&era<5)return era==4?Rgb(226,224,212):Rgb(240,234,216);
+            switch(era)
+            {
+                case 0:case 1:
+                {
+                    if(plain)return Rgb(190,180,158);double row=Math.Floor((d*side+HighwayHalf)/1.35),slab=along/3.0+row*.5;int id=(int)Math.Floor(slab);if(slab-id<.2)return Rgb(146,136,118);
+                    double tone=Hsh(id,(int)row,815);return tone>.6?Rgb(204,194,172):tone>.25?Rgb(190,180,158):Rgb(174,164,144);
+                }
+                case 2:
+                {
+                    if(plain)return Rgb(154,148,140);double row=Math.Floor((d*side+HighwayHalf)/.95),stone=along/1.6+row*.5;double tone=Hsh((int)Math.Floor(stone),(int)row,817);return tone>.66?Rgb(168,162,152):tone>.3?Rgb(152,146,138):Rgb(132,126,120);
+                }
+                case 3:return !plain&&Math.Abs(d-1.35)<.5?Rgb(142,134,118):Rgb(178,170,152);
+                case 4:return plain?Rgb(62,64,70):d<.6?Rgb(196,200,180):Math.Abs(d-1.7)<.36&&along/3.6-Math.Floor(along/3.6)<.5?Rgb(232,230,220):Rgb(62,64,70);
+                default:return !plain&&d<.6?Rgb(108,226,238):d<1.2?Rgb(244,248,252):Rgb(210,218,232);
+            }
+        }
         // One pixel of a road on the map, in whole tones (ChatGPT advised on the colours). d: how far from the centre line; inset: how far inside
         // the edge; low: on the side away from the light, which has the dark rim; plain: at a crossroads, where no marks are laid.
         static uint RoadTexel(int era,double d,double inset,bool low,double side,double along,bool plain,double x,double y)
@@ -240,9 +268,9 @@ namespace ParadigmRealm
         // either tile.
         public const double RoadBankShift=9;
         static readonly Dictionary<string,PixelCanvas> riverRoads=new Dictionary<string,PixelCanvas>();
-        public static PixelCanvas RiverRoad(bool hex,int roadMask,int era,int riverMask,int variant,int shifted,bool ford=false,int fine=1)
+        public static PixelCanvas RiverRoad(bool hex,int roadMask,int era,int riverMask,int variant,int shifted,bool ford=false,int fine=1,int high=0)
         {
-            string key=(hex?"h":"s")+roadMask+"."+era+"."+riverMask+"."+variant+"."+shifted+(ford?"f":"")+(fine>1?"x"+fine:"");PixelCanvas cv;if(riverRoads.TryGetValue(key,out cv))return cv;
+            string key=(high>0?"H"+high+".":"")+(hex?"h":"s")+roadMask+"."+era+"."+riverMask+"."+variant+"."+shifted+(ford?"f":"")+(fine>1?"x"+fine:"");PixelCanvas cv;if(riverRoads.TryGetValue(key,out cv))return cv;
             int n=hex?6:8,w=hex?HW:TW,h=hex?HH:TH;double cx=w/2.0,cy=h/2.0,squash=hex?1.25:1;var ex=new double[n];var ey=new double[n];
             // The side it steps to is the river's left bank looking downstream, so a road following a river keeps to one bank and does
             // not cross back and forth. Bits 8 and up of shifted mark the edge the river leaves by; with none set the flow is not
@@ -252,7 +280,7 @@ namespace ParadigmRealm
                 if((shifted&(1<<k))!=0){double vx=ex[k]-cx,vy=ey[k]-cy,vl=Math.Sqrt(vx*vx+vy*vy),sign=flowKnown?((shifted&(256<<k))!=0?1:-1):k<n/2?1:-1;ex[k]+=-vy/vl*RoadBankShift*sign;ey[k]+=vx/vl*RoadBankShift*sign/squash;}}
             var river=hex?HexRiver(riverMask,variant):River(riverMask,variant);var dist=RiverDistance(river);double fx,fy,room;DrySpot(hex,riverMask,variant,out fx,out fy,out room);
             Func<int,int,bool> on=(x,y)=>!hex||InHex(x+.5-HW/2.0,y+.5-HH/2.0,HW,-1.5);
-            cv=PaintRoad(w,h,cx,cy,ex,ey,roadMask,era,squash,RoadBridge,river,dist,on,hex?fx*w:cx,hex?fy*h:cy,ford,null,0,0,fine);riverRoads[key]=cv;return cv;
+            cv=PaintRoad(w,h,cx,cy,ex,ey,roadMask,era,squash,RoadBridge,river,dist,on,hex?fx*w:cx,hex?fy*h:cy,ford,null,0,0,fine,high);riverRoads[key]=cv;return cv;
         }
         // The cheapest way from one point of a river tile to another, as a smoothed line of points.
         static List<double[]> BankPath(double[] dist,Func<int,int,bool> onTile,int w,int h,double x0,double y0,double x1,double y1,double squash,double block=18,double outside=8)

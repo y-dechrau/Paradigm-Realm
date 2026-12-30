@@ -45,11 +45,11 @@ public static partial class PixelArt {
  // enough that a clear way round always wins, however long.
  const double FarmBlock=260,FarmOutside=90;
  // The road picture of a farm tile, HW x HH.
- public static PixelCanvas FarmRoad(string name,double[] keepOff,int mask,int era,int fine=1)
+ public static PixelCanvas FarmRoad(string name,double[] keepOff,int mask,int era,int fine=1,int high=0)
  {
-  string key=name+"."+mask+"."+era+"."+fine;PixelCanvas cv;if(farmRoads.TryGetValue(key,out cv))return cv;if(farmRoads.Count>40)farmRoads.Clear();
+  string key=name+"."+mask+"."+era+"."+fine+"."+high;PixelCanvas cv;if(farmRoads.TryGetValue(key,out cv))return cv;if(farmRoads.Count>40)farmRoads.Clear();
   double hx,hy;var lanes=FarmLanes(name,keepOff,mask,out hx,out hy);var ex=new double[6];var ey=new double[6];for(int k=0;k<6;k++){ex[k]=HW/2.0+HexEdgeX[k];ey[k]=HH/2.0+HexEdgeY[k];}
-  cv=PaintRoad(HW,HH,HW/2.0,HH/2.0,ex,ey,mask,era,1.25,0,null,null,null,0,0,false,lanes,hx,hy,fine);farmRoads[key]=cv;return cv;
+  cv=PaintRoad(HW,HH,HW/2.0,HH/2.0,ex,ey,mask,era,1.25,0,null,null,null,0,0,false,lanes,hx,hy,fine,high);farmRoads[key]=cv;return cv;
  }
  // For things that travel the road: from the middle of side arm to where the tile's roads meet.
  public static List<double[]> FarmRoadArm(string name,double[] keepOff,int mask,int arm){double hx,hy;return FarmLanes(name,keepOff,mask,out hx,out hy)[arm];}
@@ -95,14 +95,14 @@ public partial class RealmGame {
   return o;
  }
  // The road picture for a farmed tile, or null where the ordinary road is right (no farm picture, no road leaving the tile).
- Texture2D FarmRoadPicture(Tile t,int mask)
+ Texture2D FarmRoadPicture(Tile t,int mask,int high=0)
  {
-  if(mask==0)return null;string name;var keepOff=FarmKeepOff(t,out name);if(keepOff==null)return null;int era=RoadEra(t);string key=name+"."+mask+"."+era;Texture2D tex;
+  if(mask==0)return null;string name;var keepOff=FarmKeepOff(t,out name);if(keepOff==null)return null;int era=RoadEra(t);string key=name+"."+mask+"."+era+"."+high;Texture2D tex;
   if(farmRoadPictures.TryGetValue(key,out tex))return tex;
   // Each farm's road is its own, so they are made a few to a frame; the ordinary road stands in until then.
   if(Time.frameCount!=farmRoadFrame){farmRoadFrame=Time.frameCount;farmRoadClock.Restart();}else if(farmRoadClock.ElapsedMilliseconds>=8)return null;
   if(farmRoadPictures.Count>1000){foreach(var old in farmRoadPictures.Values)if(old!=null)Destroy(old);farmRoadPictures.Clear();}
-  tex=PixelTexture(PixelArt.FarmRoad(name,keepOff,mask,era,PixelArt.RoadFine));/* as crisp as the fields it runs between */farmRoadPictures[key]=tex;return tex;
+  tex=PixelTexture(PixelArt.FarmRoad(name,keepOff,mask,era,PixelArt.RoadFine,high));/* as crisp as the fields it runs between */farmRoadPictures[key]=tex;return tex;
  }
 }
 }

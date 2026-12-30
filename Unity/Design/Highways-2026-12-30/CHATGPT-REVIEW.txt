@@ -1,0 +1,39 @@
+1. **Highway upkeep stays cached after pillage or territory changes.** `World.cs:392–413,816`, `Highways.cs:35–41`. Open the budget, then pillage a highway or capture its territory during the same turn. `networks` is invalidated, but `highwayCount` is not. The former payer retains the charge and the new payer escapes it until the cache refreshes.
+
+2. **Enemy-built highways can supply the player’s capital trade bonus.** `TradeNetwork.cs:51–53`, `Highways.cs:31–34,48–55`. Two friendly towns connected exclusively by enemy-built highways across unclaimed land receive the highway bonus during war, provided no enemy unit occupies the route. The movement calculation checks the payer’s allegiance, but the highway network does not.
+
+3. **Highway planning reveals changes behind fog of war.** `Highways.cs:65–72,79`, `HighwaysUI.cs:23–24`, `World.cs:433`. Explore a road, withdraw, then let a rival upgrade it or claim the land. Plotting a highway across it reveals the current construction or ownership through the price or rejection message. The planner reads live tiles once `known` is true, ignoring remembered information.
+
+4. **Automatic workers can reveal unexplored terrain through their road choices.** `RivalRoads.cs:24–28`, `InfrastructureAI.cs:56–63`. A route between two known towns crosses unexplored tiles. The planner tests their actual ownership, water and pavement before assigning work. An unseen foreign claim can suppress the entire order, while an unseen existing road is skipped.
+
+5. **Rivals can resume highway construction immediately after abandoning it for insolvency.** `RivalRoads.cs:54–62`, `InfrastructureAI.cs:56–63,113–120`, `World.cs:838`. A bankrupt rival gives up its highways while a worker is midway through another upgrade. The abandonment clears the plan but leaves active jobs intact. `ProcessJobs` can finish that highway immediately afterward, restoring the expense. The on-tile `StartJob` path also bypasses the arrival budget check.
+
+6. **Highway estimates omit the worker’s starting tile.** `IsoRenderer.cs:605–608,634–635`, `Highways.cs:80`, `Workers.cs:23–24`. Start on an ordinary road beside a town and plot a highway into that town. The estimate can say zero new tiles and zero upkeep, yet the worker upgrades its starting road for 1 gold per turn. An existing bridge makes the discrepancy 2 gold.
+
+7. **The trade preview can overstate the actual bonus.** `Highways.cs:55,71–74`, `World.cs:451`. A town producing 7 trade before the highway receives 1 extra, reaching 8. The preview reverses the percentage using integer division and reports `8 − 6 = 2` extra. It never compares actual before-and-after trade.
+
+8. **Automatic resource roads can remain permanently incomplete across unclaimed land.** `RivalRoads.cs:33–40`, `InfrastructureAI.cs:51,56,71–84`. An improved resource whose shortest connection crosses one unclaimed gap generates a resource-road requirement there. The dedicated dispatch loop handles only town roads and highways. Resource roads are considered exclusively among owned tiles, so the worker never fills that gap.
+
+9. **A highway can be drawn with mismatched widths at a tile boundary.** `IsoRenderer.cs:98,110–114`. Upgrade one tile in the middle of an ordinary road, away from towns and other highways. `HighArms` returns `63`, drawing every arm wide, while adjacent ordinary tiles draw their corresponding arms narrow. The width changes abruptly at the shared edge.
+
+10. **Square-map highways have no distinct road artwork.** `IsoRenderer.cs:98–101`. Upgrade a continuous road on a square map. The hex branch passes highway arms to the renderer, but the square branch passes only the ordinary road mask, including at river crossings.
+
+11. **The tutorial still teaches that ordinary roads cost upkeep.** `Tutorial.cs:58`, `TutorialGame.cs:90`. The treasury lesson explicitly includes roads among recurring expenses. The research lesson also tells players that having more roads accelerates learning, although paving additional ordinary flat fields no longer supplies the former trade bonus.
+
+12. **A highway bridge is reported as a fort in material accounting.** `MaterialEconomy.cs:32,52–54`. With building materials enabled, order a highway directly across an unroaded river. Job 7 correctly requires bridge timber, but the materials list names every qualifying job other than job 1 a “Fort”.
+
+Static review only. I did not edit files, run Unity, execute the checks or economy probe, or verify save round-trips and rendered joins in the running game.
+---- second review, of the mending ----
+Five faults remain, most serious first. All paths are relative to `Unity/Assets/Scripts/`.
+
+1. **Previewing a highway can permanently build one.** `Highways.cs:82–85`, `IsoRenderer.cs:607–608`. Plot a bent route that crosses the same fogged ordinary road twice. Both visits pass `NewHighwayTile` using remembered information. The second records the simulated highway as its original state. Restoration runs forwards, leaving that highway built without worker labour.
+
+2. **The trade preview still reveals hidden changes.** `Highways.cs:81–85`, `TradeNetwork.cs:37,51–53`. Let an unseen enemy unit occupy an existing highway beyond the proposed stretch. The preview calculates connectivity against the live blockade, revealing that the proposed connection no longer works despite unchanged remembered terrain.
+
+3. **Automatic resource-road dispatch still uses hidden information.** `InfrastructureAI.cs:57–58`, `RivalRoads.cs:36–41`, `ConnectTowns.cs:30–31`. Let a rival claim a previously explored, unclaimed resource-road gap outside sight. The automatic worker drops that destination using its live ownership, even though the player remembers it as unclaimed.
+
+4. **The rival construction cooldown disappears on reload.** `RivalRoads.cs:52,56,64–67`. A rival abandons its highways, then recovers sufficient income five turns later. Save and reload. Both planning dictionaries are nonserialized, so the rival can immediately plan highways again instead of observing the remaining 20 turns of rest.
+
+5. **The starting-tile work estimate undercounts unclaimed ground.** `Highways.cs:73,77`, `World.cs:777`, `IsoRenderer.cs:634`. Start a lone worker on an unroaded, unclaimed hill beside a town and plot into that town. The preview counts four work units. The actual job requires six — four for the road and two for the highway.
+
+Static review only. I did not edit files, run Unity, execute checks or verify rendering and save/load behaviour at runtime.

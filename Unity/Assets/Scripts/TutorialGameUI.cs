@@ -25,7 +25,7 @@ public partial class RealmGame {
  // A game started or loaded never inherits anything from the tutorial, whatever way led there.
  void TutDrop(){if(!tutorialGame)return;tileYieldsPref=tutKept!=null&&tutKept.yields;tutorialGame=false;tutorialPage=false;tutKept=null;tutWanted.Clear();tutUnits.Clear();TutAsksClear();}
  // Questions still waiting for a yes belong to the world they were asked in: none may be answered in another.
- void TutAsksClear(){oldRoadUnit=-1;forcesConfirm=null;forcesConfirmDo=null;forcesTownPick=0;forcesPick=-1;councilConfirm=null;councilConfirmDo=null;valleyTalk=-1;composeWith=-1;composePicking=false;debtAdviserOpen=false;pauseQuit=false;overwriteSave=false;legendsOpen=false;gameEndHidden=false;}
+ void TutAsksClear(){oldRoadUnit=highwayAsk=-1;forcesConfirm=null;forcesConfirmDo=null;forcesTownPick=0;forcesPick=-1;councilConfirm=null;councilConfirmDo=null;valleyTalk=-1;composeWith=-1;composePicking=false;debtAdviserOpen=false;pauseQuit=false;overwriteSave=false;legendsOpen=false;gameEndHidden=false;}
  void CloseCityPage(){cityScreen=false;moodPanel=false;resourcePanel=false;GUI.FocusControl(null);var origin=world.cities.Find(a=>a.owner==0&&a.id==cityOrigin);if(origin!=null)FocusTile(origin.x,origin.y);cityOrigin=-1;}
  void TutBegin(int step){
   tutStep=step;tutLook=12;tutFailed=false;tutDoneAt=-1;tutLost="";var s=TutNow;if(s==null){TutChapterOver();return;}

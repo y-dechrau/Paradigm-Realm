@@ -59,9 +59,9 @@ public partial class World : ISerializationCallbackReceiver {
  [SerializeField] List<int> oldSites=new List<int>(),oldWorks=new List<int>(),oldWays=new List<int>();
  public void OnBeforeSerialize(){
   oldSites=new List<int>();oldWorks=new List<int>();oldWays=new List<int>();if(tiles==null)return;
-  for(int i=0;i<tiles.Length;i++){var t=tiles[i];if(t==null)continue;if(t.oldSite>0)oldWorks.Add(i*64+t.oldSite*2+(t.oldDepths?1:0));if(t.oldWay>0)oldWays.Add(i*8+t.oldWay);}}
+  for(int i=0;i<tiles.Length;i++){var t=tiles[i];if(t==null)continue;if(t.oldSite>0)oldWorks.Add(i*64+t.oldSite*2+(t.oldDepths?1:0));if(t.oldWay>0)oldWays.Add(i*8+t.oldWay);}PackHighways();}
  public void OnAfterDeserialize(){
-  if(tiles==null)return;Func<int,Tile> at=cell=>cell>=0&&cell<tiles.Length?tiles[cell]:null;
+  if(tiles==null)return;UnpackHighways();Func<int,Tile> at=cell=>cell>=0&&cell<tiles.Length?tiles[cell]:null;
   if(oldSites!=null)foreach(int s in oldSites){var t=at(s>>4);if(t!=null){t.oldSite=(s>>1)&7;t.oldDepths=(s&1)!=0;}}
   if(oldWorks!=null)foreach(int s in oldWorks){var t=at(s>>6);if(t!=null){t.oldSite=(s>>1)&31;t.oldDepths=(s&1)!=0;}}
   if(oldWays!=null)foreach(int s in oldWays){var t=at(s>>3);if(t!=null)t.oldWay=s&7;}}

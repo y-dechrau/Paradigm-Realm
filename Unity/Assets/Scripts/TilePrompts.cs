@@ -8,7 +8,7 @@ namespace ParadigmRealm {
 public partial class RealmGame {
  int foundStage,foundUnit=-1;string foundName="",foundProblem="";
  bool tilePicker;int pickerX,pickerY;Vector2 pickerAt;
- bool PromptOpen(){return GameEndOpen()||StoryOpen()||GoalPageOpen()||MasteryPanelOpen()||gateScene!=null||gatePanel!=null||CampPanelOpen()||SitePanelOpen()||ValleyTalkOpen()||ComposeOpen()||DebtAdviserOpen()||foundStage>0||oldRoadUnit!=-1||tilePicker||GuidePromptOpen()||lessonBook||(!tutorialGame&&tutorialOn&&tutorialStep==0&&!tutorialMinimised&&world!=null&&world.result=="");}
+ bool PromptOpen(){return GameEndOpen()||StoryOpen()||GoalPageOpen()||MasteryPanelOpen()||gateScene!=null||gatePanel!=null||CampPanelOpen()||SitePanelOpen()||ValleyTalkOpen()||ComposeOpen()||DebtAdviserOpen()||foundStage>0||oldRoadUnit!=-1||HighwayAsking()||tilePicker||GuidePromptOpen()||lessonBook||(!tutorialGame&&tutorialOn&&tutorialStep==0&&!tutorialMinimised&&world!=null&&world.result=="");}
  void Found(){
   var u=Selected();string reason=world.FoundReason(u);
   if(u==null||reason!=""){status=reason==""?"Select a Settler first.":reason;return;}
@@ -76,15 +76,15 @@ public partial class RealmGame {
 }
 namespace ParadigmRealm {
 public partial class RealmGame {
- void OrderRoad(Unit u,int x,int y){status=world.RoadRoute(u,x,y);}
+ void OrderRoad(Unit u,int x,int y){if(roadHigh){var way=RoadCourseTo(u,x,y);roadMode=false;roadBends.Clear();status=PlaceHighway(u,x,y,way);return;}status=world.RoadRoute(u,x,y);}
  // R: the first press arms road mode (then right-drag to a destination builds a road all the way); a second press, or R
  // with no drag, builds a road on the worker's own tile.
 void RoadKey(Unit u){
   if(u==null||u.type!=1){status="Select a worker to build roads.";return;}
   // In a town the order lays the road that joins the town (owner, 21 Dec 2026; CaravanRoads.cs); with none to lay, plot one by hand.
   if(!roadMode&&world.WorkerInCity(u)&&world.TownRoadReason(u)==""){status=world.OrderTownRoad(u);townRoadKey=-1;return;}
-  if(!roadMode){string missing=world.JobTechMissing(u.owner,1);if(missing!=""){status=missing;return;}roadMode=true;roadBends.Clear();status="Plot the road: click where it should go. Shift-click adds a bend.";return;}
-  roadMode=false;roadBends.Clear();string reason=world.WorkerTeam(u).Select(m=>world.JobReason(m,1)).FirstOrDefault(s=>s!="")??"";world.EndConnectOrder(u);status=world.StartJob(u,1)?"Building a road here.":reason;
+  if(!roadMode){string missing=world.JobTechMissing(u.owner,1);if(missing!=""){status=missing;return;}roadMode=true;roadHigh=false;roadBends.Clear();status="Plot the road: click where it should go. Shift-click adds a bend."+(world.HighwayTechMissing(u.owner)==""?" H makes it a highway.":"");return;}
+  roadMode=false;roadBends.Clear();if(roadHigh){status=HighwayHereNow(u);return;}string reason=world.WorkerTeam(u).Select(m=>world.JobReason(m,1)).FirstOrDefault(s=>s!="")??"";world.EndConnectOrder(u);status=world.StartJob(u,1)?"Building a road here.":reason;
  }
 }
 }

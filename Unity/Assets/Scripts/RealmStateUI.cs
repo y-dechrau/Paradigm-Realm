@@ -197,7 +197,7 @@ public partial class RealmGame {
   Line("Largest city",largest==null?"none":largest.name+" (size "+largest.pop+")",KitIvory);
   int unrest=own.Count(world.Disorder);Line("Cities in disorder",unrest.ToString(),unrest>0?KitBad:KitGood);
   Line("Approval",me.approval+"%",me.approval>=50?KitGood:KitWarn);Line("Literacy",me.literacy+"%",KitIvory);Line("Life expectancy",me.lifeExpectancy+" years",KitIvory);
-  Line("Technologies known",n.tech.Count(known=>known).ToString(),KitIvory);Line("Wonders",own.Sum(c=>c.buildings.Count(World.IsWonder)).ToString(),KitIvory);Line("Roads",me.roads+" tiles",KitIvory);
+  Line("Technologies known",n.tech.Count(known=>known).ToString(),KitIvory);Line("Wonders",own.Sum(c=>c.buildings.Count(World.IsWonder)).ToString(),KitIvory);Line("Roads",me.roads+" tiles"+(world.HighwayTiles(0)>0?", "+world.HighwayTiles(0)+" of them highway":""),KitIvory);
   y=342;if(KitPrimary(new Rect(x,y,236,32),"Government and policies")){empireTab=0;OpenDetails("Economy");}
   if(KitPrimary(new Rect(x+248,y,w-248,32),"Religion"))OpenDetails("Religion");
   y=392;KitHeading(new Rect(x,y,w,24),"What the cities carry");y+=30;
@@ -213,7 +213,7 @@ public partial class RealmGame {
   KitText(new Rect(14,y,300,18),"Income",kitLabel,KitGold);y+=20;
   Money("Foraging (no city yet)",b.foraging);Money("City trade and commerce",b.cityGold);Money("Markets and towns joined to the capital",b.cityBonus);Money("Ports",b.ports);Money("Trade routes",b.routes);Money("Treaties",b.treaties);Money("Villages and tithes",b.tribute);
   y+=6;KitText(new Rect(14,y,300,18),"Costs",kitLabel,KitGold);y+=20;
-  Money("City upkeep",-b.cityUpkeep);Money("Building upkeep",-b.buildingUpkeep);Money("Army support",-b.army);Money("Civilian support",-b.civilians);Money("Road upkeep ("+world.RoadTiles(0)+" tiles)",-b.roads);Money("Cost of a large empire",-b.expansion);Money("Cities not joined to the others",-b.cutOff);Money("Luxuries",-b.luxury);Money("Treaty payments",-b.treatyCost);Money("Soldiers beyond what the realm can keep",-b.forceShortfall);
+  Money("City upkeep",-b.cityUpkeep);Money("Building upkeep",-b.buildingUpkeep);Money("Army support",-b.army);Money("Civilian support",-b.civilians);Money("Highway upkeep ("+world.HighwayTiles(0)+" tiles)",-b.roads);Money("Cost of a large empire",-b.expansion);Money("Cities not joined to the others",-b.cutOff);Money("Luxuries",-b.luxury);Money("Treaty payments",-b.treatyCost);Money("Soldiers beyond what the realm can keep",-b.forceShortfall);
   float x=584,w=a.width-584;KitHeading(new Rect(x,0,w,24),"Work and learning");var right=new Rect(x,30,w,206);KitBox(right,KitPanel,KitEdge);y=38;
   void Line(string name,string value,Color tone){KitPair(new Rect(x+14,y,w-28,24),name,value,tone);y+=26;}
   Line("Priorities","Science "+n.scienceRate+"%   Military "+n.militaryRate+"%   Finance "+world.FinanceRate(0)+"%",KitIvory);

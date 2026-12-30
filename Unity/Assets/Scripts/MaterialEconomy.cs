@@ -29,7 +29,7 @@ public partial class World {
  [NonSerialized] Dictionary<int,int> buildReach,unitReach,jobReach;[NonSerialized] HashSet<string> warnedWaits;
  public const int BridgeTimber=20,FortStone=12,FortTimber=4;
  public int UnitTimber(int type){if(!buildingMaterials)return 0;return type==12?6:type==13?16:type==14?20:type==9?12:type==11?4:type==TrebuchetUnit?14:type==FrigateUnit?24:type==WarWagonUnit?10:0;}
- public int JobTimber(int owner,int cell,int job){if(!buildingMaterials)return 0;var t=tiles[cell];return job==1&&t.terrain==7&&!t.road?BridgeTimber:job==4?FortTimber:0;}
+ public int JobTimber(int owner,int cell,int job){if(!buildingMaterials)return 0;var t=tiles[cell];return (job==1||job==HighwayRules.Job)&&t.terrain==7&&!t.road?BridgeTimber:job==4?FortTimber:0;}
  public int JobStone(int owner,int cell,int job){if(!buildingMaterials)return 0;return job==4?FortStone:0;}
  static int Owed(int total,int done,int work){if(total<=0)return 0;if(work<=0||done>=work)return total;return (int)((long)total*Math.Max(0,done)/work);}
  List<MaterialCommitment> Commits(){if(materialCommits==null)materialCommits=new List<MaterialCommitment>();return materialCommits;}
@@ -51,7 +51,7 @@ public partial class World {
   var seen=new HashSet<int>();
   foreach(var u in units){if(u.owner!=owner||u.job==0||u.unfed)continue;int cell=u.y*Width+u.x;if(!seen.Add(cell*8+u.job))continue;int tt=JobTimber(owner,cell,u.job),ss=JobStone(owner,cell,u.job);if(tt+ss<=0)continue;
    var team=WorkerTeam(u).Where(a=>a.job==u.job).ToList();int work=Math.Max(1,JobWork(u,u.job)),left=team.Min(a=>a.jobTurns);var site=Sites().Find(x=>x.owner==owner&&x.cell==cell&&x.job==u.job);
-   jobs.Add(new MatJob{key="j"+cell+":"+u.job,name=(u.job==1?"Bridge":"Fort")+" near "+NearestCityName(owner,u.x,u.y),kind=2,cell=cell,project=u.job,totalT=tt,totalS=ss,work=work,done=Math.Max(0,work-left),instT=site!=null?site.timber:0,instS=site!=null?site.stone:0,rate=team.Count*turns});}
+   jobs.Add(new MatJob{key="j"+cell+":"+u.job,name=(u.job==4?"Fort":"Bridge")+" near "+NearestCityName(owner,u.x,u.y),kind=2,cell=cell,project=u.job,totalT=tt,totalS=ss,work=work,done=Math.Max(0,work-left),instT=site!=null?site.timber:0,instS=site!=null?site.stone:0,rate=team.Count*turns});}
   foreach(var j in jobs){var m=Commit(owner,j.key,false);j.started=m!=null?m.started:turn;j.urgent=m!=null&&m.urgent;}
   return jobs;
  }

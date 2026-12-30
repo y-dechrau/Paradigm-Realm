@@ -11,7 +11,7 @@ public static class RoadsChecks {
  static void Turn(World w,int n=1){for(int k=0;k<n&&w.result=="";k++){foreach(int o in Enumerable.Range(1,w.civCount-1))w.Relation(0,o).peaceUntil=w.turn+10;w.EndTurn();}}
  static IEnumerable<Tile> Next(World w,Tile t){for(int k=0;k<6;k++){var n=w.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);if(n!=null)yield return n;}}
  // Two towns of the player's five tiles apart on one stretch of the player's own land, no roads between, The Wheel known.
- static World TwoTowns(out City cap,out City town,int from){
+ internal static World TwoTowns(out City cap,out City town,int from){
   for(int seed=from;seed<from+40;seed++){
    var w=World.New(seed,"Roads",0,1,1,0,1,2,3,hex:true,natives:false,rations:true);var c=w.Found(w.units.First(u=>u.owner==0&&u.type==0));c.pop=6;w.nations[0].gold=500;w.gold=500;
    var site=w.KeepTiles(c.y*w.Width+c.x,5).Where(t=>Land(t)&&t.terrain!=7&&w.Distance(t.x,t.y,c.x,c.y)==5).FirstOrDefault(t=>{int n=w.RoadCourse(0,c.x,c.y,t.x,t.y).Count;return n>0&&n<=7;});if(site==null)continue;

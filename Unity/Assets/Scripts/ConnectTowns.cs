@@ -20,10 +20,12 @@ public partial class World {
  public List<Tile> ConnectCourse(City town){
   if(town==null)return null;var net=Network(town.owner);if(net.Contains(town.y*Width+town.x))return new List<Tile>();return CourseTo(town,net,HasTech(town.owner,"sailing"));}
  // The cheapest way for a road from a town to any tile of a set, town first; null when there is none.
- List<Tile> CourseTo(City town,HashSet<int> net,bool sailing){
-  int owner=town.owner,start=town.y*Width+town.x;var best=new Dictionary<int,int>();var from=new Dictionary<int,int>();var open=new SortedSet<long>();
+ List<Tile> CourseTo(City town,HashSet<int> net,bool sailing){return CourseFrom(town.owner,town.y*Width+town.x,net,sailing);}
+ // The same from any tile, giving up beyond a cost.
+ List<Tile> CourseFrom(int owner,int start,HashSet<int> net,bool sailing,int most=int.MaxValue){
+  var best=new Dictionary<int,int>();var from=new Dictionary<int,int>();var open=new SortedSet<long>();
   best[start]=0;open.Add(start);int goal=-1;
-  while(open.Count>0){long top=open.Min;open.Remove(top);int cost=(int)(top>>24),at=(int)(top&0xFFFFFF);if(best[at]!=cost)continue;if(net.Contains(at)){goal=at;break;}
+  while(open.Count>0){long top=open.Min;open.Remove(top);int cost=(int)(top>>24),at=(int)(top&0xFFFFFF);if(best[at]!=cost)continue;if(net.Contains(at)){goal=at;break;}if(cost>most)break;
    var t=tiles[at];
    for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){if(dx==0&&dy==0)continue;var n=Step(t.x,t.y,dx,dy);if(n==null||!TradeRules.RoadJoins(owner,n.owner)||!RoadGround(owner,n))continue;
     int c=n.y*Width+n.x,total=cost+(CarriesTrade(owner,n,sailing)?1:10+(Wooded(n)?2:0)+(n.terrain==7?6:0));int old;if(best.TryGetValue(c,out old)&&old<=total)continue;best[c]=total;from[c]=at;open.Add(((long)total<<24)|(uint)c);}}

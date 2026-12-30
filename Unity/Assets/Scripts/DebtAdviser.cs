@@ -32,7 +32,7 @@ public partial class World {
   if(b.forceShortfall>0)list.Add(new Advice{text="You have more soldiers than your service capacity: disband or grow your cities to stop paying "+b.forceShortfall+" a turn.",gain=b.forceShortfall,action="military"});
   {City at=null;int worst=-1;foreach(var c in cities.Where(c=>c.owner==owner))foreach(int bd in c.buildings){if(IsWonder(bd)||IsProject(bd))continue;if(worst<0||BuildingUpkeep(bd)>BuildingUpkeep(worst)){worst=bd;at=c;}}
    if(at!=null&&BuildingUpkeep(worst)>=2)list.Add(new Advice{text="The "+BuildName(worst)+" in "+at.name+" is your costliest building ("+BuildingUpkeep(worst)+" gold a turn); build no more like it until the treasury recovers.",gain=0,action=""});}
-  if(b.roads>=3)list.Add(new Advice{text="Roads cost "+b.roads+" gold a turn: lay no new ones for now.",gain=0,action=""});
+  if(b.roads>=3)list.Add(new Advice{text="Highways cost "+b.roads+" gold a turn: a Worker standing on one can turn it back into a plain road (More), which is free.",gain=0,action=""});
   list.Add(new Advice{text="Raise income: a Marketplace, tax collectors in large cities (city screen), trade routes and a commercial pact with a neighbour all add gold.",gain=0,action=""});
   return list.OrderByDescending(a=>a.gain).ToList();
  }
@@ -53,7 +53,7 @@ public partial class RealmGame {
   var text=new GUIStyle(dipRow){fontSize=15,wordWrap=true,alignment=TextAnchor.UpperLeft};float x=box.x+34,w=box.width-68,y=box.y+60;
   string state=n.arrears>0?world.DebtState(0):"The treasury will be empty after this turn: "+n.gold+" gold, "+b.Net+" a turn.";
   {var st=new GUIStyle(text){fontSize=16,normal={textColor=new Color(1f,.62f,.45f)}};float h=st.CalcHeight(new GUIContent(state),w);GUI.Label(new Rect(x,y,w,h),state,st);y+=h+6;}
-  {string sums="Income "+b.Income+", spending "+b.Expense+" (soldiers "+b.army+", buildings "+b.buildingUpkeep+", cities "+b.cityUpkeep+(b.roads>0?", roads "+b.roads:"")+(b.treatyCost>0?", agreements "+b.treatyCost:"")+"): "+(b.Net>=0?"+":"")+b.Net+" a turn.";float h=text.CalcHeight(new GUIContent(sums),w);GUI.Label(new Rect(x,y,w,h),sums,text);y+=h+10;}
+  {string sums="Income "+b.Income+", spending "+b.Expense+" (soldiers "+b.army+", buildings "+b.buildingUpkeep+", cities "+b.cityUpkeep+(b.roads>0?", highways "+b.roads:"")+(b.treatyCost>0?", agreements "+b.treatyCost:"")+"): "+(b.Net>=0?"+":"")+b.Net+" a turn.";float h=text.CalcHeight(new GUIContent(sums),w);GUI.Label(new Rect(x,y,w,h),sums,text);y+=h+10;}
   Fill(new Rect(x,y,w,1),new Color(.86f,.7f,.39f,.6f));y+=10;
   GUI.Label(new Rect(x,y,w,22),"What would help most:",new GUIStyle(text){normal={textColor=new Color(.86f,.7f,.39f)}});y+=26;
   float bottom=box.yMax-70;

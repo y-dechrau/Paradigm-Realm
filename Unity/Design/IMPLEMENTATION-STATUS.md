@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 30 Dec 2026: free roads, paid highways, and roads over unclaimed land
+
+Built (rules; no save version change; `Highways-2026-12-30`). A road joins towns over the people's own land and over land nobody owns, and costs nothing to keep. From Engineering the player can make a road a highway: 1 gold a turn for a tile, 2 for a bridge, +2 movement for a unit that begins its turn on it, and 25% more trade for a town joined to the capital by highway all the way. Automatic workers lay roads only to towns, ports and resources, and never a highway for the player; rivals build one where it pays. In exchange the +1 trade of flat land comes from highways only and the cost of a large empire is doubled. Not built: highways' own picture on the old square maps. Not hand-played.
+
 ## 30 Dec 2026: trade routes as smooth lines, and an icon
 
 Built (no rule or save change). The mini-map's "Trade routes" view draws each joined town's shortest way to its capital as one smooth gold line and other known roads as thin brown lines, in place of whole coloured tiles; rivals' ways use known tiles only (`Trade-Lines-2026-12-30`). The desktop shortcut has the owner's chosen gate icon (`Game-Icon-2026-12-30`); planned: the same icon inside the program at the next editor build. Not hand-played.
