@@ -87,11 +87,16 @@ public partial class World {
 }
 public partial class RealmGame {
  readonly Dictionary<int,Texture2D> oldBridges=new Dictionary<int,Texture2D>();internal int oldBridgesDrawn;
+ bool OldBridgeAside(int k,bool both,int variant,out uint[] px){return Aside("bridge/"+k+both+variant,()=>OldBridge.Paint(k,both,variant),out px);}
  void DrawOldBridge(Tile source,Tile t,float sx,float sy,float s)
  {
   if(!world.Hex||source.realm!=0||Event.current.type!=EventType.Repaint||!PixelArt.IsWater(t.terrain)&&t.terrain!=7)return;int ways=world.OldBridgeWays(source,t);if(ways==0)return;
   int k=0;while((ways>>k&1)==0)k++;bool both=(ways>>k)>1;if(t.terrain==7){int river=RiverMaskOf(source);if((river>>k&1)!=0&&(river>>((k+3)%6)&1)!=0)return;}/* the river runs the same way: there was nothing to cross */
-  int variant=(source.x*7+source.y*5)&1,key=k*4+(both?2:0)+variant;Texture2D art;if(!oldBridges.TryGetValue(key,out art)||art==null){var cv=new PixelCanvas(OldBridge.Wide*OldBridge.Fine,OldBridge.High*OldBridge.Fine);Array.Copy(OldBridge.Paint(k,both,variant),cv.p,cv.p.Length);art=PixelTexture(cv);themeTextures.Add(art);oldBridges[key]=art;}
+  int variant=(source.x*7+source.y*5)&1,key=k*4+(both?2:0)+variant;Texture2D art;if(!oldBridges.TryGetValue(key,out art)||art==null)
+  {
+   // Painting one takes 80 ms, so on the map a worker thread does it (30 Dec 2026).
+   uint[] px;roadLazy=compositeBudgetOn;bool there;PaceIn(17);try{there=OldBridgeAside(k,both,variant,out px);}finally{roadLazy=false;PaceOut();}if(!there)return;
+   var cv=new PixelCanvas(OldBridge.Wide*OldBridge.Fine,OldBridge.High*OldBridge.Fine);Array.Copy(px,cv.p,cv.p.Length);art=PixelTexture(cv);themeTextures.Add(art);oldBridges[key]=art;}
   DrawSharp(new Rect(sx-OldBridge.Left*s,sy-OldBridge.Up*s,OldBridge.Wide*s,OldBridge.High*s),art);oldBridgesDrawn++;
  }
 }

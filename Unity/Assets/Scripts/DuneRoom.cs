@@ -32,7 +32,7 @@ public partial class RealmGame {
  ShoreMask ShoreMaskOf(Tile t)
  {
   if(shoreMasksWorld!=world){shoreMasks.Clear();duneSpots.Clear();shoreMasksWorld=world;}
-  int cell=t.y*world.Width+t.x;SeaShown e;if(!seas.TryGetValue(cell,out e)||e.land==null)return null;
+  int cell=t.y*world.Width+t.x;var e=ShoreOf(world.At(t.x,t.y)??t);if(e==null)return null;
   ShoreMask m;if(shoreMasks.TryGetValue(cell,out m)&&m.known==e.known)return m;
   if(shoreMasks.Count>500)shoreMasks.Clear();
   m=new ShoreMask(new SeaGround.Site{col=t.x,row=t.y,width=world.Sphere?world.Width:0,land=e.land,scale=1}){known=e.known};shoreMasks[cell]=m;return m;

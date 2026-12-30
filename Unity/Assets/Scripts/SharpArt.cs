@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 namespace ParadigmRealm { public partial class RealmGame {
  // Towns drawn pixel for pixel (owner, 17 Dec 2026). A picture stretched by the graphics card to whatever size and place the map
@@ -8,7 +9,7 @@ namespace ParadigmRealm { public partial class RealmGame {
  // ChatGPT reviewed the method. Kept by picture and size; the map has five zoom steps, so there are few.
  struct SharpKey:IEquatable<SharpKey>{public int id,w,h;public bool Equals(SharpKey o){return id==o.id&&w==o.w&&h==o.h;}public override bool Equals(object o){return o is SharpKey&&Equals((SharpKey)o);}public override int GetHashCode(){unchecked{return (id*397^w)*397^h;}}}
  readonly Dictionary<SharpKey,Texture2D> sharpArt=new Dictionary<SharpKey,Texture2D>();readonly Dictionary<int,uint[]> sharpSource=new Dictionary<int,uint[]>();
- int sharpFrame,sharpNow;internal int sharpDrawn,sharpSoft;
+ readonly Dictionary<SharpKey,Task<uint[]>> sharpJobs=new Dictionary<SharpKey,Task<uint[]>>();int sharpFrame,sharpNow;internal int sharpDrawn,sharpSoft;
  // Where a point of the interface falls in screen pixels, and back. Worked out from the interface's own scale and the corner of
  // the clipped area being drawn in (pixelOrigin, set beside GUI.BeginGroup), because Unity's own two conversions do not undo each
  // other inside such an area: on the city screen the town was drawn smaller and off its tile, more so the further the land was
@@ -27,9 +28,25 @@ namespace ParadigmRealm { public partial class RealmGame {
   Vector2 to=FromPixels(new Vector2(Mathf.Round((a.x+b.x-w)/2),Mathf.Round(b.y)-h)),far=FromPixels(new Vector2(Mathf.Round((a.x+b.x-w)/2)+w,Mathf.Round(b.y)));
   GUI.DrawTexture(Rect.MinMaxRect(to.x,to.y,far.x,far.y),tex);sharpDrawn++;
  }
+ static Task<uint[]> SharpAside(uint[] from,int sw,int sh,int w,int h){return PaintAside(()=>SharpFit.Resize(from,sw,sh,w,h));}
+ // Copies nobody asked for again (the map moved on, or the zoom changed) are put by all the same, or they would hold the six places for good
+ // (ChatGPT's review).
+ void SharpSweep()
+ {
+  var done=new List<SharpKey>();foreach(var j in sharpJobs)if(j.Value.IsCompleted)done.Add(j.Key);
+  foreach(var k in done){if(!PaceRoom())return;var job=sharpJobs[k];sharpJobs.Remove(k);if(job.IsFaulted){Debug.LogException(job.Exception);continue;}Texture2D had;if(sharpArt.TryGetValue(k,out had)&&had!=null)continue;PaceIn(11);sharpArt[k]=PictureOf(job.Result,k.w,k.h);PaceOut();}
+ }
  Texture2D SharpCopy(Texture2D art,int w,int h)
  {
   var key=new SharpKey{id=art.GetInstanceID(),w=w,h=h};Texture2D tex;if(sharpArt.TryGetValue(key,out tex)&&tex!=null)return tex;
+  // On the map the fitting is done on a worker thread (30 Dec 2026), and one new picture a frame is read for it.
+  if(compositeBudgetOn)
+  {
+   Task<uint[]> job;
+   if(sharpJobs.TryGetValue(key,out job)){if(!job.IsCompleted||!PaceRoom())return null;sharpJobs.Remove(key);if(job.IsFaulted){Debug.LogException(job.Exception);return null;}PaceIn(11);if(sharpArt.Count>900){foreach(var t in sharpArt.Values)if(t!=null)Destroy(t);sharpArt.Clear();}tex=PictureOf(job.Result,w,h);sharpArt[key]=tex;PaceOut();return tex;}
+   if(sharpJobs.Count>=6)SharpSweep();if(sharpJobs.Count>=6)return null;uint[] from;if(!sharpSource.TryGetValue(key.id,out from)){if(sharpFrame==Time.frameCount)return null;sharpFrame=Time.frameCount;sharpNow=0;from=ReadArtPixels(art);sharpSource[key.id]=from;}
+   int sw=art.width,sh=art.height;sharpJobs[key]=SharpAside(from,sw,sh,w,h);return null;
+  }
   // A few milliseconds' work a frame at most: the rest wait a frame or two in the ordinary drawing.
   if(sharpFrame!=Time.frameCount){sharpFrame=Time.frameCount;sharpNow=0;}if(sharpNow>90000)return null;sharpNow+=w*h+art.width*art.height;
   uint[] px;if(!sharpSource.TryGetValue(key.id,out px)){px=ReadArtPixels(art);sharpSource[key.id]=px;}

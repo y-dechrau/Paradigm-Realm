@@ -33,8 +33,13 @@ namespace ParadigmRealm { public partial class RealmGame {
  {
   if(reliefWorld!=world){ClearReliefs();reliefWorld=world;}
   int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;ReliefShown e;if(!reliefs.TryGetValue(cell,out e)){e=new ReliefShown();reliefs[cell]=e;}e.used=now;
-  if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{ReliefTake(e,e.job.Result,e.jobScale);e.sig=e.jobSig;}e.job=null;}
-  if(now<e.due||e.job!=null)return e;
+  if(e.job!=null&&e.job.IsCompleted&&PaceRoom()){PaceIn(11);if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{ReliefTake(e,e.job.Result,e.jobScale);e.sig=e.jobSig;}e.job=null;PaceOut();}
+  if(e.job!=null||!LookDue(cell,e.due))return e;
+  if(e.ground!=null&&!PaintersFree()){e.due=0;return e;}/* nobody could paint it now: looked at again when there is */
+  PaceIn(12);try{return ReliefLook(source,t,e,cell,now);}finally{PaceOut();}
+ }
+ ReliefShown ReliefLook(Tile source,Tile t,ReliefShown e,int cell,float now)
+ {
   var s=new HillRelief.Site{width=world.Sphere?world.Width:0};long sig=17;
   for(int k=0;k<7;k++)
   {
@@ -70,19 +75,19 @@ namespace ParadigmRealm { public partial class RealmGame {
   int mineSpot=1+LookHash(t.x,t.y,53)%3;/* the place HillSpot stands the mine at */if(t.mine&&e.town.Count>=4){s.mine=true;s.mineX=e.town[mineSpot].x;s.mineY=e.town[mineSpot].y;}
   // The ground it stands on, exactly as DrawSand paints it.
   double scale=e.want>0?e.want:2;int[] lands;GroundLook(source,GroundKindOf(source),out lands);var gs=new SandGround.Site{skin=PixelArt.Skin,kind=Math.Max(0,GroundKindOf(source)),col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale,lands=lands};s.ground=(x,y,tx,ty)=>SandGround.At(gs,x,y,tx,ty);
-  if(e.tex==null&&System.Threading.Volatile.Read(ref reliefJobs[0])>=12)return e;
+  if(e.tex==null&&!PaintersFree())return e;
   // Its own road, and those of the tiles round it: a hill leans out over its neighbours, and had painted their roads out there (29 Dec 2026).
   bool road=false;var ways=new Texture2D[7];for(int k=0;k<7;k++){var n=k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);if(n==null||!n.seen)continue;ways[k]=TileRoad(n,k==6?t:world.KnownTile(n));if(ways[k]!=null)road=true;}
   unchecked{sig=sig*31+s.street;sig=sig*31+(long)(s.townAt*10);sig=sig*31+s.wall;sig=sig*31+(long)s.wallAt;sig=sig*31+(s.farm?1:0);sig=sig*31+(s.mine?1:0);sig=sig*31+gs.skin;sig=sig*31+gs.kind;sig=sig*31+(long)(scale*1000);if(lands!=null)foreach(int k in lands)sig=sig*31+k;foreach(var way in ways)sig=sig*31+(way==null?0:way.GetInstanceID());}
-  if(sig==e.sig&&e.tex!=null){e.due=now+.6f+(cell%13)*.03f;return e;}
-  if(System.Threading.Volatile.Read(ref reliefJobs[0])>=12)return e;
+  if(sig==e.sig&&e.tex!=null){e.due=now;return e;}
+  if(!PaintersFree()){e.due=0;return e;}
   if(road)
   {
    var px=new uint[7][];var rw=new int[7];var rh=new int[7];for(int k=0;k<7;k++)if(ways[k]!=null){px[k]=RoadPixels(ways[k]);rw[k]=ways[k].width;rh[k]=ways[k].height;}
    Func<int,double,double,uint> on=(k,x,y)=>{if(px[k]==null)return 0;int ix=(int)Math.Floor((x+32)/64*rw[k]),iy=(int)Math.Floor((y+20)/40*rh[k]);return ix<0||iy<0||ix>=rw[k]||iy>=rh[k]?0u:px[k][iy*rw[k]+ix];};
    s.road=(x,y)=>{if(HillRelief.Beyond(x,y)<.97)return on(6,x,y);uint q=on(6,x,y);for(int k=0;k<6&&(q>>24)==0;k++)q=on(k,x-SandGround.NearX[k],y-SandGround.NearY[k]);return q;};
   }
-  var count=reliefJobs;System.Threading.Interlocked.Increment(ref count[0]);e.jobSig=sig;e.jobScale=scale;e.job=Task.Run(()=>{try{return ReliefFit(HillRelief.Paint(s),scale);}finally{System.Threading.Interlocked.Decrement(ref count[0]);}});
+  var count=reliefJobs;System.Threading.Interlocked.Increment(ref count[0]);e.jobSig=sig;e.jobScale=scale;e.job=PaintAside(()=>{try{return ReliefFit(HillRelief.Paint(s),scale);}finally{System.Threading.Interlocked.Decrement(ref count[0]);}});
   if(now-reliefSwept>5&&reliefs.Count>900){reliefSwept=now;var old=new List<int>();foreach(var p in reliefs)if(now-p.Value.used>8&&p.Value.job==null)old.Add(p.Key);foreach(int k in old){if(reliefs[k].tex!=null)Destroy(reliefs[k].tex);reliefs.Remove(k);}}
   return e;
  }

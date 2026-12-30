@@ -11,70 +11,11 @@ namespace ParadigmRealm {
 // tiles that outweighs the others round it, which is what rounds the borders. The atlas texture (one pixel a tile) is still used by
 // the globe and the atlas screen.
 public partial class RealmGame {
- Texture2D miniTexture;World miniWorld;float miniBuilt=-99;int miniRealm=-1;Color32[] miniPixels;int[] miniKey;
- static readonly Color MiniUnknown=new Color(.016f,.024f,.043f),MiniSea=new Color(.045f,.075f,.14f),MiniLand=new Color(.2f,.225f,.25f),MiniCoast=new Color(.36f,.44f,.54f);
+ internal static readonly Color MiniUnknown=new Color(.016f,.024f,.043f),MiniSea=new Color(.045f,.075f,.14f),MiniLand=new Color(.2f,.225f,.25f),MiniCoast=new Color(.36f,.44f,.54f);
  // Rows as tall as they are on the map: the share of a tile's width.
  float MiniRowShare(){return world.Hex?PixelArt.HR/(float)PixelArt.HW:world.Staggered?.25f:1f;}
  float MiniShift(int y){return world.Rows&&(y&1)!=0?.5f:0f;}
- // At once: the first picture, another world or another layer. Otherwise the repaint after a turn or a move is spread over
- // frames (MiniRepaintStep) and the old picture stays up until the new one is whole (owner report 29 Nov 2026: each repaint
- // was an 84-145 ms stall on a 100,000-tile map).
- void BuildMiniTexture(){miniJob=null;var job=MiniPaintSteps();while(job.MoveNext()){}}
- IEnumerator<int> miniJob;
- bool MiniNeedsRebuild(){return miniTexture==null||miniWorld!=world||miniRealm!=viewRealm||miniLayerBuilt!=MiniLayer||miniBuilt<0;}
- void MiniRepaintStep(){
-  if(MiniNeedsRebuild()){BuildMiniTexture();return;}
-  if(miniJob==null&&!turnRunning&&Time.realtimeSinceStartup-miniBuilt>1f&&MiniSignature()!=miniSig)miniJob=MiniPaintSteps();
-  if(miniJob==null||Event.current.type!=EventType.Repaint)return;
-  float until=Time.realtimeSinceStartup+.004f;while(Time.realtimeSinceStartup<until)if(!miniJob.MoveNext()){miniJob=null;break;}
- }
- IEnumerator<int> MiniPaintSteps(){float began=Time.realtimeSinceStartup;long sig=MiniSignature();
-  int W=world.Width,H=ViewRows,top=ViewTop;float share=MiniRowShare();int scale=Mathf.Clamp(640/Math.Max(1,W),3,9);int tw=W*scale,th=Mathf.Max(8,Mathf.RoundToInt(H*scale*share));
-  var pixels=new Color32[tw*th];var keys=new int[tw*th];
-  PrepareMiniLayer();
-  // What every tile shows: its kind (0 unknown, 1 water, 2 land), the group its land belongs to, and its colour on this layer.
-  var key=new int[W*H];var ink=new Color[W*H];
-  for(int y=0;y<H;y++){for(int x=0;x<W;x++){int at=y*W+x,cell=(y+top)*W+x;var t=world.KnownTile(world.tiles[cell]);if(!t.seen){key[at]=0;ink[at]=MiniUnknown;continue;}
-    int shown=world.ShownTerrain(world.tiles[cell],t.terrain);bool water=PixelArt.IsWater(shown)&&shown!=7;key[at]=t.owner>=0?10+t.owner:water?1:2;ink[at]=MiniTileColour(cell,t,water);}
-   if((y&7)==7)yield return 0;}
-  bool wrap=world.Sphere;for(int py=0;py<th;py++){PaintMiniRow(py,tw,th,scale,scale*share,0,0,pixels,keys,key,ink);if((py&1)==1)yield return 0;}
-  var edged=(Color32[])pixels.Clone();for(int y=0;y<th;y+=16){EdgeMiniRows(pixels,edged,keys,tw,th,wrap,y,Math.Min(th,y+16));yield return 0;}
-  miniTileKey=key;miniTileInk=ink;miniPixels=edged;miniKey=keys;
-  if(devRun)Debug.Log("PROBEINFO minimap "+tw+"x"+th+" painted in "+((Time.realtimeSinceStartup-began)*1000).ToString("0")+" ms");
-  float baseW,baseH;MiniBase(out baseW,out baseH);BuildTradeLines();yield return 0;PaintMiniOverlay(miniPixels,tw,th,scale,scale*share,top,0,0,tw/baseW);miniSig=sig;miniRepaints++;
-  if(miniTexture==null||miniTexture.width!=tw||miniTexture.height!=th){if(miniTexture!=null)Destroy(miniTexture);miniTexture=new Texture2D(tw,th,TextureFormat.RGBA32,true){filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,anisoLevel=2};}
-  miniTexture.SetPixels32(miniPixels);miniTexture.Apply(true);miniWorld=world;miniBuilt=Time.realtimeSinceStartup;miniRealm=viewRealm;miniLayerBuilt=MiniLayer;
- }
- // One row of pixels of a picture whose corner is at column x0, row y0 of the world, scale pixels a column and rowPixels a row.
- void PaintMiniRow(int py,int tw,int th,float scale,float rowPixels,float x0,float y0,Color32[] pixels,int[] keys,int[] tileKey=null,Color[] tileInk=null){
-  int W=world.Width,H=ViewRows,top=ViewTop;float share=rowPixels/scale,reach=1.18f*scale;bool wrap=world.Sphere;var key=tileKey??miniTileKey;var ink=tileInk??miniTileInk;
-  {float fy=(py+.5f)/rowPixels-.5f+y0;int r0=Mathf.FloorToInt(fy-1.2f/share*.75f),r1=Mathf.CeilToInt(fy+1.2f/share*.75f);
-   for(int px=0;px<tw;px++){
-    // The tiles round this pixel vote for their group; near tiles count most.
-    int n=0;float nearest=float.MaxValue;int nearAt=-1;
-    for(int ry=Math.Max(0,r0);ry<=Math.Min(H-1,r1);ry++){float shift=MiniShift(ry+top),dy=(ry-fy)*rowPixels;if(dy>reach||dy<-reach)continue;float fx=(px+.5f)/scale-.5f-shift+x0;int c=Mathf.RoundToInt(fx);
-     for(int k=c-1;k<=c+1;k++){int qx=k;if(qx<0||qx>=W){if(!wrap)continue;qx=(qx%W+W)%W;}float dx=(k-fx)*scale,d=dx*dx+dy*dy;if(d>reach*reach)continue;
-      int at=ry*W+qx;if(d<nearest){nearest=d;nearAt=at;}float weight=reach-Mathf.Sqrt(d);weight*=weight;int g=key[at],slot=0;while(slot<n&&voteKey[slot]!=g)slot++;if(slot==n){if(n>=voteKey.Length)continue;n++;voteKey[slot]=g;voteSum[slot]=0;voteAt[slot]=at;voteNear[slot]=float.MaxValue;}
-      voteSum[slot]+=weight;if(d<voteNear[slot]){voteNear[slot]=d;voteAt[slot]=at;}}}
-    int best=-1;for(int s=0;s<n;s++)if(best<0||voteSum[s]>voteSum[best])best=s;
-    int to=(th-1-py)*tw+px;if(best<0){keys[to]=0;pixels[to]=MiniUnknown;continue;}
-    keys[to]=voteKey[best];pixels[to]=ink[voteAt[best]];}}
- }
- static readonly int[] voteKey=new int[12],voteAt=new int[12];static readonly float[] voteSum=new float[12],voteNear=new float[12];
- // Borders: two bright pixels inside a civilisation's land, a dark one outside it, and a fine line where known land meets water.
- Color32[] EdgeMini(Color32[] pixels,int[] keys,int tw,int th,bool wrap){
-  var made=(Color32[])pixels.Clone();EdgeMiniRows(pixels,made,keys,tw,th,wrap,0,th);return made;
- }
- // Rows y0 to y1 of the borders: reads pixels, writes made (a copy of pixels).
- void EdgeMiniRows(Color32[] pixels,Color32[] made,int[] keys,int tw,int th,bool wrap,int y0,int y1){
-  for(int y=y0;y<y1;y++)for(int x=0;x<tw;x++){int at=y*tw+x,k=keys[at];int near=0;bool otherOwner=false,land=false;
-   for(int d=1;d<=2&&near==0;d++)for(int q=0;q<4;q++){int nx=x+(q==0?d:q==1?-d:0),ny=y+(q==2?d:q==3?-d:0);if(ny<0||ny>=th)continue;if(nx<0||nx>=tw){if(!wrap)continue;nx=(nx+tw)%tw;}int o=keys[ny*tw+nx];if(o==k)continue;
-     if(k>=10){near=d;break;}
-     if(o>=10&&d==1)otherOwner=true;if(d==1&&(k==1&&o==2||k==2&&o==1))land=true;}
-   if(k>=10&&near>0){var ink=BorderInk(k-10);made[at]=Color.Lerp(ink,Color.white,near==1?.38f:.12f);}
-   else if(otherOwner)made[at]=Color.Lerp(pixels[at],Color.black,.7f);
-   else if(land)made[at]=Color.Lerp(pixels[at],MiniCoast,.75f);}
- }
+ // How it is painted, and when: MiniMapPaint.cs.
  // On the Diplomacy, Religion and other layers the border keeps the colour the layer gives that people.
  Color BorderInk(int owner){return MiniLayer==4?DiplomacyInk(owner):NationInk(owner);}
  Color MiniTileColour(int cell,Tile t,bool water){
@@ -136,7 +77,6 @@ public partial class RealmGame {
  // The minimap is repainted only when something it shows can have changed (owner report, 21 Nov 2026: a 154 ms repaint every
  // three seconds on a large map was a steady stutter): a new turn, a city founded or lost, or one of your units moving (which
  // explores and changes what you see). The Military layer also follows other units, which only move during a turn.
- long miniSig;int miniRepaints;
- long MiniSignature(){unchecked{long h=world.turn*1000003L+world.cities.Count*7919L+viewRealm*131L;foreach(var u in world.units)if(u.owner==0)h=h*31+u.x*977+u.y*13+u.id;return h;}}
+ long MiniSignature(){unchecked{long h=world.turn*1000003L+world.cities.Count*7919L+viewRealm*131L+world.mapsLearned*15485863L;foreach(var u in world.units)if(u.owner==0)h=h*31+u.x*977+u.y*13+u.id;return h;}}
 }
 }

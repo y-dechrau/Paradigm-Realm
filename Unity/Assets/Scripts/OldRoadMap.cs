@@ -23,14 +23,14 @@ public partial class RealmGame {
  {
   if(source.oldWay==0||Event.current.type!=EventType.Repaint||!world.OldRoadShown(source,t))return;if(oldRoadsWorld!=world){ClearOldRoads();oldRoadsWorld=world;}
   int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;OldRoadPicture e;if(!oldRoads.TryGetValue(cell,out e)){e=new OldRoadPicture();oldRoads[cell]=e;}e.used=now;
-  if(now>=e.due){e.due=now+.6f+(cell%13)*.03f;e.arms=OldRoadArms(source);e.terrain=t.terrain;}
-  if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{if(e.tex!=null)Destroy(e.tex);var g=new SandGround.Site{scale=e.next.scale};var cv=new PixelCanvas(SandGround.Wide(g),SandGround.Tallness(g));Array.Copy(e.job.Result,cv.p,cv.p.Length);e.tex=PixelTexture(cv);e.scale=e.next.scale;e.sig=e.nextSig;e.shore=e.nextShore;}e.job=null;}
+  if(LookDue(cell,e.due)){PaceIn(12);e.due=now;e.arms=OldRoadArms(source);e.terrain=t.terrain;PaceOut();}if(e.due<=0)return;
+  if(e.job!=null&&e.job.IsCompleted&&PaceRoom()){PaceIn(11);if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{var g=new SandGround.Site{scale=e.next.scale};e.tex=PictureOf(e.job.Result,SandGround.Wide(g),SandGround.Tallness(g),e.tex);e.scale=e.next.scale;e.sig=e.nextSig;e.shore=e.nextShore;}e.job=null;PaceOut();}
   if(now-oldRoadsSwept>5&&oldRoads.Count>400){oldRoadsSwept=now;var old=new List<int>();foreach(var f in oldRoads)if(now-f.Value.used>8&&(f.Value.job==null||f.Value.job.IsCompleted))old.Add(f.Key);foreach(int c in old){if(oldRoads[c].tex!=null)Destroy(oldRoads[c].tex);oldRoads.Remove(c);}}
   Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;long sig=((long)(scale*1000)*64+e.arms)*8+source.oldWay;sig=sig*32+e.terrain;var sea=SeaAround(source,t.terrain);var land=sea.land;if(land!=null)sig=sig*1000003+sea.known;if(sig==-1)sig=-2;
-  if(sig!=e.sig&&e.job==null&&Volatile.Read(ref sandJobs[0])<16)
+  if(sig!=e.sig&&e.job==null&&PaintersFree())
   {
    var s=new OldRoadGround.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0,axes=source.oldWay,arms=e.arms,terrain=e.terrain,scale=scale,land=land};var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;e.nextShore=land==null?0:sea.known;
-   e.job=Task.Run(()=>{try{return OldRoadGround.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
+   e.job=PaintAside(()=>{try{return OldRoadGround.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex==null||e.shore!=(land==null?0:sea.known))return;/* a coast has just come to light: nothing for a moment, sooner than a road on the water */Vector2 mid=(a+b)/2;float w=e.tex.width,h=e.tex.height;if(Math.Abs(e.scale-scale)>.0005){w=(float)(w*scale/e.scale);h=(float)(h*scale/e.scale);}
   float x=Mathf.Round(mid.x-(float)(FarmFields.Side*scale)),y=Mathf.Round(mid.y-(float)(FarmFields.High*scale));Vector2 p=FromPixels(new Vector2(x,y)),q=FromPixels(new Vector2(x+w,y+h));GUI.DrawTexture(Rect.MinMaxRect(p.x,p.y,q.x,q.y),e.tex);oldRoadsDrawn++;

@@ -21,7 +21,7 @@ public partial class World {
   var s=StatsFor(0);var n=nations[0];
   var p=new RealmPoint{turn=turn,era=Era(0),government=n.government,cities=s.cities,land=s.land,goods=s.goods,science=s.science,trade=s.gnp,gold=gold,soldiers=s.soldiers,strength=s.strength,approval=s.approval,people=s.population,urban=s.urban};
   foreach(var c in cities)if(c.owner==0){p.food+=Yield(c)[0];if(Disorder(c))p.disorder++;}
-  p.net=BudgetDetail(0).Net;p.techs=n.tech.Count(a=>a);var ruler=Ruler(0);p.stress=ruler==null?0:ruler.stress;
+  p.net=BudgetDetail(0).Net;p.techs=n.tech.Count(a=>a);
   for(int o=1;o<civCount;o++)if(AtWar(0,o))p.wars++;
   p.gates=openedGates==null?0:openedGates.Count;return p;
  }

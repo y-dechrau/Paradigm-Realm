@@ -67,29 +67,29 @@ public partial class RealmGame {
  void DrawLookRows(float s,int frame,ref int pooled)
  {
   lookUnseen.Clear();lookBorders.Clear();lookBorderCells.Clear();bordersDue.Clear();lookSprites=0;int n=isoCells.Count,at=0;var cur=lookRowA;var next=lookRowB;cur.Clear();next.Clear();
-  at=LookGroundRow(at,cur,s,frame,ref pooled);
+  Lap.To(2);at=LookGroundRow(at,cur,s,frame,ref pooled);
   while(cur.Count>0||at<n)
   {
-   next.Clear();if(at<n)at=LookGroundRow(at,next,s,frame,ref pooled);
+   Lap.To(2);next.Clear();if(at<n)at=LookGroundRow(at,next,s,frame,ref pooled);
    if(cur.Count>0)
    {
-    foreach(var c in cur)DrawTileRoad(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s));/* so may the ends of its roads */ foreach(var c in cur)DrawBorder(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s),1f);/* the ground of the row below is down, so the line may lie over it */
+    Lap.To(3);foreach(var c in cur)DrawTileRoad(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s));/* so may the ends of its roads */ Lap.To(16);foreach(var c in cur)DrawBorder(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s),1f);Lap.To(17);/* the ground of the row below is down, so the line may lie over it */
     foreach(var c in cur)DrawOldBridge(c.source,c.t,c.sx,c.sy,s);/* what is left of the great bridges (OldBridge.cs) */
-    foreach(var c in cur)DrawTileLife(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);
-    lookPieces.Clear();lookShades.Clear();lookPhase=1;
+    Lap.To(4);foreach(var c in cur)DrawTileLife(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);
+    Lap.To(5);lookPieces.Clear();lookShades.Clear();lookPhase=1;
     try{foreach(var c in cur)DrawTileUpper(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);}finally{lookPhase=0;}
-    var keep=GUI.color;
+    Lap.To(6);var keep=GUI.color;
     foreach(var p in lookShades){GUI.color=p.ink;GUI.DrawTexture(p.r,p.tex);}
     lookPieces.Sort(LookByFeet);foreach(var p in lookPieces){GUI.color=p.ink;GUI.DrawTexture(p.r,p.tex);}lookSprites+=lookPieces.Count;
-    GUI.color=keep;
+    GUI.color=keep;Lap.To(7);
     foreach(var c in cur){DrawTileUpper(c.source,c.t,c.visible,c.i,c.j,c.sx,c.sy,s);DrawTileFolk(c.source,c.t,c.visible,c.sx,c.sy,s);}
-    FlushAmbientRow(cur[0].j);
+    Lap.To(8);FlushAmbientRow(cur[0].j);
    }
    var swap=cur;cur=next;next=swap;
   }
   // A border running through woodland is drawn again, fainter, over the crowns, so it reads as one line (ChatGPT's review:
   // pieces of it showed between the trees like something missing).
-  foreach(var c in lookBorderCells)DrawBorder(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s),.5f);bordersDue.Clear();
+  Lap.To(16);foreach(var c in lookBorderCells)DrawBorder(c.source,c.t,c.visible,TileRect(c.sx,c.sy,s),.5f);bordersDue.Clear();
   // Scenery may lean over the edge of the known world: unexplored tiles are blacked out again before the mist goes on.
   var before=GUI.color;GUI.color=MistDeep;foreach(var u in lookUnseen)GUI.DrawTexture(TileRect(u.x,u.y,s),IsoPicture(4,5,0));GUI.color=before;lookBlackedOut=lookUnseen.Count;
  }

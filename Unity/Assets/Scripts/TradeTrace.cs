@@ -17,11 +17,11 @@ public partial class World {
     if(end>=0){var way=new List<int>();for(int q=end;q!=at;q=from[q])way.Add(q);way.Reverse();line+="; way of "+way.Count+": "+string.Join(" ",way.Select(q=>{var t=tiles[q];return t.x+","+t.y+(Joins(t)?"":"["+(Paved(t)?"road":t.terrain==7?"river":"NO ROAD")+" owner "+t.owner+" "+TerrainNames[t.terrain]+(units.Any(u=>u.owner!=0&&AtWar(0,u.owner)&&u.x==t.x&&u.y==t.y)?" ENEMY":"")+"]")+(net.Contains(q)?"*":"");}).ToArray());}}
    say(line);}
   // What the player pays for: the ways to the capital against every other road, and the same with roads over nobody's land counted.
-  Func<int> main=()=>{var known=new Dictionary<int,int>();foreach(var t in tiles)if(t.realm==0&&t.seen&&(Paved(t)||t.terrain==7&&t.owner>=0))known[t.y*Width+t.x]=t.owner*2+(Paved(t)?1:0);networks=null;
+  Func<int> main=()=>{var known=new Dictionary<int,int>();foreach(var t in tiles)if(t.realm==0&&t.seen&&(Paved(t)||t.terrain==7))known[t.y*Width+t.x]=t.owner*2+(Paved(t)?1:0);networks=null;
    return FindTradeWays(known,0).Where(w=>w.joined&&tiles[w.cells[0]].owner==0).SelectMany(w=>w.cells).Distinct().Count(c=>tiles[c].road&&!cities.Any(k=>k.y*Width+k.x==c));};
   int now=main();var nobodys=tiles.Where(t=>t.realm==0&&t.owner<0&&t.road).ToList();foreach(var t in nobodys)t.owner=0;int then=main();say("road tiles on ways to the capital "+now+" of "+RoadTiles(0)+"; with the "+nobodys.Count+" road tiles on nobody's land counted "+then+", towns still cut off: "+string.Join(", ",cities.Where(c=>c.owner==0&&!Connected(c)).Select(c=>c.name).ToArray()));foreach(var t in nobodys)t.owner=-1;networks=null;
   for(int o=1;o<civCount;o++){if(!cities.Any(c=>c.owner==o))continue;var x=BudgetDetail(o);say("rival "+o+": towns "+cities.Count(c=>c.owner==o)+" cut off "+cities.Count(c=>c.owner==o&&Isolated(c))+", gold "+nations[o].gold+", net "+x.Net+", roads "+x.roads);}
  }
- bool Joins(Tile t){return t.owner==0&&(Paved(t)||t.terrain==7&&HasTech(0,"sailing")||cities.Any(c=>c.owner==0&&c.x==t.x&&c.y==t.y))&&!units.Any(u=>u.owner!=0&&AtWar(0,u.owner)&&u.x==t.x&&u.y==t.y);}
+ bool Joins(Tile t){return TradeRules.RoadJoins(0,t.owner)&&(Paved(t)||HasTech(0,"sailing")&&RiverCarries(0,t)||cities.Any(c=>c.owner==0&&c.x==t.x&&c.y==t.y))&&!units.Any(u=>u.owner!=0&&AtWar(0,u.owner)&&u.x==t.x&&u.y==t.y);}
 }
 }

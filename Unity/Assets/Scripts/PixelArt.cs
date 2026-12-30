@@ -84,7 +84,7 @@ namespace ParadigmRealm
             }
             hexMisc[kind]=cv;return cv;
         }
-        static readonly Dictionary<int,PixelCanvas> hexRoads=new Dictionary<int,PixelCanvas>();
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<int,PixelCanvas> hexRoads=new System.Collections.Concurrent.ConcurrentDictionary<int,PixelCanvas>();
         // mask bits follow the six directions E, SE, SW, W, NW, NE.
         // high: the arms of mask that are highway (Highways.cs); 64 where only the middle of the tile is.
         public static PixelCanvas HexRoad(int mask,int era=0,int look=0,int fine=1,int high=0)
@@ -171,11 +171,28 @@ namespace ParadigmRealm
                 // The milestone stands clear of every road: up and to the right of the crossroads if there is room, or the nearest place that has it.
                 if(hub){double most=-1;foreach(var at in new[]{new[]{3.6,-2.6},new[]{-3.6,-2.6},new[]{0,-3.8},new[]{4.6,2.4},new[]{-4.6,2.4}}){double near=99;for(int i=0;i<px.Count;i++){double dx=hx+at[0]-px[i],dy=(hy+at[1]-py[i])*squash;near=Math.Min(near,Math.Sqrt(dx*dx+dy*dy));}if(near>most+.8){most=near;stoneX=hx+at[0];stoneY=hy+at[1];}}}
             }
+            // Which points of the line can be the nearest to a pixel, block by block of the picture; none where the line is too far off to be
+            // seen. Every pixel used to be measured against every point, up to 25 ms for one picture (30 Dec 2026). RoadsChecks: the same picture.
+            int blocks=(w*fine+7)/8;var nearby=new int[blocks][];var points=new int[px.Count];int blockRow=-1;for(int i=0;i<points.Length;i++)points[i]=i;var off=new double[px.Count];
             for(int Y=0;Y<h*fine;Y++)for(int X=0;X<w*fine;X++)
             {
                 int x=X/fine,y=Y/fine;double fx=(X+.5)/fine,fy=(Y+.5)/fine;
                 double best=99,near=99,along=0,side=1,ox=0,oy=0,way=0;bool grand=false;if(crisp&&hexagon&&!InHex(fx-cx,fy-cy,HW,.35))continue;
-                for(int i=0;i<px.Count;i++){double dx=fx-px[i],dy=(fy-py[i])*squash,d=dx*dx+dy*dy,by=ph[i]?d/(HighwayWide*HighwayWide):d;if(by<near){near=by;grand=ph[i];best=d;ox=dx;oy=dy;way=pt[i];along=pa[i];side=Math.Cos(pt[i])*dy-Math.Sin(pt[i])*dx>=0?1:-1;}}
+                if(blockRow!=Y/8){blockRow=Y/8;for(int b=0;b<blocks;b++)nearby[b]=null;}
+                var some=nearby[X/8];
+                if(some==null)
+                {
+                    if(RoadPlainly)some=points;
+                    else
+                    {
+                        double mx=(X/8*8+4.0)/fine,my=(Y/8*8+4.0)/fine,reach=Math.Sqrt(1+squash*squash)*4.0/fine+.01,least=1e9,close=1e9;int count=0;
+                        for(int i=0;i<px.Count;i++){double dx=mx-px[i],dy=(my-py[i])*squash,d=Math.Sqrt(dx*dx+dy*dy);close=Math.Min(close,d);off[i]=ph[i]?d/HighwayWide:d;least=Math.Min(least,off[i]);}
+                        if(close-reach>5.5)some=new int[0];else{for(int i=0;i<px.Count;i++)if(off[i]<=least+2*reach)count++;some=new int[count];count=0;for(int i=0;i<px.Count;i++)if(off[i]<=least+2*reach)some[count++]=i;}
+                    }
+                    nearby[X/8]=some;
+                }
+                if(some.Length==0)continue;
+                foreach(int i in some){double dx=fx-px[i],dy=(fy-py[i])*squash,d=dx*dx+dy*dy,by=ph[i]?d/(HighwayWide*HighwayWide):d;if(by<near){near=by;grand=ph[i];best=d;ox=dx;oy=dy;way=pt[i];along=pa[i];side=Math.Cos(pt[i])*dy-Math.Sin(pt[i])*dx>=0?1:-1;}}
                 if(best>30)continue;double dd=Math.Sqrt(best)/RoadWidth;uint c;
                 if(crisp)
                 {
@@ -209,7 +226,7 @@ namespace ParadigmRealm
         // Two pixels to a design pixel, the size of the ground's own grain (SandGround.Texel). Owner, 29 Dec 2026: "Sharpen the roads", after the
         // farms; they had been painted at four and smoothed since "the roads look extremely pixelated" (13 Dec), which was the coarse, speckled
         // picture of one pixel: so no speckle, no holes in an edge and a smooth outline here.
-        public const int RoadFine=2;
+        public const int RoadFine=2;internal static bool RoadPlainly;/* for the check: measure every point */internal static void ForgetRoads(){hexRoads.Clear();}
         // Half a road's width in RoadWidths: it wanders gently on the two earth roads.
         static double RoadHalf(int era,double along){switch(era){case 0:return 1.75+.4*VNoise(along/8.0,1,813);case 1:return 2.7;case 2:return 2.4+.3*VNoise(along/8.0,1,817);case 3:return 2.8;case 4:return 3.0;default:return 2.9;}}
         // A highway (owner order, 30 Dec 2026): half as wide again as a road and dressed with pale kerb stones on both sides, so that the main
@@ -267,7 +284,7 @@ namespace ParadigmRealm
         // on such an edge (bit set in shifted) the road crosses the edge RoadBankShift pixels to one side: the same side seen from
         // either tile.
         public const double RoadBankShift=9;
-        static readonly Dictionary<string,PixelCanvas> riverRoads=new Dictionary<string,PixelCanvas>();
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<string,PixelCanvas> riverRoads=new System.Collections.Concurrent.ConcurrentDictionary<string,PixelCanvas>();
         public static PixelCanvas RiverRoad(bool hex,int roadMask,int era,int riverMask,int variant,int shifted,bool ford=false,int fine=1,int high=0)
         {
             string key=(high>0?"H"+high+".":"")+(hex?"h":"s")+roadMask+"."+era+"."+riverMask+"."+variant+"."+shifted+(ford?"f":"")+(fine>1?"x"+fine:"");PixelCanvas cv;if(riverRoads.TryGetValue(key,out cv))return cv;
@@ -1260,7 +1277,7 @@ namespace ParadigmRealm
         public static int Height(int t){return 0;}
         const int Margin=8;const double WarpBroad=13,WarpFine=4;
         static int[] distanceOffsets;static double[] distanceLengths;
-        static void BuildOffsets(){if(distanceOffsets!=null)return;var list=new List<int[]>();for(int dy=-6;dy<=6;dy++)for(int dx=-6;dx<=6;dx++){if(dx==0&&dy==0)continue;double d=Math.Sqrt(dx*dx+dy*dy);if(d<=6.2)list.Add(new[]{dx,dy});}list.Sort((a,b)=>(a[0]*a[0]+a[1]*a[1]).CompareTo(b[0]*b[0]+b[1]*b[1]));distanceOffsets=new int[list.Count*2];distanceLengths=new double[list.Count];for(int i=0;i<list.Count;i++){distanceOffsets[i*2]=list[i][0];distanceOffsets[i*2+1]=list[i][1];distanceLengths[i]=Math.Sqrt(list[i][0]*list[i][0]+list[i][1]*list[i][1]);}}
+        static void BuildOffsets(){if(distanceOffsets!=null)return;var list=new List<int[]>();for(int dy=-6;dy<=6;dy++)for(int dx=-6;dx<=6;dx++){if(dx==0&&dy==0)continue;double d=Math.Sqrt(dx*dx+dy*dy);if(d<=6.2)list.Add(new[]{dx,dy});}list.Sort((a,b)=>(a[0]*a[0]+a[1]*a[1]).CompareTo(b[0]*b[0]+b[1]*b[1]));var steps=new int[list.Count*2];var lengths=new double[list.Count];for(int i=0;i<list.Count;i++){steps[i*2]=list[i][0];steps[i*2+1]=list[i][1];lengths[i]=Math.Sqrt(list[i][0]*list[i][0]+list[i][1]*list[i][1]);}distanceLengths=lengths;distanceOffsets=steps;/* last: another painter may be looking (RealmGame.OldGround) */}
         // The terrain seen at world pixel (gx,gy): its position warped by two octaves of noise, then looked up in the 3 x 3 block.
         static int WarpedTerrain(int[] n9,int wx,int wy,int lx,int ly)
         {
@@ -1531,12 +1548,13 @@ namespace ParadigmRealm
         // ordered dither so the fade keeps the map's pixel grain. The share is worked out the same way from both sides (the sign
         // of the noise follows which of the two kinds has the lower number), so the two tiles' pictures agree where they meet.
         // lookBlend: whether this tile's block of nine holds more than one kind of land (set by ComposeHex; otherwise no search).
-        static bool lookBlend;static double lookShare;
+        // One set to a thread: the ground is painted on worker threads (RealmGame.IsoGround, 30 Dec 2026).
+        [ThreadStatic]static bool lookBlend;[ThreadStatic]static double lookShare;
         // The climate of the tile being painted, for its hills and mountains (1 dry, 2 cold; RealmGame.LookClimate): the ground of
         // a sandstone hill is sand and of a snowy hill snow, where it used to be a green patch in the desert or on the tundra.
         // Each hill and mountain of the nine has its own tone, and the tones run into each other from one to the next (HighToneAt):
         // with one tone to a tile, sand under a dry hill ended in a straight cut where a green one began.
-        static readonly int[] lookTones=new int[9];static bool lookToned;static readonly double[] lookDryShare=new double[4];static double lookDryPart,lookColdPart;
+        [ThreadStatic]static int[] lookTones;[ThreadStatic]static bool lookToned;[ThreadStatic]static double[] lookDryShare;[ThreadStatic]static double lookDryPart,lookColdPart;
         static void HighToneAt(double px,double py)
         {
             lookDryPart=lookColdPart=0;if(!lookToned)return;double sum=0;for(int k=0;k<4;k++)lookDryShare[k]=0;
@@ -1592,7 +1610,7 @@ namespace ParadigmRealm
         public static readonly uint FarmlandTone=Rgb(150,152,70);
         // Hex layout: the world pixel of each tile follows its place on screen and the warped point looks up the nearest centre
         // among the tile and its six neighbours, so borders and coasts meander across the six edges.
-        static bool hexCompose;
+        [ThreadStatic]static bool hexCompose;
         // World pixel of the centre of entry k of the 3 x 3 block.
         static void CentreOf(int k,int wx,int wy,out double cx,out double cy)
         {
@@ -1649,7 +1667,7 @@ namespace ParadigmRealm
         }
         public static PixelCanvas ComposeHex(int[] n9,int wx,int wy,int frame,int riverMask,int[] tones=null)
         {
-            lookToned=false;for(int k=0;k<9;k++){lookTones[k]=tones==null?-1:tones[k];if(lookTones[k]>0)lookToned=true;}lookDryPart=lookColdPart=0;
+            if(lookTones==null){lookTones=new int[9];lookDryShare=new double[4];}lookToned=false;for(int k=0;k<9;k++){lookTones[k]=tones==null?-1:tones[k];if(lookTones[k]>0)lookToned=true;}lookDryPart=lookColdPart=0;
             lookBlend=false;for(int k=0;k<9;k++){int n=n9[k];if(n>=0&&n!=n9[4]&&!IsWater(n))lookBlend=true;}
             BuildOffsets();int W=HW+2*Margin,H=HH+2*Margin;var field=new int[W*H];int ox=(wx*2+(wy&1))*HW/2-HW/2,oy=wy*HR-HH/2;
             for(int y=0;y<H;y++)for(int x=0;x<W;x++)field[y*W+x]=WarpedHexTerrain(n9,ox+x-Margin,oy+y-Margin,x-Margin-HW/2.0,y-Margin-HH/2.0);
@@ -1730,8 +1748,10 @@ namespace ParadigmRealm
         static double[] RiverDistance(PixelCanvas river)
         {
             int w=river.w,h=river.h;var d=new double[w*h];
-            for(int y=0;y<h;y++)for(int x=0;x<w;x++){double best=9;for(int dy=-8;dy<=8;dy++)for(int dx=-8;dx<=8;dx++){int qx=x+dx,qy=y+dy;if(qx<0||qy<0||qx>=w||qy>=h||(river.Get(qx,qy)>>24)==0)continue;double q=Math.Sqrt(dx*dx+dy*dy*1.6);if(q<best)best=q;}d[y*w+x]=best;}
-            return d;
+            // From the water outwards: only the river's own pixels reach out, so land far from it costs nothing (30 Dec 2026).
+            for(int i=0;i<d.Length;i++)d[i]=81;for(int y=0;y<h;y++)for(int x=0;x<w;x++)if((river.p[y*w+x]>>24)!=0){if(x>0&&x<w-1&&y>0&&y<h-1&&(river.p[y*w+x-1]>>24)!=0&&(river.p[y*w+x+1]>>24)!=0&&(river.p[(y-1)*w+x]>>24)!=0&&(river.p[(y+1)*w+x]>>24)!=0){d[y*w+x]=0;continue;}/* its own middle is never the nearest */
+                for(int dy=-8;dy<=8;dy++)for(int dx=-8;dx<=8;dx++){int qx=x+dx,qy=y+dy;if(qx<0||qy<0||qx>=w||qy>=h)continue;double q=dx*dx+dy*dy*1.6;int at=qy*w+qx;if(q<d[at])d[at]=q;}}
+            for(int i=0;i<d.Length;i++)d[i]=Math.Sqrt(d[i]);return d;
         }
         // The banks of a river tile for anything that must keep to them (RiverTown.cs): for each pixel of the tile's picture how
         // far it is from the water (0 on it, at most 9), and whether it lies on the tile.
@@ -1742,7 +1762,7 @@ namespace ParadigmRealm
             if(!riverBanks.TryGetValue(key,out d)){if(riverBanks.Count>400)riverBanks.Clear();d=RiverDistance(river);for(int y=0;y<h;y++)for(int x=0;x<w;x++){if((river.Get(x,y)>>24)!=0)d[y*w+x]=0;else if(!OnTile(hex,x,y,4))d[y*w+x]=-1;}riverBanks[key]=d;}
             return d;
         }
-        static readonly Dictionary<long,double[]> drySpots=new Dictionary<long,double[]>();
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<long,double[]> drySpots=new System.Collections.Concurrent.ConcurrentDictionary<long,double[]>();
         // The driest place on a river tile: the point farthest from the water and from the tile's edge. fx, fy are its place across
         // and down the tile picture (0..1) and room is how many pixels of dry ground lie around it.
         public static void DrySpot(bool hex,int mask,int variant,out double fx,out double fy,out double room)

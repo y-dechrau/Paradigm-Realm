@@ -56,10 +56,13 @@ public partial class World {
  bool MapTileGiven(int i){var t=tiles[i];return t.realm==0&&t.gateLink<=0;}
  // How many tiles of the home world `to` would learn from `from` (gateways are on nobody's map).
  public int MapNews(int to,int from){var kt=nations[to].known;var kf=nations[from].known;if(kt==null||kf==null)return 0;int n=0,len=Math.Min(tiles.Length,Math.Min(kt.Length,kf.Length));for(int i=0;i<len;i++)if(kf[i]&&!kt[i]&&MapTileGiven(i))n++;return n;}
+ // Counts the exchanges that showed the player new land, so that the mini-map and the globe know they are out of date.
+ [NonSerialized] public int mapsLearned;
  public bool ExchangeMaps(int a,int b){
   if(MapExchangeReason(a,b)!=""||MapExchangeRefusal(b,a)!=""||MapExchangeRefusal(a,b)!="")return false;
   var ka=(bool[])nations[a].known.Clone();var kb=(bool[])nations[b].known.Clone();int len=Math.Min(tiles.Length,Math.Min(ka.Length,kb.Length)),toA=0,toB=0;
   for(int i=0;i<len;i++){if(!MapTileGiven(i))continue;if(kb[i]&&!ka[i]){LearnTile(a,tiles[i]);toA++;}else if(ka[i]&&!kb[i]){LearnTile(b,tiles[i]);toB++;}}
+  if(toA+toB>0)ResetLinks();/* a river just learned may carry trade (TradeNetwork.cs) */if(a==0&&toA>0||b==0&&toB>0)mapsLearned++;
   Relation(a,b).mapsTurn=turn+1;AddOpinion(a,b,OpinionMods.Dealings,2);AddOpinion(b,a,OpinionMods.Dealings,2);
   if(a==0||b==0){int other=a==0?b:a,got=a==0?toA:toB,gave=a==0?toB:toA;Note("Maps exchanged with "+NationName(other)+": your map gains "+got+" tile"+(got==1?"":"s")+", theirs "+gave+".");}
   return true;}

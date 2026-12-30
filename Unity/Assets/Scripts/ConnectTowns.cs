@@ -7,7 +7,7 @@ namespace ParadigmRealm {
 // capital's network, one after another, until none is left that it can join:
 //  - it takes the town it stands in if that town is cut off, otherwise the cut-off town that costs least in walking and building;
 //  - the way runs from that town to the nearest point already joined to the capital, by the trade rules themselves
-//    (TradeNetwork.cs): existing roads, other towns and, with Sailing, your own river tiles carry trade and need nothing built,
+//    (TradeNetwork.cs): existing roads, other towns and, with Sailing, rivers carry trade and need nothing built,
 //    so the worker lays road only on the gaps between them;
 //  - only land that would count is crossed (TradeRules.RoadJoins), and never a tile where no road can be built;
 //  - it stops, and says why, when every town is joined or no way exists. Any other order to the worker ends it.
@@ -15,7 +15,7 @@ namespace ParadigmRealm {
 // pillaged road, a captured town or a loaded game needs no repair. The rivals plan their own town roads (RivalRoads.cs).
 public partial class World {
  bool RoadGround(int owner,Tile t){return t!=null&&!IsWater(t.terrain)&&!Barren(t.terrain)&&SeaOf(t)==0&&(t.oldSite==0||t.road)&&CanEnter(owner,t);}
- bool CarriesTrade(int owner,Tile t,bool sailing){return Paved(t)||sailing&&t.terrain==7&&t.owner==owner||cities.Any(c=>c.x==t.x&&c.y==t.y&&c.owner==owner);}
+ bool CarriesTrade(int owner,Tile t,bool sailing){return Paved(t)||sailing&&RiverCarries(owner,t)||cities.Any(c=>c.x==t.x&&c.y==t.y&&c.owner==owner);}
  // The cheapest way from a cut-off town to the capital's network, town first; empty when it is joined, null when there is none.
  public List<Tile> ConnectCourse(City town){
   if(town==null)return null;var net=Network(town.owner);if(net.Contains(town.y*Width+town.x))return new List<Tile>();return CourseTo(town,net,HasTech(town.owner,"sailing"));}

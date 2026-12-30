@@ -21,7 +21,7 @@ public static partial class PixelArt {
 public partial class RealmGame {
  // The map's side of the fields (FarmFields.cs). One entry for each tile looked at: its picture for the zoom last seen, painted on a
  // worker thread; until a new one is ready the one before is shown. Only what the player knows to be farmed is drawn.
- sealed class FieldShown{public double zoom;public float zoomed,began;public long shown,nextShape;/* the zoom last asked for and since when; when its last painting began; the shape on show */public FarmFields.Site site;public long sig,shape;public float due,used;public Texture2D tex;public double scale;public Task<uint[]> job;public FarmFields.Site next;public long nextSig;}
+ sealed class FieldShown{public Task<float[]> roomJob;public FarmFields.Site roomSite;public long roomShape;public double zoom;public float zoomed,began;public long shown,nextShape;/* the zoom last asked for and since when; when its last painting began; the shape on show */public FarmFields.Site site;public long sig,shape;public float due,used;public Texture2D tex;public double scale;public Task<uint[]> job;public FarmFields.Site next;public long nextSig;}
  readonly Dictionary<int,FieldShown> fields=new Dictionary<int,FieldShown>();World fieldsWorld;int[] fieldJobs=new int[1];float fieldSwept;internal int fieldsPainted,fieldsDrawn;
  void ClearFields(){foreach(var e in fields.Values)if(e.tex!=null)Destroy(e.tex);fields.Clear();farmKeepOffs.Clear();foreach(var r in farmRoadPictures.Values)if(r!=null)Destroy(r);farmRoadPictures.Clear();fieldJobs=new int[1];}
  // Level farmland: a hill's farm is terraced (HillRelief.cs), and a town or gateway has no field under it.
@@ -38,13 +38,24 @@ public partial class RealmGame {
  }
  FieldShown FieldsOf(Tile source)
  {
-  if(fieldsWorld!=world){ClearFields();fieldsWorld=world;}int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;FieldShown e;if(!fields.TryGetValue(cell,out e)){e=new FieldShown();fields[cell]=e;}e.used=now;if(now<e.due)return e;e.due=now+.6f+(cell%13)*.03f;
+  if(fieldsWorld!=world){ClearFields();fieldsWorld=world;}int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;FieldShown e;if(!fields.TryGetValue(cell,out e)){e=new FieldShown();fields[cell]=e;}e.used=now;if(e.roomJob!=null&&(e.roomJob.IsCompleted||!compositeBudgetOn))
+  {
+   var done=e.roomJob;e.roomJob=null;try{done.Wait();var laid=e.roomSite;laid.room=done.Result;e.site=laid;e.shape=e.roomShape;}catch(Exception x){Debug.LogException(x);}
+  }
+  if(!LookDue(cell,e.due,true))return e;e.due=now;
   var site=new FarmFields.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0};bool any=false;long shape=7;for(int k=0;k<7;k++){var n=k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);site.farm[k]=FieldTile(n)||HillField(n);site.road[k]=n!=null&&n.seen&&(world.Visible(n.x,n.y)?n.road:n.rememberedRoad);/* never a road built out of sight */any|=site.farm[k];shape=shape*4+(site.farm[k]?1:0)+(site.road[k]?2:0);}
-  if(!any||PixelArt.IsWater(IsoKnownTerrain(source))){e.site=null;e.sig=0;if(e.tex!=null){Destroy(e.tex);e.tex=null;}return e;}
+  if(!any||PixelArt.IsWater(IsoKnownTerrain(source))){e.site=null;e.sig=0;e.roomJob=null;if(e.tex!=null){Destroy(e.tex);e.tex=null;}return e;}
   var shut=new bool[9];for(int k=0;k<9;k++){var n=world.Step(source.x,source.y,k%3-1,k/3-1);int land=n==null?0:k==4?IsoKnownTerrain(source):IsoKnownTerrain(n);shut[k]=n!=null&&!HillField(n)&&(land<0||land==2||land==5||land==17||PixelArt.IsWater(land)||land==7&&!FieldTile(n)||n.gateLink>0);shape=shape*2+(shut[k]?1:0);}
   int river=IsoKnownTerrain(source)==7&&site.farm[6]?RiverMaskOf(source):0;shape=shape*1000003+river;
   int ore=site.farm[6]&&OreInField(source)?1+((source.x*73+source.y*151)&0x7fffffff)%6:0;shape=shape*7+ore;
-  if(e.site==null||shape!=e.shape){site.room=PixelArt.FieldRoom(shut,source.x,source.y,river);if(ore>0)site.room=OrePatch(site.room,ore-1,ResourceRegistry.Scale[source.resource],source.x*31+source.y*17,river>0||IsoKnownTerrain(source)==7?RiverOre(source):Vector2.zero);e.site=site;e.shape=shape;}return e;
+  if(e.site==null||shape!=e.shape)
+  {
+   // How much room the fields have takes some milliseconds to work out, so on the map a worker thread does it (30 Dec 2026).
+   if(e.roomJob!=null&&e.roomShape==shape)return e;int x=source.x,y=source.y;float size=ore>0?ResourceRegistry.Scale[source.resource]:0;Vector2 shift=ore>0&&(river>0||IsoKnownTerrain(source)==7)?RiverOre(source):Vector2.zero;
+   Func<float[]> room=()=>{var r=PixelArt.FieldRoom(shut,x,y,river);return ore>0?OrePatch(r,ore-1,size,x*31+y*17,shift):r;};
+   if(compositeBudgetOn){e.roomSite=site;e.roomShape=shape;e.roomJob=PaintAside(room);}else{e.roomJob=null;site.room=room();e.site=site;e.shape=shape;}
+  }
+  return e;
  }
  // Stone and ore are not ploughed over (owner, 29 Dec 2026: a lump of copper lay across the crops of a farm): the fields leave the patch
  // it stands on (DrawResourceArt) as open ground with a hedge round it, as they do a river's bank.
@@ -62,14 +73,14 @@ public partial class RealmGame {
  void DrawFields(Tile source,Rect ground)
  {
   if(Event.current.type!=EventType.Repaint)return;var e=FieldsOf(source);
-  if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{if(e.tex!=null)Destroy(e.tex);var cv=new PixelCanvas(FarmFields.Wide(e.next),FarmFields.Tallness(e.next));Array.Copy(e.job.Result,cv.p,cv.p.Length);e.tex=PixelTexture(cv);e.scale=e.next.scale;e.sig=e.nextSig;e.shown=e.nextShape;fieldsPainted++;}e.job=null;}
+  if(e.job!=null&&e.job.IsCompleted&&PaceRoom()){PaceIn(11);if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{e.tex=PictureOf(e.job.Result,FarmFields.Wide(e.next),FarmFields.Tallness(e.next),e.tex);e.scale=e.next.scale;e.sig=e.nextSig;e.shown=e.nextShape;fieldsPainted++;}e.job=null;PaceOut();}
   if(e.site==null)return;Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double k=Math.Round((b.x-a.x)/64.0*1000)/1000;if(k<=0)return;/* painted for the zoom it is seen at and drawn pixel for pixel, as the ground is; meanwhile the last one is shown (29 Dec 2026) */long sig=e.shape*31+(long)(k*1000);
   // While the zoom is moving the picture already there is stretched; it is painted anew once the zoom rests, not at every step (ChatGPT's review).
   float at=Time.realtimeSinceStartup;if(e.zoom!=k){e.zoom=k;e.zoomed=at;}bool rested=e.tex==null||e.shown!=e.shape||at-e.zoomed>.1f||at-e.began>.6f;
-  if(sig!=e.sig&&e.job==null&&rested&&Volatile.Read(ref fieldJobs[0])<16)
+  if(sig!=e.sig&&e.job==null&&rested&&PaintersFree())
   {
    var s=new FarmFields.Site{col=e.site.col,row=e.site.row,width=e.site.width,farm=e.site.farm,road=e.site.road,room=e.site.room,scale=k};var count=fieldJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;e.nextShape=e.shape;e.began=at;
-   e.job=Task.Run(()=>{try{return FarmFields.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
+   e.job=PaintAside(()=>{try{return FarmFields.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex==null)return;Vector2 mid=(a+b)/2;float w=e.tex.width,h=e.tex.height;if(Math.Abs(e.scale-k)>.0005){w=(float)(w*k/e.scale);h=(float)(h*k/e.scale);}
   float x=Mathf.Round(mid.x-(float)(FarmFields.Side*k)),y=Mathf.Round(mid.y-(float)(FarmFields.High*k));Vector2 p=FromPixels(new Vector2(x,y)),q=FromPixels(new Vector2(x+w,y+h));GUI.DrawTexture(Rect.MinMaxRect(p.x,p.y,q.x,q.y),e.tex);fieldsDrawn++;

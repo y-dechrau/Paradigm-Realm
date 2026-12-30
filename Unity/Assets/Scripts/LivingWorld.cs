@@ -3,17 +3,18 @@ using System.Collections.Generic;
 using System.Linq;
 namespace ParadigmRealm {
 // The living world (owner request, 7 Nov 2026), after RimWorld and Dwarf Fortress, in four parts; save version 34.
-//  (Governors were removed on 12 Nov 2026 at the owner's request; only rulers remain, and every city follows the priority.)
-//  1 People: every ruler and city governor is a person with two traits, stress, loyalty and corruption. Stress builds from unrest,
-//    hunger, war, debt and old wounds; at breaking point they snap (tantrums, binges, purges, melancholy). Rival governors feud.
-//    A city whose governor stays disloyal rebels and may defect to a neighbour.
+//  (Governors were removed on 12 Nov 2026 at the owner's request, and every city follows the priority. On 30 Dec 2026 the player's own
+//  ruler went too, with every ruler's stress and breakdowns: "the player is the ruler". Never bring either back.)
+//  1 People: the leader of each rival home civilisation is a person with two traits, which colour what they think of others
+//    (DiplomacyDepth.cs, LeaderMind.cs). Nobody has stress, and the player's side has no such person at all.
 //  2 Memory: cities carry permanent scars (famine, conquest) and civilisations keep generational grudges that never fade, some of
 //    them from a history written before the game begins.
 //  3 Materials: soldiers are equipped from what the city can really supply (smithies, iron, bronze), gear wears in battle, and the
 //    city that makes a breakthrough holds its blueprint: whoever captures that city learns from it.
 //  4 Living map: tiles remember their battles; a battlefield becomes a graveyard that draws pilgrims, breeds disease and draws
 //    scavengers, and a people resents whoever holds the graves of its dead.
-//  Plus imperial priorities: the ruler sets one aim, and each city carries it out only if its governor is loyal and honest enough.
+//  Plus imperial priorities: the player sets one aim, and every city carries it out.
+// stress, breakTurns and breakKind are read by nothing since 30 Dec 2026; they stay so that older saves load as they are.
 [Serializable] public class Character {public int id,owner,city=-1,traitA,traitB,stress,loyalty=60,corruption,rival=-1,breakTurns,breakKind;public string name="";
  // Save version 38 (Governors.cs): turns left to settle in (0 = settled) and the policy the governor runs.
  public int settle,policy;}
@@ -22,7 +23,7 @@ namespace ParadigmRealm {
 [Serializable] public class Artifact {public int city,tech,maker;}
 public static class LivingCatalog {
  public static readonly string[] Traits={"Ambitious","Loyal","Greedy","Honest","Paranoid","Stoic","Neurotic","Pious","Brave","Drunkard"};
- public static readonly string[] TraitTexts={"less loyal, but drives the city hard","far more loyal","takes a cut: more corruption","keeps the books clean: less corruption","stress builds every turn","stress builds half as fast","stress builds half again as fast","calmer in a city that follows a faith","war does not trouble them","more corrupt, and given to binges"};
+ public static readonly string[] TraitTexts={"envies larger realms","stands by friends","likes good trade","minds broken promises","fears a stronger army","hard to move","unsettled by others' wars","minds what faith others follow","respects a strong army","has moods"};
  public const int Ambitious=0,Loyal=1,Greedy=2,Honest=3,Paranoid=4,Stoic=5,Neurotic=6,Pious=7,Brave=8,Drunkard=9;
  static readonly string[] First={"Aldric","Berenice","Cassius","Darya","Eamon","Fenna","Gaius","Halla","Iskander","Jorunn","Kasimir","Livia","Marek","Nerys","Orsolya","Piran","Quintus","Runa","Sabine","Taro","Ulfric","Vesna","Wendel","Ximena","Yorick","Zofia","Anselm","Brigid","Corvin","Dagny","Emeric","Faustina","Gerolt","Hesper","Ilian","Junia"};
  static readonly string[] Epithets={"the Bold","the Quiet","the Fat","of the Long Road","the Younger","the Elder","Ironhand","the Wise","the Unlucky","Silvertongue","the Lame","the Fair","Oathkeeper","the Pale","the Glutton","Stormborn"};
@@ -45,39 +46,25 @@ public partial class World {
  // Looked up constantly (every content check asks), so kept in an index rebuilt whenever the list of people changes.
  [NonSerialized] Dictionary<int,Character> governorIndex,rulerIndex;[NonSerialized] int peopleIndexed=-1;[NonSerialized] Character peopleLast;
  void IndexPeople(){if(characters==null)return;var last=characters.Count>0?characters[characters.Count-1]:null;if(governorIndex!=null&&peopleIndexed==characters.Count&&peopleLast==last)return;governorIndex=new Dictionary<int,Character>();rulerIndex=new Dictionary<int,Character>();foreach(var p in characters){if(p.city>=0)governorIndex[p.city]=p;else if(!rulerIndex.ContainsKey(p.owner))rulerIndex[p.owner]=p;}peopleIndexed=characters.Count;peopleLast=last;}
- public Character Ruler(int owner){if(characters==null)return null;IndexPeople();Character p;return rulerIndex.TryGetValue(owner,out p)&&p.owner==owner&&p.city<0?p:null;}
+ // The person who leads a rival; never one for the player, who is the ruler (owner, 30 Dec 2026).
+ public Character Ruler(int owner){if(owner==0||characters==null)return null;IndexPeople();Character p;return rulerIndex.TryGetValue(owner,out p)&&p.owner==owner&&p.city<0?p:null;}
  public static bool HasTrait(Character c,int t){return c!=null&&(c.traitA==t||c.traitB==t);}
  public string TraitLine(Character c){return c==null?"":LivingCatalog.Traits[c.traitA]+", "+LivingCatalog.Traits[c.traitB];}
- Character MakePerson(int owner,int city,Random r){int a=r.Next(LivingCatalog.Traits.Length),b=r.Next(LivingCatalog.Traits.Length-1);if(b>=a)b++;var p=new Character{id=nextId++,owner=owner,city=city,traitA=a,traitB=b,stress=r.Next(10,30),loyalty=50+r.Next(25)+(a==LivingCatalog.Loyal||b==LivingCatalog.Loyal?20:0)-(a==LivingCatalog.Ambitious||b==LivingCatalog.Ambitious?10:0),name=LivingCatalog.Name(r)};characters.Add(p);return p;}
+ Character MakePerson(int owner,int city,Random r){int a=r.Next(LivingCatalog.Traits.Length),b=r.Next(LivingCatalog.Traits.Length-1);if(b>=a)b++;var p=new Character{id=nextId++,owner=owner,city=city,traitA=a,traitB=b,loyalty=50+r.Next(25)+(a==LivingCatalog.Loyal||b==LivingCatalog.Loyal?20:0)-(a==LivingCatalog.Ambitious||b==LivingCatalog.Ambitious?10:0),name=LivingCatalog.Name(r)};characters.Add(p);return p;}
  // Governors were removed (owner request, 12 Nov 2026: too unpredictable, no value). Any left in an older save are dismissed, and the
  // corruption, strikes and brewing rebellions they caused are cleared. Called on load and every turn; it does nothing once they are gone.
  internal void DismissGovernors(){
-  if(characters==null)return;if(characters.RemoveAll(p=>p==null||p.city>=0)>0){peopleIndexed=-1;governorIndex=null;}
-  foreach(var p in characters)p.rival=-1;if(cities!=null)foreach(var c in cities){c.corruption=0;c.strike=0;c.unrestTurns=0;}
+  if(characters==null)return;if(characters.RemoveAll(p=>p==null||p.city>=0||p.owner==0)>0){peopleIndexed=-1;governorIndex=null;}/* the player's own ruler of an older save goes with them (30 Dec 2026) */
+  foreach(var p in characters){p.rival=-1;p.stress=p.breakTurns=p.breakKind=0;}if(cities!=null)foreach(var c in cities){c.corruption=0;c.strike=0;c.unrestTurns=0;}
  }
- // A ruler for each home civilisation that has a city.
+ // A leader for each rival home civilisation that has a city.
  void EnsurePeople(){
   if(characters==null)characters=new List<Character>();DismissGovernors();var r=new Random(seed*13+turn*7+characters.Count);
-  for(int o=0;o<civCount;o++)if(HasPeople(o)&&cities.Any(c=>c.owner==o)&&Ruler(o)==null)MakePerson(o,-1,r);
+  for(int o=1;o<civCount;o++)if(HasPeople(o)&&cities.Any(c=>c.owner==o)&&Ruler(o)==null)MakePerson(o,-1,r);
  }
  // Once a turn for each home civilisation, before its cities work.
  void LivingTurn(int owner){
-  if(!livingWorld||!HasPeople(owner))return;EnsurePeople();MendGear(owner);var n=nations[owner];var ruler=Ruler(owner);var own=cities.Where(c=>c.owner==owner).ToList();if(own.Count==0)return;var r=new Random(seed*31+turn*101+owner);
-  int war=Enumerable.Range(0,civCount).Count(o=>o!=owner&&AtWar(owner,o));
-  // The ruler.
-  if(ruler!=null){int load=(n.arrears>0?6:0)+(war>0?3:0)+own.Count(Disorder)*2+(n.rationShort>0?4:0);Stress(ruler,load,war);if(ruler.breakTurns>0)ruler.breakTurns--;else if(ruler.stress>=85)RulerBreak(owner,ruler,r);}
-  ApplyPriority(owner);
- }
- void Stress(Character p,int load,int war){
-  if(war>0&&HasTrait(p,LivingCatalog.Brave))load-=3;if(HasTrait(p,LivingCatalog.Paranoid))load+=2;
-  if(load>0){if(HasTrait(p,LivingCatalog.Stoic))load=(load+1)/2;if(HasTrait(p,LivingCatalog.Neurotic))load=load*3/2;}
-  p.stress=Math.Max(0,Math.Min(100,p.stress+load-2));
- }
- public static readonly string[] BreakNames={"","Tantrum","Binge","Withdrawn","Purge","Melancholy","Folly"};
- void RulerBreak(int owner,Character ruler,Random r){
-  int kind=5+r.Next(2);ruler.breakKind=kind;ruler.breakTurns=6;ruler.stress=45;var n=nations[owner];
-  if(kind==5){if(owner==0)Note(ruler.name+" has fallen into a black melancholy. For six turns every city has one citizen fewer content.");}
-  else{int lost=n.gold/5;n.gold-=lost;if(owner==0){gold=n.gold;Note(ruler.name+" has spent "+lost+" gold on a palace of follies.");}}
+  if(!livingWorld||!HasPeople(owner))return;EnsurePeople();MendGear(owner);ApplyPriority(owner);
  }
  // ---------- memory ----------
  public void AddScar(City c,int scar){if(c.scars==null)c.scars=new List<int>();if(c.scars.Count<6)c.scars.Add(scar);}
@@ -105,7 +92,7 @@ public partial class World {
  void StealArtifacts(City c,int to){if(artifacts==null)return;foreach(var a in artifacts.Where(a=>a.city==c.id).ToList()){var n=nations[to];if(n.tech[a.tech]){artifacts.Remove(a);continue;}n.progress[a.tech]+=ResearchCost(a.tech,to)/2;if(to==0){if(research==a.tech)science=n.progress[a.tech];Note("In "+c.name+" your scholars found the blueprints of "+TechNames[a.tech]+": half of it is learned already.");}a.maker=to;}}
  public List<Artifact> ArtifactsIn(City c){return artifacts==null?new List<Artifact>():artifacts.Where(a=>a.city==c.id).ToList();}
  // ---------- the living map ----------
- public TileStory StoryAt(int x,int y){if(stories==null)return null;int cell=y*Width+x;return stories.Find(s=>s.cell==cell);}
+ public TileStory StoryAt(int x,int y){if(stories==null)return null;int cell=y*Width+x;foreach(var s in stories)if(s.cell==cell)return s;return null;}
  internal void RecordBattle(int x,int y,int deaths,int ownerA,int ownerB){
   if(!livingWorld)return;var t=At(x,y);if(t==null)return;if(stories==null)stories=new List<TileStory>();var s=StoryAt(t.x,t.y);if(s==null){s=new TileStory{cell=t.y*Width+t.x};stories.Add(s);}
   s.battles++;s.deaths+=deaths;s.lastTurn=turn;foreach(int o in new[]{ownerA,ownerB})if(o>=0&&deaths>0&&!s.fallen.Contains(o))s.fallen.Add(o);
@@ -120,7 +107,7 @@ public partial class World {
  int GraveLeverage(int observer,int other){if(stories==null)return 0;int n=0;foreach(var s in stories)if(Graveyard(s)&&s.fallen.Contains(observer)&&tiles[s.cell].owner==other)n++;return Math.Min(20,n*10);}
  public Tile GraveyardFor(Random r){if(stories==null)return null;var graves=stories.Where(s=>Graveyard(s)&&tiles[s.cell].owner<0).ToList();return graves.Count==0?null:tiles[graves[r.Next(graves.Count)].cell];}
  // ---------- imperial priorities ----------
- // Every city carries out the ruler's priority (governors, who could refuse, were removed on 12 Nov 2026).
+ // Every city carries out its realm's priority (governors, who could refuse, were removed on 12 Nov 2026).
  void ApplyPriority(int owner){
   int p=nations[owner].priority;if(p<=0)return;
   foreach(var c in cities.Where(a=>a.owner==owner)){
@@ -130,8 +117,8 @@ public partial class World {
   }
  }
  int CityDefender(City c){return Choices(c).Where(b=>BuildUnit(b)>=2&&!IsNaval(BuildUnit(b))&&Power[BuildUnit(b)]>0).OrderByDescending(b=>Defence[BuildUnit(b)]).DefaultIfEmpty(-1).First();}
- // The content citizens a city loses to its past and its ruler: old wounds, and a ruler's melancholy.
- public int LivingContent(City c){if(!livingWorld)return 0;int v=-(c.scars==null?0:Math.Min(2,c.scars.Count));var ruler=Ruler(c.owner);if(ruler!=null&&ruler.breakKind==5&&ruler.breakTurns>0)v--;return v;}
+ // The content citizens a city loses to its past: old wounds.
+ public int LivingContent(City c){return !livingWorld||c.scars==null?0:-Math.Min(2,c.scars.Count);}
  void StartLivingWorld(){livingWorld=true;EnsurePeople();WriteAncientHistory();}
 }
 }

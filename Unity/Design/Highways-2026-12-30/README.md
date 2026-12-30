@@ -8,7 +8,7 @@ highways, economy tested".
 ## Rules
 
 - **A road joins towns over the people's own land and over land nobody owns** (`TradeRules.RoadJoins`), unless an enemy unit stands on it.
-  Rivers still count on own land only. In the owner's save this joined four of five cut-off towns.
+  Rivers counted on own land only until later that day (`Map-Speed-2026-12-30`). In the owner's save this joined four of five cut-off towns.
 - **Roads are free to keep**, bridges too.
 - **A highway** (`Highways.cs`, `Tile.highway`, Worker job 7) is a road the player chooses to make one, from Engineering, in 2 turns a tile.
   - It costs 1 gold a turn for a tile and 2 for a bridge. The land's owner pays; on land nobody owns, its builder.

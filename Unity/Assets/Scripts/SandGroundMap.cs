@@ -53,22 +53,22 @@ public partial class RealmGame {
  // The kind of ground of a tile being drawn. For a hill or a mountain it is worked out no oftener than its picture is looked to.
  int GroundKindNow(Tile source)
  {
-  int t=IsoKnownTerrain(source);if(t!=2&&t!=5)return GroundKindOf(source);SandShown e;if(sandsWorld==world&&sands.TryGetValue(source.y*world.Width+source.x,out e)&&e.kind>=0&&Time.realtimeSinceStartup<e.due)return e.kind;return GroundKindOf(source);
+  int t=IsoKnownTerrain(source);if(t!=2&&t!=5)return GroundKindOf(source);SandShown e;if(sandsWorld==world&&sands.TryGetValue(source.y*world.Width+source.x,out e)&&e.kind>=0&&e.due>0&&!LookTurn(source.y*world.Width+source.x))return e.kind;return GroundKindOf(source);
  }
  // Whether the painted ground covers the whole of this tile. The old picture beneath is not drawn then: its stepped edge reached a little
  // over the tile above and showed on farms there as a row of dots (29 Dec 2026).
- bool GroundWhole(Tile source){SandShown e;return sandsWorld==world&&sands.TryGetValue(source.y*world.Width+source.x,out e)&&e.tex!=null&&e.whole&&e.job==null;/* one being repainted may be about to show a shore */}
+ bool GroundWhole(Tile source){SandShown e;return sandsWorld==world&&sands.TryGetValue(source.y*world.Width+source.x,out e)&&e.tex!=null&&e.whole&&(e.job==null||e.shut==0);/* one being repainted may be about to show a shore, if there is one */}
  void DrawSand(Tile source,Rect ground)
  {
   if(Event.current.type!=EventType.Repaint)return;int mine=GroundKindNow(source);if(mine<0&&(!PixelArt.IsWater(IsoKnownTerrain(source))||PixelArt.Skin==2))return;bool stream=IsoKnownTerrain(source)==7,painted=stream&&PixelArt.Skin!=2;/* the Depths keep the old river, which is part of the ground beneath: the turf ends at its banks */int own=stream&&!painted?RiverMaskOf(source):0;if(sandsWorld!=world){ClearSands();sandsWorld=world;}
   int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;SandShown e;if(!sands.TryGetValue(cell,out e)){e=new SandShown();sands[cell]=e;}e.used=now;
-  if(now>=e.due){e.due=now+.6f+(cell%13)*.03f;e.kind=mine;e.shut=GroundLook(source,mine,out e.lands);e.round=0;if(e.lands!=null)foreach(int k in e.lands)e.round=e.round*17+k+1;}
-  if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{if(e.tex!=null)Destroy(e.tex);var cv=new PixelCanvas(SandGround.Wide(e.next),SandGround.Tallness(e.next));Array.Copy(e.job.Result,cv.p,cv.p.Length);e.tex=PixelTexture(cv);e.whole=e.next.room==null&&e.next.ends==null&&e.next.kind>=0;e.scale=e.next.scale;e.sig=e.nextSig;sandsPainted++;}e.job=null;}
+  if(LookDue(cell,e.due)){PaceIn(12);e.due=now;e.kind=mine;e.shut=GroundLook(source,mine,out e.lands);e.round=0;if(e.lands!=null)foreach(int k in e.lands)e.round=e.round*17+k+1;PaceOut();}if(e.due<=0)return;/* its turn has not come yet */
+  if(e.job!=null&&e.job.IsCompleted&&PaceRoom()){PaceIn(11);if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{e.tex=PictureOf(e.job.Result,SandGround.Wide(e.next),SandGround.Tallness(e.next),e.tex);e.whole=e.next.room==null&&e.next.ends==null&&e.next.kind>=0;e.scale=e.next.scale;e.sig=e.nextSig;sandsPainted++;}e.job=null;PaceOut();}
   Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;long sig=((e.shut+1L)*1000003+(long)(scale*1000))*31+mine+own*37L+e.round*7368787L;
-  if(sig!=e.sig&&e.job==null&&Volatile.Read(ref sandJobs[0])<16)
+  if(sig!=e.sig&&e.job==null&&PaintersFree())
   {
    if(mine<0&&e.lands==null){if(e.tex!=null){Destroy(e.tex);e.tex=null;}e.sig=sig;return;}/* open water */var s=new SandGround.Site{skin=PixelArt.Skin,kind=mine,river=own,col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale,lands=e.lands};int shut=e.shut;var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
-   e.job=Task.Run(()=>{try{GroundRoom(s,shut);return SandGround.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
+   e.job=PaintAside(()=>{try{GroundRoom(s,shut);return SandGround.Paint(s);}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex!=null&&(!painted||RiverReady(cell)))
   {

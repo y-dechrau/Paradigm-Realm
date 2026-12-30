@@ -7,14 +7,14 @@ namespace ParadigmRealm {
 // civilisation is prospering, where it is weak, how it compares with the powers it knows, what to consider doing, and what
 // is remembered. Six pages: Overview, Society, Economy, Military, The Court, Chronicles. Everything the old page showed is
 // still here; nothing in the rules changed.
-// Every figure comes from the rules' own functions (StatsFor, Yield, BudgetDetail, FoodBalance, ResearchTurns, Ruler,
+// Every figure comes from the rules' own functions (StatsFor, Yield, BudgetDetail, FoodBalance, ResearchTurns,
 // GrudgePenalty's rule) and every trend from World.realmHistory (RealmHistory.cs). Nothing is invented:
 //  - Advisers are fixed rules over those figures (BuildAdvice). Each says what it sees, shows the figure, and offers the
 //    screen where something can be done; none acts for the player.
 //  - Other civilisations: nothing is compared until one is met. After that, civil figures are what the old page showed
 //    (your place among those met, the best and the average), now marked as estimates and rounded. Foreign soldiers are
 //    counted only where the player's people can see them this turn; total foreign army strength is never shown.
-//  - The ruler's stress is explained with the same sums LivingTurn uses; traits that do nothing to a ruler say so.
+//  - The player is the ruler: no other person stands for them here, and nobody has stress (owner, 30 Dec 2026).
 //  - Imperial directives are the existing six priorities under the brief's names; each card states what ApplyPriority does.
 public partial class RealmGame {
  static readonly string[] RealmTabs={"Overview","Society","Economy","Military","The Court","Chronicles"};
@@ -35,7 +35,7 @@ public partial class RealmGame {
  // How a foreign figure stands beside ours, in words: a rough measure, never the figure itself (no count of another realm's
  // cities, gold or learning is given away; ChatGPT's review, 12 Dec 2026).
  static string Measure(long theirs,long ours){if(theirs==ours)return "level with ours";double r=ours<=0?99:theirs/(double)ours;return r<.45?"far below ours":r<.87?"below ours":r<1.15?"about level with ours":r<1.6?"somewhat above ours":r<2.5?"about twice ours":"far above ours";}
- // Everyone the realm is at war with, by the rule the ruler's stress uses; a people not yet met is not named.
+ // Everyone the realm is at war with; a people not yet met is not named.
  List<int> RealmWars(){return Enumerable.Range(1,Math.Max(0,world.civCount-1)).Where(o=>world.AtWar(0,o)).ToList();}
  string KnownName(int o){return o>=0&&o<world.met.Length&&world.met[o]?world.NationName(o):"a people not yet met";}
  void RealmRefresh(){
@@ -98,10 +98,8 @@ public partial class RealmGame {
   if(world.research<0){if(world.AvailableTech().Count>0)Add("Scholar",10,80,KitWarn,"Our scholars have been given nothing to study.","Science "+me.science+" a turn; no research is chosen.","Choose research",research);else Add("Scholar",10,5,KitGood,learned,"Nothing more can be studied at present.");}
   else{int t=world.ResearchTurns(world.research,0);Add("Scholar",10,t<0?70:15,t<0?KitWarn:KitGood,t<0?"Our scholars study "+World.TechNames[world.research]+", but no science is coming in.":learned,World.TechNames[world.research]+(t<0?": no forecast":" in "+Several(t,"turn"))+"; science "+me.science+" a turn.","Open research",research);}
   // The chancellor.
-  var riots=own.Where(world.Disorder).ToList();var ruler=world.livingWorld?world.Ruler(0):null;
+  var riots=own.Where(world.Disorder).ToList();
   if(riots.Count>0)Add("Chancellor",33,88,KitBad,(riots.Count==1?"One city is":riots.Count+" cities are")+" in disorder.",NamesOf(riots.Select(c=>c.name))+". Approval across the realm "+me.approval+"%.","Open the cities",cities);
-  else if(ruler!=null&&ruler.breakTurns>0)Add("Chancellor",15,80,KitBad,ruler.name+" has broken under the strain: "+World.BreakNames[ruler.breakKind].ToLower()+", for "+Several(ruler.breakTurns,"more turn")+".",ruler.breakKind==5?"While it lasts, every city has one citizen fewer content.":"A fifth of the treasury was spent when it began.","Open the Court",()=>{realmTab=4;});
-  else if(ruler!=null&&ruler.stress>=60)Add("Chancellor",15,55,KitWarn,ruler.name+" is under great strain.","Stress "+ruler.stress+" of 100. At 85 a ruler breaks down for six turns.","Open the Court",()=>{realmTab=4;});
   else Add("Chancellor",31,5,KitGood,"The realm is in good order.","No city in disorder. Approval "+me.approval+"%.");
   return list.OrderByDescending(a=>a.weight).ToList();
  }
@@ -254,15 +252,6 @@ public partial class RealmGame {
   if(scroll)GUI.EndScrollView();
   KitText(new Rect(x,a.height-48,w,48),"Only soldiers our people can see this turn are counted, so each figure is the least they may have. Their true strength is not known.",kitSmall,KitMuted);
  }
- // The same sums LivingTurn and Stress use, in words; change is what next turn brings if nothing else changes.
- List<string> StressCauses(Character p,out int change){
-  var n=world.nations[0];int war=Enumerable.Range(0,world.civCount).Count(o=>o!=0&&world.AtWar(0,o)),riots=world.cities.Count(c=>c.owner==0&&world.Disorder(c));var list=new List<string>();int load=0;
-  if(n.arrears>0){load+=6;list.Add("+6   debts unpaid");}if(war>0){load+=3;list.Add("+3   the realm is at war");}if(riots>0){load+=riots*2;list.Add("+"+riots*2+"   "+Several(riots,"city")+" in disorder");}if(n.rationShort>0){load+=4;list.Add("+4   rations are short");}
-  if(war>0&&World.HasTrait(p,LivingCatalog.Brave)){load-=3;list.Add("-3   brave: war troubles them less");}if(World.HasTrait(p,LivingCatalog.Paranoid)){load+=2;list.Add("+2   paranoid");}
-  if(load>0){if(World.HasTrait(p,LivingCatalog.Stoic)){int was=load;load=(load+1)/2;list.Add("-"+(was-load)+"   stoic: troubles weigh half as much");}if(World.HasTrait(p,LivingCatalog.Neurotic)){int was=load;load=load*3/2;list.Add("+"+(load-was)+"   neurotic: troubles weigh half again as much");}}
-  list.Add("-2   a turn's rest");change=load-2;return list;
- }
- static string RulerTraitEffect(int trait){return trait==LivingCatalog.Paranoid?"Adds 2 stress every turn.":trait==LivingCatalog.Stoic?"Troubles weigh half as much on them.":trait==LivingCatalog.Neurotic?"Troubles weigh half again as much on them.":trait==LivingCatalog.Brave?"War troubles them less: 3 less stress a turn while at war.":"Changes nothing about how they rule.";}
  void SetDirective(int pick){var me=world.nations[0];if(pick<0||pick>=DirectiveNames.Length||pick==me.priority)return;me.priority=pick;status="Imperial directive: "+DirectiveNames[pick]+".";}
  string DirectiveText(int i){
   string walls=world.BuildNameFor(0,9),granary=world.BuildNameFor(0,7),library=world.BuildNameFor(0,8),market=world.BuildNameFor(0,31);
@@ -274,26 +263,15 @@ public partial class RealmGame {
    case 5:return "Every city turns to commerce. A city whose building line stands empty begins a "+market+" if it can build one.";
    default:return "Each city keeps the focus it has and nothing is chosen for it.";}
  }
+ // The aim the player sets for the whole realm. (A person called the ruler, with stress and breakdowns, stood beside this until 30 Dec 2026;
+ // the owner had it taken out: "the player is the ruler".)
  void RealmCourt(Rect a){
-  if(!world.livingWorld){KitText(new Rect(0,0,a.width,60),"This game was begun before rulers and their courts were part of the realm, so there is nothing to show here.",kitBody,KitMuted);return;}
-  var me=world.nations[0];var ruler=world.Ruler(0);
-  KitHeading(new Rect(0,0,404,24),"The ruler");var box=new Rect(0,30,404,a.height-30);KitBox(box,KitPanel,KitEdge);KitCorners(box);
-  if(ruler==null)KitText(new Rect(16,44,372,40),"No ruler sits the throne.",kitBody,KitMuted);
-  else{
-   DrawIcon(15,new Rect(16,44,52,52));KitText(new Rect(80,42,310,34),ruler.name,kitValue,KitIvory,14);KitText(new Rect(80,76,310,20),"Ruler of "+world.NationName(0),kitLine,KitMuted);
-   float y=112;foreach(int trait in new[]{ruler.traitA,ruler.traitB}){KitText(new Rect(16,y,372,22),LivingCatalog.Traits[trait],kitName,KitGold);KitText(new Rect(16,y+22,372,20),RulerTraitEffect(trait),kitLine,KitMuted);y+=48;}
-   y+=4;KitPair(new Rect(16,y,372,22),"Stress",ruler.stress+" of 100",ruler.stress>=60?KitBad:ruler.stress>=35?KitWarn:KitGood);y+=26;
-   KitMeter(new Rect(16,y,372,12),ruler.stress/100f,ruler.stress>=60?KitBad:ruler.stress>=35?KitWarn:KitGood,.85f);y+=20;
-   KitText(new Rect(16,y,372,36),ruler.breakTurns>0?World.BreakNames[ruler.breakKind]+" for "+Several(ruler.breakTurns,"more turn")+": "+(ruler.breakKind==5?"every city has one citizen fewer content.":"a fifth of the treasury was spent when it began."):"At 85 a ruler breaks down for six turns: melancholy (every city has one citizen fewer content) or folly (a fifth of the treasury spent).",kitSmall,ruler.breakTurns>0?KitBad:KitMuted);y+=44;
-   KitText(new Rect(16,y,372,18),"What weighs on them each turn",kitLabel,KitGold);y+=22;int change;var causes=StressCauses(ruler,out change);
-   foreach(var line in causes){KitText(new Rect(16,y,372,20),line,kitLine,line.StartsWith("+")?KitBad:KitGood);y+=21;}
-   y+=4;KitText(new Rect(16,y,372,22),"Next turn: "+(change==0?"no change":ruler.stress+change<=0?"falls to 0":ruler.breakTurns==0&&ruler.stress+change>=85?"reaches "+Math.Min(100,ruler.stress+change)+" and they break down; stress then returns to 45":"stress "+Signed(change)+", to "+Math.Min(100,ruler.stress+change))+", if nothing else changes.",kitLine,change>0?KitWarn:KitIvory);y+=28;
-   if(box.yMax-y>40)KitText(new Rect(16,y,372,box.yMax-y-8),"Paying debts, ending wars, calming cities and feeding the army take those weights away.",kitSmall,KitMuted);
-  }
-  float x=428,w=a.width-428,cw=(w-12)/2f,ch=126;KitHeading(new Rect(x,0,w,24),"Imperial directive");
-  for(int i=0;i<6;i++){var r=new Rect(x+(i%2)*(cw+12),30+(i/2)*(ch+10),cw,ch);realmDirectiveRects[i]=r;if(KitCard(r,Icon(DirectiveIcons[i]),DirectiveNames[i],DirectiveText(i),me.priority==i,DirectiveTags[i]))SetDirective(i);}
-  float y2=30+3*(ch+10)+2;
-  KitText(new Rect(x,y2,w,a.height-y2),"A directive sets every city's focus again each turn, including cities you manage by hand, and fills only a line that stands empty: work already chosen or waiting is never replaced. It costs nothing and can be changed at any time. Returning to Local Autonomy leaves each city's focus as the directive last set it.",kitSmall,KitMuted);
+  if(!world.livingWorld){KitText(new Rect(0,0,a.width,60),"This game was begun before imperial directives were part of the realm, so there is nothing to show here.",kitBody,KitMuted);return;}
+  var me=world.nations[0];float gap=14,cw=(a.width-gap)/2f,ch=146;KitHeading(new Rect(0,0,a.width,24),"Imperial directive");
+  KitText(new Rect(0,30,a.width,24),"One aim for the whole realm. It costs nothing and can be changed at any time.",kitLine,KitIvory);
+  for(int i=0;i<6;i++){var r=new Rect((i%2)*(cw+gap),62+(i/2)*(ch+gap),cw,ch);realmDirectiveRects[i]=r;if(KitCard(r,Icon(DirectiveIcons[i]),DirectiveNames[i],DirectiveText(i),me.priority==i,DirectiveTags[i]))SetDirective(i);}
+  float y=62+3*(ch+gap);
+  KitText(new Rect(0,y,a.width,a.height-y),"A directive sets every city's focus again each turn, including cities you manage by hand, and fills only a line that stands empty: work already chosen or waiting is never replaced. Returning to Local Autonomy leaves each city's focus as the directive last set it.",kitSmall,KitMuted);
  }
  void RealmChronicles(Rect a){
   KitHeading(new Rect(0,0,684,24),"The realm over time");DrawTrend(new Rect(0,30,684,322));

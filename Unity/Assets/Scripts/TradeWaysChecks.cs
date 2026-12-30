@@ -13,7 +13,7 @@ public static class TradeWaysChecks {
   // A spur of road that leads nowhere, off the middle of the way.
   var mid=between[between.Count/2];Func<Tile,IEnumerable<Tile>> round=t=>Enumerable.Range(0,6).Select(k=>w.Step(t.x,t.y,World.HexDi[k],World.HexDj[k])).Where(n=>n!=null);
   var spur=round(mid).FirstOrDefault(n=>!between.Contains(n)&&at(n)!=cell(a)&&at(n)!=cell(b)&&round(n).Count(m=>between.Contains(m)||at(m)==cell(a)||at(m)==cell(b))<=2);if(spur!=null){spur.owner=0;spur.road=true;}w.ResetLinks();
-  Func<Dictionary<int,int>> known=()=>{var d=new Dictionary<int,int>();foreach(var t in w.tiles)if(w.Paved(t)||t.terrain==7&&t.owner>=0)d[at(t)]=t.owner*2+(w.Paved(t)?1:0);return d;};
+  Func<Dictionary<int,int>> known=()=>{var d=new Dictionary<int,int>();foreach(var t in w.tiles)if(w.Paved(t)||t.terrain==7)d[at(t)]=t.owner*2+(w.Paved(t)?1:0);return d;};
   Action<List<TradeWay>,string> whole=(l,when)=>{foreach(var line in l)for(int i=1;i<line.cells.Count;i++)check(round(w.tiles[line.cells[i-1]]).Any(n=>at(n)==line.cells[i]),"trade lines: every step of a line goes to the next tile "+when);};
   var ways=w.FindTradeWays(known(),0);var joined=ways.Where(l=>l.joined).ToList();whole(ways,"by road");
   check(joined.Count==1&&joined[0].cells[0]==cell(a)&&joined[0].cells.Last()==cell(b),"trade lines: one line runs from the capital to its joined town ("+joined.Count+")");
@@ -24,6 +24,8 @@ public static class TradeWaysChecks {
   // A river carries the line only with Sailing.
   foreach(var t in between){t.road=false;t.terrain=7;}if(spur!=null)spur.road=false;w.ResetLinks();check(!w.FindTradeWays(known(),0).Any(l=>l.joined),"trade lines: a river joins nothing before Sailing");
   w.nations[0].tech[TechnologyCatalog.Index("sailing")]=true;w.tech=w.nations[0].tech;w.ResetLinks();{var l=w.FindTradeWays(known(),0);whole(l,"by river");check(l.Count(x=>x.joined)==1&&!l.Any(x=>!x.joined),"trade lines: with Sailing the river is one line, and no river is another road");}
+  // Over land nobody owns too, as the rules have it.
+  foreach(var t in between){t.owner=-1;w.nations[0].known[at(t)]=true;}w.ResetLinks();{var l=w.FindTradeWays(known(),0);whole(l,"by river over unclaimed land");check(l.Count(x=>x.joined)==1,"trade lines: a river over unclaimed land carries the line");}
  }
 }
 }

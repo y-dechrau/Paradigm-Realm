@@ -39,7 +39,7 @@ namespace ParadigmRealm
         Matrix4x4 wideMatrix=Matrix4x4.identity,centredMatrix=Matrix4x4.identity;
         void Wide(){GUI.matrix=wideMatrix;centredNow=false;}
         void Centred(){GUI.matrix=centredMatrix;centredNow=true;}
-        void OnGUI(){if(Event.current.type!=EventType.Layout&&Event.current.type!=EventType.Repaint)FreezeWatch.Where(Event.current.type+" at "+Event.current.mousePosition+" on "+(cityScreen?"city screen":researchScreen?"research":detailsScreen!=""?detailsScreen:mainMenu?"main menu":"map")+(turnRunning?" during End Turn":"")+", turn "+(world!=null?world.turn:0));guiClock.Start();guiPasses++;try{if(!DrawStill()){if(tutorialGame&&Event.current.type==EventType.Repaint)tutMarks.Clear();DrawInterface();if(tutorialGame)DrawTutorialGame();}}finally{guiClock.Stop();mapClock.Stop();hudClock.Stop();}}
+        void OnGUI(){if(Event.current.type!=EventType.Layout&&Event.current.type!=EventType.Repaint)FreezeWatch.Where(Event.current.type+" at "+Event.current.mousePosition+" on "+(cityScreen?"city screen":researchScreen?"research":detailsScreen!=""?detailsScreen:mainMenu?"main menu":"map")+(turnRunning?" during End Turn":"")+", turn "+(world!=null?world.turn:0));guiClock.Start();guiPasses++;NoteHudAsk(Event.current);try{if(!DrawStill()){if(tutorialGame&&Event.current.type==EventType.Repaint)tutMarks.Clear();DrawInterface();if(tutorialGame)DrawTutorialGame();}}finally{Lap.End();guiClock.Stop();mapClock.Stop();hudClock.Stop();}}
         void DrawInterface()
         {
             if(world!=null)world.EndVisibilityCache();compositeBudgetOn=false;SyncLandSkin();

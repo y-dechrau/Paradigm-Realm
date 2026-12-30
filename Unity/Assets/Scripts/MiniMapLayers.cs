@@ -30,7 +30,7 @@ public partial class RealmGame {
  static Color MiniWater{get{return MiniSea;}}static Color MiniWild{get{return MiniLand;}}
  // Before the minimap is painted: which city each owned tile belongs to (the nearest of its owner's), for the religion layer.
  void PrepareMiniLayer(){
-  miniCityLand.Clear();tradeKnown.Clear();tradeHigh.Clear();if(MiniLayer!=2)return;var best=new Dictionary<int,int>();
+  miniCityLand.Clear();tradeKnown.Clear();tradeHigh.Clear();tradeLaid.Clear();if(MiniLayer!=2)return;var best=new Dictionary<int,int>();
   foreach(var c in world.cities){var ct=world.At(c.x,c.y);if(ct==null||ct.realm!=viewRealm)continue;int r=world.TerritoryRadius(c)+1;
    for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){var t=world.StepIn(c.x,c.y,dx,dy,r);if(t==null||t.owner!=c.owner)continue;int d=world.Distance(c.x,c.y,t.x,t.y);if(d>r)continue;int cell=t.y*world.Width+t.x;int had;
     if(!best.TryGetValue(cell,out had)||d<had){best[cell]=d;miniCityLand[cell]=c;}}}
@@ -43,7 +43,7 @@ public partial class RealmGame {
   switch(MiniLayer){
    case 2:{if(t.owner<0)return water?MiniWater:MiniWild;City c;return miniCityLand.TryGetValue(cell,out c)?FaithColour(c.religion>=0?c.religion:-1):new Color(.55f,.55f,.58f);}
    case 3:{var basic=water?Dim(MiniWater,.8f):t.owner>=0?Dim(Color.Lerp(NationInk(t.owner),terrain,.5f),.55f):Dim(terrain,.45f);
-    if(world.Paved(t)||t.terrain==7&&t.owner>=0)tradeKnown[cell]=t.owner*2+(world.Paved(t)?1:0);if(world.HighwayGround(t))tradeHigh.Add(cell);/* drawn over the land as smooth lines, TradeWays.cs */
+    if(world.Paved(t)||t.terrain==7)tradeKnown[cell]=t.owner*2+(world.Paved(t)?1:0);if(world.HighwayGround(t))tradeHigh.Add(cell);if(world.HighwayHere(t))tradeLaid.Add(cell);/* drawn over the land as smooth lines, TradeWays.cs */
     return basic;}
    case 4:{if(t.owner<0)return water?MiniWater:MiniWild;return Color.Lerp(MiniUnknown,DiplomacyInk(t.owner),.7f);}
    case 5:return water?Dim(MiniWater,.8f):t.owner>=0?Dim(Color.Lerp(NationInk(t.owner),terrain,.6f),.5f):Dim(terrain,.45f);
@@ -61,17 +61,20 @@ public partial class RealmGame {
   if(a==Attitudes.Wary||a==Attitudes.Threatened||a==Attitudes.Domineering)return InkWary;return InkNeutral;
  }
  // Marks painted over the land: trade routes, and units on the Military layer. unit: the picture's pixels to one unit of the screen.
- void PaintMiniOverlay(Color32[] pixels,int tw,int th,float scale,float rowPixels,int top,float x0,float y0,float unit){
-  if(MiniLayer==3)PaintTradeLines(pixels,tw,th,scale,rowPixels,x0,y0,unit);
-  if(MiniLayer!=5)return;
-  Action<int,int,int,Color32> dot=(x,y,r,ink)=>{int cx=Mathf.FloorToInt((x+.5f+MiniShift(y)-x0)*scale),cy=th-1-Mathf.FloorToInt((y-top+.5f-y0)*rowPixels);for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;int qx=cx+dx,qy=cy+dy;if(qx<0||qy<0||qx>=tw||qy>=th)continue;pixels[qy*tw+qx]=ink;}};
-  int r0=Mathf.Clamp((int)(scale/2)+1,1,6);
+ // On a worker thread, from the sheet alone.
+ static void PaintMiniOverlay(MiniSheet s,Color32[] pixels,int tw,int th,float scale,float rowPixels,float x0,float y0,float unit){
+  var g=s.ground;if(s.lines!=null)PaintTradeLines(g,s.lines,pixels,tw,th,scale,rowPixels,x0,y0,unit);
+  if(s.dots==null)return;int r0=Mathf.Clamp((int)(scale/2)+1,1,6);
+  foreach(var d in s.dots)foreach(int k in g.wrap?new[]{-1,0,1}:new[]{0}){int r=r0+d.more,cx=Mathf.FloorToInt((d.x+k*g.W+.5f+g.Shift(d.y)-x0)*scale),cy=th-1-Mathf.FloorToInt((d.y-g.top+.5f-y0)*rowPixels);if(cx<-r||cx>=tw+r)continue;
+   for(int dy=-r;dy<=r;dy++)for(int dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;int qx=cx+dx,qy=cy+dy;if(qx<0||qy<0||qx>=tw||qy>=th)continue;pixels[qy*tw+qx]=d.ink;}}}
+ List<MiniDot> MiniUnitDots(){
+  var dots=new List<MiniDot>();Action<int,int,int,Color32> dot=(x,y,more,ink)=>dots.Add(new MiniDot{x=x,y=y,more=more,ink=ink});
   foreach(var u in world.units){var t=world.At(u.x,u.y);if(t==null||t.realm!=viewRealm||!(u.owner==0||world.Visible(u.x,u.y)))continue;
-   Color ink=u.owner==0?InkYou:world.AtWar(0,u.owner)?InkWar:NationInk(u.owner);if(World.Power[u.type]==0)ink=Color.Lerp(ink,Color.white,.45f);dot(u.x,u.y,r0,ink);}
+   Color ink=u.owner==0?InkYou:world.AtWar(0,u.owner)?InkWar:NationInk(u.owner);if(World.Power[u.type]==0)ink=Color.Lerp(ink,Color.white,.45f);dot(u.x,u.y,0,ink);}
   if(world.barbarians&&viewRealm==0){
-   if(world.camps!=null)foreach(var c in world.camps)if(c.seen||world.Visible(c.x,c.y)){dot(c.x,c.y,r0+1,new Color32(30,10,8,255));dot(c.x,c.y,r0,new Color32(150,30,24,255));}
-   if(world.raiders!=null)foreach(var r in world.raiders)if(world.Visible(r.x,r.y))dot(r.x,r.y,r0,new Color32(150,30,24,255));}
- }
+   if(world.camps!=null)foreach(var c in world.camps)if(c.seen||world.Visible(c.x,c.y)){dot(c.x,c.y,1,new Color32(30,10,8,255));dot(c.x,c.y,0,new Color32(150,30,24,255));}
+   if(world.raiders!=null)foreach(var r in world.raiders)if(world.Visible(r.x,r.y))dot(r.x,r.y,0,new Color32(150,30,24,255));}
+  return dots;}
  // Drawn inside the mini-map's group, so it is clipped to it.
  void DrawMiniTrade(Rect drawn){
   // Trade: dotted gold lines from your capital to your commercial-pact partners' capitals that you have seen.

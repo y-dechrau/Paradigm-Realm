@@ -40,7 +40,12 @@ public static class RoadsChecks {
   }
   if(seen.Count!=PixelArt.RoadEras)throw new Exception("each age has its own road ("+seen.Count+")");
  }
- public static void Run(){Sharp();
+ // The quick measure (block by block) gives the picture that measuring every point of the road does.
+ static void Quick()
+ {
+  int F=PixelArt.RoadFine;try{foreach(int mask in new[]{1,9,18,21,63})for(int high=0;high<=64;high+=high==0?mask:Math.Max(1,64-mask)){PixelArt.ForgetRoads();var quick=PixelArt.HexRoad(mask,mask%6,mask%4,F,high);PixelArt.ForgetRoads();PixelArt.RoadPlainly=true;var plain=PixelArt.HexRoad(mask,mask%6,mask%4,F,high);PixelArt.RoadPlainly=false;if(!quick.p.SequenceEqual(plain.p))throw new Exception("a road measured quickly is the same road ("+mask+", highway "+high+")");}}finally{PixelArt.RoadPlainly=false;PixelArt.ForgetRoads();}
+ }
+ public static void Run(){Sharp();Quick();
   // 1. Caravans keep to the roads, and a town with no road to another town builds none.
   {City cap,town;var w=TwoTowns(out cap,out town,401);Check(w!=null,"two towns could be founded for the test");
    Check(!w.RoadToAnotherTown(cap)&&!w.RoadToAnotherTown(town),"with no road neither town leads to the other");

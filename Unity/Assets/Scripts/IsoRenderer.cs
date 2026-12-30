@@ -62,7 +62,7 @@ namespace ParadigmRealm
         Texture2D IsoPicture(int kind,int a,int b)
         {
             bool hexShape=world!=null&&world.Hex;long key=((long)(kind+(hexShape?64:0))<<40)|((long)a<<8)|(long)b;Texture2D tex;
-            if(isoPictures.TryGetValue(key,out tex))return tex;
+            if(isoPictures.TryGetValue(key,out tex))return tex;PixelCanvas laid=null;if(kind==11&&!HexRoadAside(a,b,out laid))return null;
             // Supplied art (Resources/Sprites, e.g. from SpriteCook) replaces the drawn pictures; see Design/ART-SLOTS.md.
             // Cloud puffs carry their variant in a (cloud-V); the other slots in b.
             // Hills use the drawn mounds rather than the supplied boulder picture (owner request); the file is kept.
@@ -76,7 +76,7 @@ namespace ParadigmRealm
             PixelCanvas cv=null;
             if(kind==1)cv=PixelArt.Sprite(a,b);else if(kind==6)cv=PixelArt.Hamlet(a,b);else if(kind==7)cv=PixelArt.PortSprite();else if(kind==8)cv=PixelArt.HudIcon(a);else if(kind==9)cv=PixelArt.CloudPuff(a);else if(kind==2)cv=PixelArt.Farm(a);else if(kind==3)cv=PixelArt.Road(a,b&7,b>>3);else if(kind==5)cv=PixelArt.ResourceIcon(a);else if(kind==15)cv=PixelArt.HexBorder(a,b==1,b==2);else cv=PixelArt.Misc(a);
             // Tile-shaped overlays (farms, roads, borders, selection, unexplored) are drawn as diamonds in the diagonal view.
-            if(kind==10)cv=PixelArt.HexEdge(a);else if(kind==11)cv=PixelArt.HexRoad(a&63,b&7,b>>3,PixelArt.RoadFine,a>>6);else if(kind==12)cv=PixelArt.AnimalSprite(a);else if(kind==13)cv=PixelArt.GateClearing(a);else if(kind==14)cv=PixelArt.GateOvergrowth(a);
+            if(kind==10)cv=PixelArt.HexEdge(a);else if(kind==11)cv=laid;else if(kind==12)cv=PixelArt.AnimalSprite(a);else if(kind==13)cv=PixelArt.GateClearing(a);else if(kind==14)cv=PixelArt.GateOvergrowth(a);
             else if(kind==15){}// a tile's whole border, smooth (PixelArt.HexBorder): a is the mask of frontier edges, b 1 the selection outline
             else if(cv!=null&&(kind==2||kind==3||kind==4&&(a<=6||a==9)))cv=hexShape?PixelArt.ToHex(cv):PixelArt.ToDiamond(cv);
             // Icons are drawn at four times their design size and sprites at twice, so they stay sharp on large screens.
@@ -87,7 +87,7 @@ namespace ParadigmRealm
         {LookRangesForget();ClearReliefs();groundTones.Clear();
             // Supplied art (spriteSlots) is a loaded asset shared by the cache, so only the drawn pictures are destroyed.
             foreach(var t in isoTiles.Values)Destroy(t);foreach(var t in isoPictures.Values)if(t!=null&&!spriteSlots.ContainsValue(t))Destroy(t);
-            isoTiles.Clear();isoTileOrder.Clear();isoPictures.Clear();isoShown.Clear();
+            isoTiles.Clear();isoTileOrder.Clear();isoPictures.Clear();isoShown.Clear();ForgetGround();
         }
         // The ground rectangle of a tile centred at (sx,sy), the selection outline, and the road picture for a tile.
         Rect TileRect(float sx,float sy,float s){if(!world.Hex)return new Rect(sx-32*s,sy-PixelArt.DH/2*s,64*s,PixelArt.DH*s);float h=PixelArt.HH*s;return new Rect(sx-32*s-.5f,sy-h/2-.5f,64*s+1,h+1);}// a pixel of overlap, so rounding leaves no dark seam between hexes
@@ -120,7 +120,7 @@ namespace ParadigmRealm
             // Where river and road leave by the same side into another river tile, the road steps aside along that edge.
             for(int r=0;r<dirs;r++){int k=world.Hex?r:r*2+1;if((roadMask&(1<<k))==0||(riverMask&(1<<r))==0)continue;if(IsoKnownTerrain(world.Step(t.x,t.y,offI[r],offJ[r]))==7){shifted|=1<<k;if(((riverMask>>PixelArt.RiverDownShift)&7)-1==r)shifted|=256<<k;}}
             int era=RoadEra(t),variant=(t.x*7+t.y*3)%3;bool ford=!world.Bridged(t);string key=(world.Hex?"h":"s")+(high>0?"H"+high+".":"")+roadMask+"."+era+"."+riverMask+"."+variant+"."+shifted+(ford?"f":"");Texture2D tex;
-            if(!riverRoadPictures.TryGetValue(key,out tex)){var cv=PixelArt.RiverRoad(world.Hex,roadMask,era,riverMask,variant,shifted,ford,world.Hex?PixelArt.RoadFine:1,high);tex=world.Hex?PixelTexture(cv):TileTexture(PixelArt.Scale2x(PixelArt.ToDiamond(cv)));riverRoadPictures[key]=tex;}
+            if(!riverRoadPictures.TryGetValue(key,out tex)){bool hex=world.Hex;PixelCanvas cv;if(!Aside("river/"+key,()=>PixelArt.RiverRoad(hex,roadMask,era,riverMask,variant,shifted,ford,hex?PixelArt.RoadFine:1,high),out cv))return null;tex=world.Hex?PixelTexture(cv):TileTexture(PixelArt.Scale2x(PixelArt.ToDiamond(cv)));riverRoadPictures[key]=tex;}
             return tex;
         }
         // How the road lies on this tile: one of four wanderings by place, or a straight bridge on a river tile once the land's owner
@@ -221,6 +221,7 @@ namespace ParadigmRealm
             // Zoomed in, the ground is drawn at twice the detail; zoomed out the plain picture looks better and costs less.
             bool sharp=cityScreen||isoWidth>=64;int index=t.y*world.Width+t.x;long key=((long)(uint)sig<<32)|(uint)(index*8+fr+(sharp?4:0));
             Texture2D tex;
+            if(compositeBudgetOn&&world.Hex)return OldGround(t,index,sig,fr,mask,anyWater||fr!=0||t.terrain==7&&((mask>>PixelArt.RiverDownShift)&7)!=0,sharp);
             if(isoTiles.TryGetValue(key,out tex)){Texture2D cur;if(!isoShown.TryGetValue(index,out cur)||cur!=tex)isoShown[index]=tex;return tex;}
             if(compositeBudgetOn&&compositeClock.ElapsedMilliseconds>=CompositeBudgetMs)
             {
@@ -228,8 +229,7 @@ namespace ParadigmRealm
                 if(isoShown.TryGetValue(index,out previous)&&previous!=null)return previous;
             }
             {LookVolcanoReady();var composed=world.Hex?PixelArt.ComposeHex(isoN9,t.x,t.y,fr,mask,isoTones):PixelArt.ToDiamond(PixelArt.Compose(isoN9,t.x,t.y,fr,mask));tex=TileTexture(sharp?PixelArt.Scale2x(composed):composed);}
-            if(isoTiles.Count>=4000){long oldest=isoTileOrder.Dequeue();Texture2D gone;if(isoTiles.TryGetValue(oldest,out gone)){Destroy(gone);isoTiles.Remove(oldest);}}
-            isoTiles[key]=tex;isoTileOrder.Enqueue(key);isoShown[index]=tex;return tex;
+            KeepGround(key,tex);isoShown[index]=tex;return tex;
         }
         // On a river tile: the sides its water runs to (another river tile, the sea or a lake), as the player knows them. On a sea or
         // lake tile: the sides a river flows in from, so the mouth is drawn on both tiles (PixelArt.RiverMouth).
@@ -325,8 +325,8 @@ namespace ParadigmRealm
         static readonly int[] RoadDx={-1,0,1,1,1,0,-1,-1},RoadDy={-1,-1,-1,0,1,1,1,0};
         void DrawIsoContents()
         {
-            compositeBudgetOn=true;compositeClock.Reset();compositeClock.Start();
-            ClampCamera();
+            Lap.To(0);compositeBudgetOn=true;compositeClock.Reset();compositeClock.Start();
+            ClampCamera();NoteMapMove();SweepGround();
             float tw=isoWidth,th=tw*PixelArt.DH/PixelArt.DW,s=tw/64f;int width=world.Width;
             int frame=(int)(Time.realtimeSinceStartup*2.5f)%3;
             Fill(new Rect(0,0,MapW,MapH),MistDeep);isoFog.Clear();isoMist.Clear();
@@ -375,10 +375,10 @@ namespace ParadigmRealm
             if(!LookRows&&ambientRow!=int.MinValue)FlushAmbientRow(ambientRow);
             // Fog of war as dark mist (owner request): a thin drifting veil over land seen before but not watched now, and
             // thick dark banks (the cloud puffs, darkened) over unexplored land, spilling a little over the known world's edge.
-            DrawLateGates(s);lateGates.Clear();// before the mist, so unexplored land hides what stands on it
+            Lap.To(1);DrawLateGates(s);lateGates.Clear();// before the mist, so unexplored land hides what stands on it
             DrawGlides(tw,s);DrawNewsPings(s);
             if(CloudsDrift)DrawCloudShadows(s);
-            float clock=Time.realtimeSinceStartup;var before=GUI.color;
+            Lap.To(9);float clock=Time.realtimeSinceStartup;var before=GUI.color;
             if(mistBank==null){mistBank=SoftPicture(PixelArt.MistBank());mistWisp=SoftPicture(PixelArt.MistWisp());}
             foreach(var f in isoMist){float drift=Mathf.Sin(clock*.35f+f.z*1.7f+f.x*.013f)*5*s;GUI.color=MistThin;GUI.DrawTexture(new Rect(f.x-64*s+drift,f.y-44*s,128*s,88*s),mistBank);}
             // The black of unexplored land ends in a soft dark edge, not along the sides of its tiles (owner, 23 Dec 2026: no outlines of the grid).
@@ -406,7 +406,7 @@ namespace ParadigmRealm
             for(int n=0;n<isoCityNames.Count;n++){var at=new Vector2(isoCityPos[n].x,isoCityPos[n].y+24*s);DrawCityPlate(isoCityRefs[n],isoCityNames[n],at,isoCityInk[n]);plates.Add(new Rect(at.x-120,at.y,240,36));}
             for(int n=0;n<isoUnitDraws.Count;n++){var ur=isoUnitDraws[n].Value;if(plates.Any(p=>p.x<ur.x+ur.width&&ur.x<p.x+p.width&&p.y<ur.y+ur.height&&ur.y<p.y+p.height))DrawUnitArt(isoUnitDraws[n].Key,ur,isoUnitCounts[n]);}
             DrawIsoOverlay(s);ambientPass=false;
-            compositeBudgetOn=false;
+            compositeBudgetOn=false;Lap.To(10);
         }
         // What stands on a tile after its scene: a wild animal, a den, a camp and the unit on show. Cut out of the row loop unchanged
         // (13 Dec 2026) so the new look's row-by-row drawing can call it too.
@@ -445,7 +445,7 @@ namespace ParadigmRealm
                 var old=GUI.color;if(!visible)GUI.color=Remembered;
                 var ground=TileRect(sx,sy,s);
                 bool riverHere=world.Hex&&!water&&IsoKnownTerrain(source)==7;/* a river tile: its mouth is the sea's, laid over the river's end */
-                if(!world.Hex||water||riverHere||!GroundWhole(source))GUI.DrawTexture(ground,IsoGround(t,i,j,frame));if(world.Hex&&water)DrawSand(source,ground);/* the land that wanders into the water's own tile */if(world.Hex&&!riverHere)DrawSea(source,ground,visible);/* the painted sea and its surf (SeaGround.cs) */
+                if(!world.Hex||!compositeBudgetOn)GUI.DrawTexture(ground,IsoGround(t,i,j,frame));else if(water||riverHere||!GroundWhole(source))DrawOldGround(source,t,i,j,frame,ground,water||riverHere);if(world.Hex&&water)DrawSand(source,ground);/* the land that wanders into the water's own tile */if(world.Hex&&!riverHere)DrawSea(source,ground,visible);/* the painted sea and its surf (SeaGround.cs) */
                 if(world.Hex&&!water)DrawSand(source,ground);/* desert (SandGround.cs) */if(world.Hex&&!water)DrawRiver(source,ground,visible);/* the painted river (RiverGround.cs) */if(riverHere)DrawSea(source,ground,visible);if(world.Hex&&!water)DrawOldRoad(source,t,ground);/* a highway of the old world (OldRoads.cs) */if(world.Hex&&!water&&source.gateLink==0)DrawFields(source,ground);/* the fields are the farm (FarmFields.cs) */
                 if(!water&&t.farm&&world.Hex){if(visible&&life)DrawWheat(t,i,j,ground,s);}
                 else if(!water&&t.farm){var field=SpriteSlot("field-"+(IsoVariant(t.x,t.y)%3));if(t.terrain==7)GUI.DrawTexture(ground,RiverQuilt(t));else if(t.terrain==2&&ReliefOn){/* terraces on the slopes (HillRelief) */}else if(DrawFarmPicture(t,FarmRect(t,ground,s))){}else if(field!=null){float fw=ground.width*.86f,fh=fw*field.height/Mathf.Max(1,field.width);GUI.DrawTexture(new Rect(ground.center.x-fw/2,ground.center.y-fh/2,fw,fh),field,ScaleMode.StretchToFill,true);}else{var farm=IsoPicture(2,IsoVariant(t.x,t.y),0);if(farm!=null)GUI.DrawTexture(ground,farm);}if(visible&&life)DrawWheat(t,i,j,ground,s);}
@@ -489,7 +489,7 @@ namespace ParadigmRealm
         // at every tile's edge (29 Dec 2026).
         void DrawTileRoad(Tile source,Tile t,bool visible,Rect ground)
         {
-            var road=TileRoad(source,t);if(road==null)return;var old=GUI.color;if(!visible)GUI.color=Remembered;GUI.DrawTexture(ground,road);GUI.color=old;
+            var road=TileRoadNow(source,t);if(road==null)return;var old=GUI.color;if(!visible)GUI.color=Remembered;GUI.DrawTexture(ground,road);GUI.color=old;
         }
         int HighJoins(Tile t,int join){int high=0;for(int k=0;k<6;k++)if((join>>k&1)!=0&&world.HighwayHere(world.KnownTile(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]))))high|=1<<k;return high;}
         Texture2D TileRoad(Tile source,Tile t)

@@ -618,7 +618,7 @@ static void SiegeChecks(){
 static void GovernorChecks(){
     var w=World.New(433,"Governors",0,1,1,0,1,2,3,hex:true,natives:false,rations:true);var home=w.Found(w.units.First(u=>u.owner==0&&u.type==0));
     Check(home!=null&&w.livingWorld,"a living-world game with a city");for(int t=0;t<3;t++)w.EndTurn();
-    Check(w.Ruler(0)!=null&&w.characters.All(p=>p.city<0),"a game has rulers and no governors");
+    Check(w.Ruler(0)==null&&w.Ruler(1)!=null&&w.characters.All(p=>p.city<0&&p.owner!=0),"rivals have leaders, the player is the ruler, and there are no governors");
     Check(w.MoodReasons(home).Sum(r=>r.Value)==w.ContentSlots(home),"the mood reasons still add up");
     // A save made while governors existed.
     w.characters.Add(new Character{id=w.nextId++,owner=0,city=home.id,traitA=0,traitB=2,loyalty=5,corruption=60,policy=1,name="Old Governor"});home.corruption=60;home.strike=2;home.unrestTurns=4;
@@ -757,7 +757,10 @@ static void EighthNovemberChecks(){
 }
 static void LivingWorldChecks(){
     var w=World.New(281,"Living",0,1,1,0,1,2,4,hex:true,natives:false,rations:true);Check(w.livingWorld&&w.log.Any(l=>l.StartsWith("Before the first year"))&&w.grudges.Count>0,"the world starts with a remembered past");
-    var city=w.Found(w.units.First(u=>u.owner==0&&u.type==0));w.EndTurn();{var ruler=w.Ruler(0);Check(ruler!=null&&ruler.traitA!=ruler.traitB&&ruler.name!="","a ruler is a person with two traits");}
+    var city=w.Found(w.units.First(u=>u.owner==0&&u.type==0));w.EndTurn();{var ruler=w.Ruler(1);Check(w.Ruler(0)==null&&ruler!=null&&ruler.traitA!=ruler.traitB&&ruler.name!="","a rival's leader is a person with two traits, and the player has none");}
+    {// The player's ruler of an older save, broken and all, is gone when it is loaded, and costs nothing (30 Dec 2026).
+     w.characters.Add(new Character{id=w.nextId++,owner=0,traitA=4,traitB=6,stress=90,breakKind=5,breakTurns=6,name="Old Ruler"});w.characters.First(p=>p.owner==1).stress=90;
+     int joy=w.LivingContent(city);w.DismissGovernors();Check(joy==0&&w.characters.All(p=>p.owner!=0&&p.stress==0)&&w.Ruler(0)==null&&w.Ruler(1)!=null&&w.Valid(),"an older save's own ruler and all strain are gone when it is loaded");}
     Check(w.characters.All(p=>p.city<0),"no city has a governor");
     // Grudges never fade and colour diplomacy.
     {int rival=Enumerable.Range(1,w.civCount-1).First(o=>!w.IsNativeNation(o));int before=w.GrudgePenalty(rival,0);w.AddGrudge(rival,0,1,"test");Check(w.GrudgePenalty(rival,0)==Math.Min(40,before+10),"a grudge costs opinion");for(int t=0;t<5;t++)w.EndTurn();Check(w.GrudgePenalty(rival,0)>=Math.Min(40,before+10),"and it does not fade");}

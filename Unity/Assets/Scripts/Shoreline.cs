@@ -13,7 +13,7 @@ public partial class RealmGame {
  // at: design pixels from the tile's middle to the waterline; seaward: a unit step out to sea; room: open water along that way.
  bool ShoreNear(Tile source,out Vector2 at,out Vector2 seaward,out float room)
  {
-  at=seaward=Vector2.zero;room=0;int cell=source.y*world.Width+source.x;SeaShown e;if(!seas.TryGetValue(cell,out e)||e.land==null)return false;
+  at=seaward=Vector2.zero;room=0;int cell=source.y*world.Width+source.x;var e=ShoreOf(source);if(e==null)return false;
   ShoreSpot hit;if(!shoreSpots.TryGetValue(cell,out hit)||hit.known!=e.known)
   {
    if(shoreSpots.Count>600)shoreSpots.Clear();hit=new ShoreSpot{known=e.known};shoreSpots[cell]=hit;
@@ -56,7 +56,7 @@ public partial class RealmGame {
  static readonly Vector2 PierNear=new Vector2(.17f,.80f),PierFar=new Vector2(.90f,.42f);
  PierSpot PierPlace(City c,Tile source)
  {
-  int cell=source.y*world.Width+source.x;SeaShown e;if(!seas.TryGetValue(cell,out e)||e.land==null)return null;
+  int cell=source.y*world.Width+source.x;var e=ShoreOf(source);if(e==null)return null;
   PierSpot hit;if(pierSpots.TryGetValue(cell,out hit)&&hit.known==e.known)return hit.found?hit:null;
   if(pierSpots.Count>600)pierSpots.Clear();hit=new PierSpot{known=e.known};pierSpots[cell]=hit;
   var s=new SeaGround.Site{col=source.x,row=source.y,width=world.Sphere?world.Width:0,land=e.land,scale=1};if(SeaGround.IsSea(s,0,0))return null;float best=0;

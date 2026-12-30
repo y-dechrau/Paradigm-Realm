@@ -5,7 +5,7 @@ namespace ParadigmRealm {
 // The people behind diplomacy (see Diplomacy.cs for the system itself): each leader's five flavours, taken from its agenda and a
 // roll fixed for each game (after the leader tables of Civilization IV and V mods); a posture held as a small state machine so a
 // rival does not flicker between moods; what a leader needs, which decides what gold and resources are worth to it in a trade
-// (utility curves, after Dave Mark and Kevin Dill); and the ruler's own traits and strain colouring its opinion (after Crusader
+// (utility curves, after Dave Mark and Kevin Dill); and the leader's own traits colouring its opinion (after Crusader
 // Kings III).
 
 public static class DiplomacyFlavours {
@@ -75,7 +75,7 @@ public partial class World {
   if(has(LivingCatalog.Greedy)&&contracts.Any(c=>SamePair(c.from,c.to,o,t)))Part(lines,ref sum,who+" (greedy) likes your trade",4);
   if(has(LivingCatalog.Neurotic)&&AtWarWithAnyone(t))Part(lines,ref sum,who+" (neurotic) is unsettled by your wars",-4);
   if(has(LivingCatalog.Drunkard)){int mood=(int)((((uint)(seed*31+o*977+t*131+turn/10*7))>>3)%11u)-5;if(mood!=0)Part(lines,ref sum,who+" (drunkard) has moods",mood);}
-  if(r.stress>=70)Part(lines,ref sum,who+" is under strain and short-tempered",-5);
+
   return sum;
  }
 }

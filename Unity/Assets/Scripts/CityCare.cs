@@ -13,7 +13,7 @@ public partial class World {
   add("Every city holds this many content citizens",BaseContent);
   add("Empire's food: "+(n.foodState>0?"well fed":"hungry"),n.foodState>0?1:n.foodState<0?-1:0);
   add("Not joined to your capital by road, river or sea",modernRules&&CutOff(c)?-1:0);
-  add("The ruler and the city's memories",LivingContent(c));
+  add("What the city remembers (famine, conquest)",LivingContent(c));
   add("Edicts",EdictContent(c.owner));add("The realm is changing how it is governed",StatecraftContent(c.owner));add("Technologies",MinorContent(c.owner));add("Faith",ReligionContent(c));add("Your civilisation",CivContent(c));
   add("Priests nearby",PriestContent(c));add("The age (golden or dark)",AgeContent(c));add("Spiritual trait",HasTrait(c.owner,TraitSpiritual)?1:0);
   add("Entertainers (2 each)",c.entertainers*2);add("Luxury spending",n.luxury*2);add("Government",n.government==1?1:0);
@@ -40,7 +40,7 @@ public partial class World {
   if(garrisonRules&&MartialLimit(c.owner)==0)tips.Add("Under "+Governments[n.government].ToLower()+" a garrison does not keep citizens quiet.");
   if(WarUnhappiness(c.owner)>0)tips.Add("Make peace: the war costs "+WarUnhappiness(c.owner)+" content places.");
   if(n.arrears>0)tips.Add("Pay your upkeep: an empty treasury costs a content place.");
-  if(modernRules&&CutOff(c))tips.Add(HasTech(c.owner,"sailing")?"Join the city to your capital by road; a river through your land or the sea between coastal towns also joins it.":"Join the city to your capital by road. With "+TechnologyCatalog.Called("sailing")+", rivers and the sea join towns too.");
+  if(modernRules&&CutOff(c))tips.Add(HasTech(c.owner,"sailing")?"Join the city to your capital by road; a river through your land or land nobody owns, or the sea between coastal towns also joins it.":"Join the city to your capital by road. With "+TechnologyCatalog.Called("sailing")+", rivers and the sea join towns too.");
   if(!HasResource(c.owner,5))tips.Add("Connect a luxury resource by road (+2).");
   if(modernRules){var rr=CityResources(c);if(rr.idle.Any(t=>KindOf(t.resource)==ResourceLuxuryKind)||rr.inUse.Any(t=>KindOf(t.resource)==ResourceLuxuryKind&&!ResourceDeveloped(c,t)))tips.Add("Work and develop the luxury resource in this city's land (+1).");if(rr.variety<3&&rr.idle.Count>0)tips.Add("Work more kinds of resource: three kinds add 1 content place.");}
   tips.Add("Or let it shrink to a size it can keep happy: stop growth by working fewer food tiles.");

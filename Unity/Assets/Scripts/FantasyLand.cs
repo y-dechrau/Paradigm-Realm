@@ -26,7 +26,9 @@ public partial class World {
 public static partial class PixelArt {
  // 0 the Earth, 1 the fantasy world. Set by RealmGame.SyncLandSkin when the world on show changes, with every cache of painted
  // ground cleared, so no painter ever sees it change under a picture it is making.
- public static int Skin;
+ // A painter on a worker thread keeps the look its job was begun with, whatever world the player turns to meanwhile (PaintAside).
+ static int skinNow;[ThreadStatic] internal static int skinOfJob;/* the look plus one; 0: not a painter */
+ public static int Skin{get{int j=skinOfJob;return j>0?j-1:skinNow;}set{skinNow=value;}}
  // dark, middle and light of each biome's ground, and how far a pixel is carried to them (its own light and grain stay).
  static readonly int[][] SkinTones={
   /*0 meadow*/new[]{18,80,82, 44,138,118, 150,216,172, 78},

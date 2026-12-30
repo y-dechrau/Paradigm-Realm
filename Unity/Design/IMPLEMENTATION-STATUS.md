@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 30 Dec 2026: rivers that carry trade, a quicker map, no ruler of your own
+
+Built (rules; no save version change; `Map-Speed-2026-12-30`). A river joins towns over own and unclaimed land once Sailing is known, as a road does. The main map and the mini-map are drawn much faster (worker threads and a time budget a frame): on the owner's save 131 frames a second standing still where it was 57-89, and the longest stop while moving over new land 33-72 ms where it was 113-542. The player's own ruler, stress and breakdowns are removed; the Court holds the six directives. ChatGPT advised and reviewed. Not hand-played.
+
 ## 30 Dec 2026: free roads, paid highways, and roads over unclaimed land
 
 Built (rules; no save version change; `Highways-2026-12-30`). A road joins towns over the people's own land and over land nobody owns, and costs nothing to keep. From Engineering the player can make a road a highway: 1 gold a turn for a tile, 2 for a bridge, +2 movement for a unit that begins its turn on it, and 25% more trade for a town joined to the capital by highway all the way. Automatic workers lay roads only to towns, ports and resources, and never a highway for the player; rivals build one where it pays. In exchange the +1 trade of flat land comes from highways only and the cost of a large empire is doubled. Not built: highways' own picture on the old square maps. Not hand-played.

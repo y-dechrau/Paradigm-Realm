@@ -52,19 +52,35 @@ public partial class RealmGame {
  SeaShown SeaAround(Tile source,int mine)
  {
   if(seasWorld!=world){ClearSeas();seasWorld=world;}int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;SeaShown e;if(!seas.TryGetValue(cell,out e)){e=new SeaShown();seas[cell]=e;}e.used=now;
-  if(now>=e.due){e.due=now+.6f+(cell%13)*.03f;SeaLook(source,mine,e);}return e;
+  if(LookDue(cell,e.due,true)){e.due=now;SeaLook(source,mine,e);}return e;
+ }
+ // For whoever stands at the shore or keeps off it: jetties, towns by the water, dunes. They ask for themselves, because the sea is no longer
+ // drawn, or looked at, on tiles without a river's mouth. null: no water beside it that the player knows of.
+ SeaShown ShoreOf(Tile source){if(PixelArt.Skin==2)return null;int mine=IsoKnownTerrain(source);if(mine<0)return null;var e=SeaAround(source,mine);return e.land==null?null:e;}
+ // While only the mouths of rivers are painted (SeaIsPainted false), every other tile is passed over: is there water beside this river, or a
+ // river beside this water? Looked at when it is the tile's turn. One that had a mouth is seen through until its picture is gone.
+ byte[] mouthNear;World mouthWorld;
+ bool MouthNear(int cell,Tile source,int mine)
+ {
+  if(mouthWorld!=world||mouthNear==null||mouthNear.Length!=world.tiles.Length){mouthNear=new byte[world.tiles.Length];mouthWorld=world;}
+  if(mouthNear[cell]==0||LookTurn(cell))
+  {
+   bool wet=PixelArt.IsWater(mine),near=false;if(wet||mine==7)for(int k=0;k<6&&!near;k++){int n=IsoKnownTerrain(world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]));near=mine==7?n>=0&&PixelArt.IsWater(n):n==7;}
+   mouthNear[cell]=(byte)(near?2:1);
+  }
+  if(mouthNear[cell]==2)return true;SeaShown e;return seasWorld==world&&seas.TryGetValue(cell,out e)&&(e.tex!=null||e.job!=null);
  }
  void DrawSea(Tile source,Rect ground,bool visible)
  {
-  if(Event.current.type!=EventType.Repaint||PixelArt.Skin==2)return;int mine=IsoKnownTerrain(source);if(mine<0)return;int cell=source.y*world.Width+source.x;float now=Time.realtimeSinceStartup;var e=SeaAround(source,mine);
-  if(e.job!=null&&e.job.IsCompleted){if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{SeaDrop(e);var cv=new PixelCanvas(SeaGround.Wide(e.next),SeaGround.Tallness(e.next));Array.Copy(e.job.Result[0],cv.p,cv.p.Length);e.tex=PixelTexture(cv);if(e.job.Result[1]!=null){e.more=new Texture2D[2];for(int k=0;k<2;k++){var cv2=new PixelCanvas(cv.w,cv.h);Array.Copy(e.job.Result[k+1],cv2.p,cv2.p.Length);e.more[k]=PixelTexture(cv2);}}e.scale=e.next.scale;e.sig=e.nextSig;seasPainted++;}e.job=null;}
+  if(Event.current.type!=EventType.Repaint||PixelArt.Skin==2)return;int mine=IsoKnownTerrain(source);if(mine<0)return;int cell=source.y*world.Width+source.x;if(!SeaIsPainted&&!MouthNear(cell,source,mine))return;float now=Time.realtimeSinceStartup;var e=SeaAround(source,mine);
+  if(e.job!=null&&e.job.IsCompleted&&PaceRoom()){PaceIn(11);if(e.job.IsFaulted)Debug.LogException(e.job.Exception);else{int pw=SeaGround.Wide(e.next),ph=SeaGround.Tallness(e.next);var got=e.job.Result;e.tex=PictureOf(got[0],pw,ph,e.tex);if(got[1]==null){if(e.more!=null)foreach(var m in e.more)if(m!=null)Destroy(m);e.more=null;}else{if(e.more==null)e.more=new Texture2D[2];for(int k=0;k<2;k++)e.more[k]=PictureOf(got[k+1],pw,ph,e.more[k]);}e.scale=e.next.scale;e.sig=e.nextSig;seasPainted++;}e.job=null;PaceOut();}
   if(now-seaSwept>5&&seas.Count>900){seaSwept=now;var old=new List<int>();foreach(var f in seas)if(now-f.Value.used>8&&(f.Value.job==null||f.Value.job.IsCompleted))old.Add(f.Key);foreach(int c in old){SeaDrop(seas[c]);seas.Remove(c);}if(!seas.ContainsKey(cell))return;}
   if(e.land==null||!SeaIsPainted&&e.mouths==0){if(e.tex!=null){SeaDrop(e);e.sig=-1;}return;}
   Vector2 a=ToPixels(ground.min),b=ToPixels(ground.max);double scale=Math.Round((b.x-a.x)/64.0*1000)/1000;if(scale<=0)return;bool moving=SeaIsPainted&&SeaMoves&&scale>=.7;long sig=((e.known*1000003+(long)(scale*1000))*7+PixelArt.Skin)*2+(moving?1:0);if(sig==-1)sig=-2;
-  if(sig!=e.sig&&e.job==null&&Volatile.Read(ref sandJobs[0])<16)
+  if(sig!=e.sig&&e.job==null&&PaintersFree())
   {
-   var s=new SeaGround.Site{skin=PixelArt.Skin,col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale,land=e.land,mouths=e.mouths,widths=e.widths,first=!SeaIsPainted};var count=sandJobs;Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
-   e.job=Task.Run(()=>{try{var first=SeaGround.Paint(s);uint[] second=null,third=null;if(moving){second=SeaGround.Paint(new SeaGround.Site{skin=s.skin,col=s.col,row=s.row,width=s.width,scale=s.scale,land=s.land,mouths=s.mouths,widths=s.widths,phase=1});third=SeaGround.Paint(new SeaGround.Site{skin=s.skin,col=s.col,row=s.row,width=s.width,scale=s.scale,land=s.land,mouths=s.mouths,widths=s.widths,phase=2});}return new[]{first,second,third};}finally{Interlocked.Decrement(ref count[0]);}});
+   var s=new SeaGround.Site{skin=PixelArt.Skin,col=source.x,row=source.y,width=world.Sphere?world.Width:0,scale=scale,land=e.land,mouths=e.mouths,widths=e.widths,first=!SeaIsPainted};var count=sandJobs;bool lively=moving;/* the job's own, or one would be made for it at every call */Interlocked.Increment(ref count[0]);e.next=s;e.nextSig=sig;
+   e.job=PaintAside(()=>{try{var first=SeaGround.Paint(s);uint[] second=null,third=null;if(lively){second=SeaGround.Paint(new SeaGround.Site{skin=s.skin,col=s.col,row=s.row,width=s.width,scale=s.scale,land=s.land,mouths=s.mouths,widths=s.widths,phase=1});third=SeaGround.Paint(new SeaGround.Site{skin=s.skin,col=s.col,row=s.row,width=s.width,scale=s.scale,land=s.land,mouths=s.mouths,widths=s.widths,phase=2});}return new[]{first,second,third};}finally{Interlocked.Decrement(ref count[0]);}});
   }
   if(e.tex!=null)
   {

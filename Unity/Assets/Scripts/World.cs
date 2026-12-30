@@ -352,6 +352,10 @@ namespace ParadigmRealm
         public bool VisibleTo(int owner,int x,int y){
             if(seeAll&&owner==0)return true;
             if(visibleMaskOn&&owner==0){var cell=At(x,y);if(cell!=null)return visibleMask[cell.y*Width+cell.x];}
+            return SeenByAny(owner,x,y);
+        }
+        // Apart from VisibleTo: what these searches carry with them is made anew at every call, and the map asks for thousands of tiles a frame.
+        bool SeenByAny(int owner,int x,int y){
             return SkySees(owner,x,y)||units.Any(u=>u.owner==owner&&Distance(x,y,u.x,u.y)<=SightRange(u)&&CanSee(u,At(x,y)))||cities.Any(c=>c.owner==owner&&Distance(x,y,c.x,c.y)<=3)||Developed(owner,At(x,y));
         }
         // Roads and improvements inside a civilisation's own territory are always in view, never under the clouds (owner request).
@@ -458,14 +462,20 @@ namespace ParadigmRealm
         // Slots: 4 base, plus happiness buildings and the other existing bonuses and penalties, plus 2 per entertainer (in ExtraHappiness);
         // low tax (60% science) adds 1 slot and high tax (30% or less) removes 1.
         public const int BaseContent=4;
-        public int ContentSlots(City c){var n=nations[c.owner];return GarrisonContent(c)+ConscriptionContent(c)+LivingContent(c)+StatecraftContent(c.owner)+(modernRules&&CutOff(c)?-1:0)+(n.foodState>0?1:n.foodState<0?-1:0)+BaseContent+EdictContent(c.owner)+MinorContent(c.owner)+ReligionContent(c)+CivContent(c)+PriestContent(c)+AgeContent(c)+(HasTrait(c.owner,TraitSpiritual)?1:0)+ExtraHappiness(c)-WarUnhappiness(c.owner)+(1-n.tax)+(HasBuilding(c,33)?2:0)+(HasTech(c.owner,"longevity")?2:0)+(HasResource(c.owner,5)?2:0)+ResourceContent(c)-(c.occupation>0?3:0)-(n.arrears>0?1:0);}
+        public int ContentSlots(City c){int had;if(lentMoods==null)return ContentSlotsOf(c);if(!lentMoods.TryGetValue(c.id,out had))lentMoods[c.id]=had=ContentSlotsOf(c);return had;}
+        int ContentSlotsOf(City c){var n=nations[c.owner];return GarrisonContent(c)+ConscriptionContent(c)+LivingContent(c)+StatecraftContent(c.owner)+(modernRules&&CutOff(c)?-1:0)+(n.foodState>0?1:n.foodState<0?-1:0)+BaseContent+EdictContent(c.owner)+MinorContent(c.owner)+ReligionContent(c)+CivContent(c)+PriestContent(c)+AgeContent(c)+(HasTrait(c.owner,TraitSpiritual)?1:0)+ExtraHappiness(c)-WarUnhappiness(c.owner)+(1-n.tax)+(HasBuilding(c,33)?2:0)+(HasTech(c.owner,"longevity")?2:0)+(HasResource(c.owner,5)?2:0)+ResourceContent(c)-(c.occupation>0?3:0)-(n.arrears>0?1:0);}
         public int Workers(City c){return Math.Max(0,c.pop-c.scientists-c.merchants-c.entertainers);}
         public int ContentCitizens(City c){return Math.Max(0,Math.Min(Workers(c),ContentSlots(c)));}
         public int UnhappyCitizens(City c){return Workers(c)-ContentCitizens(c);}
         // Net mood: content minus unhappy citizens. Below zero, unhappy outnumber content and the city is in disorder.
         public int Happiness(City c){return ContentCitizens(c)-UnhappyCitizens(c);}
         public bool Disorder(City c){return Happiness(c)<0;}
-        public int[] Yield(City c){var centre=CityCentreYield(c);int f=centre[0],p=centre[1],trade=centre[2];foreach(var t in Worked(c)){var v=EffectiveTileYield(c,t);f+=v[0]+MinorTileBonus(c.owner,t,0);p+=v[1]+MinorTileBonus(c.owner,t,1);trade+=v[2]+MinorTileBonus(c.owner,t,2);}trade+=LinkTrade(c);trade+=HighwayTrade(c,trade);trade-=IsolationLoss(c,trade);if(HasBuilding(c,30))p+=3;
+        // While the top bar's totals are worked out (RealmGame.RefreshHudNumbers) nothing changes, and each total asks for the same towns'
+        // yields and moods over again: they are lent from one to the next, and forgotten at the end (30 Dec 2026).
+        [NonSerialized] Dictionary<int,int[]> lentYields;[NonSerialized] Dictionary<int,int> lentMoods;
+        internal void Lend(bool on){lentYields=on?new Dictionary<int,int[]>():null;lentMoods=on?new Dictionary<int,int>():null;}
+        public int[] Yield(City c){int[] had;if(lentYields==null)return YieldOf(c);if(!lentYields.TryGetValue(c.id,out had))lentYields[c.id]=had=YieldOf(c);return (int[])had.Clone();}
+        int[] YieldOf(City c){var centre=CityCentreYield(c);int f=centre[0],p=centre[1],trade=centre[2];foreach(var t in Worked(c)){var v=EffectiveTileYield(c,t);f+=v[0]+MinorTileBonus(c.owner,t,0);p+=v[1]+MinorTileBonus(c.owner,t,1);trade+=v[2]+MinorTileBonus(c.owner,t,2);}trade+=LinkTrade(c);trade+=HighwayTrade(c,trade);trade-=IsolationLoss(c,trade);if(HasBuilding(c,30))p+=3;
             // Trade x science rate / 100 (rounded down) becomes science; the rest becomes gold, so nothing is lost.
             // Shares round to the nearest point (owner report, 8 Nov 2026: rounding down made most slider steps do nothing in a
             // city with 3-4 Trade). The military share leaves the treasury only while the city trains a combat unit.

@@ -11,13 +11,16 @@ namespace ParadigmRealm {
 // them alone, never from its real network, which would tell of cuts and roads out of sight (ChatGPT's review).
 public sealed class TradeWay {public bool joined;/* part of a way to a capital; otherwise another road */public List<int> cells=new List<int>();}
 public partial class World {
- // known: a known tile's number -> its owner (-1: nobody) times two, plus one if it serves as a road (a river of its owner otherwise).
+ // known: a known tile's number -> its owner (-1: nobody) times two, plus one if it serves as a road (a river otherwise).
  // high: the known tiles that carry a highway; a town's way follows one, through the towns on it, rather than a plain road, for that is what its trade goes by.
+ // Whose the player knows this town to be; -1 for one never seen. Out of sight, what was seen there last (ChatGPT's review).
+ int TownKnownOf(City c){if(c.owner==0)return 0;var t=At(c.x,c.y);return !t.seen?-1:Visible(t.x,t.y)?c.owner:string.IsNullOrEmpty(t.rememberedCity)?-1:t.rememberedOwner;}
  public List<TradeWay> FindTradeWays(Dictionary<int,int> known,int realm,HashSet<int> high=null){
   var ways=new List<TradeWay>();var used=new HashSet<int>();
-  foreach(int o in known.Values.Select(v=>v>>1).Where(o=>o>=0&&o<civCount).Distinct().OrderBy(o=>o).ToList()){
-   var net=o==0?Network(0):null;bool sails=HasTech(o,"sailing");var ground=new HashSet<int>(known.Where(k=>TradeRules.RoadJoins(o,k.Value>>1)&&(net!=null?net.Contains(k.Key):(k.Value&1)!=0||sails&&k.Value>>1==o)).Select(k=>k.Key));if(ground.Count==0)continue;
-   var capital=CapitalCity(o);var towns=cities.Where(c=>{if(c.owner!=o)return false;var t=At(c.x,c.y);return t.realm==realm&&(o==0?net.Contains(c.y*Width+c.x):t.seen);}).OrderBy(c=>c==capital?0:1).ThenBy(c=>c.id).Select(c=>c.y*Width+c.x).ToList();
+  // Whoever has a town here as well: its ways may run over nobody's land alone.
+  foreach(int o in known.Values.Select(v=>v>>1).Concat(cities.Select(TownKnownOf)).Where(o=>o>=0&&o<civCount).Distinct().OrderBy(o=>o).ToList()){
+   var net=o==0?Network(0):null;bool sails=HasTech(o,"sailing");var ground=new HashSet<int>(known.Where(k=>TradeRules.RoadJoins(o,k.Value>>1)&&(net!=null?net.Contains(k.Key):(k.Value&1)!=0||sails)).Select(k=>k.Key));if(ground.Count==0)continue;
+   var capital=CapitalCity(o);var towns=cities.Where(c=>{if(TownKnownOf(c)!=o)return false;return At(c.x,c.y).realm==realm&&(o!=0||net.Contains(c.y*Width+c.x));}).OrderBy(c=>c==capital?0:1).ThenBy(c=>c.id).Select(c=>c.y*Width+c.x).ToList();
    ground.UnionWith(towns);var left=new HashSet<int>(towns);
    foreach(int root in towns){if(!left.Contains(root))continue;
     // The shortest ways from here; a road before a river of the same length. Towns joined only by sea start a tree of their own.
@@ -56,11 +59,11 @@ public partial class World {
 }
 public partial class RealmGame {
  static readonly Color InkTrade=new Color(1f,.82f,.3f),InkRoad=new Color(.75f,.62f,.42f),InkHighway=new Color(1f,.98f,.88f),InkPact=new Color(1f,.85f,.35f);
- readonly HashSet<int> tradeHigh=new HashSet<int>();/* known tiles that carry a highway */
+ readonly HashSet<int> tradeHigh=new HashSet<int>(),tradeLaid=new HashSet<int>();/* known tiles that carry a highway, an ancient one too; those a people built. An ancient highway that joins no town is only another road. */
  sealed class TradeLine {public bool joined,anyHigh;public bool[] high;/* for each point: the stretch up to it is highway */public Vector2[] points;/* columns and rows of the view, in tile widths */public float left,right,top,bottom;}
  readonly Dictionary<int,int> tradeKnown=new Dictionary<int,int>();List<TradeLine> tradeLines=new List<TradeLine>();
- void BuildTradeLines(){
-  tradeLines=new List<TradeLine>();if(MiniLayer!=3)return;float share=MiniRowShare();int W=world.Width;var ways=world.FindTradeWays(tradeKnown,viewRealm,tradeHigh);
+ List<TradeLine> TradeLinesNow(){
+  var made=new List<TradeLine>();float share=MiniRowShare();int W=world.Width;var ways=world.FindTradeWays(tradeKnown,viewRealm,tradeHigh);
   var towns=new HashSet<int>(world.cities.Where(c=>c.owner==0||world.At(c.x,c.y).seen).Select(c=>c.y*W+c.x));var at=new Dictionary<int,Vector2>();
   Func<int,Vector2> middle=c=>{int y=c/W;return new Vector2(c%W+.5f+MiniShift(y),(y-ViewTop+.5f)*share);};
   // On a round world a line may pass the edge of the picture: near brings a place to the same side as another.
@@ -72,19 +75,19 @@ public partial class RealmGame {
     foreach(var m in moved){var home=middle(m.Key);var p=near(m.Value,home)-home;at[m.Key]=home+Vector2.ClampMagnitude(p,.55f);}}}
   foreach(var w in ways){var p=new List<Vector2>();foreach(int c in w.cells)p.Add(p.Count==0?at[c]:near2(at[c],p[p.Count-1],W));
    var line=new List<Vector2>{p[0]};for(int i=0;i<p.Count-1;i++){Vector2 a=p[Math.Max(0,i-1)],b=p[i],c=p[i+1],d=p[Math.Min(p.Count-1,i+2)];for(int k=1;k<=5;k++){float t=k/5f,t2=t*t,t3=t2*t;line.Add(.5f*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t2+(3*b-a-3*c+d)*t3));}}
-   var high=new bool[line.Count];bool any=false;for(int i=0;i<w.cells.Count-1;i++){int a=w.cells[i],b=w.cells[i+1];bool at1=tradeHigh.Contains(a),at2=tradeHigh.Contains(b);if(at1&&(at2||towns.Contains(b))||at2&&towns.Contains(a)){any=true;for(int k=1;k<=5;k++)high[i*5+k]=true;}}
-   tradeLines.Add(new TradeLine{joined=w.joined,high=high,anyHigh=any,points=line.ToArray(),left=line.Min(q=>q.x),right=line.Max(q=>q.x),top=line.Min(q=>q.y),bottom=line.Max(q=>q.y)});}
- }
+   var high=new bool[line.Count];bool any=false;for(int i=0;i<w.cells.Count-1;i++){int a=w.cells[i],b=w.cells[i+1];var laid=w.joined?tradeHigh:tradeLaid;bool at1=laid.Contains(a),at2=laid.Contains(b);if(at1&&(at2||towns.Contains(b))||at2&&towns.Contains(a)){any=true;for(int k=1;k<=5;k++)high[i*5+k]=true;}}
+   made.Add(new TradeLine{joined=w.joined,high=high,anyHigh=any,points=line.ToArray(),left=line.Min(q=>q.x),right=line.Max(q=>q.x),top=line.Min(q=>q.y),bottom=line.Max(q=>q.y)});}
+  return made;}
  // As near, for a place already carried past the edge once.
  Vector2 near2(Vector2 p,Vector2 by,int W){if(world.Sphere)p.x+=Mathf.Round((by.x-p.x)/W)*W;return p;}
  // Painted into a picture whose corner is at column x0, row y0; unit: its pixels to one unit of the screen.
- void PaintTradeLines(Color32[] pixels,int tw,int th,float scale,float rowPixels,float x0,float y0,float unit){
-  float share=MiniRowShare(),tile=scale/unit;var away=new float[tw*th];
+ static void PaintTradeLines(MiniPainter.Ground g,List<TradeLine> lines,Color32[] pixels,int tw,int th,float scale,float rowPixels,float x0,float y0,float unit){
+  float share=g.share,tile=scale/unit;var away=new float[tw*th];
   for(int pass=0;pass<3;pass++){bool joined=pass>0,high=pass==2;
    for(int i=0;i<away.Length;i++)away[i]=1e9f;bool any=false;float half=(high?Mathf.Clamp(tile*.3f,2.6f,4.4f):joined?Mathf.Clamp(tile*.24f,1.9f,3.4f):Mathf.Clamp(tile*.15f,1.1f,2.2f))*unit/2,rim=(joined?1f:.6f)*unit,reach=half+rim+1;
-   foreach(var l in tradeLines){if(high?!l.anyHigh:l.joined!=joined)continue;foreach(int k in world.Sphere?new[]{-1,0,1}:new[]{0}){float side=k*world.Width-x0;if((l.right+side)*scale<-reach||(l.left+side)*scale>tw+reach||(l.bottom/share-y0)*rowPixels<-reach||(l.top/share-y0)*rowPixels>th+reach)continue;/* out of this picture */
+   foreach(var l in lines){if(high?!l.anyHigh:l.joined!=joined)continue;foreach(int k in g.wrap?new[]{-1,0,1}:new[]{0}){float side=k*g.W-x0;if((l.right+side)*scale<-reach||(l.left+side)*scale>tw+reach||(l.bottom/share-y0)*rowPixels<-reach||(l.top/share-y0)*rowPixels>th+reach)continue;/* out of this picture */
     for(int i=0;i<l.points.Length;i++){
-     if(i==0&&l.points.Length>1||high&&!l.high[i])continue;Vector2 a=l.points[Math.Max(0,i-1)],b=l.points[i];float ax=(a.x+k*world.Width-x0)*scale,ay=(a.y/share-y0)*rowPixels,bx=(b.x+k*world.Width-x0)*scale,by=(b.y/share-y0)*rowPixels;
+     if(i==0&&l.points.Length>1||high&&!l.high[i])continue;Vector2 a=l.points[Math.Max(0,i-1)],b=l.points[i];float ax=(a.x+side)*scale,ay=(a.y/share-y0)*rowPixels,bx=(b.x+side)*scale,by=(b.y/share-y0)*rowPixels;
      int px0=Math.Max(0,Mathf.FloorToInt(Mathf.Min(ax,bx)-reach)),px1=Math.Min(tw-1,Mathf.CeilToInt(Mathf.Max(ax,bx)+reach)),py0=Math.Max(0,Mathf.FloorToInt(Mathf.Min(ay,by)-reach)),py1=Math.Min(th-1,Mathf.CeilToInt(Mathf.Max(ay,by)+reach));float dx=bx-ax,dy=by-ay,len=dx*dx+dy*dy;
      for(int py=py0;py<=py1;py++)for(int px=px0;px<=px1;px++){float qx=px+.5f-ax,qy=py+.5f-ay,t=len<=0?0:Mathf.Clamp01((qx*dx+qy*dy)/len),ex=qx-t*dx,ey=qy-t*dy,d=ex*ex+ey*ey;int at=(th-1-py)*tw+px;if(d<away[at]){away[at]=d;any=true;}}}}}
    if(!any)continue;var ink=high?InkHighway:joined?InkTrade:InkRoad;var dark=new Color(.03f,.03f,.05f);

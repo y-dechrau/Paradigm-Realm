@@ -69,7 +69,15 @@ namespace ParadigmRealm
         List<int> MetRivals(){if(metRivalsMemo!=null&&metRivalsFrame==Time.frameCount)return metRivalsMemo;metRivalsFrame=Time.frameCount;metRivalsMemo=new List<int>(5);for(int o=1;o<world.civCount&&metRivalsMemo.Count<5;o++)if(world.met[o])metRivalsMemo.Add(o);return metRivalsMemo;}
         int hudTimber,hudStone,hudBudget,hudOwnCities,hudCalm,hudScience,hudFood,hudFaith,hudResearchTurns,hudEra,hudTurn=-1;float hudAt;World hudWorld;
         void RefreshHudNumbers(){
-            if(hudWorld==world&&hudTurn==world.turn&&Time.realtimeSinceStartup-hudAt<.3f)return;hudWorld=world;hudTurn=world.turn;hudAt=Time.realtimeSinceStartup;
+            // Between turns only what the player does changes them: they are worked out again a moment after a press or a key, and every few
+            // seconds in any case, but not while the map is moving (30 Dec 2026: three times a second, they stopped a large realm's game for 25 ms).
+            float since=Time.realtimeSinceStartup-hudAt;if(hudWorld==world&&hudTurn==world.turn&&(since<.3f||!hudAsked&&(since<3||MapMoving)))return;hudWorld=world;hudTurn=world.turn;hudAt=Time.realtimeSinceStartup;hudAsked=false;
+            int lap=Lap.Now;Lap.To(14);world.Lend(true);try{WorkOutHudNumbers();}finally{world.Lend(false);Lap.To(lap);}
+        }
+        bool hudAsked;
+        // A press, or a key other than those that move the map.
+        void NoteHudAsk(Event e){if(e.type==EventType.MouseUp||e.type==EventType.KeyUp&&e.keyCode!=KeyCode.UpArrow&&e.keyCode!=KeyCode.DownArrow&&e.keyCode!=KeyCode.LeftArrow&&e.keyCode!=KeyCode.RightArrow)hudAsked=true;}
+        void WorkOutHudNumbers(){
             hudBudget=world.Budget(0)[2];hudOwnCities=0;hudCalm=0;hudScience=0;foreach(var c in world.cities)if(c.owner==0){hudOwnCities++;if(!world.Disorder(c))hudCalm++;hudScience+=world.Yield(c)[2];}
             int need;hudFood=world.FoodBalance(0,out need);hudFaith=world.FaithPerTurn(0);if(world.buildingMaterials){var mat=world.MaterialIncome(0);hudTimber=mat[0];hudStone=mat[1];var net=world.MaterialNetNext(0);hudTimberNet=net[0];hudStoneNet=net[1];}hudResearchTurns=world.research>=0?world.ResearchTurns(world.research,0):-1;hudEra=world.Era(0);
         }
@@ -275,7 +283,6 @@ namespace ParadigmRealm
         void DrawMiniMap()
         {
             GUI.Box(MiniMap,"");var inner=MiniInner;
-            if(atlasTexture==null||atlasWorld!=world||Time.realtimeSinceStartup-atlasBuilt>3f)BuildAtlasTexture();
             Fill(inner,MiniUnknown);MiniRepaintStep();
             float vx,vy,vw,vh;
             if(diamondView&&world.Rows){float tw=isoWidth,rowH=RowPixels(tw);vx=camI-MapW/2/tw;vw=MapW/tw;vy=camJ-MapH/2/rowH;vh=MapH/rowH;}
@@ -290,9 +297,12 @@ namespace ParadigmRealm
             // to the start"): the world is drawn again beside itself, so the window and the view frame carry on past either edge.
             bool wrap=world.Sphere;int[] copies=wrap?new[]{-1,0,1}:new[]{0};
             GUI.BeginGroup(inner);
+            // The whole picture on every copy first, then the close-up, which may lie across the place where the world meets itself.
             foreach(int k in copies){var flat=new Rect(drawn.x-inner.x+k*drawn.width,drawn.y-inner.y,drawn.width,drawn.height);if(flat.xMax<0||flat.x>inner.width)continue;
                 // The copies overlap by a pixel, so no hairline shows where the world meets itself.
-                GUI.DrawTexture(wrap?new Rect(flat.x-.5f,flat.y,flat.width+1,flat.height):flat,miniTexture??atlasTexture,ScaleMode.StretchToFill);DrawMiniDetail(flat);DrawMiniTrade(flat);
+                GUI.DrawTexture(wrap?new Rect(flat.x-.5f,flat.y,flat.width+1,flat.height):flat,miniTexture,ScaleMode.StretchToFill);}
+            foreach(int k in copies)DrawMiniDetail(new Rect(drawn.x-inner.x+k*drawn.width,drawn.y-inner.y,drawn.width,drawn.height),inner.width);
+            foreach(int k in copies){var flat=new Rect(drawn.x-inner.x+k*drawn.width,drawn.y-inner.y,drawn.width,drawn.height);if(flat.xMax<0||flat.x>inner.width)continue;DrawMiniTrade(flat);
                 var seen=Rect.MinMaxRect(Mathf.Max(0,flat.x),Mathf.Max(0,flat.y),Mathf.Min(inner.width,flat.xMax),Mathf.Min(inner.height,flat.yMax));DrawMiniMarks(flat,seen);}
             GUI.EndGroup();DrawMiniLayerControls();
             // Zoomed in on a round world the copies fill the panel from side to side.
