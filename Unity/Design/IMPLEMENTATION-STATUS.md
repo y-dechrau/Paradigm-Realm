@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 31 Dec 2026: Heska and Orven have their pictures
+
+Built (pictures only; no rule or save change). The Underspan Folk (Heska Last-Across) and the Honeyoak Steads (Orven Softword) can now be chosen on the First Peoples page and met as rivals: a portrait for each of the six ages and thrones from the Dawn to the Industrial Age (`First-Peoples-Ages-2026-12-30`). Planned, not painted: thrones for the last two ages. Not hand-played.
+
 ## 30 Dec 2026: rivers that carry trade, a quicker map, no ruler of your own
 
 Built (rules; no save version change; `Map-Speed-2026-12-30`). A river joins towns over own and unclaimed land once Sailing is known, as a road does. The main map and the mini-map are drawn much faster (worker threads and a time budget a frame): on the owner's save 131 frames a second standing still where it was 57-89, and the longest stop while moving over new land 33-72 ms where it was 113-542. The player's own ruler, stress and breakdowns are removed; the Court holds the six directives. ChatGPT advised and reviewed. Not hand-played.

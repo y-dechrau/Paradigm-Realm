@@ -8,10 +8,14 @@ Owner: "Each one of these peoples picture should change to match the current tec
 - **Where they are seen.** Everywhere a rival's face is drawn (Court, council, calls, land talks). The player's own leader stands at the head of State of the Realm, a card shows the new picture when the player's people reach an age (`AgeFaces.cs`), and the History and lore page has a strip of all six.
 - **Create your own** on the First Peoples page: their faces only, own town names (`FirstPeoples.OwnTowns`), other First Peoples as the first rivals, and nobody else wearing the chosen face.
 - **Thrones.** `Look/court-<id>-e0..e3.jpg` (Dawn to Industrial), 776 x 560, cut to one size so `CourtPaintings.Throne` serves all: Ennu between reed floats, Othrek in a breach of flint-faced slabs, Sennavi across a canoe hung with debt cords, Dorrun among basalt columns of water, Kelsha in a half-carved stump, Irroven on a travelling saddle, Maerit under her lamps, Tovrak on the rim of the ninth well. The Modern and Dimensional Ages have none yet and show that age's portrait. A custom people sits on the seat of the leader whose face it wears.
-- **Two more peoples, rules and story only**: Underspan Folk (168, Heska Last-Across) and Honeyoak Steads (169, Orven Softword). **They have no pictures yet, and a First People without its Dawn portrait is not offered and is never dealt as a rival.** They appear by themselves when `Look/leader-168.png` and `-169.png` exist. The page was tried with stand-in faces: eleven cards fit.
+- **Two more peoples, rules and story only**: Underspan Folk (168, Heska Last-Across) and Honeyoak Steads (169, Orven Softword). **Their pictures were painted and added on 31 Dec (below).** A First People without its Dawn portrait is not offered and is never dealt as a rival. Eleven cards fit on the page.
 - The strength figure in the Court no longer touches the line beside it.
 
-## To paint for the two new peoples (needs credits and the owner's yes to each download)
+## The two new peoples painted (31 Dec 2026)
+
+Twelve portraits and eight thrones (Dawn to Industrial), five sheets, 35 SpriteCook credits, 7,017 left; downloaded with the owner's yes. `heska-and-orven.jpg` shows them all, `heska-and-orven-in-the-game.jpg` the game's screens ("White Hollow" there is the test's stand-in rival). Sheets: portraits `76f026d8`, `8f3cf148`, `f20fd8f1`, thrones `f1b2a4a8`, `02dc500c`. Cut as the others, but Orven's portraits begin at 62 of 1024 so that both arms show. ChatGPT looked at all of them: nothing worth repainting. Thrones for the last two ages are still unpainted for all ten leaders.
+
+The plan they were painted to:
 
 Four panels to a sheet, two leaders by two ages: three sheets of portraits and two of thrones (Dawn to Industrial), 7 credits each, 35 in all, 42 with thrones for the last two ages. Thrones of the last two ages for the eight older leaders would be four sheets more, 28. Same settings as before: gpt-image-2, medium, 2K, not pixel, background kept. Paint the Dawn sheet first; every later age is an edit of it, with that age's portrait sheet given as style guide for the throne.
 
