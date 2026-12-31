@@ -9,10 +9,10 @@ namespace ParadigmRealm { public partial class RealmGame {
   {bool dev=devRun;try{devRun=false;StartGame();}finally{devRun=dev;}}openingStory=false;guide=false;yield return Frames(20);
   // "-driveOnly -throneOnly": every First People on their own seat in the Court, age by age (30 Dec 2026).
   if(System.Environment.GetCommandLineArgs().Contains("-throneOnly")){tutorialOn=false;tutorialStep=-1;world.met[1]=true;var n1=world.nations[1];
-   foreach(int f in FirstPeoples.All().ToList())for(int e=0;e<4;e++){var t=ThronePainting(f,e);Probe("thrones: "+CivilisationCatalog.Leaders[f]+" in age "+e,t!=null&&t.width==CourtPaintings.Throne[0]&&t.height==CourtPaintings.Throne[1]);}
-   for(int age=0;age<5;age++){if(age>0){for(int k=0;k<TechnologyCatalog.Count;k++)if(TechnologyCatalog.Eras[k]<age)n1.tech[k]=true;}
+   foreach(int f in FirstPeoples.All().ToList())for(int e=0;e<6;e++){var t=ThronePainting(f,e);Probe("thrones: "+CivilisationCatalog.Leaders[f]+" in age "+e,t!=null&&t.width==CourtPaintings.Throne[0]&&t.height==CourtPaintings.Throne[1]);}
+   for(int age=0;age<6;age++){if(age>0){for(int k=0;k<TechnologyCatalog.Count;k++)if(TechnologyCatalog.Eras[k]<age)n1.tech[k]=true;}
     Probe("thrones: the neighbour is in age "+age+" ("+world.Era(1)+")",world.Era(1)==age);
-    foreach(int f in FirstPeoples.All().ToList()){if(age==4&&f>FirstPeoples.First)break;n1.civ=f==FirstPeoples.First+5?-1:f;n1.portrait=f;n1.leader=CivilisationCatalog.Leaders[f];diplomacyPartner=1;diplomacyDirect=true;detailsScreen="Diplomacy";Probe("thrones: age "+age+", "+f+" is "+(age<4?"seated":"shown by the portrait"),DrawCourtPaintingFound(n1,age)==(age<4));yield return Frames(4);yield return Shot(folder,"throne-"+f+"-"+age+".bmp",4);}}
+    foreach(int f in FirstPeoples.All().ToList()){n1.civ=f==FirstPeoples.First+5?-1:f;n1.portrait=f;n1.leader=CivilisationCatalog.Leaders[f];diplomacyPartner=1;diplomacyDirect=true;detailsScreen="Diplomacy";Probe("thrones: age "+age+", "+f+" is seated",DrawCourtPaintingFound(n1,age));yield return Frames(4);yield return Shot(folder,"throne-"+f+"-"+age+".bmp",4);}}
    Application.Quit();yield break;}
   Probe("goals: a new game has them ("+tutorialStep+")",world.goalsOn&&GoalsShown());Probe("goals: beside the lesson the card is narrow",!TutorialShown()||GoalCard().xMax<=384);yield return Shot(folder,"goal-lesson.bmp",20);
   tutorialOn=false;tutorialStep=-1;yield return Frames(6);yield return Shot(folder,"goal-card.bmp",20);

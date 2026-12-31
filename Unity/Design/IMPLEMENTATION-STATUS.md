@@ -2,9 +2,13 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 31 Dec 2026: thrones for the last two ages
+
+Built (pictures; the only code change is the test). All ten First Peoples' leaders now sit on their own seat in the Court in the Modern and the Dimensional Age too, twenty new `court-<id>-e4/e5.jpg` (`First-Peoples-Ages-2026-12-30`). `-driveOnly -throneOnly` now looks at all six ages: 126 pass. Open: Ennu's Dimensional seat is a silver boat instead of reed floats. Not hand-played.
+
 ## 31 Dec 2026: Heska and Orven have their pictures
 
-Built (pictures only; no rule or save change). The Underspan Folk (Heska Last-Across) and the Honeyoak Steads (Orven Softword) can now be chosen on the First Peoples page and met as rivals: a portrait for each of the six ages and thrones from the Dawn to the Industrial Age (`First-Peoples-Ages-2026-12-30`). Planned, not painted: thrones for the last two ages. Not hand-played.
+Built (pictures only; no rule or save change). The Underspan Folk (Heska Last-Across) and the Honeyoak Steads (Orven Softword) can now be chosen on the First Peoples page and met as rivals: a portrait for each of the six ages and thrones from the Dawn to the Industrial Age (`First-Peoples-Ages-2026-12-30`). Not hand-played.
 
 ## 30 Dec 2026: rivers that carry trade, a quicker map, no ruler of your own
 

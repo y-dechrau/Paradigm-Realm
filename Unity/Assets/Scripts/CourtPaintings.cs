@@ -28,7 +28,7 @@ public static class CourtPaintings {
  public static int[] Of(int civ){int[] d;return Data.TryGetValue(civ,out d)?d:null;}
  public static bool Has(int civ){return Data.ContainsKey(civ);}
  // The First Peoples (owner, 30 Dec 2026: "model these characters into their individual thrones ready for the diplomacy screen"):
- // each leader on their own seat, one picture to an age, Look/court-<id>-e<age>.jpg, ages 0 Dawn to 3 Industrial. All are cut to
+ // each leader on their own seat, one picture to an age, Look/court-<id>-e<age>.jpg, ages 0 Dawn to 5 Dimensional. All are cut to
  // one size, so one row of numbers serves them all. A later age has no throne yet: the leader's portrait of that age is shown.
  public static readonly int[] Throne={776,560,113,466,550,82,40,18,110,74};
  public static string ThroneName(int id,int era){return "court-"+id+"-e"+era;}
