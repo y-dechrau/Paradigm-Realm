@@ -4,7 +4,7 @@
 
 ## 31 Dec 2026: thrones for the last two ages
 
-Built (pictures; the only code change is the test). All ten First Peoples' leaders now sit on their own seat in the Court in the Modern and the Dimensional Age too, twenty new `court-<id>-e4/e5.jpg` (`First-Peoples-Ages-2026-12-30`). `-driveOnly -throneOnly` now looks at all six ages: 126 pass. Open: Ennu's Dimensional seat is a silver boat instead of reed floats. Not hand-played.
+Built (pictures; the only code change is the test). All ten First Peoples' leaders now sit on their own seat in the Court in the Modern and the Dimensional Age too, twenty new `court-<id>-e4/e5.jpg` (`First-Peoples-Ages-2026-12-30`). `-driveOnly -throneOnly` now looks at all six ages: 126 pass. Ennu's Dimensional seat was repainted once: a boat became reed floats. Not hand-played.
 
 ## 31 Dec 2026: Heska and Orven have their pictures
 
