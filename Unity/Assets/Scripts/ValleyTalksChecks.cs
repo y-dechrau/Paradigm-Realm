@@ -13,9 +13,9 @@ public static class ValleyTalksChecks {
   ValleyNeed Need(World w){var n=w.AssessValley(1);sb.AppendLine(w.ValleyReasoningText(1));return n;}
   // 1. Availability changes behaviour.
   var plenty=Need(World.ValleyTalkScenario("plenty"));Check(plenty.decision=="silent"&&plenty.kind!=2,"with plenty of timber it says nothing about timber ("+plenty.reason+")");
-  var shortW=World.ValleyTalkScenario("short");var shortN=Need(shortW);Check(shortN.decision=="approach"&&shortN.kind==1&&shortN.amount>0&&shortN.amount<=ValleyTuning.SmallShort,"a small shortage brings a modest purchase ("+shortN.decision+", "+shortN.reason+")");
+  var shortW=World.ValleyTalkScenario("short");var shortN=Need(shortW);Check(shortN.decision=="silent"&&shortN.shortfall>0&&shortN.shortfall<=ValleyTuning.SmallShort,"a small shortage is its own affair since timber is not traded ("+shortN.decision+", "+shortN.reason+")");
   var lastW=World.ValleyTalkScenario("lasting");var lastN=Need(lastW);Check(lastN.decision=="approach"&&lastN.kind==2&&lastN.motive==0,"a lasting shortage with no other source asks for the ford ("+lastN.decision+", "+lastN.reason+")");
-  Check(lastN.offerGold>shortN.offerGold,"and pays more for it than for a small purchase ("+lastN.offerGold+" against "+shortN.offerGold+")");
+  Check(lastN.offerGold>0,"and pays for it ("+lastN.offerGold+")");
   var altN=Need(World.ValleyTalkScenario("alternative"));Check(altN.decision=="alternative"||altN.decision=="approach"&&altN.offerGold<lastN.offerGold,"a wood of its own near home makes the ford worth little ("+altN.decision+", "+altN.reason+")");
   var farmN=Need(World.ValleyTalkScenario("farmland"));Check(farmN.decision=="approach"&&farmN.kind==2&&farmN.motive==1,"with timber to spare, fertile land still makes the ford worth asking for ("+farmN.decision+", "+farmN.reason+")");
   Report=sb.ToString();UnityEngine.Debug.Log("VALLEY REASONING: "+Report);
@@ -45,9 +45,11 @@ public static class ValleyTalksChecks {
   var settler=f.units.FirstOrDefault(u=>u.owner==0&&u.type==0);settler.x=fs.x;settler.y=fs.y;settler.moves=1;int op0=f.OpinionMod(1,0,OpinionMods.Broken);var town=f.Found(settler);
   Check(town!=null&&f.valleyAccords.Any(a=>a.status==2)&&f.OpinionMod(1,0,OpinionMods.Broken)<op0&&f.supplyRecords.Any(r=>r.receiver==1&&r.broken>0),"settling the ford anyway breaks the promise and they remember it");
   Check(f.Relation(0,1).events.Any(e=>e.Contains("broke the agreement over")&&e.Contains("gold")),"the record names the place and the payment");
-  // 6. A withdrawn offer explains what changed.
-  var s=World.ValleyTalkScenario("short");var si=s.AskAboutValley(1);Check(si!=null&&si.kind==1,"asked from the Court, the small shortage becomes a purchase");
-  s.nations[1].timber+=60;s.EndTurn();Check(si.status==3&&si.why.Contains("no longer lack timber"),"given timber elsewhere, it withdraws and says why ("+si.why+")");
+  // 6. Timber is not traded (owner, 1 Jan 2027): nobody asks for it, an older game's open request lapses without a grudge.
+  var s=World.ValleyTalkScenario("short");Check(s.AskAboutValley(1)==null&&s.valleyIssues.Count==0,"asked from the Court, a small shortage is not brought to you");
+  {s.valleyIssues.Add(new ValleyIssue{id=s.nextDiplomaticId++,owner=1,kind=1,amount=4,gold=9,raised=s.turn,opening="Will you sell us 4 timber?"});var si=s.valleyIssues[0];var loaded=UnityEngine.JsonUtility.FromJson<World>(UnityEngine.JsonUtility.ToJson(s));si=loaded.valleyIssues[0];int had=loaded.nations[0].timber,declined=loaded.OpinionMod(1,0,OpinionMods.Declined);
+   Check(loaded.Valid()&&loaded.OpenIssue(1)==null&&loaded.AcceptValley(si)!=""&&loaded.nations[0].timber==had,"an older game's request for timber can no longer be agreed");loaded.EndTurn();Check(si.status==3&&loaded.OpinionMod(1,0,OpinionMods.Declined)==declined,"it lapses without a grudge ("+si.status+")");}
+  {var lw=World.ValleyTalkScenario("lasting");for(int k=0;k<ValleyTuning.RaiseEvery&&lw.OpenIssue(1)==null;k++)lw.EndTurn();var li=lw.OpenIssue(1);Check(li!=null,"the lasting shortage still asks for the land");lw.nations[1].timber+=200;lw.EndTurn();Check(li.status==3&&li.why!=""&&!li.why.ToLowerInvariant().Contains("timber"),"given wood elsewhere, it withdraws and says why ("+li.why+")");}
   // 7. Your own proposals, judged from their stake.
   {var lp=World.ValleyTalkScenario("lasting");var ford=lp.valleyIssues.Count;int fordCell=lp.AssessValley(1).site;
    string a=lp.JudgeProposal(1,0,fordCell,0,0,0,out ok);Check(!ok,"asking them to leave the ford they need, for nothing, is refused ("+a+")");
@@ -60,9 +62,7 @@ public static class ValleyTalksChecks {
     Check(pa.area.Count==area.Count&&area.All(c=>lp.AccordCovers(pa,lp.tiles[c].x,lp.tiles[c].y))&&!lp.AccordCovers(pa,outside.x,outside.y),"the promise covers the painted tiles and nothing beyond them");
     var round=UnityEngine.JsonUtility.FromJson<World>(UnityEngine.JsonUtility.ToJson(lp));Check(round.valleyAccords.Last().area.Count==area.Count,"the painted area survives saving and loading");
     Check(lp.valleyAccords.Where(a=>a!=pa&&a.site>=0).All(a=>a.area==null||a.area.Count==0||a.area.Count>0),"older promises keep their ring");}
-   var sp=World.ValleyTalkScenario("short");string c=sp.JudgeProposal(1,2,-1,4,0,6,out ok);Check(ok,"a neighbour short of timber buys yours ("+c+")");
-   var pp=World.ValleyTalkScenario("plenty");string d=pp.JudgeProposal(1,2,-1,4,0,6,out ok);Check(!ok&&d.Contains("enough"),"one with plenty does not ("+d+")");
-   string e=pp.JudgeProposal(1,3,-1,2,5,12,out ok);Check(ok,"one with plenty sells you timber each turn ("+e+")");}
+   var sp=World.ValleyTalkScenario("short");int tm=sp.nations[0].timber;foreach(int k in new[]{2,3}){sp.JudgeProposal(1,k,-1,4,5,6,out ok);Check(!ok,"timber is neither bought nor sold");sp.MakeProposal(1,k,-1,4,5,6);}Check(sp.nations[0].timber==tm&&sp.valleyAccords.Count==0,"and a proposal to trade it changes nothing");}
   Check(w.Valid()&&copy.Valid()&&f.Valid()&&s.Valid(),"every game stays valid");
  }
 }

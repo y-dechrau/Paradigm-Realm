@@ -2,15 +2,14 @@ using System;
 using System.Linq;
 using UnityEngine;
 namespace ParadigmRealm {
-// The talk about a place (owner brief, 27 Nov 2026): opened by the leader's call, or by "Land and timber" in the Court. The
-// leader says what they want; you can ask why, see the land on the map, accept, answer with your own terms (you settle the
-// place and supply timber for a number of turns; or sell timber now), or decline. Every term is shown before anyone commits,
+// The talk about a place (owner brief, 27 Nov 2026): opened by the leader's call, or by "The land between us" in the Court. The
+// leader says what they want; you can ask why, see the land on the map, accept, answer with your own terms
+// about the land, or decline. Every term is shown before anyone commits,
 // and a promise to leave land unsettled is never a transfer of ownership.
 // Owner's review, 13 Dec 2026: "Show the land" leaves a bar over the map with the way back to the talk (ValleyMarkBar); and a talk
 // about land speaks of the land and what it gives: the question is "Why this land?", and no talk about land names timber or
 // offers a timber answer, whether the land is wanted for farming or for its woods (the owner's word the same day: "Remove it
-// everywhere"). "Your own terms" opened from a talk about land offers the two land proposals only ("Hide them there"); timber
-// is still traded through Court > Land and timber and sold when a leader asks to buy it.
+// everywhere"). "Your own terms" offers the two land proposals. Timber is not traded at all since 1 Jan 2027 (owner's order).
 public partial class RealmGame {
  int valleyTalk=-1,valleyMarkId=-1;bool valleyWhy,valleyMarked;string valleyReply="";
  bool ValleyTalkOpen(){return valleyTalk>=0&&world!=null&&world.IssueById(valleyTalk)!=null;}
@@ -54,39 +53,39 @@ public partial class RealmGame {
   float x=box.x+200,w=box.width-228,y=box.y+62;
   Action<string,GUIStyle> line=(s,st)=>{float h=st.CalcHeight(new GUIContent(s),w);GUI.Label(new Rect(x,y,w,h),s,st);y+=h+8;};
   line("“"+issue.opening+"”",said);
-  if(valleyWhy){line("You: “"+(issue.kind==1?"What do you need it for?":"Why do you want this land?")+"”",you);line("“"+world.ValleyWhy(issue)+"”",said);}
+  if(valleyWhy){line("You: “Why do you want this land?”",you);line("“"+world.ValleyWhy(issue)+"”",said);}
   if(valleyReply!="")line(valleyReply,said);
   // The terms on the table, exactly.
   y+=4;Fill(new Rect(x,y,w,1),new Color(.86f,.7f,.39f,.6f));y+=8;
   var tiles=world.KeepTiles(issue.site,ValleyTuning.KeepRadius);
   if(issue.status!=0)line("This matter is "+ValleyTuning.Status[issue.status]+".",text);
-  else if(issue.kind==1)line("Their terms: you sell "+issue.amount+" timber now (you have "+world.nations[0].timber+"); they pay "+issue.gold+" gold. Nothing else changes.",text);
+
   else line("Their terms: you promise to leave "+place+" unsettled: "+tiles.Count+" tiles within "+ValleyTuning.KeepRadius+" of it, marked on the map. They pay "+issue.gold+" gold now. It is a promise, not a transfer: the land stays nobody's, and if you settle there you break your word.",text);
   // Buttons.
   float by=box.yMax-108;Color navy=new Color(.1f,.16f,.3f),teal=new Color(.07f,.38f,.4f),red=new Color(.45f,.08f,.07f);float bw=(w-20)/3;
   if(issue.status==0){
-   if(!valleyWhy&&DipButton(new Rect(x,by,bw,36),issue.kind==1?"What is it for?":"Why this land?",navy)){valleyWhy=true;GUIUtility.ExitGUI();}
+   if(!valleyWhy&&DipButton(new Rect(x,by,bw,36),"Why this land?",navy)){valleyWhy=true;GUIUtility.ExitGUI();}
    if(issue.site>=0&&DipButton(new Rect(x+bw+10,by,bw,36),"Show the land",navy)){ShowValleyLand(issue);GUIUtility.ExitGUI();}
-   if(DipButton(new Rect(x+2*(bw+10),by,bw,36),issue.kind==1?"Sell it":"Promise (+"+issue.gold+" gold)",teal)){string why=world.AcceptValley(issue);valleyReply=why==""?"Agreed.":why;GUIUtility.ExitGUI();}
+   if(DipButton(new Rect(x+2*(bw+10),by,bw,36),"Promise (+"+issue.gold+" gold)",teal)){string why=world.AcceptValley(issue);valleyReply=why==""?"Agreed.":why;GUIUtility.ExitGUI();}
    if(DipButton(new Rect(box.x+28,box.yMax-56,180,38),"Decline",red)){world.DeclineValley(issue);valleyReply=world.NationName(o)+": “Then we will do as we must.”";GUIUtility.ExitGUI();}
   }
   if(DipButton(new Rect(box.xMax-28-180,box.yMax-56,180,38),"Close",navy)){valleyTalk=-1;GUIUtility.ExitGUI();}
-  if(DipButton(new Rect(box.xMax-28-180-200,box.yMax-56,190,38),"Your own terms",navy)){bool land=issue.kind==2;OpenCompose(o);composeLandOnly=land;if(land&&composeKind>1)composeKind=0;composeSite=issue.site;composeArea=world.ProposalArea(issue.site,null);GUIUtility.ExitGUI();}
+  if(DipButton(new Rect(box.xMax-28-180-200,box.yMax-56,190,38),"Your own terms",navy)){OpenCompose(o);composeSite=issue.site;composeArea=world.ProposalArea(issue.site,null);GUIUtility.ExitGUI();}
  }
 }
 }
 namespace ParadigmRealm {
 public partial class RealmGame {
  static bool? devReasoning;
- // "-devReasoning" on the command line: the Court shows each leader's reckoning about land and timber (ValleyReasoningText).
+ // "-devReasoning" on the command line: the Court shows each leader's reckoning about land (ValleyReasoningText).
  static bool DevReasoning{get{if(devReasoning==null)devReasoning=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-devReasoning")>=0;return devReasoning.Value;}}
 }
 }
 namespace ParadigmRealm {
 // Your own proposal (owner request, 27 Nov 2026): choose what you propose, the place (picked on the map), the amounts and the gold,
-// read the leader's answer before committing, then propose. Opened from Court > Land and timber, or from a talk in progress.
+// read the leader's answer before committing, then propose. Opened from Court > The land between us, or from a talk in progress.
 public partial class RealmGame {
- int composeWith=-1,composeKind,composeSite=-1,composeAmount=3,composeTurns=8,composeGold=20;bool composePicking,composeLandOnly;string composeReply="";
+ int composeWith=-1,composeKind,composeSite=-1,composeGold=20;bool composePicking;string composeReply="";
  // The land you deal for is painted on the map (owner request, 27 Nov 2026): press on a tile and drag across the land you want;
  // starting on a chosen tile and dragging removes tiles instead. Land only, at most ProposalKinds.MaxArea tiles. Right-click,
  // Done or Escape finishes; the middle button still pans the map and the wheel still zooms.
@@ -125,12 +124,10 @@ public partial class RealmGame {
   if(DipButton(new Rect(r.xMax-108,r.y+10,96,34),"Done",teal)){FinishComposeArea();GUIUtility.ExitGUI();}
   GUI.enabled=was;}
  bool ComposeOpen(){return composeWith>0&&world!=null&&!composePicking;}
- // composeLandOnly: opened from a talk about land, the composer offers the two land proposals only, with no timber choice
- // (owner, 13 Dec 2026: "Hide them there"). From the Court, or from a leader's request to buy timber, all four are offered.
- void OpenCompose(int partner){wayFor=0;composeWith=partner;composeLandOnly=false;composePicking=false;composePainting=false;composeArea.Clear();composeSite=-1;composeJudgeKey=null;composeReply="";valleyTalk=-1;detailsScreen="";ResetMapGesture();}
+ void OpenCompose(int partner){wayFor=0;composeWith=partner;composePicking=false;composePainting=false;composeArea.Clear();composeSite=-1;composeJudgeKey=null;composeReply="";valleyTalk=-1;detailsScreen="";ResetMapGesture();}
  // A left click on the map while choosing a place names it (Click calls this first).
  bool ComposePick(int x,int y){return composePicking;}// painting is handled by ComposeAreaInput; a stray click while marking does nothing else
- internal int ComposeKindsShown(){return composeLandOnly?2:4;}
+ internal int ComposeKindsShown(){return ProposalKinds.Names.Length;}
  void DrawCompose(){
   GUI.enabled=true;DiplomacyStyles();HudStyles();int o=composeWith;var nation=world.nations[o];
   Fill(FullCanvas,new Color(0,0,0,.45f));var box=new Rect(150,70,980,660);DipPanel(box,.98f);
@@ -141,23 +138,20 @@ public partial class RealmGame {
   // What kind.
   int kinds=ComposeKindsShown();if(composeKind>=kinds)composeKind=0;float kw=(w-10*(kinds-1))/kinds;for(int k=0;k<kinds;k++){var kr=new Rect(x+k*(kw+10),y,kw,40);if(DipButton(kr,"",composeKind==k?teal:navy)){composeKind=k;composeReply="";}var ks=new GUIStyle(text){fontSize=13,alignment=TextAnchor.MiddleCenter};GUI.Label(kr,ProposalKinds.Names[k],ks);}
   y+=52;
-  if(composeKind<=1){{var pr=new Rect(x,y,w-200,32);var ps=new GUIStyle(text);string pt="Land: "+(composeArea.Count>0?world.AreaName(o,composeArea)+", marked on the map":"none marked yet");while(ps.fontSize>11&&ps.CalcHeight(new GUIContent(pt),pr.width)>pr.height)ps.fontSize--;GUI.Label(pr,pt,ps);}
+  {{var pr=new Rect(x,y,w-200,32);var ps=new GUIStyle(text);string pt="Land: "+(composeArea.Count>0?world.AreaName(o,composeArea)+", marked on the map":"none marked yet");while(ps.fontSize>11&&ps.CalcHeight(new GUIContent(pt),pr.width)>pr.height)ps.fontSize--;GUI.Label(pr,pt,ps);}
    if(DipButton(new Rect(x+w-190,y,190,32),composeArea.Count>0?"Change on map":"Mark on map",navy)){composePicking=true;composePainting=false;status="Drag across the land you want.";var c0=composeArea.Count>0?world.tiles[world.AreaCentre(composeArea)]:null;if(c0!=null)FocusTile(c0.x,c0.y);GUIUtility.ExitGUI();}y+=40;
    GUI.Label(new Rect(x,y,w,40),composeKind==0?"They promise to leave the place unsettled for 48 turns; you pay the gold now. It does not make the land yours.":"You promise to leave the place unsettled for 48 turns; they pay the gold now. Settling there would break your word.",new GUIStyle(text){fontSize=13});y+=44;}
-  else{GUI.Label(new Rect(x,y,120,32),composeKind==2?"Timber now":"Timber a turn",text);
-   if(DipButton(new Rect(x+130,y,32,32),"-",navy))composeAmount=Mathf.Max(1,composeAmount-1);GUI.Label(new Rect(x+166,y,60,32),composeAmount.ToString(),new GUIStyle(text){alignment=TextAnchor.MiddleCenter});if(DipButton(new Rect(x+230,y,32,32),"+",navy))composeAmount=Mathf.Min(60,composeAmount+(composeKind==2?5:1));
-   if(composeKind==3){GUI.Label(new Rect(x+290,y,80,32),"for",new GUIStyle(text){alignment=TextAnchor.MiddleCenter});if(DipButton(new Rect(x+370,y,32,32),"-",navy))composeTurns=Mathf.Max(2,composeTurns-1);GUI.Label(new Rect(x+406,y,80,32),composeTurns+" turns",new GUIStyle(text){alignment=TextAnchor.MiddleCenter});if(DipButton(new Rect(x+490,y,32,32),"+",navy))composeTurns=Mathf.Min(30,composeTurns+1);}
-   y+=44;}
-  GUI.Label(new Rect(x,y,140,32),composeKind==1||composeKind==2?"They pay":composeKind==3?"You pay each":"You pay",text);
+
+  GUI.Label(new Rect(x,y,140,32),composeKind==1?"They pay":"You pay",text);
   if(DipButton(new Rect(x+150,y,32,32),"-",navy))composeGold=Mathf.Max(0,composeGold-5);GUI.Label(new Rect(x+186,y,80,32),composeGold+" gold",new GUIStyle(text){alignment=TextAnchor.MiddleCenter});if(DipButton(new Rect(x+270,y,32,32),"+",navy))composeGold=Mathf.Min(500,composeGold+5);
   y+=46;Fill(new Rect(x,y,w,1),new Color(.86f,.7f,.39f,.6f));y+=10;
   // Judged again only when a term changes (a painted area can hold many town sites to weigh).
-  string key=o+"|"+composeKind+"|"+string.Join(",",composeArea.Select(c=>c.ToString()).ToArray())+"|"+composeAmount+"|"+composeTurns+"|"+composeGold+"|"+world.turn+"|"+world.gold;
-  if(key!=composeJudgeKey){composeJudged=world.JudgeProposal(o,composeKind,composeArea,composeAmount,composeTurns,composeGold,out composeJudgedOk);composeJudgeKey=key;}
+  string key=o+"|"+composeKind+"|"+string.Join(",",composeArea.Select(c=>c.ToString()).ToArray())+"|"+composeGold+"|"+world.turn+"|"+world.gold;
+  if(key!=composeJudgeKey){composeJudged=world.JudgeProposal(o,composeKind,composeArea,0,0,composeGold,out composeJudgedOk);composeJudgeKey=key;}
   bool ok=composeJudgedOk;string answer=composeJudged;
   {var jr=new Rect(x,y,w,80);var js=new GUIStyle(said);while(js.fontSize>11&&js.CalcHeight(new GUIContent(answer),jr.width)>jr.height)js.fontSize--;GUI.Label(jr,(ok?"They would agree. ":"")+answer,js);y+=88;}
   if(composeReply!=""){var rr=new Rect(x,y,w,60);GUI.Label(rr,composeReply,new GUIStyle(text){fontSize=14});}
-  if(DipButton(new Rect(x+w-220,box.yMax-56,220,38),"Propose",ok?teal:navy)&&ok){composeReply=world.MakeProposal(o,composeKind,composeArea,composeAmount,composeTurns,composeGold);composeJudgeKey=null;status=composeReply;GUIUtility.ExitGUI();}
+  if(DipButton(new Rect(x+w-220,box.yMax-56,220,38),"Propose",ok?teal:navy)&&ok){composeReply=world.MakeProposal(o,composeKind,composeArea,0,0,composeGold);composeJudgeKey=null;status=composeReply;GUIUtility.ExitGUI();}
   if(DipButton(new Rect(box.x+28,box.yMax-56,180,38),"Close",navy)){composeWith=-1;GUIUtility.ExitGUI();}
  }
 }

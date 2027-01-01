@@ -55,7 +55,7 @@ public partial class World {
   if(u==null||!units.Contains(u))return "No such unit.";var t=At(x,y);if(t==null)return "Edge of the world.";if(Distance(u.x,u.y,t.x,t.y)!=1)return "Not next to it.";
   if(u.unfed)return "No food: it cannot act until there is more.";if(u.moves<=0)return "No movement left this turn.";
   if(!Passable(u,t,t.terrain))return "It cannot cross "+LandName(t.terrain,t.x,t.y)+".";if(!CanEnter(u.owner,t))return EnterReason(u.owner,t);
-  if(!Capacity(u,t.x,t.y))return "That tile is full.";int cost=StepCost(u,u.x,u.y,t);if(u.moves<cost)return "Not enough movement left ("+u.moves+" of "+cost+").";
+  if(!Capacity(u,t.x,t.y))return "That tile is full"+(IsNaval(u.type)?": it holds "+ShipStack+" ships.":Power[u.type]==0?".":": it holds "+SoldierRoom(u.owner,t.x,t.y)+" soldiers.");int cost=StepCost(u,u.x,u.y,t);if(u.moves<cost)return "Not enough movement left ("+u.moves+" of "+cost+").";
   if(u.stack!=0){var mates=StackOf(u).Where(a=>a!=u&&!a.unfed).ToList();foreach(var m in mates)if(m.moves<StepCost(m,u.x,u.y,t))return "Its stack waits for "+UnitName(m)+", which has no movement left.";}
   return "";
  }
@@ -73,12 +73,13 @@ public partial class World {
  public List<Unit> FitMates(Unit u,List<Unit> mates,int x,int y){
   bool city=cities.Any(c=>c.owner==u.owner&&c.x==x&&c.y==y);int soldiers=Power[u.type]>0?1:0,civilians=Power[u.type]==0&&u.type!=1?1:0;
   foreach(var a in units)if(a.owner==u.owner&&a.x==x&&a.y==y&&!IsNaval(a.type)){if(Power[a.type]>0)soldiers++;else if(a.type!=1)civilians++;}
-  var kept=new List<Unit>();foreach(var m in mates.OrderByDescending(a=>Power[a.type]>0).ThenBy(a=>a.id)){if(m.type==1||IsNaval(m.type)){kept.Add(m);continue;}if(Power[m.type]>0){if(soldiers<SoldierStack){soldiers++;kept.Add(m);}}else if(city||civilians<CivilianStack){civilians++;kept.Add(m);}}
+  var to=At(x,y);int room=to!=null&&IsWater(to.terrain)?int.MaxValue:SoldierRoom(u.owner,x,y);
+  var kept=new List<Unit>();foreach(var m in mates.OrderByDescending(a=>Power[a.type]>0).ThenBy(a=>a.id)){if(m.type==1||IsNaval(m.type)){kept.Add(m);continue;}if(Power[m.type]>0){if(soldiers<room){soldiers++;kept.Add(m);}}else if(city||civilians<CivilianStack){civilians++;kept.Add(m);}}
   return kept;
  }
  // Stacks larger than open land can hold (made inside a city before this rule) are cut down to what can travel.
  void TrimStacks(){foreach(var g in units.Where(u=>u.stack!=0).GroupBy(u=>u.stack).ToList()){var list=g.ToList();var lead=list.OrderByDescending(a=>Power[a.type]>0).ThenBy(a=>a.id).First();var fit=FitMatesOpen(lead,list.Where(a=>a!=lead).ToList());foreach(var m in list)if(m!=lead&&!fit.Contains(m))m.stack=0;}}
- List<Unit> FitMatesOpen(Unit u,List<Unit> mates){int soldiers=Power[u.type]>0?1:0,civilians=Power[u.type]==0&&u.type!=1?1:0;var kept=new List<Unit>();foreach(var m in mates.OrderByDescending(a=>Power[a.type]>0).ThenBy(a=>a.id)){if(m.type==1){kept.Add(m);continue;}if(Power[m.type]>0){if(soldiers<SoldierStack){soldiers++;kept.Add(m);}}else if(civilians<CivilianStack){civilians++;kept.Add(m);}}return kept;}
+ List<Unit> FitMatesOpen(Unit u,List<Unit> mates){int soldiers=Power[u.type]>0?1:0,civilians=Power[u.type]==0&&u.type!=1?1:0;var kept=new List<Unit>();foreach(var m in mates.OrderByDescending(a=>Power[a.type]>0).ThenBy(a=>a.id)){if(m.type==1){kept.Add(m);continue;}if(Power[m.type]>0){if(soldiers<OpenStack){soldiers++;kept.Add(m);}}else if(civilians<CivilianStack){civilians++;kept.Add(m);}}return kept;}
  // All the units of one kind on a tile, taken out of any other stack and made a stack of their own (owner request).
  public bool JoinType(Unit u){if(u==null||IsNaval(u.type))return false;var same=units.Where(a=>a.owner==u.owner&&a.x==u.x&&a.y==u.y&&a.type==u.type).ToList();if(same.Count<2)return false;int id=nextId++;foreach(var a in same)a.stack=id;return true;}
  public int SameTypeHere(Unit u){return u==null?0:units.Count(a=>a.owner==u.owner&&a.x==u.x&&a.y==u.y&&a.type==u.type);}
@@ -188,7 +189,7 @@ public partial class World {
  bool StackFits(Unit u,List<Unit> mates,int x,int y){
   int soldiers=Power[u.type]>0?1:0,civilians=Power[u.type]==0&&u.type!=1?1:0;foreach(var m in mates){if(Power[m.type]>0)soldiers++;else if(m.type!=1)civilians++;}
   foreach(var a in units)if(a.owner==u.owner&&a.x==x&&a.y==y&&!IsNaval(a.type)){if(Power[a.type]>0)soldiers++;else if(a.type!=1)civilians++;}
-  return soldiers<=SoldierStack&&(civilians<=CivilianStack||cities.Any(c=>c.owner==u.owner&&c.x==x&&c.y==y));
+  return soldiers<=SoldierRoom(u.owner,x,y)&&(civilians<=CivilianStack||cities.Any(c=>c.owner==u.owner&&c.x==x&&c.y==y));
  }
  // ---------- road upkeep (owner request, 6 Nov 2026; as in Civilization V, where roads cost gold each turn) ----------
  // Raised to 1 gold per 2 road tiles (owner request, 9 Nov 2026: roads must cost money to maintain); shown in the gold tooltip.

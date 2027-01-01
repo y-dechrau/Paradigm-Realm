@@ -10,12 +10,12 @@ namespace ParadigmRealm {
 //   march    they set out together once there are enough, or when their leader's patience ends (a bold one's is short). Those in
 //            front wait for the middle of the host; a single straggler never holds it up.
 //   siege    a town's defenders count three times over (Siege.cs), so the host masses on one tile beside it, on a hill if there
-//            is one, and strikes together once that pays; its archers fire first and the rest burn the farms and roads. A leader who gets nowhere gives the town up, tires of the war sooner, and looks for another target.
+//            is one, and on the next best sides once that tile is full, and strikes together once that pays; its archers fire first and the rest burn the farms and roads. A leader who gets nowhere gives the town up, tires of the war sooner, and looks for another target.
 //   withdraw a host cut to less than two fifths goes home, gathers again and thinks again.
 // No hidden knowledge: a target is a town on land the rival has explored; its defenders are those it sees, or saw last. A target
 // over the sea is left to the ships (NavalAI.cs). A plan is saved with the game; an older save simply makes a new one.
 [Serializable] public class WarPlan{
- public int owner,foe,city,stage,since,staging=-1,seen,strongest,assault=-1,assault2=-1,best=999,bestTurn,lost=-1,lostUntil;
+ public int owner,foe,city,stage,since,staging=-1,seen,strongest,assault=-1,assault2=-1,assault3=-1,assault4=-1,best=999,bestTurn,lost=-1,lostUntil;
 }
 public static class WarStage{public const int Gather=0,March=1,Siege=2;public static readonly string[] Names={"gathering","marching","besieging"};}
 public partial class World {
@@ -92,25 +92,28 @@ public partial class World {
  bool LineTroop(Unit u){return !IsRanged(u.type)&&!IsNaval(u.type);}
  // The tile beside the town where the host masses: where most of it already is, a hill before open ground, near the middle of it.
  void PickAssault(WarPlan p,City target,List<Unit> host){
-  int best=-1,most=int.MinValue,second=-1,next=int.MinValue;foreach(var t in TilesAround(target.x,target.y,1)){if(Distance(t.x,t.y,target.x,target.y)!=1)continue;if(PixelArt.IsWater(t.terrain)||units.Any(u=>u.owner!=p.owner&&u.x==t.x&&u.y==t.y)||CityHere(t.x,t.y)!=null)continue;var one=host.FirstOrDefault(LineTroop);if(one==null||!Passable(one,t,t.terrain))continue;
+  var sides=new List<KeyValuePair<int,int>>();foreach(var t in TilesAround(target.x,target.y,1)){if(Distance(t.x,t.y,target.x,target.y)!=1)continue;if(PixelArt.IsWater(t.terrain)||units.Any(u=>u.owner!=p.owner&&u.x==t.x&&u.y==t.y)||CityHere(t.x,t.y)!=null)continue;var one=host.FirstOrDefault(LineTroop);if(one==null||!Passable(one,t,t.terrain))continue;
    int cell=t.y*mapWidth+t.x,here=0,way=0,n=0;foreach(var u in host)if(LineTroop(u)){int d=Distance(u.x,u.y,t.x,t.y);if(d==0)here++;if(d<=6){way+=d;n++;}}
-   int score=here*40+(IsHill(t)&&!IsHill(At(target.x,target.y))?25:0)-(n>0?way*10/n:0)+(cell==p.assault?15:0);if(score>most){next=most;second=best;most=score;best=cell;}else if(score>next){next=score;second=cell;}}
-  p.assault=best;p.assault2=second;}
+   int score=here*40+(IsHill(t)&&!IsHill(At(target.x,target.y))?25:0)-(n>0?way*10/n:0)+(cell==p.assault?15:0);sides.Add(new KeyValuePair<int,int>(cell,score));}
+  sides=sides.OrderByDescending(s=>s.Value).ToList();Func<int,int> side=k=>k<sides.Count?sides[k].Key:-1;p.assault=side(0);p.assault2=side(1);p.assault3=side(2);p.assault4=side(3);}// three soldiers to a side since 1 Jan 2027, so up to four sides
  // The storm: archers fire, then each group beside the town strikes at its full strength, and when the last defender falls a
  // soldier who has not yet fought walks in.
  void Storm(int a,City target,List<Unit> host){
   int foe=target.owner;Func<bool> on=()=>result==""&&cities.Contains(target)&&target.owner==foe&&AtWar(a,foe);
-  foreach(var u in host)if(IsRanged(u.type)&&on()&&units.Contains(u)&&u.moves>0&&DefendersOf(target)>0&&Distance(u.x,u.y,target.x,target.y)==1)Order(u,target.x,target.y);
-  foreach(var group in host.Where(u=>LineTroop(u)&&Distance(u.x,u.y,target.x,target.y)==1).GroupBy(u=>u.y*mapWidth+u.x).OrderByDescending(g=>g.Count()).ThenBy(g=>g.Key).ToList()){
+  foreach(var u in host)if(IsRanged(u.type)&&on()&&units.Contains(u)&&u.moves>0&&DefendersOf(target)>0&&ShotOpen(u,target)){if(Distance(u.x,u.y,target.x,target.y)==1)Order(u,target.x,target.y);else{var e=BestDefender(u,target.x,target.y);if(e!=null)Ranged(u,e.id);}}
+  // The side the storm was reckoned from strikes first: the others join its blow, so its hill counts for all of them (StormWorth).
+  foreach(var group in host.Where(u=>LineTroop(u)&&Distance(u.x,u.y,target.x,target.y)==1).GroupBy(u=>u.y*mapWidth+u.x).OrderByDescending(g=>PlanOf(a)!=null&&g.Key==PlanOf(a).assault).ThenByDescending(g=>g.Count()).ThenBy(g=>g.Key).ToList()){
    if(!on()||DefendersOf(target)==0)break;var u=group.FirstOrDefault(m=>units.Contains(m)&&m.moves>0&&m.hp>0);if(u!=null&&(GoodFight(u,target)||group.Count()>=3))Order(u,target.x,target.y);}
   if(on()&&DefendersOf(target)==0)foreach(var u in host.Where(u=>units.Contains(u)&&LineTroop(u)&&u.moves>0&&u.hp>0&&Distance(u.x,u.y,target.x,target.y)<=2).OrderBy(u=>Distance(u.x,u.y,target.x,target.y)).ThenByDescending(u=>u.hp).ToList()){if(!on())break;Order(u,target.x,target.y);}
  }
- public bool GoodFight(Unit u,City c){var e=BestDefender(u,c.x,c.y);if(e==null)return true;int dealt,taken;Exchange(u,e,out dealt,out taken);return dealt>=e.hp||dealt*AttackGroup(u).Count>=taken;}
+ // Whether an archer can shoot at the town from where it stands: beside it, or two steps off with no wood or mountain between (Ranged).
+ bool ShotOpen(Unit u,City c){int d=Distance(u.x,u.y,c.x,c.y);if(d<=1)return d==1;if(d>2||!VisibleTo(u.owner,c.x,c.y))return false;var mid=hexGrid?StepToward(u.x,u.y,c.x,c.y):Step(u.x,u.y,Math.Sign(DeltaX(u.x,c.x)),Math.Sign(c.y-u.y));return mid==null||!Wooded(mid.terrain)&&mid.terrain!=5;}
+ public bool GoodFight(Unit u,City c){var e=BestDefender(u,c.x,c.y);if(e==null)return true;int dealt,taken;Exchange(u,e,out dealt,out taken);return dealt>=e.hp||dealt*AttackGroup(u,c.x,c.y).Count>=taken;}
  // Would the soldiers massed beside the town do real harm this turn? Archers in reach are counted first; bold leaders need less.
  bool StormWorth(int a,WarPlan p,City target,List<Unit> host){
   int hp=0;foreach(var g in units)if(g.owner==target.owner&&g.x==target.x&&g.y==target.y&&Power[g.type]>0)hp+=g.hp;warHp=hp;warHurt=0;if(hp==0)return host.Any(LineTroop);/* archers alone cannot walk in */
-  int hurt=0,taken,dealt;foreach(var u in host)if(IsRanged(u.type)&&u.moves>0&&Distance(u.x,u.y,target.x,target.y)<=2){var e=BestDefender(u,target.x,target.y);if(e==null)continue;Exchange(u,e,out dealt,out taken);hurt+=dealt;}
-  int lost=0,health=0;foreach(var u in host){if(!LineTroop(u)||u.moves<=0||u.y*mapWidth+u.x!=p.assault)continue;var e=BestDefender(u,target.x,target.y);if(e==null)continue;Exchange(u,e,out dealt,out taken);hurt+=Math.Min(dealt,e.hp);lost=taken;foreach(var m in AttackGroup(u))health+=m.hp;break;}
+  int hurt=0,taken,dealt;foreach(var u in host)if(IsRanged(u.type)&&u.moves>0&&ShotOpen(u,target)){var e=BestDefender(u,target.x,target.y);if(e==null)continue;Exchange(u,e,out dealt,out taken);hurt+=dealt;}
+  int lost=0,health=0;foreach(var u in host){if(!LineTroop(u)||u.moves<=0||u.y*mapWidth+u.x!=p.assault)continue;var e=BestDefender(u,target.x,target.y);if(e==null)continue;Exchange(u,e,out dealt,out taken);hurt+=Math.Min(dealt,e.hp);lost=taken;foreach(var m in AttackGroup(u,target.x,target.y))health+=m.hp;break;}
   warHurt=hurt;if(health==0)return false;int share=60-Flavour(a,DiplomacyFlavours.Boldness)*3;if(turn-p.bestTurn>=SiegePatience(a)-2)share-=15;
   return hurt*100>=Math.Min(hp,10)*share&&lost*2<=health;}
  [NonSerialized] int warHurt,warHp;
@@ -127,9 +130,9 @@ public partial class World {
   if(u.moves<=0)return true;
   if(p.stage==WarStage.Siege&&p.assault>=0&&d<=5){
    int ax=p.assault%mapWidth,ay=p.assault/mapWidth;bool line=LineTroop(u),there=u.x==ax&&u.y==ay;
-   if(line&&!there)foreach(int cell in new[]{p.assault,p.assault2}){// the first group, then the second behind it
+   if(line&&!there)foreach(int cell in new[]{p.assault,p.assault2,p.assault3,p.assault4}){// the first group, then the others round the town
     if(cell<0)continue;int cx=cell%mapWidth,cy=cell/mapWidth;if(u.x==cx&&u.y==cy){there=true;break;}
-    if(units.Count(m=>m.owner==u.owner&&m.x==cx&&m.y==cy&&LineTroop(m))>=MaxAttackGroup||!WarWayOpen(u.owner,-1000000-cell))continue;if(Order(u,cx,cy))return true;WarWayFailed(u.owner,-1000000-cell);}
+    if(units.Count(m=>m.owner==u.owner&&m.x==cx&&m.y==cy&&Power[m.type]>0&&!IsNaval(m.type))>=SoldierRoom(u.owner,cx,cy)||!WarWayOpen(u.owner,-1000000-cell))continue;if(Order(u,cx,cy))return true;WarWayFailed(u.owner,-1000000-cell);}
    if(DefendersOf(target)==0&&line&&Order(u,target.x,target.y))return true;
    var at=At(u.x,u.y);if(!there&&at.owner==target.owner&&(at.farm||at.mine||at.road)&&u.moves>0&&Pillage(u))return true;
    if(d<=2){u.fortified=true;return true;}}

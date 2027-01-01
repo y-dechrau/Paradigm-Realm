@@ -2,6 +2,12 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 1 Jan 2027, evening: ruined cities, no timber trade, fewer soldiers on a tile
+
+- **27 ruined cities**, three states of decay for nine kinds of land. **Timber** is no longer traded, only built with.
+- **Stacks**: three soldiers on open ground, four in a fort, five in a town, three ships. A town can be stormed from several sides at once.
+- `Unity/Design/Ruined-Cities-2027-01-01`.
+
 ## 1 Jan 2027, later: four units, sharper farms, rivers that trade, peoples of other worlds can be met
 
 - **Units**: Priest, Medic, Warrior and the stone-age Worker, painted and animated (`NewUnits.cs`). Other painted clips are not made.
@@ -10,7 +16,7 @@
   one river joins its towns after Sailing; the minimap joins narrow land; peoples of another world are met once that world is reached.
 - **Passage** by a way the host marks on the map. **Wonders**: one town of each people; the losers' work becomes materials.
   **Training**: towns train side by side, a town's own orders one after another. **Explore** says why a boat stops.
-- `Unity/Design/New-Units-2027-01-01`. **Not done**: three ruined cities for each kind of land (waits for the owner's yes to the cost).
+- `Unity/Design/New-Units-2027-01-01`. The ruined cities followed the same day (above).
 
 ## 1 Jan 2027: smarter rivals, music while you play, towns of their own, every unit moves
 
@@ -1552,7 +1558,7 @@ Checked by Unity `RealmTools.Checks` and `GraphicsChecks`, a Windows build, `-in
 
 - Freeze: sending a unit to a tile with no room searched the entire map, several times over, and the unit card repeated a route search on every interface pass. On the owner's save this was about 15 seconds an order; it is now under 0.2 seconds. Any route search stops at 50,000 tiles. No error was logged at the time of the reported crash, so the freeze is the likely cause, not a confirmed one.
 - Armies: soldiers cost about 2.5 times the production (Warrior 30, Spearman and Archer 50, Horseman 65, Catapult 100, Knight and War Galley 110, Rifleman 150) and 2 to 4 gold a turn, with +1 gold for every three soldiers beyond two per city.
-- Stacks and escorts: units on a tile can be stacked (button or G) and move as one at the slowest member's speed. Six soldiers and two civilians fit a tile; your own cities shelter any number of civilians. Attackers and animals must get through soldiers before civilians. Rivals do not form stacks yet.
+- Stacks and escorts: units on a tile can be stacked (button or G) and move as one at the slowest member's speed. Three soldiers fit a tile of open ground, four a fort, five a town (1 Jan 2027), and two civilians; your own cities shelter any number of civilians. Attackers and animals must get through soldiers before civilians. Rivals do not form stacks yet.
 - Roads: 1 gold a turn per 3 road tiles in your territory, not counting city tiles. Rivals and auto-develop workers build roads only while they can afford it, at most 8 per city, except to ports and improved resources. Road plotting: choose Road or R, point to see the course, new tiles, turns and upkeep; click to build, Shift-click for a bend, right-click to cancel.
 - Wild animals move at half speed inside borders. Scouts exploring by themselves keep two tiles from animals they can see.
 - Sealed gateway scene on first sight, once per gateway. A found gateway keeps a label, stays visible through mist and is marked on the minimap.

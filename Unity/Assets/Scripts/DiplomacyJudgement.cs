@@ -25,7 +25,7 @@ public partial class World {
  }
  // The one thing on this leader's mind about you, if any, for the portrait.
  public string ActiveIssue(int o,int t){
-  if(AtWar(o,t))return "At war";var issue=t==0?OpenIssue(o):null;if(issue!=null)return issue.motive==1?"Wants your land":issue.kind==1?"Needs timber":"Border concern";
+  if(AtWar(o,t))return "At war";var issue=t==0?OpenIssue(o):null;if(issue!=null)return issue.motive==1?"Wants your land":"Border concern";
   if(Accords().Any(a=>a.status==2&&(a.a==o||a.b==o)&&(a.a==t||a.b==t)&&a.keeper==t))return "Broken promise";
   if(t==0&&offers.Any(x=>x.from==o&&x.to==0&&x.status==0&&x.expires>turn))return "Has an offer";
   if(Rival(o,t))return "Rivalry";if(Threat(o,t)>=40)return "Fears you";

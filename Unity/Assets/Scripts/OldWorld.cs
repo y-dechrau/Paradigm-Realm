@@ -172,6 +172,6 @@ public partial class RealmGame {
  internal Rect OldSiteRect(int kind,Texture2D art,float sx,float gy,float s,Vector2 dry,float fit){
   float w=OldSiteWide[kind]*s*fit,h=w*art.height/Mathf.Max(1,art.width);return new Rect(sx+dry.x-w/2,gy+dry.y+(fit<1?6:13)*s-h,w,h);}
  bool DrawOldSite(Tile t,float sx,float gy,float s,Vector2 dry,float dryScale,bool river){
-  var art=LookArtOf("oldworld-"+t.oldSite);if(art==null)return false;DrawSharp(OldSiteRect(t.oldSite,art,sx,gy,s,dry,river?Mathf.Clamp(dryScale,.55f,.85f):1),art);return true;}
+  var art=LookArtOf(OldSitePicture(t))??LookArtOf("oldworld-"+t.oldSite);if(art==null)return false;DrawSharp(OldSiteRect(t.oldSite,art,sx,gy,s,dry,river?Mathf.Clamp(dryScale,.55f,.85f):1),art);return true;}
 }
 }

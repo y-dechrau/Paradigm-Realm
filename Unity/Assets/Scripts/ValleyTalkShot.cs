@@ -39,13 +39,13 @@ public partial class RealmGame {
     {var bar=ValleyMarkBarRect;var back=wideMatrix.MultiplyPoint3x4(new Vector3(bar.xMax-194,bar.y+27,0));yield return ClickAt(back.x,back.y);yield return Frames(10);}
     Probe("farmland: 'Back to the talk' returns to the leader with what was said kept",ValleyTalkOpen()&&valleyTalk==issue.id&&valleyWhy);yield return Shot(folder,"valley-farmland-back.bmp",20);
     // Your own terms, pressed for real from the land talk: only the two land proposals, no timber choice (owner, 13 Dec 2026).
-    composeKind=3;// a timber proposal chosen earlier in the Court must not carry over
+
     {var box=new Rect(150,70,980,660);var at=centredMatrix.MultiplyPoint3x4(new Vector3(box.xMax-408+95,box.yMax-37,0));yield return ClickAt(at.x,at.y);yield return Frames(10);}
     Probe("farmland: 'Your own terms' from a land talk offers land proposals only",ComposeOpen()&&ComposeKindsShown()==2&&composeKind<2);
     {bool pok;string said=world.JudgeProposal(1,0,composeArea,0,0,20,out pok)+world.JudgeProposal(1,1,composeArea,0,0,20,out pok);Probe("farmland: the leader's answers to those proposals do not name timber",!said.ToLowerInvariant().Contains("timber"));}yield return Shot(folder,"valley-farmland-own-terms.bmp",20);composeWith=-1;valleyTalk=-1;valleyMarked=false;
    }
   }
-  // Your own terms (27 Nov 2026): the composer with a place named, then a timber purchase; and a plain pact answered in the call box.
+  // Your own terms (27 Nov 2026): the composer with a place named; and a plain pact answered in the call box.
   {valleyTalk=-1;world.rivalCalls.Clear();var home=world.cities.First(c=>c.owner==0);var place=world.tiles.First(t=>t.realm==0&&!PixelArt.IsWater(t.terrain)&&world.Distance(t.x,t.y,home.x,home.y)==4);
    OpenCompose(1);composeKind=0;composeGold=20;isoWidth=96;FocusTile(home.x,home.y);yield return Frames(20);
    // Paint the land with a real drag: press "Mark on map", then drag across a row of tiles and back down the next.
@@ -62,7 +62,7 @@ public partial class RealmGame {
    Probe("compose: the composer is open",ComposeOpen());yield return Shot(folder,"valley-compose-place.bmp",20);
    {bool ok;string said=world.JudgeProposal(1,0,composeArea,0,0,400,out ok);Debug.Log("PROBE compose answer: "+said);if(ok){world.gold=world.nations[0].gold=600;world.MakeProposal(1,0,composeArea,0,0,400);var a=world.valleyAccords.Last();var inside=world.tiles[composeArea[0]];var outside=world.tiles.First(t=>t.realm==0&&!composeArea.Contains(t.y*world.Width+t.x)&&world.Distance(t.x,t.y,world.tiles[a.site].x,world.tiles[a.site].y)==4);
      Probe("compose: the promise covers the painted tiles and not others",world.AccordCovers(a,inside.x,inside.y)&&!world.AccordCovers(a,outside.x,outside.y)&&a.area.Count==composeArea.Count);}}
-   composeKind=3;composeAmount=3;composeTurns=8;composeGold=12;yield return Frames(5);yield return Shot(folder,"valley-compose-timber.bmp",10);composeWith=-1;
+   Probe("compose: no timber is offered from the Court either",ComposeKindsShown()==2&&!ProposalKinds.Names.Any(n=>n.ToLowerInvariant().Contains("timber")));composeWith=-1;
    foreach(var o in world.offers.Where(o=>o.to==0&&o.status==0))o.status=2;
    world.diplomacyByTech=false;/* this pact is laid by hand to try the box; in play it waits for Writing (21 Dec 2026) */
    var pact=new DiplomaticOffer{id=world.nextDiplomaticId++,from=1,to=0,kind=Pacts.Kind[Pacts.NonAggression],created=world.turn,expires=world.turn+5,status=0};world.offers.Add(pact);

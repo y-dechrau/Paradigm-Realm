@@ -51,7 +51,7 @@ public int GrowthLimit(City c){return ResourceGrowth(c)+(HasBuilding(c,41)?20+(H
     }
     // Exact outcome of one exchange, as the real attack will resolve it (combat is deterministic).
     public string ExchangeText(Unit attacker,Unit enemy,string kind){
-        int dealt,taken;Exchange(attacker,enemy,out dealt,out taken);var group=IsRanged(attacker.type)?new List<Unit>{attacker}:AttackGroup(attacker);int a=GroupAttack(group,enemy),d=Strength(enemy,attacker,true)*CityRatio(attacker,enemy);int share=group.Count>1?(taken+group.Count-1)/group.Count:taken;
+        int dealt,taken;Exchange(attacker,enemy,out dealt,out taken);var group=IsRanged(attacker.type)?new List<Unit>{attacker}:AttackGroup(attacker,enemy.x,enemy.y);int a=GroupAttack(group,enemy),d=Strength(enemy,attacker,true)*CityRatio(attacker,enemy);int share=group.Count>1?(taken+group.Count-1)/group.Count:taken;
         return kind+" preview: "+(group.Count>1?"Stack of "+group.Count:UnitNames[attacker.type])+" "+a+" vs "+UnitNames[enemy.type]+" "+d+". You deal "+dealt+" (enemy health "+enemy.hp+" to "+Math.Max(0,enemy.hp-dealt)+(enemy.hp<=dealt?", destroyed":"")+"), you take "+taken+(taken==0?" (no retaliation against ranged attacks)":group.Count>1?" shared across the stack, about "+share+" each":" (your health "+attacker.hp+" to "+Math.Max(0,attacker.hp-taken)+(attacker.hp<=taken?", destroyed":"")+")")+".";
     }
     public string RangedPreview(Unit attacker,Unit target){var e=target==null?null:BestDefender(attacker,target.x,target.y);return e==null?"":ExchangeText(attacker,e,"Ranged");}

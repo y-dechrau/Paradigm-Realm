@@ -1,0 +1,53 @@
+## Findings
+
+I found four concrete issues, ranked by importance. All paths below are under `Unity/Assets/Scripts/`.
+
+### 1. High — Combat preview can promise soldiers who never attack
+
+**`World.cs:764–767`, `Siege.cs:25–33`, `EmpireSystems.cs:54`**
+
+A stack of four attacks a town from an adjacent fort. The preview counts all four, but `MoveStep` calls `FitMates` before combat. Since the enemy town is still foreign, its capacity is three. The fourth soldier leaves the stack before the attack is calculated.
+
+This changes predicted damage, retaliation and potentially whether the town falls.
+
+**Smallest fix:** Defer `FitMates` and splitting until combat has resolved and surviving soldiers actually enter the destination. Calculate occupancy after ownership changes.
+
+### 2. High — Rivals can evaluate a storm from a hill and execute it from flat ground
+
+**`RivalCampaign.cs:97–105,113`, `Siege.cs:19–22`**
+
+Two rival groups of three surround a flat town, one on a hill and one on grass. `PickAssault` favours the hill. `StormWorth` evaluates six attackers with the reduced ×2 city defence. However, `Storm` orders equally sized groups by tile index. If the grass tile comes first, all six attack against ×3 defence instead. The hill group has already spent its movement.
+
+The new joint attack makes the discrepancy affect the entire attacking force.
+
+**Smallest fix:** Execute the first melee attack using the same soldier and position selected by `StormWorth`.
+
+### 3. Medium — A civilian leading soldiers defeats the new route protection
+
+**`World.cs:567–568,646`, `EmpireBalance.cs:184–187`**
+
+Join a settler and three soldiers, then order the settler along a route through a tile containing one friendly soldier. `StackSoldiers` returns one immediately because the selected unit has zero power. The route receives no splitting penalty, even when a clear alternative exists. One escort is left behind.
+
+**Smallest fix:** Remove the `Power[u.type]==0` early return from `StackSoldiers`. Count the stack's soldiers regardless of which member received the order.
+
+### 4. Medium — Rivals count ranged damage they cannot deliver
+
+**`RivalCampaign.cs:103,112`, `World.cs:777–778`**
+
+A rival archer stands two tiles from the besieged town with woodland directly between them. `StormWorth` includes its damage without checking line of sight. `Storm` itself only orders adjacent archers to attack, and the ordinary ranged attack subsequently fails because the woodland blocks it.
+
+The predicted damage can therefore justify a losing assault.
+
+**Smallest fix:** Use the same ranged eligibility and line-of-sight checks in the forecast and execution. Have `Storm` fire eligible archers through `Ranged` before resolving melee.
+
+## Timber and ruined cities
+
+I found no confirmed player-accessible timber purchase or sale remaining. `ValleyTalks.cs:183–187` still creates timber agreements through `AgreeSupplyCounter`, but its callers are regression checks. Existing delivery processing remains intact at lines 198–202.
+
+All 27 ruined-city PNGs are present. I found no confirmed rules or save-format regression in `OldCityLooks.cs:10–19`, `OldWorld.cs:175` or `OldCityShot.cs`.
+
+## Is the joint storm sound?
+
+Yes, combining adjacent stacks up to six is a sound way to preserve siege strength while reducing field congestion and rewarding encirclement. I would keep it and correct the combat and AI discrepancies above before judging its balance.
+
+**Verification:** Read-only source review, including the diff and three new scripts. I did not compile, run Unity, execute the checks or load an older save. No files changed.

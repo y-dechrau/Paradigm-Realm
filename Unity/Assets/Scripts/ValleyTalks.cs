@@ -9,12 +9,12 @@ namespace ParadigmRealm {
 //   3. Alternative its best other source: an unclaimed woodland it can reach with a camp, other settlement sites, or waiting
 //   4. Gain      how many turns of work the deal saves against the best alternative; and, for a site, how much better the site
 //                is than its next best (farmland and timber reported separately, so it speaks of what moves it)
-// From these it either says nothing (and the reason is kept for developers), quietly takes its alternative, offers to buy a
-// small amount, or asks you to leave a place unsettled, paying for the promise. It only knows what it has seen: your units and
+// From these it either says nothing (and the reason is kept for developers), quietly takes its alternative,
+// or asks you to leave a place unsettled, paying for the promise. It only knows what it has seen: your units and
 // cities in sight of its own, the woodland it can see on your land. You can ask why, accept, decline, or answer with your own
-// terms (supply timber for some turns and settle the place yourself, or sell timber now); it judges your terms by whether they
-// arrive in time, whether it trusts you (your record of deliveries) and what else it could do. Agreements run every turn:
-// deliveries through the stockpiles, promises through every settler's choice of site. Broken promises are remembered with the
+// terms about the land. Timber is not bought or sold since 1 Jan 2027 (owner's order); the kinds keep their numbers, so that an
+// older game's agreements still read. Agreements run every turn:
+// deliveries already agreed through the stockpiles, promises through every settler's choice of site. Broken promises are remembered with the
 // place and what was paid. A settled issue is not raised again unless the need has changed a good deal.
 [Serializable] public class ValleyIssue{public int id,owner,other=0,site=-1,motive,kind,amount,gold,raised,status,need,shortfall,answered=-1;public string why="",opening="";}
 // keepTurns: how long a promise to leave the place unsettled lasts from the start; supplyDone: every delivery made.
@@ -36,7 +36,9 @@ public partial class World {
  List<ValleyIssue> Issues(){if(valleyIssues==null)valleyIssues=new List<ValleyIssue>();return valleyIssues;}
  List<ValleyAccord> Accords(){if(valleyAccords==null)valleyAccords=new List<ValleyAccord>();return valleyAccords;}
  SupplyRecord Record(int receiver,int supplier){if(supplyRecords==null)supplyRecords=new List<SupplyRecord>();var r=supplyRecords.Find(x=>x.receiver==receiver&&x.supplier==supplier);if(r==null){r=new SupplyRecord{receiver=receiver,supplier=supplier};supplyRecords.Add(r);}return r;}
- public ValleyIssue OpenIssue(int owner){return Issues().Find(i=>i.owner==owner&&i.status==0);}
+ // Timber is no longer bought or sold between peoples (owner, 1 Jan 2027: nobody ever needed it; it stays a building material). A
+ // request to buy some that was open in an older game lapses without a word or a grudge; deliveries already agreed run to their end.
+ public ValleyIssue OpenIssue(int owner){return Issues().Find(i=>i.owner==owner&&i.status==0&&i.kind!=1);}
  // ---- Where a place is, in words a leader would use ----
  // Named for you, the reader (owner report, 27 Nov 2026: "the north-eastern woods" said nothing about where): what the place is,
  // then how far and which way from your nearest town, e.g. "the woods a short way north-east of Shamsira".
@@ -82,13 +84,11 @@ public partial class World {
   // Farmland: how much better the place is as a town than its next best site.
   if(site>=0){var best=AssessSettlement(owner,tiles[site].x,tiles[site].y,tiles[site].x,tiles[site].y);var alt=BestOtherSite(owner,site);n.landGain=alt==null?best.score:best.score-alt.score;if(alt!=null&&best.food-alt.food<ValleyTuning.FoodMargin&&n.landGain<ValleyTuning.LandMargin*2)n.landGain=Math.Min(n.landGain,ValleyTuning.LandMargin-1);}
   // The decision.
-  int greed=Flavour(owner,DiplomacyFlavours.Greed);
   if(site>=0&&n.evidence&&n.landGain>=ValleyTuning.LandMargin&&(n.shortfall==0||n.dealGain<=n.alternativeGain)){n.motive=1;n.kind=2;n.offerGold=Math.Min(Treasury(owner)/2,10+n.landGain);n.decision="approach";n.reason="the place is the best town site it knows by "+n.landGain+" points (food), and it has seen your people near it";return n;}
   if(!n.use){n.decision="silent";n.reason="no use for timber: "+n.useText;return n;}
   if(n.shortfall==0&&n.longShort==0){n.decision="silent";n.reason="enough timber: needs "+n.demand+" within "+ValleyTuning.Horizon+" turns and expects "+n.expected+" ("+n.longDemand+" within "+ValleyTuning.LongHorizon+")";return n;}
   if(n.alternativeGain>0&&n.alternativeGain+ValleyTuning.MinGain>=n.dealGain&&Math.Max(n.shortfall,n.longShort)>ValleyTuning.SmallShort){n.decision="alternative";n.reason="short of "+n.shortfall+" timber, but "+n.alt+" serves as well as the contested place";return n;}
-  if(n.shortfall<=ValleyTuning.SmallShort&&n.longShort<=ValleyTuning.SmallShort){if(n.supplierSeen){n.motive=0;n.kind=1;n.offerGold=n.amount*ValleyTuning.PricePerTimber*(10+greed)/15;n.decision="approach";n.reason="a small shortfall of "+n.shortfall+" timber"+(n.shortAt>0?" from turn "+(turn+n.shortAt):"")+"; buying it from you solves it";return n;}
-   n.decision="silent";n.reason="a small shortfall of "+n.shortfall+" timber, but it has seen no timber of yours to buy";return n;}
+  if(n.shortfall<=ValleyTuning.SmallShort&&n.longShort<=ValleyTuning.SmallShort){n.decision="silent";n.reason="a small shortfall of "+n.shortfall+" timber: its own woodcutters will make it up";return n;}
   if(site>=0&&n.evidence&&n.dealGain>Math.Max(n.alternativeGain,0)+ValleyTuning.MinGain-1){n.motive=0;n.kind=2;n.offerGold=Math.Min(Treasury(owner)/2,(n.dealGain-n.alternativeGain)*ValleyTuning.GoldPerTurnSaved+10);n.decision="approach";n.reason="a lasting shortfall ("+n.shortfall+" timber within "+ValleyTuning.Horizon+" turns, "+n.longShort+" within "+ValleyTuning.LongHorizon+"); "+PlaceName(owner,site)+" is its only practical source ("+n.dealGain+" turns sooner against "+n.alternativeGain+") and it has seen your people there";return n;}
   if(site>=0&&!n.evidence){n.decision="quiet claim";n.reason="short of "+n.shortfall+" timber and means to take "+PlaceName(owner,site)+" itself; it has seen no one else there";return n;}
   n.decision="silent";n.reason="short of "+n.shortfall+" timber with no place in mind and no supplier seen";return n;
@@ -113,11 +113,12 @@ public partial class World {
  void ValleyTurn(){
   if(!buildingMaterials)return;if(valleyReasoning==null)valleyReasoning=new Dictionary<int,ValleyNeed>();
   RunValleyAccords();
+  foreach(var i in Issues())if(i.status==0&&i.kind==1){i.status=3;i.why="timber is no longer traded";}
   for(int o=1;o<civCount;o++){if(IsNativeNation(o)||!met[o]||!cities.Any(c=>c.owner==o))continue;var open=OpenIssue(o);
    if(open==null&&(turn+o)%ValleyTuning.RaiseEvery!=0)continue;var n=AssessValley(o);valleyReasoning[o]=n;
    if(open!=null){bool still=n.decision=="approach"&&n.kind==open.kind&&n.motive==open.motive;
     if(!still){open.status=3;// A talk about land never names timber (owner, 13 Dec 2026), so its withdrawal speaks of the woods or of changed plans only.
-     string why=open.kind==2?(n.decision=="alternative"&&open.motive==0?"they have found other woods: "+n.alt:n.shortfall==0&&open.motive==0?"they no longer need its woods":"their plans have changed"):n.decision=="alternative"?"they have found another source: "+n.alt:n.shortfall==0&&open.motive==0?"they no longer lack timber (they need "+n.demand+" and expect "+n.expected+")":"their plans have changed ("+n.reason+")";open.why=why;
+     string why=n.decision=="alternative"&&open.motive==0?"they have found other woods: "+n.alt:n.shortfall==0&&open.motive==0?"they no longer need its woods":"their plans have changed";open.why=why;
      AddRivalCall(o,0,"withdraws the offer about "+PlaceName(o,open.site>=0?open.site:-1)+": "+why+".");Note(NationName(o)+" withdraws its offer: "+why+".");}
     continue;}
    if(n.decision!="approach")continue;
@@ -129,10 +130,9 @@ public partial class World {
  ValleyIssue RaiseIssue(int o,ValleyNeed n){
   var issue=new ValleyIssue{id=nextDiplomaticId++,owner=o,site=n.site,motive=n.motive,kind=n.kind,amount=n.amount,gold=n.offerGold,raised=turn,need=n.demand,shortfall=n.shortfall,why=n.reason};
   string place=PlaceName(o,n.site);
-  issue.opening=n.kind==1?"Our builders are short of timber: "+n.amount+" by turn "+(turn+(n.shortAt>0?n.shortAt:ValleyTuning.Horizon))+". You have woods to spare. Will you sell us "+n.amount+" timber for "+n.offerGold+" gold?":
-   (n.evidence&&units.Any(u=>u.owner==0&&u.type==0&&Distance(u.x,u.y,tiles[n.site].x,tiles[n.site].y)<=ValleyTuning.EvidenceReach&&VisibleTo(o,u.x,u.y))?"Your settlers are near "+place+". Do you mean to stay? ":"Your people are close to "+place+". ")+
+  issue.opening=(n.evidence&&units.Any(u=>u.owner==0&&u.type==0&&Distance(u.x,u.y,tiles[n.site].x,tiles[n.site].y)<=ValleyTuning.EvidenceReach&&VisibleTo(o,u.x,u.y))?"Your settlers are near "+place+". Do you mean to stay? ":"Your people are close to "+place+". ")+
    "We had hoped to found a town there. Leave it to us and we will pay "+n.offerGold+" gold.";
-  Issues().Add(issue);AddRivalCall(o,0,"wants to talk about "+place+".");DiplomacyEvent(o,0,n.kind==1?"Asked to buy "+n.amount+" timber for "+issue.gold+" gold.":"Asked you to leave "+place+" unsettled, for "+issue.gold+" gold"+(n.motive==1?" (for its farmland).":" (for its woods)."));return issue;
+  Issues().Add(issue);AddRivalCall(o,0,"wants to talk about "+place+".");DiplomacyEvent(o,0,"Asked you to leave "+place+" unsettled, for "+issue.gold+" gold"+(n.motive==1?" (for its farmland).":" (for its woods)."));return issue;
  }
  // ---- Your answers ----
  // "Why?" The answer reveals what moves them; how much depends on the leader's candour (loyal, ungreedy leaders say more).
@@ -140,10 +140,10 @@ public partial class World {
   var n=AssessValley(issue.owner);int candour=(Flavour(issue.owner,DiplomacyFlavours.Loyalty)+10-Flavour(issue.owner,DiplomacyFlavours.Greed))/2;
   // A talk about land speaks of the land and what it gives (owner's review, 13 Dec 2026): a candid leader names what is there.
   if(issue.motive==1){string s="The land. "+Cap(PlaceName(issue.owner,issue.site))+" can feed a town; our other sites are poorer.";if(candour>=5){string gives=LandGives(issue.owner,issue.site);if(gives!="")s+=" It has "+gives+".";}return s;}
-  string s2=(issue.kind==2?"Its woods. ":"The timber. ")+(n.use?"We are building "+n.useText+". ":"");
-  if(candour>=4)s2+=n.shortfall>0?"By turn "+(turn+n.worstTurn)+" our builders need "+n.usedBy+(issue.kind==2?" loads of wood":" timber")+" and we will have "+n.haveBy+"."+(n.longShort>n.shortfall?" It does not get better: "+n.longShort+" short over "+ValleyTuning.LongHorizon+" turns.":""):"For now we have enough.";
+  string s2="Its woods. "+(n.use?"We are building "+n.useText+". ":"");
+  if(candour>=4)s2+=n.shortfall>0?"By turn "+(turn+n.worstTurn)+" our builders need "+n.usedBy+" loads of wood and we will have "+n.haveBy+"."+(n.longShort>n.shortfall?" It does not get better: "+n.longShort+" short over "+ValleyTuning.LongHorizon+" turns.":""):"For now we have enough.";
   if(candour>=6)s2+=" "+(n.alternativeGain>0?"There is "+n.alt+", but it is poorer.":"Our own lands have little to fell.");
-  if(issue.kind==2&&n.landGain<ValleyTuning.LandMargin)s2+=" Our hills can feed another town; it is the wood we lack.";
+  if(n.landGain<ValleyTuning.LandMargin)s2+=" Our hills can feed another town; it is the wood we lack.";
   return s2;
  }
  // What a place offers a town, in a leader's words, from what that leader has seen of it: soil, water, the sea, woods, stone.
@@ -155,10 +155,7 @@ public partial class World {
  public string LandTalkWords(ValleyIssue issue){return issue.opening+" "+ValleyWhy(issue)+(issue.status==3?" "+(issue.why??""):"");}// why is the leader's private reckoning until a withdrawal, when it is the reason given
  // Accepting their terms as they stand.
  public string AcceptValley(ValleyIssue issue){
-  if(issue.status!=0)return "That offer is no longer open.";int o=issue.owner;
-  if(issue.kind==1){if(nations[0].timber<issue.amount)return "You have only "+nations[0].timber+" timber.";if(Treasury(o)<issue.gold)return NationName(o)+" can no longer pay "+issue.gold+" gold.";
-   nations[0].timber-=issue.amount;nations[o].timber+=issue.amount;AddDiplomaticGold(o,-issue.gold);AddDiplomaticGold(0,issue.gold);Record(o,0).delivered++;AddOpinion(o,0,OpinionMods.Dealings,3);
-   issue.status=1;DiplomacyEvent(0,o,"Sold "+issue.amount+" timber to "+NationName(o)+" for "+issue.gold+" gold.");return "";}
+  if(issue.status!=0||issue.kind==1)return "That offer is no longer open.";int o=issue.owner;
   if(Treasury(o)<issue.gold)return NationName(o)+" can no longer pay "+issue.gold+" gold.";AddDiplomaticGold(o,-issue.gold);AddDiplomaticGold(0,issue.gold);
   Accords().Add(new ValleyAccord{id=nextDiplomaticId++,a=o,b=0,site=issue.site,keeper=0,goldOnce=issue.gold,start=turn,turns=0,keepTurns=ValleyTuning.LongHorizon*2,issue=issue.id,place=PlaceName(o,issue.site),terms="You leave "+PlaceName(o,issue.site)+" (within "+ValleyTuning.KeepRadius+" tiles) unsettled; "+NationName(o)+" paid "+issue.gold+" gold."});
   issue.status=1;AddOpinion(o,0,OpinionMods.Dealings,4);DiplomacyEvent(0,o,"Promised to leave "+PlaceName(o,issue.site)+" unsettled for "+issue.gold+" gold.");return "";
@@ -223,7 +220,7 @@ public partial class World {
  public ValleyIssue AskAboutValley(int o){var open=OpenIssue(o);if(open!=null)return open;var n=AssessValley(o);if(valleyReasoning==null)valleyReasoning=new Dictionary<int,ValleyNeed>();valleyReasoning[o]=n;
   if(n.decision=="approach")return RaiseIssue(o,n);return null;}
  public string ValleyNothingToSay(int o){var n=AssessValley(o);return n.decision=="alternative"?NationName(o)+": \"We have our own woods in mind; there is nothing to settle between us.\"":n.decision=="quiet claim"?NationName(o)+": \"We have our own plans. They need not concern you.\"":
-  !n.use?NationName(o)+": \"We have no great need of timber.\"":n.shortfall==0?NationName(o)+": \"Our woodcutters keep up with our builders. We have no quarrel with you over land.\"":NationName(o)+": \"Nothing that need trouble you.\"";}
+  !n.use||n.shortfall==0?NationName(o)+": \"We have no quarrel with you over land.\"":NationName(o)+": \"Nothing that need trouble you.\"";}
  bool ValleyValid(){return Issues().All(i=>i!=null&&i.status>=0&&i.status<=4)&&Accords().All(a=>a!=null&&a.status>=0&&a.status<=3&&a.delivered>=0&&a.missed>=0);}
 }
 }

@@ -63,7 +63,7 @@ public partial class RealmGame {
    text="Open Military on the left. Forces is where the nation raises its soldiers: choose the city they deploy at, then Raise. Arms output decides how fast orders are filled, and service capacity how many soldiers your people can keep. Mobilise in a war for more, at a cost to every city's shields.",
    done=g=>g.TutorialSaw("Military")},
   new Lesson{id="combat",title="Fighting",
-   text="Attack by moving a soldier onto the enemy; you are shown how the fight should go first. Hills and forts help a defender, and a city defends three times as hard. A fortified soldier holds better and heals. G stacks the units on a tile so they move together, and soldiers then shield the civilians among them."},
+   text="Attack by moving a soldier onto the enemy; you are shown how the fight should go first. Hills and forts help a defender, and a city defends three times as hard. A fortified soldier holds better and heals. G stacks the units on a tile so they move together, and soldiers then shield the civilians among them. Open ground holds three soldiers, a fort four, a town five. When a stack attacks a town, your other stacks beside it join in."},
   new Lesson{id="wild",title="Beasts and barbarians",
    text="Wild beasts roam outside every border and never set foot inside one. Barbarian camps send raiders to plunder towns and farms. A soldier attacks a beast, a raider or a camp by moving onto it, and burning a camp pays gold. Left-click a camp you have found to pay it off for a while, or hire its raiders against a rival.",
    early=g=>g.WildInSight()},

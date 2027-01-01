@@ -25,10 +25,11 @@ public static class SiteChecks {
   w.EndTurn();Check(w.ledger.made.Any(l=>l.StartsWith("Timber camp")),"the ledger names the camp as a producer");
   // Saving keeps the camp; the neighbour's view of it is its own.
   var saved=UnityEngine.JsonUtility.FromJson<World>(UnityEngine.JsonUtility.ToJson(w));Check(saved.OutpostAt(wood.x,wood.y)!=null&&saved.Valid(),"the camp is saved");
-  // 3. Buying instead: a people that cannot spare it says so; one with plenty sells, and the stock moves once.
-  {var b=copy;b.nations[1].timber=0;Check(b.ShipmentReason(0,1,0,10).Contains("cannot spare"),"a neighbour short of timber will not sell it");
-   b.nations[1].timber=200;int gold0=b.nations[0].gold,t0=b.nations[0].timber,price=b.ShipmentPrice(1,0,10);string why=b.BuyShipment(0,1,0,10);
-   Check(why==""&&b.nations[0].timber==t0+10&&b.nations[0].gold==gold0-price&&b.nations[1].timber==190,"bought from a neighbour with plenty: 10 timber for "+price+" gold ("+why+")");}
+  // 3. Buying stone instead: a people that cannot spare it says so; one with plenty sells, and the stock moves once. Timber is not sold (1 Jan 2027).
+  {var b=copy;b.nations[1].stone=0;Check(b.ShipmentReason(0,1,1,10).Contains("cannot spare"),"a neighbour short of stone will not sell it");
+   b.nations[1].stone=200;int gold0=b.nations[0].gold,t0=b.nations[0].stone,price=b.ShipmentPrice(1,1,10);string why=b.BuyShipment(0,1,1,10);
+   Check(why==""&&b.nations[0].stone==t0+10&&b.nations[0].gold==gold0-price&&b.nations[1].stone==190,"bought from a neighbour with plenty: 10 stone for "+price+" gold ("+why+")");
+   b.nations[1].timber=200;int logs=b.nations[0].timber;Check(b.BuyShipment(0,1,0,10)!=""&&b.nations[0].timber==logs&&!b.AssessSite(0,b.At(wood.x,wood.y)).options.Any(o=>o.action!=null&&o.action.StartsWith("buy:")),"and timber is not for sale at any price");}
   // 4. Knowledge is each side's own: Mining shows you stone in the hills, not your neighbour.
   {var hill=w.tiles.FirstOrDefault(t=>t.terrain==2&&!World.Wooded(t)&&t.seen&&t.owner!=0&&(w.nations[1].known==null||w.nations[1].known[t.y*w.Width+t.x]));
    if(hill!=null){int mi=TechnologyCatalog.Index("mining");w.nations[0].tech[mi]=false;w.nations[1].tech[mi]=false;Check(w.CampKind(0,hill)<0&&w.CampKind(1,hill)<0,"without Mining hills are nothing to either");w.nations[0].tech[TechnologyCatalog.Index("mining")]=true;Check(w.CampKind(0,hill)==1&&w.CampKind(1,hill)<0,"with Mining you see a quarry; your neighbour still does not");}}
