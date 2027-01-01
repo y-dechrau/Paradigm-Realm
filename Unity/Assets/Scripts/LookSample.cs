@@ -47,7 +47,7 @@ public partial class RealmGame {
  static string HellLook(string n){
   int d=n.LastIndexOf('-');int k;if(d<=0||!int.TryParse(n.Substring(d+1),out k))return n;
   switch(n.Substring(0,d)){
-   case "tree":case "wood":case "jungle":case "snow":return "hroot-"+k%6;case "steppe":case "savanna":return "hcinder-"+k%6;case "waste":case "dune":case "mesa":return "hbrim-"+k%6;case "foot":return "hcinder-3";case "marsh":case "mangrove":return "hfen-"+k%6;
+   case "tree":case "wood":case "jungle":case "snow":return "hroot-"+k%6;case "steppe":case "savanna":return "hcinder-"+k%6;case "waste":case "dune":case "mesa":return "hsulf-"+k%6;case "foot":return "hcinder-3";case "marsh":case "mangrove":return "hbone-"+k%6;/* hbrim and hfen in the hellscape's colours (1 Jan 2027) */
    case "hill":case "hilldry":case "hillsnow":case "down":return "hglass-"+k%4;case "peak":case "peakdry":case "peakpine":case "massif":case "ridge":return "hpeak-"+k%4;
    case "mount":case "mountdry":case "mountpine":return "hmount-"+k%4;default:return n;}}
  Texture2D LookArt(string name){if(PixelArt.Skin==2){string h=HellLook(name);if(h!=name){var own=LookArtOf(h);if(own!=null)return own;}}else if(PixelArt.Skin!=0){string f=FantasyLook(name);if(f!=name){var own=LookArtOf(f);if(own!=null)return own;}
@@ -178,6 +178,7 @@ public partial class RealmGame {
   // A gateway in woodland keeps the wood behind it, in the new trees (owner's play report, 13 Dec 2026, night: the old cut-out
   // trees round a gateway were in the old style); on other land it stands on its own ground as before.
   bool gate=source.gateLink>0;if(gate&&!wood)return false;
+  if(volcano&&source.realm==Infernal.Realm&&!MagmaCone(source)){if(lookPhase!=1&&visible&&t.seen&&ambientPass&&!LookTownKnown(source,visible))MagmaLife(t,sx,gy,s);return true;}/* flat magma (MagmaFields.cs) */
   if(!wood&&!bog&&!hill&&!crag&&!peak&&!grove&&!dry&&!sand&&!steppe&&!waste&&!volcano&&!glacier)return false;
   // Nothing grows on a town's tile (owner, the same report: "trees should not be able to occupy a city tile").
   // A hill keeps standing under a town (owner, 14 Dec 2026: "the hill should remain and the city should adapt to the hill"): a
@@ -470,7 +471,7 @@ namespace ParadigmRealm{
  // volcano"). Mountains had pictures in the new look and the volcano did not: it was still the cone painted into the ground, so
  // the raised hills beside it (HillRelief.cs counts it as high ground) were painted over it. It now stands on its tile as a lone
  // mountain does, in the row order, so only land in front of it can cover it; the ground under it is plain rock
- // (PixelArt.VolcanoPainted). The Depths' Magma fields share the terrain number and have had it too since 29 Dec 2026: their cones lay blurred in the old soft ground.
+ // (PixelArt.VolcanoPainted). The Depths' Magma fields share the terrain number: flat magma, and the same picture on a few of their tiles (MagmaFields.cs, 1 Jan 2027).
  public partial class RealmGame{
   internal const float VolcanoWide=1.22f;/* tile widths: a little under a lone mountain (MountAlone 1.26) */
   int lookVolcanoArt=-1;

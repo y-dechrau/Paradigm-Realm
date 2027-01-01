@@ -44,6 +44,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   if(System.Environment.GetCommandLineArgs().Contains("-tradeOnly")){yield return TradeShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-makeWayOnly")){yield return MakeWayShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-borderOnly")){yield return BorderShots(folder);yield break;}
+  if(System.Environment.GetCommandLineArgs().Contains("-riverFarmOnly")){yield return RiverFarmShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-resourceFilterOnly")){yield return ResourceFilterShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-campOnly")){yield return CampShots(folder);yield break;}
   if(System.Environment.GetCommandLineArgs().Contains("-cityLandOnly")){yield return CityLandShots(folder);yield break;}if(System.Environment.GetCommandLineArgs().Contains("-startMetalsOnly")){yield return StartMetalShots(folder);yield break;}

@@ -63,7 +63,7 @@ namespace ParadigmRealm { public partial class RealmGame {
     for(int k=0;k<7;k++)
     {
      var n=k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);var fn=k==6?fe:n==null?null:FieldsOf(n);if(fn==null||fn.site==null)continue;unchecked{sig=sig*31+fn.shape+k;}
-     var fs=new FarmFields.Site{col=fn.site.col,row=fn.site.row,width=fn.site.width,farm=fn.site.farm,road=fn.site.road,room=fn.site.room,scale=fk};fw=FarmFields.Wide(fs);fh=FarmFields.Tallness(fs);parts[k]=new Lazy<uint[]>(()=>FarmFields.Paint(fs),true);
+     var fs=new FarmFields.Site{col=fn.site.col,row=fn.site.row,width=fn.site.width,farm=fn.site.farm,road=fn.site.road,room=fn.site.room,bank=fn.site.bank,keep=fn.site.keep,side=fn.site.side,scale=fk};fw=FarmFields.Wide(fs);fh=FarmFields.Tallness(fs);parts[k]=new Lazy<uint[]>(()=>FarmFields.Paint(fs),true);
     }
     s.field=(x,y)=>
     {

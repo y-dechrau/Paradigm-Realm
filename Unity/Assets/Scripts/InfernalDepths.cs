@@ -22,11 +22,11 @@ public static class Infernal {
  static string[] Names(){var n=(string[])World.TerrainNames.Clone();n[0]=n[20]="Cinder plains";n[1]=n[11]=n[13]="Bloodroot forest";n[3]=n[10]="Brimstone flats";n[2]="Obsidian ridges";n[9]=n[19]="Soulfen";n[17]="Magma fields";n[5]="Hellspire peaks";n[16]="Cinder plains";return n;}
  public static string LandName(int terrain){return terrain<0||terrain>=names.Length?"":names[terrain];}
  public static readonly string[] BiomeTexts={
-  "Black ash grass with red shoots and ember cracks. The Depths' settling ground: it farms.",
+  "Charred crust with fire in its cracks, and black ash grass. The Depths' settling ground: it farms.",
   "Twisted red trunks under crimson crowns. Cover, timber, and slow going.",
-  "Yellow mineral shelves round smoking fissures. Nothing grows for a stranger.",
+  "Scorched plates under a crust of sulphur, round smoking fissures. Nothing grows for a stranger.",
   "Blades of black glass. High ground, rich to mine, hard to cross.",
-  "Turquoise pools, pale reeds and old bones. Wet, slow and dependable.",
+  "A field of skulls round pools of blood, under pale reeds. Wet, slow and dependable.",
   "Basalt islands between seams of lava. It burns whoever crosses, and whoever stays.",
   "Jagged basalt crowned with glowing vents. No way over."};
 }

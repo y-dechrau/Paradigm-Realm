@@ -85,7 +85,7 @@ public partial class RealmGame {
  // ---------- each kind of tile: what lies on the ground ----------
  void DrawGroundLife(Tile t,int i,int j,Rect g,float sx,float sy,float s,bool built){
   if(!ambientPass||ambientLevel<1)return;bool close=ambientLevel==2;var place=AmbientPlace(i,j);
-  if(PixelArt.Skin==2)return;/* the Depths: no butterflies */if(PixelArt.Skin!=0){FantasyGroundLife(t,i,j,g,sx,sy,s,built,close,place);return;}// the fantasy world has its own (AmbientFantasy.cs)
+  if(PixelArt.Skin==2){HellLife(t,g,sx,sy,s,built);return;}/* the Depths: no butterflies, standing fires (HellGround.cs) */if(PixelArt.Skin!=0){FantasyGroundLife(t,i,j,g,sx,sy,s,built,close,place);return;}// the fantasy world has its own (AmbientFantasy.cs)
   switch(t.terrain){
    case 0:if(!t.farm){Grass(t,i,j,g,s,new Color(.6f,.8f,.32f),close?9:5);if(close&&!built)Butterfly(t,g,s);}break;
    case 3:if(!t.farm){Drifts(t,i,j,g,s,LifeSand,.42f,close?3:2);Devil(t,s,g,LifeSand);}break;

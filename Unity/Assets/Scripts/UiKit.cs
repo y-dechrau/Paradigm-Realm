@@ -53,7 +53,27 @@ public partial class RealmGame {
   Fill(new Rect(r.x+i,r.y+i,len,1),c);Fill(new Rect(r.x+i,r.y+i,1,len),c);Fill(new Rect(r.xMax-i-len,r.y+i,len,1),c);Fill(new Rect(r.xMax-i-1,r.y+i,1,len),c);
   Fill(new Rect(r.x+i,r.yMax-i-1,len,1),c);Fill(new Rect(r.x+i,r.yMax-i-len,1,len),c);Fill(new Rect(r.xMax-i-len,r.yMax-i-1,len,1),c);Fill(new Rect(r.xMax-i-1,r.yMax-i-len,1,len),c);}
  // Drawn marks: the lettering has no arrows or ticks of its own.
- static void KitArrow(Rect r,bool left,Color c){for(int i=0;i<5;i++){int off=Math.Abs(i-2);Fill(new Rect(r.x+(left?off:2-off)*2f,r.y+i*2f,2.4f,2f),c);}}
+ // The arrow of a way back or onward (owner, 1 Jan 2027: "the direction arrow shouldnt be so pixelated"; it was five small squares): a pointed
+ // pen stroke, broad at the point and drawn out fine at its ends like the serifs of the lettering beside it.
+ Texture2D kitArrowArt;
+ void KitArrow(Rect r,bool left,Color c)
+ {
+  if(Event.current.type!=EventType.Repaint)return;
+  if(kitArrowArt==null)
+  {
+   const int w=44,h=64;var cv=new PixelCanvas(w,h);
+   for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+   {
+    float best=99;for(int side=-1;side<=1;side+=2)for(int k=0;k<=70;k++)
+    {
+     float t=k/70f,q=1-t;Vector2 a=new Vector2(9,32),m=new Vector2(21,32+side*9.5f),b=new Vector2(37,32+side*28.5f);var p=q*q*a+2*q*t*m+t*t*b;best=Mathf.Min(best,(new Vector2(x+.5f,y+.5f)-p).magnitude-Mathf.Lerp(5.4f,1.9f,t));
+    }
+    cv.p[y*w+x]=((uint)Mathf.RoundToInt(255*Mathf.Clamp01(.5f-best*.7f))<<24)|0xffffffu;
+   }
+   kitArrowArt=SoftTexture(cv);themeTextures.Add(kitArrowArt);
+  }
+  var keep=GUI.color;GUI.color=new Color(keep.r*c.r,keep.g*c.g,keep.b*c.b,keep.a*c.a);var at=new Rect(r.center.x-4.8f,r.center.y-7,9.6f,14);GUI.DrawTextureWithTexCoords(at,kitArrowArt,left?new Rect(0,0,1,1):new Rect(1,0,-1,1),true);GUI.color=keep;
+ }
  // The tick is one pen stroke, fine at its ends and full at the turn, as the lettering is (owner, 27 Dec 2026: the one built of squares
  // was "too blocky and doesnt match the new aesthetic"). Painted once in white with soft edges, and tinted where it is used.
  Texture2D kitTickArt;

@@ -23,7 +23,12 @@ public partial class RealmGame {
   yield return Shot(folder,"depths-wide.bmp",20);isoWidth=128;FocusTile(best.x,best.y);yield return Frames(40);yield return Shot(folder,"depths-near.bmp",20);
   isoWidth=32;FocusTile(best.x,best.y);yield return Frames(40);yield return Shot(folder,"depths-far.bmp",20);
   for(int k=Infernal.FirstCreature;k<Infernal.FirstCreature+Infernal.Creatures;k++)Probe("infernal: "+AnimalCatalog.Names[k]+" has its picture",SpriteSlot("animal-"+k)!=null);
-  foreach(string n in new[]{"hroot-0","hcinder-0","hbrim-0","hfen-0","hglass-0","hpeak-0","hmount-0"})Probe("infernal: scenery picture "+n,LookArtOf(n)!=null);
+  foreach(string n in new[]{"hroot-0","hcinder-0","hsulf-0","hbone-0","hglass-0","hpeak-0","hmount-0"})Probe("infernal: scenery picture "+n,LookArtOf(n)!=null);
+  // The Magma fields are flat magma with a few volcanoes (owner, 1 Jan 2027).
+  {var magma=land.Where(t=>t.terrain==Infernal.Magma).ToList();var cones=magma.Where(MagmaCone).ToList();int touching=cones.Count(t=>Enumerable.Range(0,6).Any(k=>MagmaCone(world.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]))));
+   Probe("magma: a few volcanoes stand in the fields ("+cones.Count+" on "+magma.Count+" tiles)",cones.Count>0&&cones.Count*3<=magma.Count);Probe("magma: no two volcanoes stand side by side",touching==0);
+   Probe("magma: every other tile is flat molten rock",magma.All(t=>GroundKindOf(t)==LandGround.Magma));Probe("magma: a volcano at home is not touched",!MagmaCone(new Tile{terrain=17,realm=0}));
+   if(cones.Count>0){var at=cones.OrderByDescending(t=>MagmaBeside(t)*100-Mathf.Abs(t.x-best.x)).First();isoWidth=128;FocusTile(at.x,at.y);yield return Frames(40);yield return Shot(folder,"magma-near.bmp",20);isoWidth=64;FocusTile(at.x,at.y);yield return Frames(40);yield return Shot(folder,"magma-wide.bmp",20);}}
   // Home again: the home world's look comes back.
   world.seeAll=false;viewRealm=0;var town=world.cities.First(c=>c.owner==0);isoWidth=64;FocusTile(town.x,town.y);yield return Frames(30);Probe("infernal: back home the home world's look returns",PixelArt.Skin==0);yield return Shot(folder,"depths-home-again.bmp",10);
   // The lore page, with a town in the Depths so that it is being learned.

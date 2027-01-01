@@ -99,7 +99,7 @@ public static partial class PixelArt {
  internal static uint PlainTone(int t)
  {
   if(t<0)return 0xff000000u;if(t==4)return Rgb(20,62,146);if(t==12)return Rgb(44,150,176);if(IsWater(t))return Rgb(40,110,170);
-  int kind=PaintedKind(t);uint c=kind==0?SandGround.Mean:kind>0?LandGround.Mean(kind):t==5||t==2?Rgb(112,118,84):Rgb(104,140,66);return Skin==0?c:SkinTone(c,t,Skin);
+  if(t==17&&Skin==2)return MagmaGround.Mean;int kind=PaintedKind(t);uint c=kind==0?SandGround.Mean:kind>0?LandGround.Mean(kind):t==5||t==2?Rgb(112,118,84):Rgb(104,140,66);return Skin==0?c:SkinTone(c,t,Skin);
  }
 }
 }

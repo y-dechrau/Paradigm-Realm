@@ -11,7 +11,7 @@ namespace ParadigmRealm
 // sand's helpers; lengths are design pixels (a tile is 64 x 40). No Unity types.
 public static class LandGround
 {
- public const int Grass=1,Savanna=2,Bog=3,Tundra=4,Steppe=5,Waste=6,Ice=7,Crag=8,Wood=9,Jungle=10,Snowwood=11,Mangrove=12,Downs=13,Peak=14,Kinds=15;/* 9 to 14 since 29 Dec 2026: the floor of the woods, and hill and mountain land in the other worlds; no land is left on the old soft ground */
+ public const int Grass=1,Savanna=2,Bog=3,Tundra=4,Steppe=5,Waste=6,Ice=7,Crag=8,Wood=9,Jungle=10,Snowwood=11,Mangrove=12,Downs=13,Peak=14,Magma=15/* the Depths' Magma fields (MagmaFields.cs, 1 Jan 2027) */,Kinds=16;/* 9 to 14 since 29 Dec 2026: the floor of the woods, and hill and mountain land in the other worlds; no land is left on the old soft ground */
  // Which painted ground a kind of land has: 0 none (the desert is SandGround's own). A river's banks are meadow.
  public static int Kind(int terrain){switch(terrain){case 0:case 7:return Grass;case 16:return Savanna;case 9:return Bog;case 8:return Tundra;case 20:return Steppe;case 10:return Waste;case 14:case 15:return Ice;case 18:return Crag;case 1:return Wood;case 11:return Jungle;case 13:return Snowwood;case 19:return Mangrove;default:return 0;}}
  static uint C(int r,int g,int b){return SandGround.C(r,g,b);}
@@ -21,17 +21,17 @@ public static class LandGround
  static readonly uint[][] Main={null,Ramp(44,98,40,142,188,68),Ramp(152,130,62,226,206,120),Ramp(46,68,44,100,124,70),Ramp(108,116,96,170,176,148),Ramp(116,108,58,224,210,130),Ramp(98,90,80,168,158,140),Ramp(192,210,226,250,253,255),Ramp(62,98,52,140,170,86)};
  static readonly uint[][] Other={null,Ramp(78,118,38,166,190,72),Ramp(116,124,54,190,188,94),Ramp(64,58,40,120,112,70),Ramp(150,158,150,214,220,216),Ramp(100,112,58,180,184,102),Ramp(78,74,72,132,126,120),Ramp(168,194,220,226,240,250),Ramp(84,82,78,166,162,150)};
  // Ground with growth on it, drawn by Turf; the others are bare.
- public static bool Turfy(int kind){return kind>=Grass&&kind<=Steppe||kind>=Crag&&kind<Kinds;}
- public static uint Mean(int kind){return Turfy(kind)?TurfTone[kind][3]:Main[kind][3];}
+ public static bool Turfy(int kind){return kind>=Grass&&kind<=Steppe||kind>=Crag&&kind<Magma;}
+ public static uint Mean(int kind){return kind==Magma?MagmaGround.Mean:Turfy(kind)?TurfTone[kind][3]:Main[kind][3];}
  // How much of the land the second colour takes, how strong the broad light is, and how many small things stand on it.
  static readonly double[] Share={0,.34,.3,.38,.36,.3,.3,.28,.3},Swing={0,.36,.46,.44,.4,.46,.42,.5,.4},Stones={0,.02,.05,.02,.16,.06,.2,.03,.1,.03,.02,.05,.02,.04,.12};
  public static uint[] Paint(SandGround.Site s){return SandGround.Paint(s);}
  // The shade at the foot of growth, on the bare lands.
- internal static uint Foot(int kind){return Main[kind][1];}
+ internal static uint Foot(int kind){return kind==Magma?MagmaGround.Bank:Main[kind][1];}
  // One pixel of a land, from its place in the world.
  internal static uint Tone(int kind,double gx,double gy,double round,bool fine)
  {
-  int sd=1000+kind*40;uint c;
+  if(kind==Magma)return MagmaGround.Tone(gx,gy,round);int sd=1000+kind*40;uint c;
   if(kind==Crag){c=Bedrock(gx,gy,round);return fine?Stone(c,gx,gy,round,sd,Stones[kind],kind):c;}
   if(Turfy(kind))
   {

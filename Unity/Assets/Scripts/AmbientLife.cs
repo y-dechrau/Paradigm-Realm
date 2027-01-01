@@ -217,7 +217,7 @@ public partial class RealmGame {
  bool GateWakes(Tile g){var study=world.StudyOf(0,g);return study!=null&&study.known&&study.approach!=GateApproach.None;}
  static float Beat(float t,float rise,float hold,float fall){return t<0?0:t<rise?Mathf.SmoothStep(0,1,t/rise):t<rise+hold?1:t<rise+hold+fall?Mathf.SmoothStep(1,0,(t-rise-hold)/fall):0;}
  void DrawAmbientGates(float s){
-  FlushHighAir();
+  FlushHighAir();if(PixelArt.Skin==2)HellDusk();
   if(!ambientPass||ambientLevel<1)return;var old=GUI.color;
   foreach(var g in ambientGates){
    bool wakes=GateWakes(g.tile),designed=world.ShownSite(g.tile)!=null;float w=64*s*GateScale*g.fit,foot=g.fit>=1?g.at.y+TileHalf()*s*.5f:g.at.y+w*.16f;var open=designed?null:SpriteSlot("gate-open-"+world.GateStyle(g.tile));

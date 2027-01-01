@@ -24,12 +24,12 @@ public partial class RealmGame {
   // The sheet stays where it is while it covers the view, and is laid anew with the view in its middle.
   if(cityShade==null||mid.x+r.left>a.x||mid.y+r.top>a.y||mid.x+r.left+r.wide<b.x||mid.y+r.top+r.high<b.y){r.left=Mathf.FloorToInt((a.x-mid.x)/3)*3-Spare/2;r.top=Mathf.FloorToInt((a.y-mid.y)/3)*3-Spare/2;}cityShadeLeft=r.left;cityShadeTop=r.top;
   double low=r.top/scale/30,deep=(r.top+r.high)/scale/30,west=r.left/scale/64,east=(r.left+r.wide)/scale/64;r.dj=(int)Math.Floor(low)-3;r.rows=(int)Math.Ceiling(deep)+4-r.dj;r.di=(int)Math.Floor(west-Math.Max(r.dj+r.rows,0)*.5)-3;r.cols=(int)Math.Ceiling(east-Math.Min(r.dj,0)*.5)+4-r.di;
-  r.bright=new bool[r.cols*r.rows];long sig=17;unchecked{sig=sig*31+city.id;sig=sig*31+(long)(scale*1000);sig=sig*31+r.left;sig=sig*31+r.top;sig=sig*31+r.wide;sig=sig*31+r.high;sig=sig*31+world.seed;sig=sig*31+city.y*world.Width+city.x;}
+  r.bright=new bool[r.cols*r.rows];r.other=new int[r.cols*r.rows];long sig=17;unchecked{sig=sig*31+city.id;sig=sig*31+(long)(scale*1000);sig=sig*31+r.left;sig=sig*31+r.top;sig=sig*31+r.wide;sig=sig*31+r.high;sig=sig*31+world.seed;sig=sig*31+city.y*world.Width+city.x;}
   for(int j=0;j<r.rows;j++)for(int i=0;i<r.cols;i++)
   {
-   int di=r.di+i,dj=r.dj+j;double at=di+dj*.5;if(at<west-3||at>east+3)continue;bool lit=Math.Max(Math.Max(Math.Abs(di),Math.Abs(dj)),Math.Abs(di+dj))<=around;
-   if(!lit){var t=world.StepIn(city.x,city.y,di,dj,9999);lit=t!=null&&t.seen&&world.KnownOwner(t)==city.owner;}
-   r.bright[j*r.cols+i]=lit;unchecked{sig=sig*31+(lit?1:2);}
+   int di=r.di+i,dj=r.dj+j;double at=di+dj*.5;if(at<west-3||at>east+3)continue;bool lit=Math.Max(Math.Max(Math.Abs(di),Math.Abs(dj)),Math.Abs(di+dj))<=around;int theirs=0;
+   if(!lit){var t=world.StepIn(city.x,city.y,di,dj,9999);if(t!=null&&t.seen){int o=world.KnownOwner(t);lit=o==city.owner;if(!lit&&o>=0)theirs=o+2;}}
+   r.bright[j*r.cols+i]=lit;r.other[j*r.cols+i]=theirs;unchecked{sig=sig*31+(lit?1:2+theirs);}
   }
   if(cityShade==null||sig!=cityShadeSig)
   {

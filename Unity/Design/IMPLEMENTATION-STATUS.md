@@ -2,6 +2,10 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 1 Jan 2027: a hellscape, touching borders, farms on one bank
+
+Built (drawing only; no rule or save change): flat magma with a few volcanoes, the Depths repainted as a hellscape, one shared line where peoples' borders meet, farms that keep to one bank of a river, a smooth Back arrow. Record and checks: `Hellscape-Borders-Rivers-2027-01-01/README.md`. Not hand-played.
+
 ## 31 Dec 2026: thrones for the last two ages
 
 Built (pictures; the only code change is the test). All ten First Peoples' leaders now sit on their own seat in the Court in the Modern and the Dimensional Age too, twenty new `court-<id>-e4/e5.jpg` (`First-Peoples-Ages-2026-12-30`). `-driveOnly -throneOnly` now looks at all six ages: 126 pass. Ennu's Dimensional seat was repainted once: a boat became reed floats. Not hand-played.

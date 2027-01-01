@@ -25,6 +25,7 @@ public static class FarmFields
   public bool[] farm=new bool[7];   // 0-5 the neighbours E, SE, SW, W, NW, NE, 6 the tile itself
   public bool[] road=new bool[7];   // the same seven: a road is known there, and no tree stands on its hedges for it to cut through
   public float[] room;              // RW x RH, distance from ground that can hold no field; null where there is none
+  public byte[] bank,side;public bool[][] keep;// the rivers near it: see PixelArt.FieldLand (FarmBanks.cs); null where there is none
   public double scale;              // screen pixels to a design pixel
   internal object laid;             // its plots and trees, worked out once
  }
@@ -37,7 +38,7 @@ public static class FarmFields
  {
   double x=gx/sx,y=gy/sy;int ix=(int)Math.Floor(x),iy=(int)Math.Floor(y),i1=ix+1;double fx=x-ix,fy=y-iy;if(round>0){int n=(int)Math.Round(round/sx);ix=((ix%n)+n)%n;i1=((i1%n)+n)%n;}fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);double a=Hash(ix,iy,s),b=Hash(i1,iy,s),c=Hash(ix,iy+1,s),d=Hash(i1,iy+1,s);return (a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy;
  }
- struct Plot{public double x,y,mx,my,turnX,turnY,tone,dye;public int kind,id;public bool farm;}
+ struct Plot{public double x,y,mx,my,turnX,turnY,tone,dye;public int kind,id;public bool farm;public byte bank;/* the side of the river it lies on, 0 where there is no river */}
  struct Tree{public double x,y,r,turn;}// a hedgerow tree, or one alone in a field: where its foot stands and how wide its crown is
  sealed class Layout{public Plot[] plots;public Tree[] trees;public double ox,oy;public Site s;}
  static int Round(int c,Site s,int per){if(s.width<=0)return c;int n=s.width*per;return ((c%n)+n)%n;}
@@ -53,7 +54,9 @@ public static class FarmFields
    int h=Round(c,s,3);var p=new Plot();p.x=(c+.15+.7*Hash(h,r,961))*CW-l.ox;p.y=(r+.15+.7*Hash(h,r,963))*CH-l.oy;
    // Fields differ in size as real ones do: some plots are one field with the plot to their east, and take everything from it.
    int mc=c,m=h;if(((h+r)&1)==0&&Hash(h,r,975)<.42){mc=c+1;m=Round(mc,s,3);}p.mx=(mc+.15+.7*Hash(m,r,961))*CW-l.ox;p.my=(r+.15+.7*Hash(m,r,963))*CH-l.oy;p.id=m*7919+r*104729;
-   p.farm=s.farm[Tile(p.x,p.y)];// whose land the plot is: the tile's its own middle lies in
+   {int on=Tile(p.x,p.y);p.farm=s.farm[on];// whose land the plot is: the tile's its own middle lies in
+    // By a river, only the plots of the tile's own bank are its fields; one whose middle is in the water counts with that bank.
+    if(p.farm&&s.bank!=null){var keep=s.keep[on];if(keep!=null){p.bank=s.side[on];int kx=(int)Math.Floor(p.x-EX[on]+32),ky=(int)Math.Floor(p.y-EY[on]+20);if(kx>=0&&ky>=0&&kx<64&&ky<40&&!keep[ky*64+kx]&&!KeepNear(keep,kx,ky))p.farm=false;}else p.bank=BankAt(s,p.x,p.y);}}
    double kind=Hash(m,r,969);p.kind=kind<.32?0:kind<.55?1:kind<.71?2:kind<.81?3:kind<.89?4:5;
    // Rows run along one side of the field or the other, a little off, and never quite level or upright on the screen's own grid.
    double a=Lean+(Hash(m,r,971)<.6?0:Math.PI/2)+(Hash(m,r,977)-.5)*.16;p.turnX=Math.Cos(a);p.turnY=Math.Sin(a);p.tone=.98+.04*Hash(m,r,973);p.dye=Hash(m,r,974);l.plots[n++]=p;
@@ -62,7 +65,7 @@ public static class FarmFields
   int i0=(int)Math.Floor((l.ox-Side-9)/TW),i1=(int)Math.Floor((l.ox+Side+9)/TW),j0=(int)Math.Floor((l.oy-High-9)/TH),j1=(int)Math.Floor((l.oy+High+9)/TH);var trees=new System.Collections.Generic.List<Tree>();double round=s.width*64;
   for(int j=j0;j<=j1;j++)for(int i=i0;i<=i1;i++)
   {
-   int h=Round(i,s,10);double tx=(i+.2+.6*Hash(h,j,993))*TW-l.ox,ty=(j+.2+.6*Hash(h,j,995))*TH-l.oy,gx=l.ox+tx,gy=l.oy+ty,deal=Hash(h,j,991);int a,b;double line,nx,ny;At(l,tx,ty,out a,out b,out line,out nx,out ny);var p=l.plots[a];var q=l.plots[b];
+   int h=Round(i,s,10);double tx=(i+.2+.6*Hash(h,j,993))*TW-l.ox,ty=(j+.2+.6*Hash(h,j,995))*TH-l.oy,gx=l.ox+tx,gy=l.oy+ty,deal=Hash(h,j,991);int a,b;double line,nx,ny;At(l,tx,ty,out a,out b,out line,out nx,out ny);var p=Here(l,a,tx,ty);var q=Here(l,b,tx,ty);
    bool hedge=line<.9&&(p.farm||q.farm)&&deal<.12+.51*Noise(gx,gy,12.8,10,979,round),alone=!hedge&&deal>.972&&p.farm&&line>5.5&&(p.kind==0||p.kind==3||p.kind==5);if(!hedge&&!alone)continue;
    if(RoomAt(s,tx,ty)<3.4||hedge&&RoadBy(s,tx,ty))continue;// not on a bank, and not where a road keeps to the hedge
    if(hedge&&p.farm&&q.farm&&Noise(gx,gy,64/13.0,4,Pair(p,q),round)>.84)continue;// nor in a gateway
@@ -70,6 +73,10 @@ public static class FarmFields
   }
   l.trees=trees.ToArray();return l;
  }
+ // Which side of the rivers a point is on, and a plot as it is seen from a point: no farmland across a river from its own bank.
+ static byte BankAt(Site s,double x,double y){int i=(int)Math.Floor(x+32+Room),j=(int)Math.Floor(y+20+Room);i=i<0?0:i>=RW?RW-1:i;j=j<0?0:j>=RH?RH-1:j;return s.bank[j*RW+i];}
+ static bool KeepNear(bool[] keep,int x,int y){for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++){int u=x+i,v=y+j;if(u>=0&&v>=0&&u<64&&v<40&&keep[v*64+u])return true;}return false;}
+ static Plot Here(Layout l,int i,double x,double y){var p=l.plots[i];if(p.farm&&p.bank!=0&&l.s.bank!=null&&BankAt(l.s,x,y)!=p.bank)p.farm=false;return p;}
  static int Pair(Plot p,Plot q){return unchecked(p.id*31^q.id*31)&1023;}
  // Fields are four-sided more often than not: nearness is measured so that a plot's reach is squarish, in a frame that leans a little.
  const double Lean=-.21;static readonly double LeanX=Math.Cos(Lean),LeanY=Math.Sin(Lean);
@@ -88,9 +95,9 @@ public static class FarmFields
  static float RoomAt(Site s,double x,double y){return s.room==null?99:RoomIn(s.room,x,y);}
  public static float RoomIn(float[] r,double x,double y){double u=x+32+Room-.5,v=y+20+Room-.5;int i=(int)Math.Floor(u),j=(int)Math.Floor(v);i=i<0?0:i>RW-2?RW-2:i;j=j<0?0:j>RH-2?RH-2:j;u-=i;v-=j;u=u<0?0:u>1?1:u;v=v<0?0:v>1?1:v;return (float)((r[j*RW+i]*(1-u)+r[j*RW+i+1]*u)*(1-v)+(r[(j+1)*RW+i]*(1-u)+r[(j+1)*RW+i+1]*u)*v);}
  // What grows at a point of the tile: 0 wheat, 1 a green crop, 2 anything else; -1 where no field lies, on a hedge or its headland, or under a tree.
- public static int Grows(Site s,double x,double y){var l=s.laid as Layout;if(l==null)s.laid=l=Lay(s);int a,b;double line,nx,ny;At(l,x,y,out a,out b,out line,out nx,out ny);var p=l.plots[a];return !p.farm||line<3.4||RoomAt(s,x,y)<3.5||UnderTree(l,x,y)?-1:p.kind<2?p.kind:2;}
+ public static int Grows(Site s,double x,double y){var l=s.laid as Layout;if(l==null)s.laid=l=Lay(s);int a,b;double line,nx,ny;At(l,x,y,out a,out b,out line,out nx,out ny);var p=Here(l,a,x,y);return !p.farm||line<3.4||RoomAt(s,x,y)<3.5||UnderTree(l,x,y)?-1:p.kind<2?p.kind:2;}
  // Where a road would have to cross a crop: the inside of a plot, not the hedge line round it or open land (FarmKeepOff).
- public static bool[] Crops(Site s){var l=Lay(s);var o=new bool[64*40];for(int y=0;y<40;y++)for(int x=0;x<64;x++){int a,b;double line,nx,ny;At(l,x+.5-32,y+.5-20,out a,out b,out line,out nx,out ny);o[y*64+x]=l.plots[a].farm&&line>1.3&&RoomAt(s,x+.5-32,y+.5-20)>2;}return o;}
+ public static bool[] Crops(Site s){var l=Lay(s);var o=new bool[64*40];for(int y=0;y<40;y++)for(int x=0;x<64;x++){int a,b;double line,nx,ny;At(l,x+.5-32,y+.5-20,out a,out b,out line,out nx,out ny);o[y*64+x]=Here(l,a,x+.5-32,y+.5-20).farm&&line>1.3&&RoomAt(s,x+.5-32,y+.5-20)>2;}return o;}
  // ---------- paint ----------
  static uint C(int r,int g,int b){return 0xff000000u|(uint)(r<<16|g<<8|b);}
  static uint Lit(uint c,double f){int r=(int)((c>>16&255)*f),g=(int)((c>>8&255)*f),b=(int)((c&255)*f);return (c&0xff000000u)|(uint)(Math.Min(255,r)<<16|Math.Min(255,g)<<8|Math.Min(255,b));}
@@ -133,7 +140,7 @@ public static class FarmFields
   if(k>Texel)
   {
    // Nearer than the art's own size: painted once at that size, and each pixel of the screen takes the texel it lies on.
-   var at=new Site{col=s.col,row=s.row,width=s.width,farm=s.farm,road=s.road,room=s.room,scale=Texel};var t=Paint(at,true);int tw=Wide(at),th=Tallness(at);
+   var at=new Site{col=s.col,row=s.row,width=s.width,farm=s.farm,road=s.road,room=s.room,bank=s.bank,keep=s.keep,side=s.side,scale=Texel};var t=Paint(at,true);int tw=Wide(at),th=Tallness(at);
    for(int py=0;py<h;py++)for(int px=0;px<w;px++){if(!Mine(s,(px+.5)*step-Side,(py+.5)*step-High))continue;int c=(int)((px+.5)*step*Texel),r=(int)((py+.5)*step*Texel);if(c<tw&&r<th)o[py*w+px]=t[r*tw+c];}
    return o;
   }
@@ -170,7 +177,7 @@ public static class FarmFields
    if(td>1-rim)return -tdx*.6-tdy*.8>.45&&leaf>.5?TreeA:Ink;// sunlit tips break the line
    light+=(leaf-.5)*.35;return light>.5?TreeHi:light>.08?TreeA:light>-.42?TreeB:TreeC;
   }
-  int a,b;double line,nx,ny;At(l,x,y,out a,out b,out line,out nx,out ny);var p=l.plots[a];var q=l.plots[b];
+  int a,b;double line,nx,ny;At(l,x,y,out a,out b,out line,out nx,out ny);var p=Here(l,a,x,y);var q=Here(l,b,x,y);
   // Which way the nearest line lies: to the upper left of here, its hedge's shadow falls on this ground.
   double toward=-nx*.55-ny*.83,bush=Noise(gx,gy,3.2,2.4,985,round);
   if(!p.farm)

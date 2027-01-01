@@ -58,12 +58,13 @@ internal static int KindAt(Site s,double gx,double gy,double x,double y,double r
  }
  // Land with growth on it stands a little higher than bare ground, and shades the bare ground at its foot.
  static bool Grown(int kind){return LandGround.Turfy(kind);}
- static readonly int[] LandOf={3,0,16,9,8,20,10,14,18,1,11,13,19,2,5};// a land's number in the rules for each kind, for the other worlds' colours
+ static readonly int[] LandOf={3,0,16,9,8,20,10,14,18,1,11,13,19,2,5,17};// a land's number in the rules for each kind, for the other worlds' colours
  // One pixel of the ground: whose land it is goes by where it lies (x, y from the tile's middle), its marks by tx, ty. On level land the
  // two are the same; on a hill (HillRelief.cs) the marks go by the place on the page, so that a slope is never drawn with stretched ones.
  public static uint At(Site s,double x,double y,double tx,double ty)
  {
   double ox=s.col*64+((s.row&1)!=0?32:0),oy=s.row*30,round=s.width*64;bool fine=s.scale>=.9;double gx=Snap(ox+x),gy=Snap(oy+y),mx=Snap(ox+tx),my=Snap(oy+ty);x=gx-ox;y=gy-oy;int kind=KindAt(s,gx,gy,x,y,round);if(kind<0)kind=Math.Max(0,s.kind);uint c;
+  if(s.skin==2)/* the Depths have grounds of their own, a dark lip where one land meets another (HellGround.cs) */return s.lands!=null&&KindAt(s,gx,gy-Texel,x,y-Texel,round)!=kind?HellGround.Bank:kind==LandGround.Magma?MagmaGround.Tone(mx,my,round):HellGround.Tone(kind,mx,my,round,fine);
   if(s.lands!=null&&!Grown(kind)&&Grown(KindAt(s,gx,gy-Texel,x,y-Texel,round)))c=kind==0?Tones[1]:LandGround.Foot(kind);
   else c=kind==0?Sand(mx,my,round,fine):LandGround.Tone(kind,mx,my,round,fine);
   return s.skin!=0?PixelArt.SkinTone(c,LandOf[kind],s.skin)|0xff000000u:c;

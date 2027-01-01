@@ -23,7 +23,7 @@ public partial class RealmGame {
  // that are blurry"; until then they, and the woods, lay on the old soft ground).
  int GroundKindOf(Tile n)
  {
-  int t=IsoKnownTerrain(n);if(t<0)return -1;if(t==17)return LandGround.Waste;if(t!=2&&t!=5)return PixelArt.PaintedKind(t);
+  int t=IsoKnownTerrain(n);if(t<0)return -1;if(t==17)return n.realm==Infernal.Realm?LandGround.Magma:LandGround.Waste;if(t!=2&&t!=5)return PixelArt.PaintedKind(t);
   int climate=LookClimate(n);
   if(t==2){if(climate==2)return LandGround.Ice;if(climate==1)return DryKind(n);int woods=KnownHillWoods(n);if(woods>0)return woods==2?LandGround.Jungle:LandGround.Wood;return PixelArt.Skin==0?LandGround.Grass:LandGround.Downs;}
   // A mountain: the commonest land beside it.

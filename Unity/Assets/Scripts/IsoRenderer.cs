@@ -358,6 +358,7 @@ namespace ParadigmRealm
                 float sx=IsoCentreX+((i-camI)-(j-camJ))*tw/2,sy=IsoCentreY+((i-camI)+(j-camJ))*th/2;
                 if(sx<-tw||sx>MapW+tw||sy<-th||sy>MapH+64*s)continue;isoCells.Add(new Vector4(i,j,sx,sy));
             }
+            if(PixelArt.Skin==2&&world.Rows){HellSky(IsoCentreY+(world.RealmTop(viewRealm)-camJ)*RowPixels(tw)-th*.2f);}
             if(LookRows)DrawLookRows(s,frame,ref pooled);
             else foreach(var cellAt in isoCells)
             {
