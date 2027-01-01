@@ -1,0 +1,17 @@
+1. **Priests.cs:12, World.cs:866–867** — Priests restore 2 HP immediately after sickness damage, allowing units to gain health on sick ground before Chemistry. Exclude units suffering `HushHarm` from priest healing.
+
+2. **HushedLand.cs:107–111** — A 3 HP unit dies on sick ground under a strangler because the combined damage bypasses the sick-ground survival floor. Apply the strangler’s lethal damage separately, then apply sickness with its 1 HP floor.
+
+3. **Trespass.cs:20–24,34** — Border expulsions can relocate rivals onto poisoned ground before Chemistry, including lethal dead ground, without checking entry hazards. Filter destinations through the Hushed movement restrictions and apply needle damage on relocation.
+
+4. **World.cs:866–877, EmpireSystems.cs:209, HushedLand.cs:117** — Automated movement runs after movement refresh but before `turn++`, allowing needle immunity to carry into a fresh movement allowance or expire before manual movement using that same allowance. Reset needle immunity alongside movement refresh.
+
+5. **World.cs:639, Workers.cs:24–31** — Road planning accepts known dead ground, sending workers onto lethal tiles where construction subsequently fails. Exclude prohibited construction tiles during road and highway routing.
+
+6. **HudTheme.cs:478, RealmGame.cs:241, World.cs:647** — Tile descriptions and route calculations consult live tree hazards and Hillback trails through fog, revealing changes outside player sight. Use remembered hazard and trail information for player-facing calculations.
+
+7. **HushedLand.cs:137–140, RoutePreview.cs:29–34** — Route previews omit damage suffered on the starting tile when the first move must wait until next turn, potentially predicting survival for a unit that will die before moving. Simulate that initial turn-end damage.
+
+8. **HushedLand.cs:68–69,87–91** — Blight depth is cached before water and polar tiles lose their blight, so weak-unit movement restrictions can change after saving and reloading. Compute depth after removing those tiles or invalidate the cache immediately afterward.
+
+Read-only static review. No files changed, builds run, or Unity playtesting performed.

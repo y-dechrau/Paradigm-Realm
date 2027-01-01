@@ -1,0 +1,8 @@
+1. **Dead ground needs a stronger warning.** Darken it 25%, deepen the cracks and add scattered bone-white, dead roots. It currently reads as ordinary paving.
+2. **Needle pine danger is almost invisible.** Double the spear size, use brighter burnt ochre and arrange 5–7 spears in a directional fan on the threatened tile.
+3. **Combwood is overcrowded.** Reduce tree height 15% and density 25%. Preserve the common lean, with occasional clearings to reinforce the wind direction.
+4. **White Sea looks like a desert.** Replace half the exposed sand with continuous ivory grass. Reduce strangler fig height 15% and vary their silhouettes.
+5. **Drowned Streets needs stronger evidence of a town.** Add submerged stone foundations, broken staircases and straight street edges across 30–40% of the water.
+6. **Remove the industrial cooling towers.** They immediately break the organic, abandoned atmosphere. Replace them with cracked masonry swallowed by roots.
+
+**Highest priority:** make both lethal hazards unmistakable at this zoom level.

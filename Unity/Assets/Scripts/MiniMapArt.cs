@@ -20,11 +20,11 @@ public partial class RealmGame {
  Color BorderInk(int owner){return MiniLayer==4?DiplomacyInk(owner):NationInk(owner);}
  Color MiniTileColour(int cell,Tile t,bool water){
   Color c;int shown=world.ShownTerrain(world.tiles[cell],t.terrain);
-  if(MiniLayer==0){c=water?Color.Lerp(AtlasColour(shown),MiniSea,.45f):Color.Lerp(AtlasColour(t.terrain),Color.black,.06f);if(t.owner>=0)c=Color.Lerp(c,NationInk(t.owner),.3f);c.a=1;return c;}
+  if(MiniLayer==0){c=water?Color.Lerp(AtlasColour(shown),MiniSea,.45f):Color.Lerp(LandInk(t),Color.black,.06f);if(t.owner>=0)c=Color.Lerp(c,NationInk(t.owner),.3f);c.a=1;return c;}
   if(MiniLayer==1){if(t.owner>=0){c=Color.Lerp(MiniUnknown,NationInk(t.owner),.66f);c.a=1;return c;}if(water)return MiniSea;
    // Unclaimed land is one quiet field; only polar ice stands out a little.
-   c=t.terrain==14||t.terrain==15?Color.Lerp(MiniLand,new Color(.5f,.62f,.72f),.3f):MiniLand;c.a=1;return c;}
-  return MiniLayerColour(cell,t,AtlasColour(t.terrain));
+   c=t.terrain==14||t.terrain==15?Color.Lerp(MiniLand,new Color(.5f,.62f,.72f),.3f):t.blight>0?Color.Lerp(MiniLand,LandInk(t),.35f):MiniLand;c.a=1;return c;}
+  return MiniLayerColour(cell,t,LandInk(t));
  }
  // ---------- marks drawn over the picture, at their own size on screen ----------
  readonly Dictionary<string,Texture2D> miniMarks=new Dictionary<string,Texture2D>();

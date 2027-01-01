@@ -475,6 +475,7 @@ namespace ParadigmRealm
             {var ruinTile=world.At(t.x,t.y);if(ruinTile!=null&&ruinTile.oldSite>0)features.Add(world.OldSiteText(ruinTile,world.Visible(t.x,t.y)));else if(ruinTile!=null&&ruinTile.ruin)features.Add("Relic site");if(ruinTile!=null&&world.OldRoadShown(ruinTile,t))features.Add(world.OldRoadText(0)+" (+"+World.OldRoadBonus+" movement)");if(world.OldBridgeWays(ruinTile,t)!=0)features.Add(world.HasTech(0,OldRoads.Tech)?"Ruined bridge of the old world":"The Giants' Bridge, broken");}
             // Ancient gateways name their world once you have been there.
             {var gateTile=world.At(t.x,t.y);if(gateTile!=null&&gateTile.gateLink>0){int far=world.GateTwin(gateTile).realm;features.Add(gateTile.realm>0?"Ancient gateway home":!world.GateExplained(0,gateTile)?world.LandmarkTitle(0,gateTile):world.LandmarkTitle(0,gateTile)+" to the "+World.RealmNames[far]);}}
+            if(t.blight>0){string sick=world.HushText(world.At(t.x,t.y));if(sick!="")features.Insert(1,sick);if(world.Visible(t.x,t.y)&&world.TroddenDown(world.At(t.x,t.y)))features.Add("Trodden down by a Hillback: easy to cross");}
             {string story=world.StoryText(t.x,t.y);if(story!="")features.Add(story);}
             {var live=world.At(t.x,t.y);if(live!=null&&live.village)features.Add(live.villageOwner>=0?"Village (joined "+world.NationName(live.villageOwner)+")":"Tribal village");}
             // Border influence: how far a rival has swung this tile (it changes hands at 90%).

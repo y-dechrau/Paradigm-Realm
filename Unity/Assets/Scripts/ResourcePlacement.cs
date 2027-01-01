@@ -14,6 +14,7 @@ public partial class World {
  static void BuildPicks(){
   if(landPicks!=null)return;landPicks=new Dictionary<int,List<ResourceRegistry.Def>>();seaPicks=new Dictionary<int,List<ResourceRegistry.Def>>();realmPicks=new List<ResourceRegistry.Def>();
   foreach(var d in ResourceRegistry.All){if(!d.Spawns)continue;
+   if(d.number==Hushed.HeavySand)continue;/* the Hushed Land's alone (HushedLand.cs) */
    if(d.place==ResourceRegistry.Place.Realm){realmPicks.Add(d);continue;}
    var table=d.place==ResourceRegistry.Place.Sea?seaPicks:landPicks;
    foreach(int t in d.terrains){List<ResourceRegistry.Def> list;if(!table.TryGetValue(t,out list)){list=new List<ResourceRegistry.Def>();table[t]=list;}list.Add(d);}}
@@ -32,7 +33,7 @@ public partial class World {
  public void PlaceCatalogueResources(){if(Environment.GetCommandLineArgs().Contains("-noCatalogue"))return;
   BuildPicks();var r=new Random(unchecked(seed*31+0x5EED));
   foreach(var t in tiles){
-   if(t.realm!=0||t.resource!=0||t.gateLink>0)continue;
+   if(t.realm!=0||t.resource!=0||t.gateLink>0||t.blight>0)continue;
    if(IsWater(t.terrain)){
     if(r.NextDouble()>=CatalogueSeaShare||!BesideLand(t))continue;List<ResourceRegistry.Def> sea;if(!seaPicks.TryGetValue(t.terrain,out sea))continue;
     double sl=Latitude(t);var seaFit=sea.Where(d=>sl>=d.latMin&&sl<=d.latMax).ToList();if(seaFit.Count==0)continue;

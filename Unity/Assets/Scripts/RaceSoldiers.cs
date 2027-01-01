@@ -14,7 +14,7 @@ public partial class World {
  // Whose soldier a unit type is: 0 anyone's, else SpeciesPeoples.Elves (1), Orcs (2) or Dwarves (7).
  public static readonly int[] UnitRace={0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 1,1,1,1, 2,2,2,2,2, 7,7,7,7,7, 0,0,0,0,0};
  // The race of the player's people, for texts that have no world to ask (technology benefits). Set by SyncLandSkin.
- public static int ViewerRace;public static System.Collections.Generic.List<int> ViewerLearned;
+ public static int ViewerRace;public static bool ViewerHushed;/* the player has seen the Hushed Land (HushedLand.cs) */public static System.Collections.Generic.List<int> ViewerLearned;
  public static string RaceWord(int race){return race==SpeciesPeoples.Elves?"elves":race==SpeciesPeoples.Orcs?"orcs":race==SpeciesPeoples.Dwarves?"dwarves":"kingdoms";}
  // Elves, orcs and dwarves of the home map only: the peoples of the locked worlds keep the common soldiers.
  public int RaceOf(int owner){if(owner<0||owner>=civCount||nations[owner].civ<0||IsNativeNation(owner))return 0;return CivilisationCatalog.FantasySpeciesOf(nations[owner].civ);}

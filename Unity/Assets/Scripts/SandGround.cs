@@ -58,7 +58,7 @@ internal static int KindAt(Site s,double gx,double gy,double x,double y,double r
  }
  // Land with growth on it stands a little higher than bare ground, and shades the bare ground at its foot.
  static bool Grown(int kind){return LandGround.Turfy(kind);}
- static readonly int[] LandOf={3,0,16,9,8,20,10,14,18,1,11,13,19,2,5,17};// a land's number in the rules for each kind, for the other worlds' colours
+ static readonly int[] LandOf={3,0,16,9,8,20,10,14,18,1,11,13,19,2,5,17,1,20,9,10};// a land's number in the rules for each kind, for the other worlds' colours
  // One pixel of the ground: whose land it is goes by where it lies (x, y from the tile's middle), its marks by tx, ty. On level land the
  // two are the same; on a hill (HillRelief.cs) the marks go by the place on the page, so that a slope is never drawn with stretched ones.
  public static uint At(Site s,double x,double y,double tx,double ty)

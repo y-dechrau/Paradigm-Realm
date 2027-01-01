@@ -55,7 +55,7 @@ public int GrowthLimit(City c){return ResourceGrowth(c)+(HasBuilding(c,41)?20+(H
         return kind+" preview: "+(group.Count>1?"Stack of "+group.Count:UnitNames[attacker.type])+" "+a+" vs "+UnitNames[enemy.type]+" "+d+". You deal "+dealt+" (enemy health "+enemy.hp+" to "+Math.Max(0,enemy.hp-dealt)+(enemy.hp<=dealt?", destroyed":"")+"), you take "+taken+(taken==0?" (no retaliation against ranged attacks)":group.Count>1?" shared across the stack, about "+share+" each":" (your health "+attacker.hp+" to "+Math.Max(0,attacker.hp-taken)+(attacker.hp<=taken?", destroyed":"")+")")+".";
     }
     public string RangedPreview(Unit attacker,Unit target){var e=target==null?null:BestDefender(attacker,target.x,target.y);return e==null?"":ExchangeText(attacker,e,"Ranged");}
-    void SeedVillages(){var r=new Random(seed^317);foreach(var t in tiles)if(!Barren(t.terrain)&&cities.All(c=>Distance(c.x,c.y,t.x,t.y)>4)&&units.All(u=>Distance(u.x,u.y,t.x,t.y)>4)&&r.Next(60)==0)t.village=true;}
+    void SeedVillages(){var r=new Random(seed^317);foreach(var t in tiles)if(t.blight==0&&!Barren(t.terrain)&&cities.All(c=>Distance(c.x,c.y,t.x,t.y)>4)&&units.All(u=>Distance(u.x,u.y,t.x,t.y)>4)&&r.Next(60)==0)t.village=true;}
     // Tribal villages (owner request): the first visitor still gets a gift (gold, research, or healing and a victory); any
     // civilisation whose unit occupies the village gains the tribe's local knowledge (the land within 4 tiles is revealed)
     // and its allegiance. A village allied to a civilisation pays it tax every turn while the village lies inside that
@@ -97,6 +97,8 @@ public int GrowthLimit(City c){return ResourceGrowth(c)+(HasBuilding(c,41)?20+(H
         public string ExploreActivity(Unit u){int k=ExploreWait(u);return k==1?"Recovering ("+u.hp+"/10), then exploring on":k==2?"Waiting: wild animals block the way":"Auto-exploring";}
         void ExploreStep(Unit u){
             ExploreGuard();
+            // Nobody wanders about on sick ground by themselves (1 Jan 2027, HushedLand.cs).
+            if(u.owner==0&&At(u.x,u.y).blight>0&&!HushProof(0)){StopExploring(u,"will not explore the sick land by itself: lead it, and watch its health.");return;}
             // The watchdog: where the unit stood when it last moved, and since which turn.
             {int cell=u.y*Width+u.x,was;if(!exploreCell.TryGetValue(u.id,out was)||was!=cell){exploreCell[u.id]=cell;exploreCellTurn[u.id]=turn;}}
             if(u.recover){

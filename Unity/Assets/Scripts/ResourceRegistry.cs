@@ -157,6 +157,8 @@ public static class ResourceRegistry {
    new Def(125,"gravity_shards","Gravity Shards",2,0,2,1,10,"mysticism",None,2,Place.Realm,Develop.Mine,1f,Art.Draft,"pack 120",0f,1f,Need.None),
    new Def(126,"worldroot_resin","Worldroot Resin",1,0,0,3,0,"mysticism",None,0,Place.Realm,Develop.Farm,1f,Art.NeedsRedraw,"background",0f,1f,Need.None),
    new Def(127,"gateheart_crystals","Gateheart Crystals",1,0,1,4,0,"mysticism",None,1,Place.Realm,Develop.Mine,1f,Art.Draft,"pack 122",0f,1f,Need.None),
+  // Found nowhere but on the Hushed Land (1 Jan 2027, HushedLand.cs), and of use to nobody before the atom is understood.
+  new Def(128,"heavy_sand","Heavy Sand",2,0,3,2,15,"fission",None,0,Place.Realm,Develop.Mine,1f,Art.Draft,"Unity/Design/Hushed-Land-2027-01-01",0f,1f,Need.None),
  };
  public static readonly int Count=All.Length+1;// index 0 is "no resource"
  static T[] Column<T>(T none,Func<Def,T> pick){var a=new T[Count];a[0]=none;foreach(var d in All)a[d.number]=pick(d);return a;}

@@ -160,7 +160,7 @@ public static class FantasyCreatureChecks {
    Check(Fauna.Of(k)==Fauna.Fantasy&&!World.InfernalCreature(k)&&AnimalCatalog.Attack[k]<=2&&AnimalCatalog.Defence[k]<=2,AnimalCatalog.Names[k]+" is a creature of the fantasy world, no stronger than a Warrior");
    Check(!(AnimalCatalog.Timid[k]&&(AnimalCatalog.Carnivore[k]||AnimalCatalog.Attack[k]>0)),AnimalCatalog.Names[k]+": a timid creature neither hunts nor strikes");
    Check(Fauna.Hunters.Contains(k)==AnimalCatalog.Carnivore[k]&&Fauna.Grazers.Contains(k)!=AnimalCatalog.Carnivore[k],AnimalCatalog.Names[k]+" is in the right pool");}
-  Check(Fauna.Of(0)==Fauna.Home&&Fauna.Of(12)==Fauna.Home&&Fauna.Of(13)==Fauna.Depths&&Fauna.Of(19)==Fauna.Depths&&Fauna.Of(28)==Fauna.Home&&AnimalCatalog.Carnivore[Fauna.PackKind],"three sets, told apart by number");
+  Check(Fauna.Of(0)==Fauna.Home&&Fauna.Of(12)==Fauna.Home&&Fauna.Of(13)==Fauna.Depths&&Fauna.Of(19)==Fauna.Depths&&Fauna.Of(28)==Fauna.Blighted&&Fauna.Of(33)==Fauna.Home&&AnimalCatalog.Carnivore[Fauna.PackKind],"three sets, told apart by number");
   Check(Fauna.Instead.Length==13&&Fauna.Instead.All(k=>k==-1||Fauna.Of(k)==Fauna.Fantasy)&&Enumerable.Range(0,13).All(k=>Fauna.Instead[k]<0||AnimalCatalog.Carnivore[k]==AnimalCatalog.Carnivore[Fauna.Instead[k]]&&AnimalCatalog.Waterside[k]==AnimalCatalog.Waterside[Fauna.Instead[k]]),"each home animal has a counterpart of its own nature");
   // Killing a wild creature earns nothing, not even a victory towards promotion (owner, 22 Dec 2026: "Remove it").
   {var h=World.New(5300,"Verdant Union",0,1,1,0,1,1,4,0,hex:true,natives:false,wild:false,worlds:0);var s=h.units.First(x=>x.owner==0);var guard=h.Add(0,2,s.x,s.y);if(h.animals==null)h.animals=new System.Collections.Generic.List<Animal>();

@@ -11,9 +11,9 @@ namespace ParadigmRealm {
 // lantern moth never fight; the shellback ox and the bellcap strider graze; the barrow wolf runs in pairs and has dens; the dusk
 // lynx hunts the woods, the scree drake the downs and sands, and the mire lurker never leaves the water's edge.
 public static class Fauna {
- public const int Home=0,Fantasy=1,Depths=2;
+ public const int Home=0,Fantasy=1,Depths=2,Blighted=3;/* the Hushed Land (HushedLand.cs) */
  public const int FirstFantasy=20,FantasyKinds=8,PackKind=22;
- public static int Of(int kind){return kind>=FirstFantasy&&kind<FirstFantasy+FantasyKinds?Fantasy:kind>=Infernal.FirstCreature&&kind<Infernal.FirstCreature+Infernal.Creatures?Depths:Home;}
+ public static int Of(int kind){return Hushed.Creature(kind)?Blighted:kind>=FirstFantasy&&kind<FirstFantasy+FantasyKinds?Fantasy:kind>=Infernal.FirstCreature&&kind<Infernal.FirstCreature+Infernal.Creatures?Depths:Home;}
  public static readonly int[] Hunters={22,22,24,25,27},Grazers={20,20,21,23,23,26};
  // What a home animal of an older fantasy save becomes (by its number): a hunter a hunter, a grazer a grazer, the crocodile
  // the mire lurker. -1: it is simply gone (the Megatherium).
@@ -21,7 +21,7 @@ public static class Fauna {
 }
 public partial class World {
  // Whose creatures live on this tile; -1 where no wild creature lives at all.
- public int FaunaAt(Tile t){if(t==null)return -1;if(t.realm==0)return FantasyLand?Fauna.Fantasy:Fauna.Home;return HasRealms&&t.realm==Infernal.Realm&&WorldMade(Infernal.Realm)?Fauna.Depths:-1;}
+ public int FaunaAt(Tile t){if(t==null)return -1;if(t.blight>0)return Fauna.Blighted;if(t.realm==0)return FantasyLand?Fauna.Fantasy:Fauna.Home;return HasRealms&&t.realm==Infernal.Realm&&WorldMade(Infernal.Realm)?Fauna.Depths:-1;}
  // Loading: a creature in a world that is not its own (a fantasy game saved before its creatures existed held the home world's
  // animals) becomes its counterpart there or is gone, and a den sends out that world's pack hunter.
  public void SettleFauna(){

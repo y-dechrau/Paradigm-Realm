@@ -23,7 +23,7 @@ public partial class RealmGame {
   var key=new int[W*H];var ink=new Color32[W*H];
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){int at=y*W+x,cell=(y+top)*W+x;var t=world.KnownTileInto(world.tiles[cell],miniScratch);if(!t.seen){key[at]=0;ink[at]=GlobeUnknown;continue;}
    int shown=world.ShownTerrain(world.tiles[cell],t.terrain);bool water=PixelArt.IsWater(shown)&&shown!=7;key[at]=t.owner>=0?10+t.owner:water?1:2;
-   Color c=water?Color.Lerp(AtlasColour(shown),MiniSea,.18f):AtlasColour(t.terrain);if(t.owner>=0)c=Color.Lerp(c,NationInk(t.owner),.3f);c.a=1;ink[at]=c;}
+   Color c=water?Color.Lerp(AtlasColour(shown),MiniSea,.18f):LandInk(t);if(t.owner>=0)c=Color.Lerp(c,NationInk(t.owner),.3f);c.a=1;ink[at]=c;}
   // Unknown land keeps the globe's own dark, not the mini-map's.
   int[] keys;var ground=new MiniPainter.Ground{W=W,H=H,top=top,wrap=world.Sphere,rows=world.Rows,share=share,key=key,ink=ink,unknown=GlobeUnknown,border=Enumerable.Range(0,world.civCount).Select(BorderInk).ToArray()};
   var made=MiniPainter.Picture(ground,tw,th,scale,scale*share,0,0,world.Sphere,out keys);

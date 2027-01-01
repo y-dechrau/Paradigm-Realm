@@ -8,26 +8,26 @@ namespace ParadigmRealm {
 // everyone. They are kept in their own list, not as a nation, so they take no part in diplomacy or victory.
 [Serializable] public class Animal {public int id,kind,x,y,hp=10;}
 public static class AnimalCatalog {
- public static readonly string[] Names={"Cave lion","Smilodon","Cave bear","Dire wolf","Megatherium","Woolly mammoth","Woolly rhinoceros","Spotted hyena","Tiger","Crocodile","Aurochs","Bison","Red deer","Ember hare","Ashhorn","Bloodroot boar","Cinder hound","Glassback","Fen maw","Furnace cat","Glimmer hart","Shellback ox","Barrow wolf","Bellcap strider","Mire lurker","Dusk lynx","Lantern moth","Scree drake"};
+ public static readonly string[] Names={"Cave lion","Smilodon","Cave bear","Dire wolf","Megatherium","Woolly mammoth","Woolly rhinoceros","Spotted hyena","Tiger","Crocodile","Aurochs","Bison","Red deer","Ember hare","Ashhorn","Bloodroot boar","Cinder hound","Glassback","Fen maw","Furnace cat","Glimmer hart","Shellback ox","Barrow wolf","Bellcap strider","Mire lurker","Dusk lynx","Lantern moth","Scree drake","Blackrunner","Spademouth","Steeple heron","Rattlejaw","Hillback"};// the last five: HushedLand.cs
  // Half the strength they had (owner request, 7 Nov 2026; was attack 3,4,3,2,2,4,5 and defence 2,2,3,1,4,5,4). Rebalanced
  // 26 Nov 2026 (owner: animals far too strong beside a civilisation's soldiers; was attack 2,2,2,1,1,2,3, defence 1,1,2,1,2,3,2):
  // no beast is stronger than a Warrior, only the smilodon strikes harder, and soldiers have HuntBonus against all of them.
  // The Megatherium (4) is no longer placed (owner request, 26 Nov 2026); its number stays so older saves still read.
- public static readonly int[] Attack={1,2,1,1,1,1,2,1,2,2,1,1,0, 0,1,1,1,1,2,2, 0,1,1,1,2,2,0,2},Defence={1,1,2,0,1,2,1,0,1,2,1,2,0, 0,1,2,0,2,2,1, 0,2,0,1,2,1,0,2},Steps={3,3,2,3,1,2,2,3,3,1,2,2,3, 3,2,2,3,1,1,3, 3,1,3,2,1,3,3,2};
+ public static readonly int[] Attack={1,2,1,1,1,1,2,1,2,2,1,1,0, 0,1,1,1,1,2,2, 0,1,1,1,2,2,0,2, 0,2,1,2,2},Defence={1,1,2,0,1,2,1,0,1,2,1,2,0, 0,1,2,0,2,2,1, 0,2,0,1,2,1,0,2, 1,1,1,1,2},Steps={3,3,2,3,1,2,2,3,3,1,2,2,3, 3,2,2,3,1,1,3, 3,1,3,2,1,3,3,2, 3,1,1,3,1};
  // Seven creatures of the Infernal Depths (owner order, 22 Dec 2026; numbers 13-19 appended; InfernalDepths.cs): they live only
  // there. The fen maw keeps to the Soulfen as the crocodile keeps to warm water (Waterside); the ember hare never fights (Timid).
  // Six more (owner request, 11 Dec 2026; numbers 7-12 are appended, so saves still read): hyenas in pairs on the dry plains, the
  // tiger in jungle and forest, the crocodile at warm water's edge (Waterside: it never leaves it), aurochs, bison and the red
  // deer, which never fights and runs from anything that hunts (Timid).
- public static readonly bool[] Waterside={false,false,false,false,false,false,false,false,false,true,false,false,false, false,false,false,false,false,true,false, false,false,false,false,true,false,false,false};
- public static readonly bool[] Timid={false,false,false,false,false,false,false,false,false,false,false,false,true, true,false,false,false,false,false,false, true,false,false,false,false,false,true,false};
+ public static readonly bool[] Waterside={false,false,false,false,false,false,false,false,false,true,false,false,false, false,false,false,false,false,true,false, false,false,false,false,true,false,false,false, false,false,true,false,false};
+ public static readonly bool[] Timid={false,false,false,false,false,false,false,false,false,false,false,false,true, true,false,false,false,false,false,false, true,false,false,false,false,false,true,false, true,false,false,false,false};
  // A civilisation's soldiers know how to hunt: +1 strength in every fight with a wild animal, attacking or defending.
  public const int HuntBonus=1;
  public const int Megatherium=4;
- public static readonly bool[] Carnivore={true,true,true,true,false,false,false,true,true,true,false,false,false, false,false,false,true,false,true,true, false,false,true,false,true,true,false,true};
+ public static readonly bool[] Carnivore={true,true,true,true,false,false,false,true,true,true,false,false,false, false,false,false,true,false,true,true, false,false,true,false,true,true,false,true, false,true,true,true,false};
  public const int Sense=7;
  // Where each is most at home; any open land will do at a pinch.
- public static readonly int[][] Homes={new[]{0,16,20},new[]{1,11,16},new[]{1,2,13},new[]{8,13,20},new[]{1,11,0},new[]{8,20,13},new[]{8,20,2},new[]{16,20,3},new[]{11,1,19},new[]{19,9,7,11,16},new[]{0,1,20},new[]{0,20,16},new[]{1,13,0}, new[]{20,10},new[]{20,10},new[]{1},new[]{20,1},new[]{2,10},new[]{9},new[]{2,10,20}, new[]{0,20,16},new[]{2,0,16},new[]{8,13,20},new[]{1,11},new[]{9,19,7},new[]{1,11,13},new[]{11,1,0},new[]{2,3,10}};
+ public static readonly int[][] Homes={new[]{0,16,20},new[]{1,11,16},new[]{1,2,13},new[]{8,13,20},new[]{1,11,0},new[]{8,20,13},new[]{8,20,2},new[]{16,20,3},new[]{11,1,19},new[]{19,9,7,11,16},new[]{0,1,20},new[]{0,20,16},new[]{1,13,0}, new[]{20,10},new[]{20,10},new[]{1},new[]{20,1},new[]{2,10},new[]{9},new[]{2,10,20}, new[]{0,20,16},new[]{2,0,16},new[]{8,13,20},new[]{1,11},new[]{9,19,7},new[]{1,11,13},new[]{11,1,0},new[]{2,3,10}, new[]{20,1},new[]{20},new[]{9},new[]{1,20},new[]{1,9}};
 }
 public partial class World {
  public bool wildlife;public List<Animal> animals=new List<Animal>();
@@ -60,10 +60,10 @@ public partial class World {
  public const int LastWildEra=2,WildMultiple=3,HuntersFrom=8;
  public bool EarlyWilds(){foreach(var o in Enumerable.Range(0,civCount))if(!IsNativeNation(o)&&Era(o)>LastWildEra)return false;return true;}
  [NonSerialized] int openLandCount=-1;
- public int AnimalLimit(){if(!wildlife)return 0;if(openLandCount<0)openLandCount=tiles.Count(t=>t.realm==0&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&t.gateLink==0);return Math.Max(2,openLandCount/40*DifficultyTable.Animals[Level]/100*animalShare/100)*(EarlyWilds()?WildMultiple:1);}
+ public int AnimalLimit(){if(!wildlife)return 0;if(openLandCount<0)openLandCount=tiles.Count(t=>t.realm==0&&t.blight==0&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&t.gateLink==0);return Math.Max(2,openLandCount/40*DifficultyTable.Animals[Level]/100*animalShare/100)*(EarlyWilds()?WildMultiple:1);}
  void SpawnAnimals(Random r){
   if(keepAnimalsFromSpawning)return;bool early=EarlyWilds();if(!early&&turn<8)return;int limit=AnimalLimit();
-  for(int n=early?Math.Max(3,limit/30):Math.Max(1,limit/100);n>0;n--)if(animals.Count-InfernalAnimalCount()<limit&&(early||r.Next(3)==0))SpawnAnimal(r);steppingKind=-1;
+  for(int n=early?Math.Max(3,limit/30):Math.Max(1,limit/100);n>0;n--)if(animals.Count-AwayAnimalCount()<limit&&(early||r.Next(3)==0))SpawnAnimal(r);steppingKind=-1;
  }
  // Grazers outnumber hunters three to one (owner request, 7 Nov 2026), as large plant-eaters always outnumber the beasts that hunt them.
  public const int GrazersPerHunter=3;
@@ -71,7 +71,7 @@ public partial class World {
  // The fantasy world has its own creatures and the Depths theirs (Fauna, FantasyCreatures.cs): these are the home world's alone.
  static readonly int[] HunterKinds={0,1,2,3,7,8,9},GrazerKinds={5,6,10,10,11,11,12,12};
  void SpawnAnimal(Random r){
-  int hunters=animals.Count(a=>!InfernalCreature(a.kind)&&AnimalCatalog.Carnivore[a.kind]),grazers=animals.Count-InfernalAnimalCount()-hunters;
+  int hunters=animals.Count(a=>!AwayCreature(a.kind)&&AnimalCatalog.Carnivore[a.kind]),grazers=animals.Count-AwayAnimalCount()-hunters;
   bool fey=FantasyLand;var pool=grazers<hunters*GrazersPerHunter+GrazersPerHunter?(fey?Fauna.Grazers:GrazerKinds):(fey?Fauna.Hunters:HunterKinds);int kind=LivingKind(pool[r.Next(pool.Length)],pool,r);var homes=AnimalCatalog.Homes[kind];
   // A waterside animal has far fewer places to appear, so it is given more tries.
   steppingKind=kind;int tries=AnimalCatalog.Waterside[kind]?400:40;
@@ -88,8 +88,8 @@ public partial class World {
  int HexOr(int k,bool first){if(hexGrid)return first?HexDi[k]:HexDj[k];return first?new[]{1,0,-1,0,1,-1}[k]:new[]{0,1,0,-1,1,-1}[k];}
  // The strongest defender on the tile takes the blow, as in any battle. A unit in a city is safe, and so is one on water.
  Unit AnimalPrey(int x,int y){var t=At(x,y);if(t==null||IsWater(t.terrain)||t.owner>=0||cities.Any(c=>c.x==x&&c.y==y))return null;return units.Where(u=>u.x==x&&u.y==y).OrderByDescending(u=>Power[u.type]>0).ThenByDescending(u=>Strength(u,null,true)).ThenByDescending(u=>u.hp).ThenBy(u=>u.id).FirstOrDefault();}
- internal void AnimalAttacks(Animal a,Unit prey){
-  LogAnimalStrike(a,prey.x,prey.y);int atk=AnimalCatalog.Attack[a.kind],def=Strength(prey,null,true)+(Power[prey.type]>0?AnimalCatalog.HuntBonus:0);prey.hp-=Damage(atk,def);if(Power[prey.type]>0)a.hp-=Damage(def,atk);string name=AnimalCatalog.Names[a.kind];
+ internal void AnimalAttacks(Animal a,Unit prey,bool far=false/* struck from where the unit cannot strike back */){
+  LogAnimalStrike(a,prey.x,prey.y);int atk=AnimalCatalog.Attack[a.kind],def=Strength(prey,null,true)+(Power[prey.type]>0?AnimalCatalog.HuntBonus:0);prey.hp-=Damage(atk,def);if(Power[prey.type]>0&&!far)a.hp-=Damage(def,atk);string name=AnimalCatalog.Names[a.kind];
   // A unit under orders keeps going after the warning (owner request, 8 Nov 2026): one on a route carries on along it unless the
   // player orders otherwise, and an explorer gets away from the beast, heals if hurt, then explores on (ExploreStep). Only
   // sentries and working units are shaken out of what they were doing. A fortified unit stays fortified (owner request,
@@ -100,12 +100,13 @@ public partial class World {
  }
  Unit NearestPrey(Animal a,int range){Unit best=null;int least=int.MaxValue;foreach(var u in PreyNear(a.x,a.y)){int d=Distance(a.x,a.y,u.x,u.y);if(d>range||d>=least||AnimalPrey(u.x,u.y)==null)continue;best=u;least=d;}return best==null?null:AnimalPrey(best.x,best.y);}
  void AnimalsTurn(){
-  if(!wildlife)return;if(animals==null)animals=new List<Animal>();var r=new Random(seed*31+turn*7);IndexPrey();SpawnAnimals(r);SpawnInfernalAnimals(r);IceAgeFades(r);DensTurn(r);
+  if(!wildlife)return;if(animals==null)animals=new List<Animal>();var r=new Random(seed*31+turn*7);IndexPrey();SpawnAnimals(r);SpawnInfernalAnimals(r);SpawnHushedAnimals(r);IceAgeFades(r);DensTurn(r);
   foreach(var a in animals.ToList()){
    if(!animals.Contains(a)||a.hp<=0)continue;a.hp=Math.Min(10,a.hp+1);steppingKind=a.kind;
    // Borders that grew round a creature left it standing inside them for good, since no step onto owned land is open to it (soak
    // test, 22 Dec 2026). It now walks out to the nearest open ground, or leaves the country altogether.
    {var on=At(a.x,a.y);if(on!=null&&on.owner>=0){LeaveBorders(a);continue;}}
+   if(Hushed.Creature(a.kind)){HushedCreatureTurn(a,r);continue;}
    if(AnimalCatalog.Carnivore[a.kind]){
     for(int step=0;step<AnimalSteps(a)&&a.hp>0;step++){
      // Hunters of different kinds actively keep apart (owner request, 7 Dec 2026): one that finds another kind two tiles off
@@ -162,7 +163,7 @@ public partial class World {
   foe.hp-=Damage(AnimalCatalog.Attack[a.kind],AnimalCatalog.Defence[foe.kind]);a.hp-=Damage(AnimalCatalog.Attack[foe.kind],AnimalCatalog.Defence[a.kind]);
   if(VisibleTo(0,a.x,a.y))Note("A "+AnimalCatalog.Names[a.kind]+" and a "+AnimalCatalog.Names[foe.kind]+" fight over hunting ground.");
  }
- Animal NearestGrazer(Animal a,int range){Animal best=null;int least=range+1;foreach(var o in animals){if(o.hp<=0||AnimalCatalog.Carnivore[o.kind])continue;int d=Distance(a.x,a.y,o.x,o.y);if(d<least){least=d;best=o;}}return best;}
+ Animal NearestGrazer(Animal a,int range){Animal best=null;int least=range+1;foreach(var o in animals){if(o.hp<=0||AnimalCatalog.Carnivore[o.kind]||Hushed.Creature(o.kind))continue;int d=Distance(a.x,a.y,o.x,o.y);if(d<least){least=d;best=o;}}return best;}
  // A grazer fights back with its weight; a hunter that kills one feeds and heals.
  void HuntGrazer(Animal a,Animal g){
   LogAnimalStrike(a,g.x,g.y);g.hp-=Damage(AnimalCatalog.Attack[a.kind],AnimalCatalog.Defence[g.kind]);a.hp-=Damage(AnimalCatalog.Attack[g.kind],AnimalCatalog.Defence[a.kind]);
@@ -170,7 +171,7 @@ public partial class World {
  }
  // A unit attacks an animal by moving onto it. Civilians cannot. Combat has no dice, so the result can be known in advance.
  public void AnimalExchange(Unit u,Animal a,out int dealt,out int taken){int own=Strength(u,null,false)+AnimalCatalog.HuntBonus;dealt=Damage(own,AnimalCatalog.Defence[a.kind]);taken=IsRanged(u.type)?0:Damage(AnimalCatalog.Defence[a.kind],own);}
- bool FightAnimal(Unit u,Animal a){
+ bool FightAnimal(Unit u,Animal a){if(a.kind==Hushed.Blackrunner)return DriveOff(u,a);
   if(Power[u.type]==0)return false;int dealt,taken;AnimalExchange(u,a,out dealt,out taken);LogStrike(u,a.x,a.y);a.hp-=dealt;u.hp-=taken;u.moves=0;string name=AnimalCatalog.Names[a.kind];
   if(u.owner==0)NoteAt(u,UnitName(u)+" fights a "+name+".");
   if(a.hp<=0){animals.Remove(a);/* killing a wild creature earns nothing, not even a victory towards promotion (owner, 22 Dec 2026) */if(u.owner==0)Note("The "+name+" is dead.");}
@@ -185,7 +186,7 @@ public partial class World {
   return best!=null&&Order(u,best.x,best.y);
  }
  bool AnimalThreat(int owner,int x,int y){if(!wildlife||animals==null)return false;foreach(var a in animals)if(AnimalCatalog.Carnivore[a.kind]&&Distance(a.x,a.y,x,y)<=3&&VisibleTo(owner,a.x,a.y))return true;return false;}
- public string AnimalLabel(Animal a){return AnimalCatalog.Names[a.kind]+" ("+(AnimalCatalog.Carnivore[a.kind]?"hunter":AnimalCatalog.Timid[a.kind]?"timid, it runs from you":"keep one tile away")+"; attack "+AnimalCatalog.Attack[a.kind]+", defence "+AnimalCatalog.Defence[a.kind]+", health "+a.hp+")";}
+ public string AnimalLabel(Animal a){return AnimalCatalog.Names[a.kind]+" ("+(Hushed.Creature(a.kind)?Hushed.Ways[a.kind-Hushed.First]:AnimalCatalog.Carnivore[a.kind]?"hunter":AnimalCatalog.Timid[a.kind]?"timid, it runs from you":"keep one tile away")+"; attack "+AnimalCatalog.Attack[a.kind]+", defence "+AnimalCatalog.Defence[a.kind]+", health "+a.hp+")";}
 }
 public static partial class PixelArt {
  static readonly Dictionary<int,PixelCanvas> animalCache=new Dictionary<int,PixelCanvas>();

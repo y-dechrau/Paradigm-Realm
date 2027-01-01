@@ -17,7 +17,7 @@ public partial class World {
   Tile best=null;int least=int.MaxValue;
   for(int dy=-EscortReach;dy<=EscortReach;dy++)for(int dx=-EscortReach;dx<=EscortReach;dx++)
   {
-   var t=StepIn(u.x,u.y,dx,dy,EscortReach);if(t==null||t==here||t.realm!=here.realm||IsWater(t.terrain)||IsImpassable(t.terrain)||!CanEnter(u.owner,t))continue;
+   var t=StepIn(u.x,u.y,dx,dy,EscortReach);if(t==null||t==here||t.realm!=here.realm||IsWater(t.terrain)||IsImpassable(t.terrain)||!CanEnter(u.owner,t)||t.blight>0&&!HushProof(u.owner))continue;
    int d=Distance(u.x,u.y,t.x,t.y);if(d>least||d==least&&best!=null&&t.y*Width+t.x>=best.y*Width+best.x)continue;
    if(units.Any(a=>a.owner!=u.owner&&a.x==t.x&&a.y==t.y)||cities.Any(c=>c.owner!=u.owner&&c.x==t.x&&c.y==t.y)||WildHolds(t)||!Capacity(u,t.x,t.y))continue;
    least=d;best=t;

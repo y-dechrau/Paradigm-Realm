@@ -20,7 +20,7 @@ public partial class World {
  public static int FantasyWoodAt(int x,int y){float m=Mathf.PerlinNoise(x*.11f+31.7f,y*.11f+12.3f);return m<.4f?0:m<.62f?1:2;}
  // What a kind of land is called in this game. (x,y) names the wood of that region; leave it out for the kind in general.
  public string LandName(int terrain,int x=-1,int y=-1){
-  if(terrain<0||terrain>=TerrainNames.Length)return "";if(x>=0&&HasRealms&&RealmOf(x,y)==Infernal.Realm)return Infernal.LandName(terrain);if(!FantasyLand)return TerrainNames[terrain];
+  if(terrain<0||terrain>=TerrainNames.Length)return "";if(x>=0&&HasRealms&&RealmOf(x,y)==Infernal.Realm)return Infernal.LandName(terrain);if(!FantasyLand){if(x>=0&&BlightLand()>0){var on=At(x,y);if(on!=null&&on.blight>0){string sick=Hushed.LandName(terrain);if(sick!="")return sick;}}return TerrainNames[terrain];}
   if(terrain==1&&x>=0)return FantasyWoodNames[FantasyWoodAt(x,y)];return FantasyTerrainNames[terrain];}
 }
 public static partial class PixelArt {
@@ -71,7 +71,7 @@ public static partial class PixelArt {
 }
 public partial class RealmGame {
  // Called once a pass: the ground painters know no world, so the world on show tells them which they are painting.
- void SyncLandSkin(){World.ViewerRace=world!=null?world.RaceOf(0):0;World.ViewerLearned=world!=null&&world.nations!=null&&world.nations.Length>0&&world.nations[0]!=null?world.nations[0].learnedUnits:null;
+ void SyncLandSkin(){World.ViewerHushed=world!=null&&world.hushSeen>0;World.ViewerRace=world!=null?world.RaceOf(0):0;World.ViewerLearned=world!=null&&world.nations!=null&&world.nations.Length>0&&world.nations[0]!=null?world.nations[0].learnedUnits:null;
   int want=world!=null&&world.FantasyLand?1:0;TechnologyCatalog.UseSkin(want);if(world!=null&&viewRealm==Infernal.Realm&&world.WorldMade(Infernal.Realm))want=2;/* the Depths wear their own look whoever visits (InfernalDepths.cs) */if(want==PixelArt.Skin)return;
   PixelArt.Skin=want;ClearTerrainComposites();ClearSands();ClearSeas();
   for(int k=0;k<atlasColourReady.Length;k++)atlasColourReady[k]=false;atlasWorld=null;

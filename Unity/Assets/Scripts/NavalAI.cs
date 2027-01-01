@@ -97,6 +97,13 @@ namespace ParadigmRealm
             if(Distance(waiting.x,waiting.y,g.x,g.y)<=1)return; // the settler steps aboard on its own turn
             var shore=AdjacentWater(At(waiting.x,waiting.y),g);if(shore!=null)Order(g,shore.x,shore.y);
         }
+        // For the whole-game probe: how far each rival is from settling the Hushed Land.
+        internal string HushSettlersForChecks()
+        {
+            return string.Join(" | ",Enumerable.Range(1,Math.Max(0,civCount-1)).Where(o=>!IsNativeNation(o)&&cities.Any(c=>c.owner==o)).Select(o=>{
+                var seen=tiles.Where(t=>t.blight>0&&nations[o].known[t.y*Width+t.x]).ToList();var ours=cities.Where(c=>c.owner==o).ToList();
+                return "people "+o+": towns "+ours.Count+" of "+RivalTargetCities(o)+" wanted, tiles seen "+seen.Count+", fit to settle "+seen.Count(t=>NextToSea(t.x,t.y)&&SiteReason(o,t.x,t.y,false)=="")+", nearest "+(seen.Count==0?-1:seen.Min(t=>ours.Min(c=>Distance(c.x,c.y,t.x,t.y))))+", ports "+ours.Count(c=>c.portLinked)+", ferry asked "+FerryWanted.Contains(o)+", galleys "+units.Count(u=>u.owner==o&&u.type==GalleyUnit)+", settlers "+units.Count(u=>u.owner==o&&u.type==0);}));
+        }
         // A sailable tile beside a land tile, reachable by this ship.
         Tile AdjacentWater(Tile land,Unit ship)
         {

@@ -174,6 +174,7 @@ public partial class RealmGame {
  bool LookScenery(Tile source,Tile t,int i,int j,float sx,float gy,float s,bool visible)
  {
   if(LookArt("wood-0")==null)return false;
+  if(HushScenery(t)){if(!LookTownKnown(source,visible)&&lookPhase==1){LookBegin(source,t,sx,gy,s);try{LookHushed(source,t,sx,gy,s);}finally{lookAtS=0;lookTowns=0;lookWet=0;lookSea=null;}}return true;}// HushedMap.cs
   bool wood=LookWooded(t.terrain),bog=t.terrain==9,hill=t.terrain==2,crag=t.terrain==18,peak=t.terrain==5,grove=t.terrain==0&&GroveVariant(t.x,t.y)<4,dry=t.terrain==16,sand=t.terrain==3,steppe=t.terrain==20,waste=t.terrain==10&&LookArt("waste-0")!=null,volcano=LookVolcanoHere(source,t),glacier=LookGlacierHere(t);
   // A gateway in woodland keeps the wood behind it, in the new trees (owner's play report, 13 Dec 2026, night: the old cut-out
   // trees round a gateway were in the old style); on other land it stands on its own ground as before.

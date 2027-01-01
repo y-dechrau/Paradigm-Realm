@@ -135,7 +135,7 @@ namespace ParadigmRealm
                 case "fire":benefits.Add("Found cities in tundra / arctic forest");break;
                 case "electricity":benefits.Add("+3 science per city");break;
                 case "irrigation":benefits.Add("+1 food per worked farm beside a river");break;
-                case "chemistry":benefits.Add("+1 food per worked farm");break;
+                case "chemistry":benefits.Add("+1 food per worked farm");if(ViewerHushed)benefits.Add("Your people can live and heal on the sick ground of the Hushed Land; dead ground costs 1 health a turn, not 2");break;
                 case "steam":benefits.Add("+1 production per worked mine");break;
                 case "alphabet":benefits.Add("+1 science per Library");break;
                 case "printing":case "computers":benefits.Add("+10% city science");break;

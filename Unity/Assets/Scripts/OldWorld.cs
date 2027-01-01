@@ -59,16 +59,16 @@ public partial class World : ISerializationCallbackReceiver {
  [SerializeField] List<int> oldSites=new List<int>(),oldWorks=new List<int>(),oldWays=new List<int>();
  public void OnBeforeSerialize(){
   oldSites=new List<int>();oldWorks=new List<int>();oldWays=new List<int>();if(tiles==null)return;
-  for(int i=0;i<tiles.Length;i++){var t=tiles[i];if(t==null)continue;if(t.oldSite>0)oldWorks.Add(i*64+t.oldSite*2+(t.oldDepths?1:0));if(t.oldWay>0)oldWays.Add(i*8+t.oldWay);}PackHighways();}
+  for(int i=0;i<tiles.Length;i++){var t=tiles[i];if(t==null)continue;if(t.oldSite>0)oldWorks.Add(i*64+t.oldSite*2+(t.oldDepths?1:0));if(t.oldWay>0)oldWays.Add(i*8+t.oldWay);}PackHighways();PackBlight();}
  public void OnAfterDeserialize(){
-  if(tiles==null)return;UnpackHighways();Func<int,Tile> at=cell=>cell>=0&&cell<tiles.Length?tiles[cell]:null;
+  if(tiles==null)return;UnpackHighways();UnpackBlight();Func<int,Tile> at=cell=>cell>=0&&cell<tiles.Length?tiles[cell]:null;
   if(oldSites!=null)foreach(int s in oldSites){var t=at(s>>4);if(t!=null){t.oldSite=(s>>1)&7;t.oldDepths=(s&1)!=0;}}
   if(oldWorks!=null)foreach(int s in oldWorks){var t=at(s>>6);if(t!=null){t.oldSite=(s>>1)&31;t.oldDepths=(s&1)!=0;}}
   if(oldWays!=null)foreach(int s in oldWays){var t=at(s>>3);if(t!=null)t.oldWay=s&7;}}
  bool OldSitesValid(){foreach(var t in tiles)if(t!=null&&t.oldWay!=0&&(t.oldWay<0||t.oldWay>7||t.realm!=0))return false;foreach(var t in tiles)if(t!=null&&(t.oldSite!=0||t.oldDepths)&&(!OldWorld.Is(t.oldSite)||t.realm!=0||t.oldDepths&&!t.ruin))return false;return true;}
  public const string OldSiteBlocks="The ruins of the old world stand here; nothing can be built on them.";
  // Land an old-world site may be placed on in a new game: open ground whose own picture it can take the place of.
- static bool OldSiteGround(Tile t){return t.resource==0&&t.woods==0&&t.terrain!=7&&t.terrain!=9&&t.terrain!=17&&t.terrain!=18&&t.terrain!=19;}
+ static bool OldSiteGround(Tile t){return t.blight==0&&t.resource==0&&t.woods==0&&t.terrain!=7&&t.terrain!=9&&t.terrain!=17&&t.terrain!=18&&t.terrain!=19;}
  // Gives every home-world ruin that has none its kind: by its land and place, never drawing on the world's own random numbers, and
  // no kind twice before each that suits the land has been used, but the excavation and the glasslands half as often as the others.
  // One site, on the barest land there is, is the last garden. Also for saves from before 25 Dec 2026. Twice changes nothing.
@@ -123,8 +123,8 @@ public partial class World : ISerializationCallbackReceiver {
   bool mine=u.owner==0,surface=!t.oldDepths;string tech=OldWorld.DepthTech(t.oldSite),place=OldSiteCalled(u.owner,t.oldSite),who=UnitNameFor(u.owner,u.type);var n=nations[u.owner];bool brave=HasTech(u.owner,tech);
   if(surface){
    if(mine)goalSearched++;t.oldDepths=true;GateRuinFound(u.owner,t);int roll=Math.Abs(seed*31+t.x*17+t.y*13+turn)%4;string what;
-   if(roll==0){int g=25+Math.Abs(t.x*7+t.y)%4*10;n.gold+=g;if(mine)gold=n.gold;what="glass and metal that traders prize: "+g+" gold";}
-   else if(roll==1&&n.research>=0){int gain=Math.Max(10,ResearchCost(n.research,u.owner)/2);FindResearch(u.owner,gain);what="signs and drawings your scholars can half read: +"+gain+" towards "+TechNames[n.research];}
+   if(roll==0){int g=HushGain(t,25+Math.Abs(t.x*7+t.y)%4*10,false);n.gold+=g;if(mine)gold=n.gold;what="glass and metal that traders prize: "+g+" gold";}
+   else if(roll==1&&n.research>=0){int gain=HushGain(t,Math.Max(10,ResearchCost(n.research,u.owner)/2),false);FindResearch(u.owner,gain);what="signs and drawings your scholars can half read: +"+gain+" towards "+TechNames[n.research];}
    else if(roll==2){for(int dj=-6;dj<=6;dj++)for(int di=-6;di<=6;di++){var s=StepIn(u.x,u.y,di,dj,6);if(s!=null)LearnTile(u.owner,s);}what="a great map under glass, showing the land around";}
    else if(Power[u.type]>0){u.victories=Math.Max(u.victories,2);u.promotion=Math.Max(u.promotion,1);what="that its own courage held: after a night in there the "+who+" is a Veteran";}
    else{n.gold+=30;if(mine)gold=n.gold;what="strange trinkets worth 30 gold";}
@@ -132,9 +132,9 @@ public partial class World : ISerializationCallbackReceiver {
   }
   if(!brave)return;if(mine&&(n.research>=0||!AvailableTech(u.owner).Any()))goalDepths++;
   // Every technology known: there is nothing left to learn there, only things to carry away.
-  if(n.research<0&&!AvailableTech(u.owner).Any()){t.oldDepths=false;t.ruin=false;n.gold+=60;if(mine){gold=n.gold;NoteAt(u,"Your people went down into the depths of the "+place+". They already know all it could teach, but they brought up things worth 60 gold. Nothing more is hidden there.");}return;}
+  if(n.research<0&&!AvailableTech(u.owner).Any()){t.oldDepths=false;t.ruin=false;int worth=HushGain(t,60,true);n.gold+=worth;if(mine){gold=n.gold;NoteAt(u,"Your people went down into the depths of the "+place+". They already know all it could teach, but they brought up things worth "+worth+" gold. Nothing more is hidden there.");}return;}
   if(n.research<0){if(mine)NoteAt(u,"Your people would go down into the "+place+", but nobody is studying anything that its secrets could help. Choose something to research, then send a unit in again.");return;}
-  {int gain=Math.Max(10,ResearchCost(n.research,u.owner)/2);t.oldDepths=false;t.ruin=false;FindResearch(u.owner,gain);
+  {int gain=HushGain(t,Math.Max(10,ResearchCost(n.research,u.owner)/2),true);t.oldDepths=false;t.ruin=false;FindResearch(u.owner,gain);
    if(mine)NoteAt(u,"Your people went down into the depths of the "+place+", no longer afraid, and learned from what the old world left there: +"+gain+" towards "+TechNames[n.research]+". Nothing more is hidden there.");}}
  // The player's people learn what a kind of site was: they are told once, with the nearest one they know. It says nothing of
  // whether others have been there first.

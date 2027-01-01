@@ -35,6 +35,7 @@ namespace ParadigmRealm
             }
             // Caravans keep to the roads (owner, 21 Dec 2026; CaravanRoads.cs).
             if(u.type==CaravanUnit&&!CaravanMayEnter(u,t))return false;
+            if(t.blight>0&&HushClosed(u,t))return false;
             if(!IsImpassable(terrain))return true;
             if(!Sailable(terrain))return false;
             var ship=units.FirstOrDefault(s=>s.owner==u.owner&&CargoSpace(s.type)>0&&s.x==t.x&&s.y==t.y);

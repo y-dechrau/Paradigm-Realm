@@ -53,7 +53,7 @@ static class Soak {
   int civ=g==0||g==1?kingdom:g==2?orc:demons[g==3?0:demons.Count-1];bool fantasy=g==1||g==2||g==4;int size=(g==4?2:1)+(Shift%3==2?1:0);if(Shift%3==1&&g<2)size=0;
   name=CivilisationCatalog.Names[civ]+(fantasy?" against elves, orcs and dwarves":" against the kingdoms");
   World.variedStarts=true;World w;
-  try{w=World.New(9100+g*37+Shift*1013,CivilisationCatalog.Names[civ],1,1,1,0,size,1,5,civ,"",7,6,8,false,hex:true,peoplesPerWorld:4,level:3,wild:true,rations:true,animalShare:World.AnimalShares[2],climate:0,worlds:World.WorldsInPlay,fantasyRivals:fantasy);}
+  try{w=World.New(9100+g*37+Shift*1013,CivilisationCatalog.Names[civ],1,1,1,0,size,1,5,civ,"",7,6,8,false,hex:true,peoplesPerWorld:4,level:3,wild:true,rations:true,animalShare:World.AnimalShares[2],climate:0,worlds:World.WorldsInPlay,fantasyRivals:fantasy,hushed:Environment.GetCommandLineArgs().Contains("-soakHushed")?Hushed.Always:Hushed.Never);if(Environment.GetCommandLineArgs().Contains("-soakTaught"))for(int o=0;o<w.civCount;o++)if(!w.IsNativeNation(o))foreach(string id in new[]{Hushed.Tech,"sailing","astronomy","navigation"})if(TechnologyCatalog.Index(id)>=0)w.LearnForChecks(o,id);/* late knowledge from the start, to see who settles the Hushed Land */}
   finally{World.variedStarts=false;}
   w.religiousVictory=World.FaithStandard;w.barbarians=true;w.nationalForces=true;w.dormantWorlds=true;w.EnableStatecraft();w.EnableDiplomacyTech();w.EnableGarrisons();w.EnableMaterials();w.EnableDimensions();
   return w;
@@ -202,13 +202,17 @@ static class Soak {
   if(back.units.Count!=w.units.Count||back.cities.Count!=w.cities.Count||back.turn!=w.turn||back.gold!=w.gold)once("a loaded save differs from the game","units "+back.units.Count+"/"+w.units.Count+" cities "+back.cities.Count+"/"+w.cities.Count);
   if((back.animals==null?0:back.animals.Count)!=beasts||(back.dens==null?0:back.dens.Count)!=dens||(back.animals==null?"":string.Join(",",back.animals.Select(a=>a.kind.ToString()).ToArray()))!=kinds)once("loading changes the creatures of a game that needed no change","");
   if(back.masteries!=w.masteries)once("achievements are not kept by a save","");if(back.FantasyLand!=w.FantasyLand)once("a loaded save is a different kind of world","");
+  for(int i=0;i<w.tiles.Length;i++)if(back.tiles[i].blight!=w.tiles[i].blight){once("the Hushed Land changes on loading","tile "+i);break;}
+  foreach(var c in w.cities)if(w.At(c.x,c.y).blight==Hushed.Dead||w.At(c.x,c.y).blight>0&&!w.HasTech(c.owner,Hushed.Tech))once("a town on ground that kills",c.name);
+  if(w.animals!=null)foreach(var a in w.animals)if(Hushed.Creature(a.kind)!=(w.At(a.x,a.y).blight>0))once("an animal where it does not belong",AnimalCatalog.Names[a.kind]);
+  foreach(var u in w.units)if(u.hp<=0)once("a unit with no health",World.UnitNames[u.type]);
   for(int o=0;o<w.civCount;o++)if(back.IsNativeNation(o)!=w.IsNativeNation(o)||back.RaceOf(o)!=w.RaceOf(o)){once("a people changes world or race on loading","owner "+o);break;}
  }
  public static string Census(World w){
-  int home=w.animals==null?0:w.animals.Count(a=>!World.InfernalCreature(a.kind)),deep=w.animals==null?0:w.animals.Count-home;
+  int home=w.animals==null?0:w.animals.Count(a=>!World.AwayCreature(a.kind)),deep=w.InfernalAnimalCount();
   int mineDeep=w.cities.Count(c=>c.owner==0&&w.At(c.x,c.y).realm==Infernal.Realm),rivalsDeep=w.units.Count(u=>u.owner>0&&!w.IsNativeNation(u.owner)&&w.At(u.x,u.y).realm==Infernal.Realm);
   int lore=0;if(w.adaptations!=null)foreach(var a in w.adaptations)if(a.family==4)lore+=a.known.Count;
-  return "colonies "+(w.colonies==null?0:w.colonies.Count(c=>c.owner==0))+" yours of "+(w.colonies==null?0:w.colonies.Count)+"; towns "+w.cities.Count(c=>c.owner==0)+" (yours, "+mineDeep+" in the Depths) of "+w.cities.Count+"; creatures "+home+" at home, "+deep+" in the Depths; dens "+(w.dens==null?0:w.dens.Count)+"; home rivals' units in the Depths "+rivalsDeep+"; Infernal discoveries known "+lore+"; achievements "+w.masteries;
+  return "colonies "+(w.colonies==null?0:w.colonies.Count(c=>c.owner==0))+" yours of "+(w.colonies==null?0:w.colonies.Count)+"; towns "+w.cities.Count(c=>c.owner==0)+" (yours, "+mineDeep+" in the Depths) of "+w.cities.Count+"; creatures "+home+" at home, "+deep+" in the Depths; dens "+(w.dens==null?0:w.dens.Count)+"; home rivals' units in the Depths "+rivalsDeep+"; Infernal discoveries known "+lore+"; achievements "+w.masteries+(w.HasHushedLand?"; Hushed Land "+w.BlightLand()+" tiles, creatures "+w.HushedAnimalCount()+", towns "+w.cities.Count(c=>w.At(c.x,c.y).blight>0)+", units "+w.units.Count(u=>w.At(u.x,u.y).blight>0)+" (rivals' "+w.units.Count(u=>u.owner>0&&w.At(u.x,u.y).blight>0)+"), works searched "+w.tiles.Count(t=>t.blight>0&&t.oldSite>0&&!t.ruin)+" of "+w.tiles.Count(t=>t.blight>0&&t.oldSite>0)+", peoples with the protection "+Enumerable.Range(0,w.civCount).Count(o=>w.HasTech(o,Hushed.Tech))+", "+w.HushSettlersForChecks():"");
  }
 }
 }

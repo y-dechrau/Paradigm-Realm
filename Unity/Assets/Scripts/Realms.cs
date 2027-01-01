@@ -125,7 +125,7 @@ public partial class World {
    if(!WorldMade(r))continue;
    // The Shoreline Iris stands in the water (owner request, 2 Dec 2026), so water tiles offered for it are candidates too (SeaGateCandidate).
    // Ten tiles between home gates, or seven where ten leaves a world without one (the shore designs moved into the water and took some places with them).
-   Func<int,Tile> homeAt=gap=>tiles.Where(t=>t.realm==0&&t.terrain!=7&&t.y>=3&&t.y<mapHeight-3&&(!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)||SeaGateCandidate(t))&&!t.village&&!t.ruin&&t.resource==0
+   Func<int,Tile> homeAt=gap=>tiles.Where(t=>t.realm==0&&t.blight==0&&t.terrain!=7&&t.y>=3&&t.y<mapHeight-3&&(!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)||SeaGateCandidate(t))&&!t.village&&!t.ruin&&t.resource==0
      &&starts.All(u=>Distance(u.x,u.y,t.x,t.y)>=8)&&placed.All(p=>Distance(p.x,p.y,t.x,t.y)>=gap)&&GateSiteFits(t)).OrderBy(t=>Lattice(seed+r*31,t.x,t.y,7)).FirstOrDefault();
    Tile home=homeAt(10)??homeAt(7);
    var land=RealmTiles(r).Where(t=>!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)&&t.y>RealmTop(r)&&t.y<RealmBottom(r)-1).ToList();

@@ -108,6 +108,7 @@ public partial class RealmGame {
   SetupWrite(new Rect(596,533,478,22),World.LandTypeTexts[setupMap],text);
   setupClimate=SetupGrid(setupClimate,World.ClimateNames,3,595,476,590,30,35,7);
   SetupWrite(new Rect(596,662,478,22),setupMap==World.EarthLand?"The Earth keeps its own climate.":World.ClimateTexts[setupClimate],text);
+  DrawHushedChoice(ref hint);// HushedMap.cs
   // ---------- who shares it ----------
   int maxCivs=World.MaxCivsBySize[setupSize];if(setupCivs>maxCivs)setupCivs=maxCivs;if(setupCivs<2)setupCivs=2;
   // The picture has no place for the religious victory (owner request 12 Dec 2026): the lines above Barbarians, whose word is

@@ -198,7 +198,7 @@ static void CivilisationAndAgeChecks(){
 }
 // Owner request 6 Nov: wild animals and larger maps.
 static void AnimalChecks(){
-    Check(AnimalCatalog.Names.Length==28&&AnimalCatalog.Attack.Length==28&&AnimalCatalog.Defence.Length==28&&AnimalCatalog.Steps.Length==28&&AnimalCatalog.Carnivore.Length==28&&AnimalCatalog.Homes.Length==28&&AnimalCatalog.Waterside.Length==28&&AnimalCatalog.Timid.Length==28&&RealmGame.AnimalKinds==28,"twenty-eight animals in three worlds, every table complete");
+    Check(AnimalCatalog.Names.Length==33&&AnimalCatalog.Attack.Length==33&&AnimalCatalog.Defence.Length==33&&AnimalCatalog.Steps.Length==33&&AnimalCatalog.Carnivore.Length==33&&AnimalCatalog.Homes.Length==33&&AnimalCatalog.Waterside.Length==33&&AnimalCatalog.Timid.Length==33&&RealmGame.AnimalKinds==33,"thirty-three animals in four kinds of land, every table complete");
     Check(new[]{"Cave lion","Smilodon","Cave bear","Dire wolf"}.All(n=>AnimalCatalog.Carnivore[Array.IndexOf(AnimalCatalog.Names,n)])&&new[]{"Megatherium","Woolly mammoth","Woolly rhinoceros"}.All(n=>!AnimalCatalog.Carnivore[Array.IndexOf(AnimalCatalog.Names,n)]),"four hunters and three grazers");
     for(int k=0;k<7;k++){var art=PixelArt.AnimalSprite(k);Check(art.w==64&&art.p.Count(c=>(c>>24)!=0)>150,AnimalCatalog.Names[k]+" has a picture");}
     // Larger maps: a fifth more tiles than the square tables, on every size and both shapes.
@@ -666,7 +666,7 @@ static void CityResourceChecks(){
 // The owner's resource pack (16 Nov 2026): the registry, placement, revealing, development and saving.
 static void ResourceCatalogueChecks(){
     var problems=ResourceRegistry.Problems();Check(problems.Count==0,"resource registry: "+string.Join("; ",problems.ToArray()));
-    Check(ResourceRegistry.Count==128&&World.ResourceNames.Length==128&&World.ResourceKind.Length==128&&World.ResourceTech.Length==128&&World.ResourceFood.Length==128,"127 resources and none, every table the same length");
+    Check(ResourceRegistry.Count==129&&World.ResourceNames.Length==129&&World.ResourceKind.Length==129&&World.ResourceTech.Length==129&&World.ResourceFood.Length==129,"128 resources and none, every table the same length");
     // The first nineteen keep their numbers and rules exactly.
     Check(World.ResourceFood.Take(20).SequenceEqual(new[]{0,2,0,0,0,0,2,1,0,1,1,1,1,2,0,0,1,2,2,0})&&World.ResourceShields.Take(20).SequenceEqual(new[]{0,0,2,0,0,0,0,1,0,0,1,0,1,0,0,0,0,1,0,1})&&World.ResourceTrade.Take(20).SequenceEqual(new[]{0,0,0,2,0,0,0,1,3,1,0,2,0,1,2,0,1,0,0,1}),"resources 1-19 yield as before");
     Check(World.ResourceKind.Take(20).SequenceEqual(new[]{-1,0,2,1,2,1,0,1,1,0,0,1,0,0,1,2,0,0,0,2})&&Enumerable.Range(6,10).All(World.IsSeaResource)&&!World.IsSeaResource(1)&&!World.IsSeaResource(16),"kinds and sea resources 1-19 as before");

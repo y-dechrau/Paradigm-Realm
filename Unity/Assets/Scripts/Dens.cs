@@ -46,13 +46,13 @@ public partial class World {
   foreach(var d in dens){
    if(!d.seen&&VisibleTo(0,d.x,d.y)){d.seen=true;Note("Your scouts have found a "+DenName(d)+". It will keep sending out "+DenRules.Beasts(d.kind)+" until a soldier walks onto it and clears it.");}
    // Dens may lift the world a pack each above its animal limit and no further (review, 12 Dec 2026).
-   if(animals.Count-InfernalAnimalCount()>=AnimalLimit()+DenRules.Pack*dens.Count)continue;// the home map's animals only: the Depths' creatures have their own budget
+   if(animals.Count-AwayAnimalCount()>=AnimalLimit()+DenRules.Pack*dens.Count)continue;// the home map's animals only: the Depths' creatures have their own budget
    if((turn+d.id)%DenRules.Every!=0||animals.Count(a=>a.kind==d.kind&&Distance(a.x,a.y,d.x,d.y)<=DenRules.PackReach)>=DenRules.Pack)continue;
    steppingKind=d.kind;for(int k=0;k<6;k++){var n=Step(d.x,d.y,HexOr(k,true),HexOr(k,false));if(n!=null&&OpenToAnimal(n)){animals.Add(new Animal{id=nextId++,kind=d.kind,x=n.x,y=n.y});break;}}steppingKind=-1;}
   if(keepAnimalsFromSpawning||turn<DenRules.From||dens.Count>=DenLimit()||r.Next(DenRules.PlaceOneIn)!=0)return;
   int kind=FantasyLand?Fauna.PackKind:DenRules.Kinds[r.Next(DenRules.Kinds.Length)];var homes=AnimalCatalog.Homes[kind];
   for(int attempt=0;attempt<60;attempt++){
-   var t=tiles[r.Next(mapHeight*Width)];if(!AnimalGround(t)||t.owner>=0||t.resource!=0||t.village||t.ruin||t.oldSite>0||t.road||t.farm||t.mine||t.fort||t.terrain==7)continue;
+   var t=tiles[r.Next(mapHeight*Width)];if(!AnimalGround(t)||t.blight>0||t.owner>=0||t.resource!=0||t.village||t.ruin||t.oldSite>0||t.road||t.farm||t.mine||t.fort||t.terrain==7)continue;
    if(attempt<45&&!homes.Contains(t.terrain))continue;if(AnimalAt(t.x,t.y)!=null||dens.Any(d=>Distance(d.x,d.y,t.x,t.y)<DenRules.Apart))continue;
    if(camps!=null&&camps.Any(c=>Distance(c.x,c.y,t.x,t.y)<4))continue;
    if(units.Any(u=>Distance(u.x,u.y,t.x,t.y)<DenRules.ClearOf)||cities.Any(c=>Distance(c.x,c.y,t.x,t.y)<DenRules.ClearOf))continue;

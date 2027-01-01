@@ -1,0 +1,9 @@
+Seven fixes right. The hidden trail still leaks through route planning.
+
+1. **World.cs:559,647 · RoutePreview.cs:27** — Unseen Hillback trails still reduce route costs, revealing recent activity through the preview. Apply the trail discount only when visible during player planning.
+2. **HushedLand.cs:175,197 · Wildlife.cs:56** — A called Rattlejaw can detect prey ten tiles away, but the eight-tile spatial index misses some targets at nine or ten. Expand the search to two neighbouring grid cells in each direction.
+3. **HushedLand.cs:160–162 · Wildlife.cs:52** — If a Heron is selected and no eligible waterside tile remains, spawning stops even when other species have valid ground. Retry with the remaining eligible species before breaking.
+4. **HushedLand.cs:47,63 · Wildlife.cs:88** — On square maps, the six-neighbour flood fill misses two traversable diagonals, allowing a connected peninsula to qualify as an isolated continent. Enumerate all eight neighbours on square maps.
+5. **HushedLand.cs:54–60** — Absorbing an entire adjacent islet can extend the raised continent beyond the checked clearance and put it beside inhabited land. Validate the completed footprint, including absorbed islets, before accepting it.
+
+Read-only code review. No Unity runtime or generation tests performed.

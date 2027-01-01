@@ -5,7 +5,7 @@
 ## 1 Jan 2027, night: painted towns in the game; designs and measurements
 
 - **Painted towns** of four families (desert, northern, felt and reed, eastern) in the Classical, Medieval and Industrial Ages are in the game, on level land, hills and rivers. `Unity/Design/City-Looks-2027-01-01`.
-- **The Hushed Land**, a poisoned continent: three lands, two deadly trees, five creatures, risk and reward. **Planned design, not implemented.** `Unity/Design/Hushed-Land-2027-01-01`.
+- **The Hushed Land**, a poisoned continent: three lands, two deadly trees, five creatures, sick and dead ground, rich ruins, Heavy Sand; on New Game Surprise (one world in twenty), Always or Never. **In the game**; every number a first guess, not hand-played. Not built: rivals raiding it early. `Unity/Design/Hushed-Land-2027-01-01`.
 - **PC requirements** for a Huge map with 10 civilisations, measured. `Unity/Documentation/PC-Requirements-2027-01-01`.
 
 ## 1 Jan 2027, evening: ruined cities, no timber trade, fewer soldiers on a tile

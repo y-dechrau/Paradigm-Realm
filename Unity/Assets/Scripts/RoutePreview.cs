@@ -31,6 +31,7 @@ public partial class World {
    int kind=hidden?LegUnknown:IsNaval(u.type)?LegSea:t.terrain==14||t.terrain==15?LegIce:cost==1?LegRoad:from.road&&t.road&&FordsRiver(u.owner,from,t)?LegFord:from.road&&t.road?LegTrail:cost>2?LegRough:LegOpen;
    if(hidden)plan.unknown=true;
    plan.legs.Add(new RouteLeg{tile=t,cost=cost,turn=turn,left=left,kind=kind,unknown=hidden});cx=t.x;cy=t.y;}
+  {string health=HushRouteText(u,plan.legs);if(health!="")plan.note=plan.note==""?health:plan.note+" "+health;}
   return plan;}
 }
 public partial class RealmGame {

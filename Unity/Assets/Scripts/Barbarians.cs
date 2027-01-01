@@ -29,7 +29,7 @@ public partial class World {
  public int RaiderDefence(Raider r){var t=At(r.x,r.y);return 1+BarbarianEra()/2+(t!=null?TerrainDefence(t.terrain):0);}
  public int CampDefence(BarbarianCamp c){var t=At(c.x,c.y);return 2+BarbarianEra()/2+(t!=null?TerrainDefence(t.terrain):0);}
  public int CampReward(){return 25+15*BarbarianEra();}
- bool BarbarianGround(Tile t){return t!=null&&t.realm==0&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)&&t.gateLink==0&&!CityCentres().Contains(t.y*Width+t.x);}
+ bool BarbarianGround(Tile t){return t!=null&&t.realm==0&&t.blight==0&&!IsWater(t.terrain)&&!IsImpassable(t.terrain)&&!Barren(t.terrain)&&t.gateLink==0&&!CityCentres().Contains(t.y*Width+t.x);}
  bool OpenToRaider(Tile t){return BarbarianGround(t)&&RaiderAt(t.x,t.y)==null&&(animals==null||AnimalAt(t.x,t.y)==null)&&!units.Any(u=>u.x==t.x&&u.y==t.y);}
  bool SeenByAnyone(int x,int y){for(int o=0;o<civCount;o++)if(VisibleTo(o,x,y))return true;return false;}
  public int CampLimit(){if(!barbarians)return 0;int land=tiles.Count(t=>t.realm==0&&!IsWater(t.terrain)&&!IsImpassable(t.terrain));return Math.Max(2,land/BarbarianRules.LandPerCamp*DifficultyTable.Animals[Level]/100);}

@@ -23,7 +23,7 @@ public partial class RealmGame {
  // that are blurry"; until then they, and the woods, lay on the old soft ground).
  int GroundKindOf(Tile n)
  {
-  int t=IsoKnownTerrain(n);if(t<0)return -1;if(t==17)return n.realm==Infernal.Realm?LandGround.Magma:LandGround.Waste;if(t!=2&&t!=5)return PixelArt.PaintedKind(t);
+  int t=IsoKnownTerrain(n);if(t<0)return -1;if(n.blight>0){int sick=HushGroundKind(n);if(sick>=0)return sick;}if(t==17)return n.realm==Infernal.Realm?LandGround.Magma:LandGround.Waste;if(t!=2&&t!=5)return PixelArt.PaintedKind(t);
   int climate=LookClimate(n);
   if(t==2){if(climate==2)return LandGround.Ice;if(climate==1)return DryKind(n);int woods=KnownHillWoods(n);if(woods>0)return woods==2?LandGround.Jungle:LandGround.Wood;return PixelArt.Skin==0?LandGround.Grass:LandGround.Downs;}
   // A mountain: the commonest land beside it.
@@ -37,7 +37,7 @@ public partial class RealmGame {
   var at=world.At(n.x,n.y);if(at==null)return 0;if(at.woodsKnown==0||world.Visible(at.x,at.y))at.woodsKnown=1+World.HillWoodsOf(at);return at.woodsKnown-1;
  }
  int DryKind(Tile n){int d=ReliefDryLand(n);return d==0?0:d==1?LandGround.Savanna:d==2?LandGround.Steppe:LandGround.Waste;}
- int Beside(Tile n,int k){int t=IsoKnownTerrain(world.Step(n.x,n.y,World.HexDi[k],World.HexDj[k]));if(t<0||t==2||t==5||t==17||PixelArt.IsWater(t)&&t!=7)return -1;int a=PixelArt.PaintedKind(t);return a==LandGround.Bog||a==LandGround.Mangrove||a==LandGround.Crag?LandGround.Grass:a;}
+ int Beside(Tile n,int k){var by=world.Step(n.x,n.y,World.HexDi[k],World.HexDj[k]);int t=IsoKnownTerrain(by);if(t>=0&&by.blight>0){int sick=HushGroundKind(by);if(sick>=0)return sick;}if(t<0||t==2||t==5||t==17||PixelArt.IsWater(t)&&t!=7)return -1;int a=PixelArt.PaintedKind(t);return a==LandGround.Bog||a==LandGround.Mangrove||a==LandGround.Crag?LandGround.Grass:a;}
  int GroundLook(Tile source,int mine,out int[] lands)
  {
   int bits=0;lands=null;var kinds=new int[6];bool other=false;

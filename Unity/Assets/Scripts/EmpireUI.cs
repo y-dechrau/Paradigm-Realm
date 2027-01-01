@@ -83,7 +83,7 @@ public partial class RealmGame {
         atlasRealm=viewRealm;
         for(int y=top;y<top+ViewRows;y++)for(int x=0;x<world.Width;x++){var source=world.tiles[y*world.Width+x];
             var t=world.KnownTile(source);var c=new Color(.025f,.04f,.06f,1);
-            if(t.seen){c=AtlasColour(t.terrain);if(t.owner>=0){var n=nations[t.owner];c=new Color(c.r+(n.r-c.r)*.45f,c.g+(n.g-c.g)*.45f,c.b+(n.b-c.b)*.45f,1);}}
+            if(t.seen){c=LandInk(t);if(t.owner>=0){var n=nations[t.owner];c=new Color(c.r+(n.r-c.r)*.45f,c.g+(n.g-c.g)*.45f,c.b+(n.b-c.b)*.45f,1);}}
             pixels[(ViewRows-1-(t.y-top))*world.Width+t.x]=c;
         }
         // Sealed gateways stay plotted on the map once found.

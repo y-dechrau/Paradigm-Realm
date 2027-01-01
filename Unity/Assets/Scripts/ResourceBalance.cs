@@ -77,7 +77,7 @@ public partial class World {
   if(r<20)return true;var d=ResourceRegistry.Of(r);return d.weight>0&&d.place!=ResourceRegistry.Place.Realm;}
  // Workable coast: water beside land, where a coastal city can work a sea resource.
  bool WorkableCoast(Tile t){return t.realm==0&&IsWater(t.terrain)&&BesideLand(t);}
- bool EligibleLand(Tile t){return t.realm==0&&t.gateLink<=0&&!IsWater(t.terrain)&&!Barren(t.terrain)&&!IsImpassable(t.terrain);}
+ bool EligibleLand(Tile t){return t.realm==0&&t.blight==0&&t.gateLink<=0&&!IsWater(t.terrain)&&!Barren(t.terrain)&&!IsImpassable(t.terrain);}
  // Whether resource r belongs on tile t: its terrain, latitude band and the water it needs, as on Earth.
  public bool ResourceFits(int r,Tile t){
   if(t==null||t.realm!=0||t.gateLink>0)return false;bool water=IsWater(t.terrain);double lat=Latitude(t);
