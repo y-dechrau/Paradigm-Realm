@@ -38,9 +38,26 @@ Owner: "different homeworld civilisations cities should have their own unique ae
 The historical peoples that are switched off have theirs too. A people the player makes takes its first flag colour for its roofs.
 Seen on the map, on hills, on rivers and on the town's card. Photos: `-hudShot <folder> -dressOnly`.
 
-## Next step, needs the owner's yes and credits
+## Painted shapes (1 Jan 2027, painted, not yet in the game)
 
-The shapes are still the shared ones. Painted shapes of their own are best made by family, then dressed by the code above:
-**Sun** (domes, courtyards, wind towers), **North** (long halls, carved gables), **Felt and reed** (ring camps, reed halls),
-**East** (upturned eaves, pagodas; Jade Dynasty, Rising Isles). Each needs 6 town pictures and 8 houses an age, about 4 sheets or
-28 credits. Three ages (Classical, Medieval, Industrial) for four families: **about 336 credits**. One sample sheet first: 7 credits.
+Owner: "Paint all four: desert, northern, felt-and-reed and eastern towns, three ages". All 24 sheets are painted on SpriteCook: 168 credits, and 7 for the first sample, instead of the 329 estimated. Pictures: `painted-towns.jpg`, `painted-houses.jpg` (screen captures). **The full sheets have not been downloaded: that waits for the owner's yes.**
+
+| | Classical towns | Medieval towns | Industrial towns |
+|---|---|---|---|
+| Sun | `bd6abe27-31fa-4ea3-902d-783b311e4547` | `ac46a843-3048-4bcc-956f-895b82c5d4dc` | `fe3f23db-5a72-471f-afa8-491104002f1c` |
+| North | `4176ffa8-1419-40c3-8347-fbff051c1f9d` | `33a91e3e-5cc5-4fbc-8e01-d4610a0ba335` | `da801b54-06e3-49a3-b489-26ce92313166` |
+| Felt | `40a74573-fdc7-437e-8fc0-05142c863a89` | `5c193e11-c999-4b50-8bd4-8504d34347ed` | `d5a52ccb-5998-4bf7-9ef4-b36926a2a09c` |
+| East | `429c209b-df8b-4f8d-a010-cd7fe70a79fe` | `8de75c99-5bb8-4767-b0e3-4e8329f1e38b` | `e3ad54a8-10c7-4281-81b5-7c8d31dc85db` |
+
+| | Classical houses | Medieval houses | Industrial houses |
+|---|---|---|---|
+| Sun | `6d286bb5-5008-49ff-8f34-bd5865572e02` | `419d2986-26fc-47fb-b99d-3e808afbc3fe` | `f558c6be-f42f-4695-9004-51fe36214b4d` |
+| North | `85f10dae-12f2-46eb-b6cc-eec005b49fc5` | `b4a476b1-02ce-4bd1-b408-6b70389f1cd0` | `41463a2d-2762-4880-a248-d0e445843c51` |
+| Felt | `d3c38084-73d5-4657-87a9-da1fa060782a` | `d16f9b0c-249c-4acc-ab52-e21e1dcb2a71` | `d32acba6-0c8e-4459-b4a2-2d908741bb43` |
+| East | `b58e985a-a9a8-4538-b6a5-0d49cbf26e2b` | `0bc6de05-0397-4157-9df8-a0a74a4fea03` | `bda67e64-3c41-4483-8485-eb1b04d77dc5` |
+
+Towns: 3 by 2 (open, then walled; small, middle, large). Houses: 4 by 2 (kinds 0 to 7). Roofs and walls are in the marker colours `TownDress.Paint` repaints. East serves the Rising Isles only, while the Jade Dynasty is switched off.
+
+ChatGPT (`CHATGPT-painted-sheets.txt`): no sheet needs painting again. To watch: the northern classical and medieval towns may look alike once recoloured; the desert medieval dome beside a tall tower can suggest a mosque (kind 5's wind tower: do not place it beside kind 7); dark slate roofs at small sizes.
+
+Next, after the download: cut, scale to today's sizes, give each form its own pictures (`sun-`, `north-`, `felt-`, `east-` before today's names, falling back to today's), a fourth form for the Rising Isles, `-dressOnly`, hill and river towns, rule checks, full run.

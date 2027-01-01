@@ -1,0 +1,15 @@
+1. **Repainting:** None needs wholesale replacement. Northern Classical and Medieval towns are the weakest distinction between ages. Once recoloured, they may look almost identical. Give Medieval halls more elaborate gables, stone foundations and taller entrances.
+
+2. **Religion:** Desert Medieval’s blue dome alongside a tall square tower suggests a mosque and minaret. That association may survive recolouring. Consider a stepped civic roof or an open-sided watchtower. Eastern keeps read primarily as castles. No obvious crosses or crescents.
+
+3. **Age and consistency:** Industrial Desert and Eastern are convincing. Industrial Felt and Reed looks unusually permanent for a traditionally mobile people, but plausibly represents settled descendants. Northern Industrial retains its cultural identity well. Towns and individual buildings generally match convincingly.
+
+4. **Recolouring and cutting:**
+   - Preserve roof highlights, shadows and texture when changing hue.
+   - Avoid recolouring terracotta walls, timber or blue decorative details accidentally.
+   - Watch for green fringes, particularly around fences, vegetation and shadows.
+   - Preserve consistent ground anchors and transparent padding.
+   - Test dark and pale faction colours at **60 px**, especially Industrial roofs, where dark markers may lose detail.
+   - Check that small, medium and large settlements remain distinguishable after downscaling.
+
+**Overall:** Ready for an in-game scale test before commissioning further painting.

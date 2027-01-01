@@ -1,0 +1,36 @@
+**1. The pictures**
+
+Yes, unmistakably. The Combwood feels oppressive, the White Sea exposed and lifeless, and the Drowned Streets hauntingly civilised. The submerged street plan is particularly good.
+
+Two concerns:
+- The needle pines’ dangerous direction needs to be clearer at playing scale.
+- The Rattlejaw’s legs merge visually. Give each pair a more distinct silhouette.
+
+The Hillback is the standout creature. Keep it.
+
+**2. Risk and reward**
+
+Early game looks slightly too punishing. A Warrior crossing five sick tiles and returning is practically helpless, even before meeting anything.
+
+I would change three numbers:
+
+- Surface finds **+25%** to tempt early expeditions.
+- Depths **+75%** instead of +50%, rewarding technological investment.
+- Strangler damage **2** instead of 3. Combined with dead ground, that still costs 40% of a Warrior’s health.
+
+Keep the remaining numbers. Late settlement looks worthwhile provided Heavy Sand has a genuinely desirable use.
+
+**3. Most likely annoyance**
+
+The Blackrunner. An untouchable nuisance repeatedly attracting beasts could become exhausting. Let players drive it away by spending an action, without killing it. Show its attraction radius.
+
+**4. Loopholes**
+
+- A one-health scout can explore sick ground indefinitely wherever creatures and hazards are absent.
+- Players could deliberately shepherd Hillbacks to clear free roads.
+- A Blackrunner could be led towards rival expeditions as a weapon.
+- Industrial protection needs to specify whether healing resumes.
+
+I would accept the Hillback and Blackrunner exploits as clever play. The immortal scout is the one I would fix.
+
+*Assessment based solely on the supplied picture and rules.*

@@ -1,0 +1,68 @@
+## The Hushed Land
+
+I'd make this the most unsettling continent in Paradigm Realm because it looks almost beautiful. Nature has flourished spectacularly where humanity cannot survive.
+
+The red forest risks resembling the Infernal Depths. The stag, hounds and boar repeat existing animals. The Lull tree's twenty-year sleep feels particularly awkward.
+
+## Three biomes
+
+**The Combwood** — Dense, crooked vertical pines growing enormous one-sided combs of ivory needles. Almost no visible ground.
+
+- Palette `#203538` `#38504A` `#747937` `#B29B43` `#DED5AE`
+- Swallowed pylons, crushed cars, buckled railway tracks, enormous ferns.
+
+**The White Sea** — Rolling expanses of bone-white grass punctuated by solitary, impossibly broad trees with hanging root curtains.
+
+- Palette `#EEE5CA` `#D8C99F` `#B09A70` `#79773D` `#514638`
+- Giant seed heads, buried motorways, exposed foundations, abandoned grain silos.
+
+**The Drowned Streets** — Transparent petrol-blue water revealing an entire submerged settlement beneath swollen, black-legged trees.
+
+- Palette `#194343` `#306965` `#75A09A` `#252F29` `#909446`
+- Submerged crossroads, rooftop islands, hairlike weeds, broken cooling towers.
+
+## Deadly trees
+
+Two species. Both unmistakable from normal playing distance.
+
+- **Strangler** — Hanging roots form a cage. Ending a turn beneath it costs each occupant 3 health.
+- **Needle pine** — Its branches visibly point towards one adjacent hex. Entering that hex costs 2 health, once per turn.
+
+Preview damage before movement. Tree damage stacks with contamination. Drop the Lull tree.
+
+## Five creatures
+
+| Creature | Appearance and distinctive behaviour |
+|---|---|
+| **Blackrunner** | Flightless, long-legged black bird. Circles approaching armies, revealing their position to nearby rivals. |
+| **Spademouth** | Enormous pale mole. Burrows beneath impassable woodland, emerging beyond it. |
+| **Steeple heron** | House-high white wader. Strikes across one intervening water hex. |
+| **Rattlejaw** | Six-legged, loose-skinned scavenger. Follows wounded armies exclusively. |
+| **Hillback** | Moss-covered giant with immense forearms. Permanently opens paths through dense vegetation. |
+
+None stronger than a Warrior. No hunting rewards.
+
+## Risk and reward
+
+- **Sick Ground:** −1 health per turn.
+- **Dead Ground:** −2 per turn, permanently uninhabitable.
+- **Protection technology:** eliminates ordinary exposure, halves severe exposure and permits settlement on Sick Ground.
+- Farms produce 50% less food.
+- Twice normal old-world site density. Standard surface finds, 50% richer depths.
+- Exclusive resource **Heavy Sand** grants +20% production towards advanced machinery once understood.
+
+Early expeditions race for surface discoveries. Later expeditions establish industrial colonies and excavate depths.
+
+Give everyone safe starting territory, equally accessible crossings and AI expedition planning that budgets return health.
+
+Biggest danger is whoever discovers it first monopolising technological progression. Keep the richest rewards behind existing depths technology.
+
+## New Game
+
+- **Surprise** — 5% of eligible maps, default.
+- **Guaranteed** — One continent.
+- **Absent** — None.
+
+## Reference
+
+`Wildlife.cs:5–30,41–42,79–83` and `IMPLEMENTATION-STATUS.md:160`. Proposed mechanics remain untested. No project files changed.
