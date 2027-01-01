@@ -93,7 +93,7 @@ namespace ParadigmRealm
         // inside OnGUI, so the screen never changes between Unity's layout and repaint passes.
         void Update()
         {
-            FreezeWatch.Beat();TutTick();MenuMusicStep();MapDrift();StillWatch();
+            FreezeWatch.Beat();TutTick();MenuMusicStep();GameMusicStep();MapDrift();StillWatch();
             if(turnRunning||world==null||editorOn||mainMenu||nameSetup||pauseMenu||guide||confirmNew||pendingUnit!=-1||cityScreen||researchScreen||detailsScreen!=""||world.result!="")return;
             if(gateScene==null&&world.gatesLocked){var found=world.NextNewGate();if(found!=null)StartGateScene(found);}
             // A seal one of your investigators has just read opens the gateway panel.
@@ -414,6 +414,6 @@ namespace ParadigmRealm
             people=new Texture2D[World.UnitNames.Length];for(int i=0;i<World.UnitNames.Length;i++){var t=Texture(Color.clear);Paint(t,5,5,6,7,new Color(.15f,.2f,.2f));Paint(t,6,2,4,4,new Color(.92f,.8f,.59f));Paint(t,5,11,2,3,new Color(.75f,.68f,.5f));Paint(t,9,11,2,3,new Color(.75f,.68f,.5f));if(i==0){Paint(t,4,1,8,2,new Color(.7f,.5f,.25f));Paint(t,2,6,3,5,new Color(.6f,.4f,.2f));}else{Paint(t,12,3,1,10,Color.gray);if(i==1)Paint(t,10,3,5,2,Color.gray);if(i==4)Paint(t,13,4,1,6,new Color(.6f,.35f,.2f));if(i==6)Paint(t,11,5,3,2,Color.black);}if(i==11){for(int yy=0;yy<16;yy++)for(int xx=0;xx<16;xx++)t.SetPixel(xx,yy,Color.clear);Paint(t,2,6,12,6,new Color(.6f,.37f,.18f));Paint(t,3,3,10,5,new Color(.9f,.82f,.6f));Paint(t,3,12,3,3,new Color(.16f,.17f,.16f));Paint(t,10,12,3,3,new Color(.16f,.17f,.16f));Paint(t,4,4,8,1,new Color(1,.94f,.75f));}t.Apply();people[i]=t;}
             cityTexture=Texture(Color.clear);Paint(cityTexture,2,7,12,7,new Color(.83f,.76f,.58f));Paint(cityTexture,1,5,14,3,new Color(.5f,.3f,.2f));Paint(cityTexture,6,10,3,4,new Color(.2f,.22f,.19f));Paint(cityTexture,3,1,2,6,new Color(.8f,.8f,.65f));cityTexture.Apply();LoadVisualArt();
         }
-        void OnDestroy(){ReleaseVisuals();ClearTerrainComposites();if(terrain!=null)foreach(var t in terrain)if(t!=null&&!loadedTerrain.Contains(t))Destroy(t);if(people!=null)foreach(var t in people)if(t!=null&&!visualArt.ContainsValue(t))Destroy(t);if(cityTexture!=null&&!visualArt.ContainsValue(cityTexture))Destroy(cityTexture);}
+        void OnDestroy(){DropMusicLoad();EndPiece();ReleaseVisuals();ClearTerrainComposites();if(terrain!=null)foreach(var t in terrain)if(t!=null&&!loadedTerrain.Contains(t))Destroy(t);if(people!=null)foreach(var t in people)if(t!=null&&!visualArt.ContainsValue(t))Destroy(t);if(cityTexture!=null&&!visualArt.ContainsValue(cityTexture))Destroy(cityTexture);}
     }
 }

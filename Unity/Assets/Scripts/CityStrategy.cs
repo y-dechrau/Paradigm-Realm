@@ -124,7 +124,7 @@ namespace ParadigmRealm {
    if(c.owner==0&&previous<threshold&&c.food>=threshold&&c.pop==oldPop)Note(c.name+": "+GrowthStatus(c));
   }
   public int PreferredBuilding(City c){
-   var available=Choices(c).Where(b=>BuildUnit(b)<0&&MaterialsInReach(c.owner,b)).ToList();var v=Yield(c);
+   var available=Choices(c).Where(b=>BuildUnit(b)<0&&MaterialsInReach(c.owner,b)).ToList();if(Wits(c.owner)&&modernRules)return available.Count==0?-1:WisestBuilding(c,available);/* RivalWits.cs; the list below serves older games */var v=Yield(c);
    var priority=new List<int>();
    if(Happiness(c)<1)priority.AddRange(new[]{36,33,42});
    if(c.pop>=GrowthLimit(c)-1)priority.AddRange(new[]{37,41});
@@ -149,6 +149,7 @@ namespace ParadigmRealm {
    // A poor people used to put every town on Commerce and then never learn anything again: its capital goes on studying when no other town does.
    if(c.focus==4&&CapitalOf(c.owner)==c&&!cities.Any(a=>a.owner==c.owner&&a!=c&&Yield(a)[2]>0))c.focus=3;
    if(Happiness(c)<0){while(Happiness(c)<0&&c.entertainers<c.pop){c.entertainers++;if(Yield(c)[0]<0){c.entertainers--;break;}}}
+   if(Wits(c.owner)){WiseCitizens(c,balance);return;}
    if(c.pop>=3&&Happiness(c)>=0){
     if(balance<0)c.merchants=1;else if(c.library)c.scientists=1;
     if(Yield(c)[0]<0){c.merchants=0;c.scientists=0;}

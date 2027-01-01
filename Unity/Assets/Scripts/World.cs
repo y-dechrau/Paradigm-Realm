@@ -456,7 +456,7 @@ namespace ParadigmRealm
         // tree in Stage 5; with it, rivals finished the tree by turn 95.)
         public int Trade(City c){int trade=CityCentreYield(c)[2];foreach(var t in Worked(c))trade+=EffectiveTileYield(c,t)[2]+MinorTileBonus(c.owner,t,2);trade+=LinkTrade(c);trade+=HighwayTrade(c,trade);return trade-IsolationLoss(c,trade);}
         // AI moves between 30% science in deficit and the 60% maximum once comfortably in surplus, so research never stops entirely.
-        void AdjustScienceRate(int owner){var n=nations[owner];int net=Budget(owner)[2];if(net<0&&n.scienceRate>30)SetScienceRate(owner,n.scienceRate-10);else if(net>=cities.Count(c=>c.owner==owner)+2&&n.scienceRate<ScienceCap(owner))SetScienceRate(owner,n.scienceRate+10);}
+        void AdjustScienceRate(int owner){var n=nations[owner];int net=Budget(owner)[2];if(Wits(owner)&&modernRules){int spare=n.gold-60-10*cities.Count(c=>c.owner==owner);/* a full treasury pays for learning before the rate is cut */if(net>=-3&&spare>120&&n.scienceRate<ScienceCap(owner)){SetScienceRate(owner,n.scienceRate+10);return;}if(net<0&&spare>-8*net)return;}if(net<0&&n.scienceRate>30)SetScienceRate(owner,n.scienceRate-10);else if(net>=cities.Count(c=>c.owner==owner)+2&&n.scienceRate<ScienceCap(owner))SetScienceRate(owner,n.scienceRate+10);}
         public bool HasBuilding(City c,int b){return b==7?c.granary:b==8?c.library:b==9?c.walls:c.buildings.Contains(b);}
         // Happiness model (CORE-DESIGN-16BIT.md): working citizens are content up to the city's content slots; the rest are unhappy.
         // Slots: 4 base, plus happiness buildings and the other existing bonuses and penalties, plus 2 per entertainer (in ExtraHappiness);

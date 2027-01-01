@@ -440,14 +440,14 @@ public partial class RealmGame {
  int LookLateAge(int owner){if(lookLateTest>=0)return lookLateTest;if(owner<0||owner>=world.civCount)return 0;if(lookLateOf==null||lookLateWorld!=world||lookLateOf.Length!=world.civCount||lookLateTurn!=world.turn){lookLateWorld=world;lookLateOf=new int[world.civCount];for(int o=0;o<lookLateOf.Length;o++)lookLateOf[o]=-1;lookLateTurn=world.turn;}
   if(lookLateOf[owner]<0){int e=world.Era(owner);lookLateOf[owner]=e>=4?2:e>=3?1:0;}return lookLateOf[owner];}
  internal static string lookAgeTest;/* screen tests: one age for every town */string LookAgeName(int owner){if(lookAgeTest!=null)return lookAgeTest;int era=CityVisualEra(owner),late=LookLateAge(owner);return late==2&&LookArt("modern-open-0")!=null?"modern-":late>=1&&LookArt("industrial-open-0")!=null?"industrial-":era<=0?"dawn-":era<=2?"classic-":"";}
- internal string LookTownName(City c){string age=LookAgeName(c.owner);bool early=age=="dawn-"||age=="classic-";
+ internal string LookTownName(City c){string own=LookAgeName(c.owner),age=TownFormAge(c.owner,own);bool early=age=="dawn-"||age=="classic-"||own=="classic-";if(age==""&&own=="classic-"&&c.walls)return "walled-0";/* the north's Classical towns: timber houses behind a palisade, never the medieval castle */
   if(c.walls)return age+(c.pop<=3?"walled-0":c.pop<=7?"walled-1":"walled-2");return age+(c.pop<=3?"open-0":c.pop<=7||early?"open-1":"open-2");}
  // A town on a hill is separate buildings standing on the hill as it is (DrawHillTown in HillReliefMap.cs; owner, 17 Dec 2026:
  // "is doesnt make sense that when creating a city on a hill, why the hill gets larger"). It used to be one picture of a town on a
  // crag of its own (hilltown-*, 14 Dec), which was larger than the hill it replaced. LookHillTownName only names the town's look.
  internal string LookHillTownName(City c){return "hilltown-"+LookTownName(c);}
  internal bool LookHillTown(City c){if(c==null||!ReliefOn)return false;var at=world.At(c.x,c.y);return at!=null&&at.terrain==2;}
- Texture2D LookTownArt(City c){return LookArt(LookTownName(c));}
+ Texture2D LookTownArt(City c){return Dressed(LookTownName(c),c.owner);}
  // A town is never wider than its own tile (owner, 20 Dec 2026: "the scale of the cities sprite are too big ... the size of the
  // sprite is greater than the area of a map tile"). Until then a large walled town was drawn 1.5 tiles wide, and 1.83 when
  // zoomed out. The three sizes still read as small, middling and large; roofs and towers may stand above the tile, the ground

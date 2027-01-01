@@ -16,6 +16,7 @@ public partial class RealmGame {
   if(Environment.GetCommandLineArgs().Contains("-ecoWar")){/* the game of the empire checks, on other seeds: rivals kept from the seat of the player */for(int s=0;s<6;s++){var g=World.New(142+s+Soak.Shift*100,"War",0,1,1,0,0,2,4,hex:true,natives:false);g.Found(g.units.First(u=>u.owner==0&&u.type==0));for(int t=0;t<170&&g.result=="";t++){for(int o=1;o<g.civCount;o++)g.Relation(0,o).pacts|=1<<Pacts.NonAggression;g.EndTurn();if(g.turn%20==0||t==169)for(int o=1;o<g.civCount;o++)g.EconomyLine(log,o,s);}File.WriteAllText(file,log.ToString());yield return null;}Application.Quit();yield break;}
   int keep=masteryOverride;masteryOverride=3;
   for(int g=0;g<Soak.Games;g++){if(only>=0&&g!=only)continue;string name;var w=Soak.Begin(g,out name);var target=new Dictionary<int,int>();int wait=0;
+   {var wa=Environment.GetCommandLineArgs();int wi=Array.IndexOf(wa,"-oldWits");if(wi>=0&&wi+1<wa.Length)int.TryParse(wa[wi+1],out w.witsTest);}
    for(int t=0;t<turns&&w.result=="";t++){
     try{if(w.turn==30)Soak.OpenTheDepths(w,(a,b)=>{});Soak.Bot(w,target,ref wait);w.EndTurn();}catch(Exception e){log.AppendLine("EXCEPTION "+e);break;}
     if(w.turn%20==0)for(int o=0;o<w.civCount;o++)if(!w.IsNativeNation(o))w.EconomyLine(log,o,g);

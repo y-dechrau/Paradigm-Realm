@@ -2,6 +2,18 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 1 Jan 2027: smarter rivals, music while you play, towns of their own, every unit moves
+
+- **Rivals** (`RivalWits.cs`): buildings, people, research, towns and army chosen by what they bring. Towns about doubled and science
+  more than doubled at turn 160 against the old judgement in the same worlds. `Unity/Design/Smarter-Rivals-2027-01-01`.
+- **Music** (`GameMusic.cs`): seven playlists chosen by the age, war and world on screen, read from a `Music` folder beside the game;
+  the owner's theme plays until there are pieces. **The pieces are not made**: prompts for Suno in `Unity/Design/Music-2027-01-01`.
+- **Towns** (`TownDress.cs`, `TownDressMap.cs`): every home-world people builds in its own materials and forms. Painted shapes of their
+  own wait for the owner's yes (about 336 credits). `Unity/Design/City-Looks-2027-01-01`.
+- **Units** (`UnitMotion.cs`, `UnitMotionMap.cs`): all 29 home-world types move, and all that fight have a blow or a shot, made in code
+  where no clip is painted. The missing clips and their cost: `Unity/Design/Unit-Animation-2027-01-01`.
+- Settings page made taller so that its Back button stays in view. Nothing new is saved in a game.
+
 ## 1 Jan 2027: a hellscape, touching borders, farms on one bank
 
 Built (drawing only; no rule or save change): flat magma with a few volcanoes, the Depths repainted as a hellscape, one shared line where peoples' borders meet, farms that keep to one bank of a river, a smooth Back arrow. Record and checks: `Hellscape-Borders-Rivers-2027-01-01/README.md`. Not hand-played.

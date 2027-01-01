@@ -93,7 +93,7 @@ public partial class RealmGame {
   for(int i=0;i<sites.Count&&put<size;i++)
   {
    var at=sites[i];int h=LookHash(t.x*32+i,t.y,57),kind=i==0?(c.pop<=3?5:c.pop<=7?6:7):c.pop>7&&put==3?6:c.pop>7&&put==7||c.pop>3&&put==4?5:put%5==2&&c.pop>3?4:h%4;
-   var art=LookArt(age+kind);if(art==null)continue;put++;if(few&&put>4&&put%4==2)continue;
+   var art=Dressed(age+HouseKind(c.owner,kind),c.owner);if(art==null)continue;put++;if(few&&put>4&&put%4==2)continue;
    // A large house needs room: by the water's edge it is a small one.
    float fit=i==0?Mathf.Clamp(at.z/8f,.7f,1f):kind>=4&&at.z<5?.8f:1f,w=art.width*unit*fit*(kind==7?1.08f:kind>=5?.92f:.94f+(h>>6)%3*.05f),high=w*art.height/art.width;
    float fx=sx+(at.x-.5f)*ground.width,fy=gy+(at.y-.5f)*ground.height;
