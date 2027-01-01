@@ -61,7 +61,7 @@ public partial class RealmGame {
  {
   var mine=world.ColoniesOf(0);
   if(mine.Count==0){Line("You have no colonies. Beyond a gateway a Settler founds a colony, not a city: a compact settlement that works by itself and sends what it makes to one of your home cities. A Scout can plant a foothold that grows into one once supplies reach it.");return;}
-  foreach(var c in mine)
+  foreach(var c in mine.OrderBy(c=>c.id==colonyShown?0:1))
   {
    var here=world.At(c.x,c.y);int family=world.FamilyAt(here),need=world.SupplyNeed(c),ore,goods;world.ColonyOutput(c,out ore,out goods);var home=world.ColonyHome(c);GUILayout.Space(8);
    GUILayout.BeginHorizontal();GUILayout.Label(c.name+", "+ColonyCatalog.Levels[Mathf.Clamp(c.level,0,2)].ToLower()+" in the "+World.RealmNames[here.realm],heading,GUILayout.Width(640));if(Small("Show on map",130))ShowOnMap(c.x,c.y);GUILayout.EndHorizontal();

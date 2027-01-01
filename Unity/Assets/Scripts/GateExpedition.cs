@@ -94,7 +94,7 @@ public partial class World {
  public int ForceLoss(int owner,Tile gate,int danger=0){int guard=GuardianPower(owner,gate,danger),garrison=0;foreach(var u in Holders(owner,gate))if(Power[u.type]>0&&!IsNaval(u.type))garrison+=MilitaryValue(u.type)*u.hp/10;if(garrison<=0)return 10;return Math.Max(1,Math.Min(9,(int)Math.Round(10.0*guard/(guard+2.0*garrison))));}
  public int ForceDeaths(int owner,Tile gate,int danger=0){int loss=ForceLoss(owner,gate,danger),n=0;foreach(var u in Holders(owner,gate))if(Power[u.type]>0&&!IsNaval(u.type)&&u.hp<=loss)n++;return n;}
  // Who would share the cost: a civilisation the owner knows, at peace and not a rival, that thinks well enough of it and can pay.
- public List<int> GatePartners(int owner,Tile gate){var list=new List<int>();var c=GateNeed(gate,owner);for(int o=0;o<civCount;o++){if(o==owner||!HasContact(owner,o)||AtWar(owner,o)||Rivals(owner,o)||IsNativeNation(o)&&gatesLocked)continue;if(!cities.Any(x=>x.owner==o))continue;if(Opinion(o,owner)<GateApproach.PartnerOpinion||Treasury(o)<Half(c.gold))continue;list.Add(o);}return list;}
+ public List<int> GatePartners(int owner,Tile gate){var list=new List<int>();var c=GateNeed(gate,owner);for(int o=0;o<civCount;o++){if(o==owner||!HasContact(owner,o)||AtWar(owner,o)||Rivals(owner,o)||ShutAway(o))continue;if(!cities.Any(x=>x.owner==o))continue;if(Opinion(o,owner)<GateApproach.PartnerOpinion||Treasury(o)<Half(c.gold))continue;list.Add(o);}return list;}
  public string ApproachReason(int owner,Tile gate,int approach,int partner=-1)
  {
   if(gate==null||gate.gateLink<=0)return "Not a gateway.";if(GateSteady(gate))return "This gateway is already open.";if(result!="")return "The game has ended.";
@@ -211,7 +211,7 @@ public partial class World {
   s.approach=GateApproach.None;
   if(!GateSteady(gate))return;
   if(!HoldsGate(s.owner,gate)||EnemyAtGate(s.owner,gate)){if(s.owner==0)Note("The gateway could not be closed: "+(EnemyAtGate(s.owner,gate)?"an enemy stands beside it.":"none of your units holds it."));return;}
-  openedGates.Remove(GatePair(gate));gatesLocked=true;
+  openedGates.Remove(GatePair(gate));gatesLocked=true;realmAwakeTurn=-1;
   NoteEvent((s.owner==0?"Your people":NationName(s.owner))+" closed the "+LandmarkName(gate)+" to the "+RealmNames[GateRealm(gate)]+". It is sealed again.",gate,s.owner);
  }
  // For the checks.

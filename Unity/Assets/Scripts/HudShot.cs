@@ -57,6 +57,9 @@ if(System.Environment.GetCommandLineArgs().Contains("-lookOnly")){yield return L
 if(System.Environment.GetCommandLineArgs().Contains("-dressOnly")){yield return TownDressShots(folder);yield break;}
 if(System.Environment.GetCommandLineArgs().Contains("-musicOnly")){yield return GameMusicShots(folder);yield break;}
 if(System.Environment.GetCommandLineArgs().Contains("-motionOnly")){yield return UnitMotionShots(folder);yield break;}
+if(System.Environment.GetCommandLineArgs().Contains("-wayOnly")){yield return WayShots(folder);yield break;}
+if(System.Environment.GetCommandLineArgs().Contains("-trainOnly")){yield return TrainShots(folder);yield break;}
+if(System.Environment.GetCommandLineArgs().Contains("-newUnitsOnly")){yield return NewUnitsShots(folder);yield break;}
 if(System.Environment.GetCommandLineArgs().Contains("-hillOnly")){yield return HillTownShots(folder);yield break;}
   mainMenu=false;nameSetup=true;setupPage=0;civGroupReal=false;setupCiv=FantasyKingdoms.First;proposedName=CivilisationCatalog.Names[setupCiv];yield return Frames(15);yield return Shot(folder,"hud-newgame-zarevan.bmp");
   civLoreOpen=true;yield return Frames(10);yield return Shot(folder,"hud-lore-zarevan.bmp");civLoreOpen=false;setupCiv=0;

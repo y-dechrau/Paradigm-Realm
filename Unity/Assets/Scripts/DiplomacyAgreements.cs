@@ -15,7 +15,8 @@ namespace ParadigmRealm {
 [Serializable] public class DiplomaticAgreement {
  // gate: 0 = passage through all the host's land; otherwise the gateway's cell + 1.
  // status: 0 in force, 1 expired, 2 cancelled by agreement, 3 broken by the guest, 4 broken by the host, 5 ended by war, 6 lapsed.
- public int id,guest,host,start,end,gate,status,endedTurn,price;public bool warned;
+ // route: the cells the guest may use; none: all the host's land (PassageRoute.cs).
+ public int id,guest,host,start,end,gate,status,endedTurn,price;public bool warned;public List<int> route;
 }
 [Serializable] public class DiplomaticRecord {public int turn,a,b,kind;public string text="";}
 public static class RecordKinds {
@@ -69,8 +70,9 @@ public partial class World {
  // agreements are kept as a set of guest/host keys.
  public bool PassageTile(int owner,Tile t){
   if(agreements==null||agreements.Count==0||t.owner<0||t.owner==owner)return false;
-  if(passageKeys==null){passageKeys=new HashSet<int>();foreach(var g in agreements)if(AgreementActive(g)&&g.gate==0)passageKeys.Add(g.guest*1000+g.host);}
+  if(passageKeys==null){passageKeys=new HashSet<int>();passageWays=null;foreach(var g in agreements)if(AgreementActive(g)&&g.gate==0){if(!HasWay(g.route))passageKeys.Add(g.guest*1000+g.host);else{if(passageWays==null)passageWays=new Dictionary<long,HashSet<int>>();passageWays[WayKey(g.guest,g.host)]=new HashSet<int>(g.route);}}}
   if(passageKeys.Contains(owner*1000+t.owner))return true;
+  if(passageWays!=null){HashSet<int> way;if(passageWays.TryGetValue(WayKey(owner,t.owner),out way)&&way.Contains(t.y*Width+t.x))return true;}
   foreach(var g in agreements){if(g.gate==0||g.guest!=owner||g.host!=t.owner||!AgreementActive(g))continue;var gate=tiles[g.gate-1];if(Distance(gate.x,gate.y,t.x,t.y)<=GateRoadReach)return true;}
   return false;
  }
@@ -83,6 +85,7 @@ public partial class World {
   if(t.gateLink>0)return "This gateway stands in "+host+"'s land: crossing it needs open borders, a gate access pact or a gate transit agreement."+was;
   var gateDeal=agreements==null?null:agreements.FirstOrDefault(g=>g.guest==owner&&g.host==t.owner&&g.gate>0&&AgreementActive(g));
   if(gateDeal!=null)return host+"'s borders are closed: your agreement covers only the road to "+GateLabel(gateDeal.gate)+" (within "+GateRoadReach+" tiles of it).";
+  {var led=PassageAgreement(owner,t.owner);if(led!=null&&HasWay(led.route))return host+" lets you cross only by the way agreed, and this is off it.";}
   return host+"'s borders are closed to you: there is no open borders pact or passage agreement."+was;
  }
  static string EndWord(DiplomaticAgreement g){return g.status==1?"expired":g.status==2?"was cancelled by agreement":g.status==3||g.status==4?"was broken":g.status==5?"ended in war":"lapsed";}
@@ -91,7 +94,7 @@ public partial class World {
  // Gateways in a host's land that a guest knows of (never one it has not found).
  public List<Tile> KnownGatesOf(int host,int guest){var list=new List<Tile>();foreach(int cell in GateCells()){var t=tiles[cell];if(t.owner!=host)continue;bool known=guest==0?t.seen:nations[guest].known!=null&&cell<nations[guest].known.Length&&nations[guest].known[cell];if(known)list.Add(t);}return list;}
  public string AgreementText(DiplomaticAgreement g){
-  string what=g.gate>0?"may reach and use "+GateLabel(g.gate)+" in "+NationName(g.host)+"'s land":"may cross "+NationName(g.host)+"'s land";
+  string what=g.gate>0?"may reach and use "+GateLabel(g.gate)+" in "+NationName(g.host)+"'s land":"may cross "+NationName(g.host)+"'s land"+(HasWay(g.route)?" "+WayText(g.route)+",":"");
   return NationName(g.guest)+"'s units "+what+" from turn "+g.start+" until turn "+g.end+" begins"+(g.status==0?" ("+Math.Max(0,g.end-turn)+" turns left)":" — "+EndWord(g)+" on turn "+g.endedTurn)+".";
  }
  // ---- clauses on an offer ----
@@ -103,6 +106,7 @@ public partial class World {
    if(HasAccess(guest,host))return NationName(guest)+" already has open borders with "+NationName(host)+".";
    if(!cities.Any(c=>c.owner==host))return NationName(host)+" holds no land to cross.";
    if(passage&&PassageAgreement(guest,host)!=null)return "A passage agreement is already in force.";
+   if(passage){string why=WayProblem(host,guest,give?o.giveRoute:o.askRoute);if(why!="")return why;}
    if(gate>0){if(gate>tiles.Length||tiles[gate-1].gateLink<=0||tiles[gate-1].owner!=host)return NationName(host)+" does not hold that gateway.";
     if(!KnownGatesOf(host,guest).Contains(tiles[gate-1]))return "That gateway has not been found.";
     if(passage)return "Passage through all their land already reaches the gateway.";if(Pact(guest,host,Pacts.GateAccess))return "A gate access pact already covers it.";if(PassageAgreement(guest,host,gate)!=null)return "A transit agreement for that gateway is already in force.";}}
@@ -112,7 +116,7 @@ public partial class World {
  void PassageLines(DiplomaticOffer o,List<KeyValuePair<string,int>> lines,ref int sum){
   if(!HasPassageTerms(o))return;int r=o.to,p=o.from;int agenda=AgendaOf(r);
   if(o.askPassage||o.askGate>0){
-   bool gate=!o.askPassage;int cost=((gate?DiplomacyTuning.GateBase:DiplomacyTuning.PassageBase)+o.duration*(gate?DiplomacyTuning.GatePerTurn:DiplomacyTuning.PassagePerTurn))*DiplomacyTuning.Pick(DiplomacyTuning.Caution,agenda)/100;
+   bool gate=!o.askPassage;int cost=((gate?DiplomacyTuning.GateBase:DiplomacyTuning.PassageBase)+o.duration*(gate?DiplomacyTuning.GatePerTurn:DiplomacyTuning.PassagePerTurn))*DiplomacyTuning.Pick(DiplomacyTuning.Caution,agenda)/100;if(!gate&&HasWay(o.askRoute))cost=cost*6/10;/* one way is less to ask than all the land */
    Part(lines,ref sum,gate?"Letting your people use their gateway for "+o.duration+" turns":"Letting your soldiers cross their land for "+o.duration+" turns",-cost);
    int massed=FrontierForce(r,p);if(massed>=DiplomacyTuning.FrontierFrom)Part(lines,ref sum,"Your army is massed at their frontier ("+massed+" formations)",-Math.Min(DiplomacyTuning.FrontierMax,massed*DiplomacyTuning.FrontierEach*DiplomacyTuning.Pick(DiplomacyTuning.Caution,agenda)/100));
    int trust=Trust(r,p)*DiplomacyTuning.Pick(DiplomacyTuning.TrustWeight,agenda)/100;if(trust>0)Part(lines,ref sum,"Trust in your word",trust);
@@ -121,7 +125,7 @@ public partial class World {
    int att=Attitude(r,p);if(att==Attitudes.Hostile||att==Attitudes.Unfriendly||att==Attitudes.Rival)Part(lines,ref sum,"They do not want you near",-30);else if(att==Attitudes.Friendly||att==Attitudes.Loyal)Part(lines,ref sum,"Friendship",15);
    for(int x=0;x<civCount;x++)if(x!=r&&x!=p&&AtWar(r,x)&&AtWar(p,x)){Part(lines,ref sum,"You fight the same enemy ("+NationName(x)+")",25);break;}
   }
-  if(o.givePassage||o.giveGate>0){int want=(AtWarWithAnyone(r)?20:5)*DiplomacyTuning.Pick(DiplomacyTuning.Reach,agenda)/100;Part(lines,ref sum,o.givePassage?"Passage through your land":"Use of your gateway",want);}
+  if(o.givePassage||o.giveGate>0){int want=(AtWarWithAnyone(r)?20:5)*DiplomacyTuning.Pick(DiplomacyTuning.Reach,agenda)/100;if(o.givePassage&&!WayServes(r,p,o.giveRoute))want=0;Part(lines,ref sum,o.givePassage?"Passage through your land":"Use of your gateway",want);}
  }
  int AgendaOf(int owner){var e=Civ(owner);return e!=null?e.Agenda:-1;}
  // The asker's soldiers that the host can see within reach of one of its cities.
@@ -165,7 +169,7 @@ public partial class World {
     var t=o.Copy();t.duration=duration;int less=Math.Min(extra,t.askGold);t.askGold-=less;t.giveGold+=extra-less;
     if(OfferWillingness(t)<0)continue;if(Treasury(0)<t.giveGold)break;
     var c=new DiplomaticOffer{from=o.to,to=0,kind=o.kind,duration=duration,giveGold=t.askGold,askGold=t.giveGold,givePerTurn=o.askPerTurn,askPerTurn=o.givePerTurn,giveResource=o.askResource,askResource=o.giveResource,
-     givePassage=o.askPassage,askPassage=o.givePassage,giveGate=o.askGate,askGate=o.giveGate,counterOf=o.id,changed=(t.giveGold!=o.giveGold||t.askGold!=o.askGold?1:0)|(duration!=o.duration?4:0)};
+     givePassage=o.askPassage,askPassage=o.givePassage,giveRoute=o.askRoute,askRoute=o.giveRoute,giveGate=o.askGate,askGate=o.giveGate,counterOf=o.id,changed=(t.giveGold!=o.giveGold||t.askGold!=o.askGold?1:0)|(duration!=o.duration?4:0)};
     return OfferProblem(c)==""?c:null;}}
   return null;
  }
@@ -176,7 +180,7 @@ public partial class World {
  void SignPassage(DiplomaticOffer o){
   if(!HasPassageTerms(o))return;EnsureAgreements();int until=turn+o.duration;
   foreach(bool give in new[]{true,false}){int host=give?o.from:o.to,guest=give?o.to:o.from;bool passage=give?o.givePassage:o.askPassage;int gate=give?o.giveGate:o.askGate;if(!passage&&gate==0)continue;
-   var g=new DiplomaticAgreement{id=nextDiplomaticId++,guest=guest,host=host,start=turn,end=until,gate=passage?0:gate,price=give?o.askGold:o.giveGold};agreements.Add(g);
+   var g=new DiplomaticAgreement{id=nextDiplomaticId++,guest=guest,host=host,start=turn,end=until,gate=passage?0:gate,price=give?o.askGold:o.giveGold};{var way=give?o.giveRoute:o.askRoute;if(passage&&HasWay(way))g.route=new List<int>(way);}agreements.Add(g);
    Record(RecordKinds.Signed,guest,host,AgreementText(g)+(g.price>0?" Paid: "+g.price+" gold at signing.":""));}
   ResetPassage();
  }
@@ -201,6 +205,7 @@ public partial class World {
    if(g.status!=0)continue;
    if(AtWar(g.guest,g.host)){var p=Relation(g.guest,g.host);int declarer=p!=null?p.lastDeclarer:-1;EndAgreement(g,declarer==g.host?4:declarer==g.guest?3:5,"war was declared");continue;}
    if(!cities.Any(c=>c.owner==g.host)){EndAgreement(g,6,NationName(g.host)+" holds no land any more");continue;}
+   if(HasWay(g.route)&&!g.route.Any(c=>tiles[c].owner==g.host)){EndAgreement(g,6,"the way no longer lies in "+NationName(g.host)+"'s land");continue;}
    if(g.gate>0&&tiles[g.gate-1].owner!=g.host){EndAgreement(g,6,NationName(g.host)+" no longer holds the gateway");continue;}
    if(g.end<=turn){EndAgreement(g,1,"");continue;}
    if(!g.warned&&g.end-turn<=DiplomacyTuning.WarnTurns){g.warned=true;if(g.guest==0){int inside=units.Count(u=>u.owner==0&&At(u.x,u.y).owner==g.host);Note((g.gate>0?"Gate transit":"Passage")+" through "+NationName(g.host)+"'s land ends in "+(g.end-turn)+" turns."+(inside>0?" "+inside+" of your units are inside; any still there will be escorted to the border."+(g.gate>0?" Units beyond the gateway stay on the far side.":""):""));}
@@ -232,7 +237,7 @@ public partial class World {
  }
  bool AgreementsValid(){
   if(agreements==null||diplomaticHistory==null)return true;
-  foreach(var g in agreements)if(g==null||g.guest<0||g.host<0||g.guest>=civCount||g.host>=civCount||g.guest==g.host||g.end<g.start||g.status<0||g.status>6||g.gate<0||g.gate>tiles.Length)return false;
+  foreach(var g in agreements)if(g==null||g.guest<0||g.host<0||g.guest>=civCount||g.host>=civCount||g.guest==g.host||g.end<g.start||g.status<0||g.status>6||g.gate<0||g.gate>tiles.Length||g.route!=null&&g.route.Any(c=>c<0||c>=tiles.Length))return false;
   return diplomaticHistory.All(r=>r!=null&&r.kind>=0&&r.kind<RecordKinds.Names.Length);
  }
 }
@@ -244,7 +249,7 @@ public partial class World {
   var list=new List<string>();int gold=fromSide?o.giveGold:o.askGold,per=fromSide?o.givePerTurn:o.askPerTurn,res=fromSide?o.giveResource:o.askResource,gate=fromSide?o.giveGate:o.askGate;bool passage=fromSide?o.givePassage:o.askPassage;
   int giver=fromSide?o.from:o.to,taker=fromSide?o.to:o.from;
   if(gold>0)list.Add(gold+" gold at signing");if(per>0)list.Add(per+" gold a turn for "+o.duration+" turns");if(res>0)list.Add(ResourceNames[res]+" for "+o.duration+" turns");
-  if(passage)list.Add("passage for "+NationName(taker)+"'s units through all "+NationName(giver)+"'s land for "+o.duration+" turns");
+  if(passage){var way=fromSide?o.giveRoute:o.askRoute;list.Add("passage for "+NationName(taker)+"'s units through "+(HasWay(way)?NationName(giver)+"'s land "+WayText(way):"all "+NationName(giver)+"'s land")+" for "+o.duration+" turns");}
   if(gate>0)list.Add("use of "+GateLabel(gate)+" for "+o.duration+" turns");
   return list;
  }

@@ -16,11 +16,16 @@ public static class TradeNetworkChecks {
   var was=between.Select(t=>t.terrain).ToList();foreach(var t in between)t.terrain=7;Learn(w,0,"wheel");
   Check(w.Isolated(b)&&!w.Connected(b),"a river does not join towns without Sailing");
   w.nations[0].tech[TechnologyCatalog.Index("sailing")]=true;w.tech=w.nations[0].tech;/* no reset: learning it must be enough */Check(!w.Isolated(b)&&w.LinkTrade(b)==1&&w.Connected(b)&&w.JoinedBy(b)=="river"&&w.JoinedGold(b)>0,"with Sailing the river joins the town to the capital");
-  // Over land nobody owns the river joins them as well, where the people has explored it; through another people's land it does not.
+  // Over land nobody owns the river joins them as well, explored or not, and through another people's land unless they are at war.
   {foreach(var t in between){t.owner=-1;w.nations[0].known[t.y*w.Width+t.x]=true;}w.ResetLinks();Check(w.Connected(b)&&w.JoinedBy(b)=="river","a river over unclaimed land joins the towns");
    Check(w.ConnectCourse(b).Count==0,"and a worker has no road to lay for it");
-   w.nations[0].known[between[1].y*w.Width+between[1].x]=false;w.ResetLinks();Check(w.Isolated(b),"not where its people have never been");w.nations[0].known[between[1].y*w.Width+between[1].x]=true;
-   between[1].owner=1;w.ResetLinks();Check(w.Isolated(b),"and not through another people's land");foreach(var t in between)t.owner=0;w.ResetLinks();}
+   w.nations[0].known[between[1].y*w.Width+between[1].x]=false;w.ResetLinks();Check(w.Connected(b),"also along a stretch its people have never seen");w.nations[0].known[between[1].y*w.Width+between[1].x]=true;
+   between[1].owner=1;w.ResetLinks();Check(w.Connected(b)&&w.JoinedBy(b)=="river","and through another people's land");w.war[1]=true;w.ResetLinks();Check(w.Isolated(b),"but not in a war with them");w.war[1]=false;
+   // A town beside the river is on it as well: the tile next to the town carries it, whoever owns that.
+   between[between.Count-1].owner=1;w.ResetLinks();Check(w.Connected(b),"and a town beside the river is joined by it");
+   // A town one tile short of that river is joined by a road to it, not by a longer one round.
+   {var gap=between[between.Count-1];gap.owner=0;gap.terrain=0;foreach(var t in between)if(t!=gap)t.owner=1;w.ResetLinks();var course=w.ConnectCourse(b);Check(w.Isolated(b)&&course!=null&&w.ConnectWork(b)==1&&course.Contains(gap),"a worker joins a town to a river in others' land");gap.terrain=7;foreach(var t in between)t.owner=0;between[1].owner=1;}
+   {var road=between[1];road.terrain=0;road.road=true;w.ResetLinks();Check(w.Isolated(b),"while a road through their land still joins nothing");road.terrain=7;road.road=false;}foreach(var t in between)t.owner=0;w.ResetLinks();}
   // An enemy unit on the way cuts it.
   {w.war[1]=true;var foe=w.Add(1,2,between[1].x,between[1].y);w.ResetLinks();Check(w.Isolated(b),"an enemy unit standing on the river cuts the town off");w.units.Remove(foe);w.war[1]=false;w.ResetLinks();Check(!w.Isolated(b),"and it is joined again when the enemy is gone");}
   for(int k=0;k<between.Count;k++)between[k].terrain=was[k];w.ResetLinks();Check(w.Isolated(b),"with the river gone the town is cut off again");

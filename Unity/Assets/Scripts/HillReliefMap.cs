@@ -59,7 +59,7 @@ namespace ParadigmRealm { public partial class RealmGame {
    if(fe.site!=null&&fe.site.farm[6])
    {
     // Its own picture of them, and past its edge the picture of the tile the place lies in: a hill leans out over its neighbours.
-    var parts=new Lazy<uint[]>[7];int fw=0,fh=0;double fk=FarmFields.Texel;unchecked{sig=sig*31+fe.shape;}
+    var parts=new Lazy<uint[]>[7];int fw=0,fh=0;double fk=FarmFields.OnHills;unchecked{sig=sig*31+fe.shape;}
     for(int k=0;k<7;k++)
     {
      var n=k==6?source:world.Step(source.x,source.y,World.HexDi[k],World.HexDj[k]);var fn=k==6?fe:n==null?null:FieldsOf(n);if(fn==null||fn.site==null)continue;unchecked{sig=sig*31+fn.shape+k;}

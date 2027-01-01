@@ -106,7 +106,7 @@ public partial class World {
   c.homeCity=best==null?-1:best.id;
  }
  public City ColonyHome(Colony c){return cities.Find(x=>x.id==c.homeCity&&x.owner==c.owner);}
- void ColonySight(Colony c){int reach=FamilyAt(At(c.x,c.y))==DimensionFamily.Resonant&&Knows(c.owner,DimensionFamily.Resonant,AdaptationCatalog.ListeningStones)?4:2;var known=nations[c.owner].known;var here=At(c.x,c.y);for(int k=0;k<tiles.Length;k++){var t=tiles[k];if(t.realm!=here.realm||Distance(t.x,t.y,c.x,c.y)>reach)continue;if(known!=null&&k<known.Length)known[k]=true;if(c.owner==0)t.seen=true;}}
+ void ColonySight(Colony c){int reach=ColonyReach(c);var known=nations[c.owner].known;var here=At(c.x,c.y);for(int k=0;k<tiles.Length;k++){var t=tiles[k];if(t.realm!=here.realm||Distance(t.x,t.y,c.x,c.y)>reach)continue;if(known!=null&&k<known.Length)known[k]=true;if(c.owner==0)t.seen=true;}}
  // ---------- numbers ----------
  bool HasSpec(Colony c,int s){return c.specialisation==s||c.second==s;}
  public int ColonyStorage(Colony c){return ColonyCatalog.BaseStorage+(c.buildings.Contains(ColonyCatalog.Storehouse)?20:0);}

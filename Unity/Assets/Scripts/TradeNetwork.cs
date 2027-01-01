@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 namespace ParadigmRealm {
 // Owner order, 18 Dec 2026: roads, rivers and the sea decide what a town is worth. One network joins a civilisation's towns:
-// roads and, once it knows Sailing, rivers on its own land and on land nobody owns (the river is the road), and the sea between its
+// roads and, once it knows Sailing, every river its towns stand on or beside (the river is the road), and the sea between its
 // coastal towns once it knows Sailing. A town not joined to its capital keeps only half its Trade. After Civilization IV (rivers
 // and coast carry trade with Sailing), Civilization V (a joined town pays by its size) and Old World (roads, rivers and open
 // water are one network). Every number is in TradeRules.
@@ -37,9 +37,10 @@ public partial class World {
   if(AtWarWithAnyone(owner)){plan.blocked=new HashSet<int>();foreach(var u in units)if(u.owner!=owner&&AtWar(owner,u.owner)&&(!seenBlocksOnly||VisibleTo(owner,u.x,u.y)))plan.blocked.Add(u.y*Width+u.x);}
   if(plan.sailing&&plan.cityAt.Count>1)foreach(var c in plan.cityAt.Values)if(SeaTown(c)&&!Blockaded(c)){var seas=SeasOf(c);if(seas.Count>0){plan.ports.Add(c);plan.seas[c.id]=seas;}}
   return plan;}
- // Does a river tile carry this people's trade, once it knows Sailing? On its own land or land nobody owns, as a road does (owner, 30 Dec
- // 2026: Foxhollow lay on the river that runs to Bone Dry and was held to be cut off), and only where the people has explored it.
- public bool RiverCarries(int owner,Tile t){return t.terrain==7&&TradeRules.RoadJoins(owner,t.owner)&&(t.owner==owner||Explored(owner,t));}
+ // Does a river tile carry this people's trade, once it knows Sailing? The whole river does (owner, 1 Jan 2027: "once sailing is discovered
+ // any cities that are constructed next to or on the same river, this will act as a connected trade route"): through other peoples' land
+ // as well, unless they are at war, and along stretches nobody has walked. Boats need no road laid and no leave to pass.
+ public bool RiverCarries(int owner,Tile t){return t.terrain==7&&(TradeRules.RoadJoins(owner,t.owner)||!AtWar(owner,t.owner));}
  // Every tile joined to this town: roads, towns, rivers with Sailing and sea lanes; never through a
  // tile an enemy unit stands on.
  HashSet<int> Joined(JoinPlan plan,City start){
@@ -51,8 +52,8 @@ public partial class World {
     foreach(var other in plan.ports){int cell=other.y*Width+other.x;if(other==here||set.Contains(cell)||!plan.seas[other.id].Overlaps(mine))continue;
      if(!harbour&&!HasHarbour(other)&&Distance(here.x,here.y,other.x,other.y)>TradeRules.SeaReach)continue;set.Add(cell);q.Enqueue(tiles[cell]);}}
    for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){
-    var n=Step(t.x,t.y,dx,dy);if(n==null||!TradeRules.RoadJoins(plan.owner,n.owner))continue;int at=n.y*Width+n.x;
-    if(!(plan.highways?HighwayCarries(plan.owner,n):Paved(n))&&!plan.cityAt.ContainsKey(at)&&!(plan.sailing&&RiverCarries(plan.owner,n)))continue;
+    var n=Step(t.x,t.y,dx,dy);if(n==null)continue;int at=n.y*Width+n.x;
+    if(!(plan.sailing&&RiverCarries(plan.owner,n))&&(!TradeRules.RoadJoins(plan.owner,n.owner)||!(plan.highways?HighwayCarries(plan.owner,n):Paved(n))&&!plan.cityAt.ContainsKey(at)))continue;
     if(plan.blocked!=null&&plan.blocked.Contains(at))continue;if(set.Add(at))q.Enqueue(n);}}
   return set;}
  // A town that could be joined to its capital and is not: it keeps half its Trade and has one content citizen fewer.

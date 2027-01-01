@@ -17,7 +17,7 @@ public partial class RealmGame {
  void OpenValleyTalk(int partner){var issue=world.AskAboutValley(partner);if(issue==null){OpenCompose(partner);composeReply=world.ValleyNothingToSay(partner);return;}
   valleyTalk=issue.id;valleyWhy=false;valleyReply="";valleyMarked=false;detailsScreen="";ResetMapGesture();}
  // The land in question, outlined on the map while the talk is open or marked.
- void DrawValleyTiles(float s){
+ void DrawValleyTiles(float s){if(DrawWayTiles(s))return;
   if(composeWith>0&&composeArea.Count>0&&(composePicking||ComposeOpen())){var old2=GUI.color;float p2=.6f+.4f*Mathf.Sin(Time.realtimeSinceStartup*3f);
    foreach(int c in composeArea){var t=world.tiles[c];if(t.realm!=viewRealm)continue;float sx,sy;IsoScreen(t.x,t.y,out sx,out sy);sy-=Lift(t.x,t.y,s);GUI.color=new Color(1f,.85f,.3f,composePicking?.45f+.4f*p2:.6f);GUI.DrawTexture(TileRect(sx,sy,s),SelectionPicture());}
    GUI.color=old2;return;}
@@ -94,10 +94,10 @@ public partial class RealmGame {
  string composeJudgeKey,composeJudged;bool composeJudgedOk;
  Rect ComposeBarRect{get{return new Rect(MapW/2-300,140,600,54);}}
  bool ComposeAreaInput(Event e,bool inside,int x,int y){
-  if(!composePicking||composeWith<=0)return false;
+  if(!composePicking||composeWith<=0&&!WayPicking())return false;
   if(!composePainting&&ComposeBarRect.Contains(e.mousePosition))return true;// the bar's own buttons take it
   if(e.type==EventType.MouseDown&&e.button==1){FinishComposeArea();e.Use();return true;}
-  if(e.type==EventType.MouseDown&&e.button==0){if(inside){composeErase=composeArea.Contains(y*world.Width+x);composePainting=true;composeLastMouse=e.mousePosition;PaintCompose(x,y);}e.Use();return true;}
+  if(e.type==EventType.MouseDown&&e.button==0){if(inside){composeErase=wayFor!=WayGoal&&PaintedLand().Contains(y*world.Width+x);composePainting=true;composeLastMouse=e.mousePosition;PaintCompose(x,y);}e.Use();return true;}
   if(composePainting&&e.type==EventType.MouseDrag&&e.button==0){
    // Sampled along the stroke, so a quick drag leaves no gaps.
    var from=composeLastMouse;var to=e.mousePosition;int steps=Mathf.Max(1,Mathf.CeilToInt((to-from).magnitude/5f));
@@ -106,15 +106,16 @@ public partial class RealmGame {
   return false;
  }
  void PaintCompose(int x,int y){
-  var t=world.At(x,y);if(t==null||t.realm!=viewRealm)return;int c=y*world.Width+x;
+  var t=world.At(x,y);if(t==null||t.realm!=viewRealm)return;int c=t.y*world.Width+t.x;if(WayPicking()){PaintWay(c,t);return;}
   if(composeErase){composeArea.Remove(c);return;}
   if(composeArea.Contains(c))return;if(PixelArt.IsWater(t.terrain)){status="Only land can be marked.";return;}
   if(world.nations[0].known!=null&&!world.nations[0].known[c]){status="You have not seen that land.";return;}
   if(composeArea.Count>=ProposalKinds.MaxArea){status="At most "+ProposalKinds.MaxArea+" tiles in one proposal.";return;}
   composeArea.Add(c);}
- void FinishComposeArea(){composePicking=false;composePainting=false;composeSite=world.AreaCentre(composeArea);composeJudgeKey=null;status=composeArea.Count==0?"No land marked.":"Marked: "+world.AreaName(composeWith,composeArea)+".";}
+ void FinishComposeArea(){if(WayPicking()){FinishWay();return;}composePicking=false;composePainting=false;composeSite=world.AreaCentre(composeArea);composeJudgeKey=null;status=composeArea.Count==0?"No land marked.":"Marked: "+world.AreaName(composeWith,composeArea)+".";}
  // Shown over the map while you paint.
  void DrawComposePickBar(){
+  if(WayPicking()){DrawWayBar();return;}
   if(!composePicking||composeWith<=0)return;DiplomacyStyles();Wide();var r=ComposeBarRect;bool was=GUI.enabled;GUI.enabled=true;
   Fill(new Rect(r.x-2,r.y-2,r.width+4,r.height+4),new Color(.86f,.7f,.39f,.9f));Fill(r,new Color(.04f,.06f,.13f,.97f));
   var st=new GUIStyle(dipRow){fontSize=14,wordWrap=true,alignment=TextAnchor.MiddleLeft};
@@ -126,7 +127,7 @@ public partial class RealmGame {
  bool ComposeOpen(){return composeWith>0&&world!=null&&!composePicking;}
  // composeLandOnly: opened from a talk about land, the composer offers the two land proposals only, with no timber choice
  // (owner, 13 Dec 2026: "Hide them there"). From the Court, or from a leader's request to buy timber, all four are offered.
- void OpenCompose(int partner){composeWith=partner;composeLandOnly=false;composePicking=false;composePainting=false;composeArea.Clear();composeSite=-1;composeJudgeKey=null;composeReply="";valleyTalk=-1;detailsScreen="";ResetMapGesture();}
+ void OpenCompose(int partner){wayFor=0;composeWith=partner;composeLandOnly=false;composePicking=false;composePainting=false;composeArea.Clear();composeSite=-1;composeJudgeKey=null;composeReply="";valleyTalk=-1;detailsScreen="";ResetMapGesture();}
  // A left click on the map while choosing a place names it (Click calls this first).
  bool ComposePick(int x,int y){return composePicking;}// painting is handled by ComposeAreaInput; a stray click while marking does nothing else
  internal int ComposeKindsShown(){return composeLandOnly?2:4;}

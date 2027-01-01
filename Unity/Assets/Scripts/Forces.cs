@@ -8,7 +8,7 @@ namespace ParadigmRealm {
 //  - service capacity: personnel the population can spare (citizens x policy share, plus a small base); each formation type
 //    commits a number of service points while it exists, and an approved order reserves them at once;
 //  - arms output: equipment made each turn (a base, workshops, factories, barracks, connected Iron and the Empire screen's
-//    military priority), spent down the ordered list of raise, refit and replacement orders, top first;
+//    military priority). Each town with orders works its own, one after another; towns work side by side (TownTraining.cs);
 //  - specialist support: here horses; each connected pasture keeps a number of mounted formations in the field.
 // Upkeep stays where it always was (World.BudgetDetail), so a formation costs gold from the turn it stands on the map.
 // Scouts, settlers, workers, medics, caravans, boats, galleys and priests stay on the cities' unit line.
@@ -53,7 +53,8 @@ public partial class World {
  public int HorsesCommitted(int owner){return units.Count(u=>u.owner==owner&&ForcesRules.Mounted(u.type))+Orders(owner).Sum(o=>o.horses);}
  // ---- arms output ----
  public List<KeyValuePair<string,int>> ArmsLines(int owner){
-  var lines=new List<KeyValuePair<string,int>>{new KeyValuePair<string,int>("Base (smiths and levies)",ForcesRules.BaseArms)};
+  int at=Math.Max(1,TrainingLines(owner).Count);/* every town that trains has smiths of its own (TownTraining.cs) */
+  var lines=new List<KeyValuePair<string,int>>{new KeyValuePair<string,int>(at>1?"Smiths ("+at+" towns training x "+ForcesRules.BaseArms+")":"Smiths",ForcesRules.BaseArms*at)};
   int work=0,fact=0,barr=0,priority=0,levies=0;foreach(var c in cities){if(c.owner!=owner||Disorder(c))continue;levies++;if(HasBuilding(c,30))work++;if(HasBuilding(c,40))fact++;if(HasBuilding(c,32))barr++;priority+=ArmyBudget(c);}
   if(levies>0)lines.Add(new KeyValuePair<string,int>("Local levies ("+levies+" cities x "+ForcesRules.CityArms+")",levies*ForcesRules.CityArms));
   if(work>0)lines.Add(new KeyValuePair<string,int>("Workshops ("+work+" x "+ForcesRules.WorkshopArms+")",work*ForcesRules.WorkshopArms));
@@ -69,20 +70,13 @@ public partial class World {
  public bool MilitaryShareOn(City c){return nationalForces?ArmsWorking(c.owner):IsCombatBuild(c.build);}
  // What a building would add to national arms output (city screen preview). -1 if it adds nothing.
  public int ArmsWith(City c,int building){if(!nationalForces||building!=30&&building!=40&&building!=32||HasBuilding(c,building))return -1;PreviewSet(c,building,true);try{return ArmsOutput(c.owner);}finally{PreviewSet(c,building,false);}}
- // Turns until each order completes, arms flowing down the list as ForcesTurn spends them.
- public List<int> OrderTurns(int owner){
-  var list=Orders(owner);var left=list.Select(o=>Math.Max(0,o.cost-o.paid)).ToList();var turns=new List<int>();int arms=ArmsOutput(owner);
-  for(int i=0;i<list.Count;i++)turns.Add(list[i].held?0:-1);if(arms<=0)return turns;
-  for(int t=1;t<=999&&turns.Contains(-1);t++){int a=arms;for(int i=0;i<list.Count&&a>0;i++){if(turns[i]!=-1)continue;int give=Math.Min(a,left[i]);left[i]-=give;a-=give;if(left[i]==0)turns[i]=t;}}
-  return turns;
- }
  // ---- what can be ordered, and exactly why not ----
  public bool FormationKnown(int owner,int type){return ForcesRules.Formation(type)&&!Barred(owner,type)&&!PromotedOnly(type)&&(UnitTech[type]<0||nations[owner].tech[UnitTech[type]]);}
  public City DeployCity(int owner,int type){
   var n=nations[owner];int id=IsNaval(type)?n.seaDeploy:n.landDeploy;var c=cities.Find(x=>x.id==id&&x.owner==owner);
   int need=ForcesRules.Service[type];if(c!=null&&HomeReason(c,type)==""&&MusterReason(c,need)=="")return c;
-  // Otherwise the town best able to raise it: one that can now, then the most service to spare, the largest, the oldest.
-  return cities.Where(x=>x.owner==owner&&HomeReason(x,type)=="").OrderBy(x=>MusterReason(x,need)==""?0:1).ThenByDescending(x=>MusterFree(x)).ThenByDescending(x=>x.pop).ThenByDescending(x=>x.age).ThenBy(x=>x.id).FirstOrDefault();
+  // Otherwise the town best able to raise it: one that can now, one not training yet, then the most service to spare, the largest, the oldest.
+  return cities.Where(x=>x.owner==owner&&HomeReason(x,type)=="").OrderBy(x=>MusterReason(x,need)==""?0:1).ThenBy(x=>TownTraining(x)?1:0).ThenByDescending(x=>MusterFree(x)).ThenByDescending(x=>x.pop).ThenByDescending(x=>x.age).ThenBy(x=>x.id).FirstOrDefault();
  }
  public string DeployReason(City c,int type){if(c==null)return "No city to deploy to.";if(IsNaval(type)&&!PlaceAllows(c,UnitBuild(type)))return c.name+" has no port for warships.";return "";}
  public string RaiseReason(int owner,int type,City at){
@@ -136,7 +130,6 @@ public partial class World {
  // Cancelling releases the order's reservations (they are read from the list, so exactly once) and frees a locked formation.
  // Arms already put into it are lost.
  public bool CancelForceOrder(int owner,int id){var list=Orders(owner);var o=list.Find(x=>x.id==id);if(o==null)return false;list.Remove(o);var u=units.Find(x=>x.id==o.unit);if(u!=null)u.refitting=false;return true;}
- public bool MoveForceOrder(int owner,int index,int dir){var list=Orders(owner);int j=index+dir;if(index<0||index>=list.Count||j<0||j>=list.Count)return false;var k=list[index];list[index]=list[j];list[j]=k;return true;}
  public string Redeploy(int owner,int id,City c){var o=Orders(owner).Find(x=>x.id==id);if(o==null||o.kind!=0)return "No such order.";if(c==null||c.owner!=owner)return "Not your city.";var why=o.held?DeployReason(c,o.type):HomeReason(c,o.type);if(why!="")return why;if(!o.held&&c.id!=o.city){why=MusterReason(c,o.service,o);if(why!="")return why;}o.city=c.id;return "";}
  // Disbanding removes the formation; its service and horse support are free at once. Its equipment is not recovered.
  public bool Disband(int owner,Unit u){if(u==null||u.owner!=owner||!Formation(u))return false;var o=OrderFor(u);if(o!=null)Orders(owner).Remove(o);units.Remove(u);DrownStranded();return true;}
@@ -150,10 +143,10 @@ public partial class World {
   foreach(var c in cities)if(c.owner==owner){c.queue.RemoveAll(b=>ForcesRules.Formation(BuildUnit(b)));if(c.build>=0&&ForcesRules.Formation(BuildUnit(c.build))){c.build=NextUnitLine(c);c.production=0;}}
   // Orders whose formation has gone (killed, captured) end; their reservations go with them.
   list.RemoveAll(o=>o.kind!=0&&!units.Any(u=>u.id==o.unit&&u.owner==owner));
-  int arms=ArmsOutput(owner);
-  foreach(var o in list.ToList()){
+  var towns=TrainingLines(owner);var arms=LineArms(PlanArms(owner),towns);var line=list.Select(o=>towns.IndexOf(TrainingTown(owner,o))).ToList();int row=-1;
+  foreach(var o in list.ToList()){row++;
    if(o.held){Deploy(owner,o);continue;}
-   int give=Math.Min(arms,o.cost-o.paid);o.paid+=give;arms-=give;
+   int k=line[row],give=Math.Min(arms[k],o.cost-o.paid);o.paid+=give;arms[k]-=give;
    if(o.paid>=o.cost)Finish(owner,o);
   }
  }

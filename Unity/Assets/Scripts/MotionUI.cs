@@ -96,7 +96,7 @@ public partial class RealmGame {
    // Turn toward the step being taken; a step straight up or down keeps the facing it had.
    {var g=kv.Value;if(g.path.Count>=2){float dx=TileScreen(g.path[1].x,g.path[1].y,tw).x-TileScreen(g.path[0].x,g.path[0].y,tw).x;if(dx<-1&&Mathf.Abs(dx)<tw*3)unitFacingLeft.Add(u.id);else if(dx>1&&Mathf.Abs(dx)<tw*3)unitFacingLeft.Remove(u.id);}}
    if(ship){shipGlide=kv.Value;DrawUnitArt(u,new Rect(at.x-20*s,at.y-36*s,40*s,40*s),1,UnitPicture(u));shipGlide=null;continue;}// her own still picture: the six sailing drawings did not agree and flickered
-   DrawUnitArt(u,new Rect(at.x-20*s,at.y-36*s,40*s,40*s),1,SpeciesSprite(u)!=null?SpeciesWalkFrame(u,kv.Value.walk):WalkFrame(u.type,kv.Value.walk));}
+   DrawUnitArt(u,new Rect(at.x-20*s,at.y-36*s,40*s,40*s),1,SpeciesSprite(u)!=null?SpeciesWalkFrame(u,kv.Value.walk):NewWalkFrame(u,kv.Value.walk)??WalkFrame(u.type,kv.Value.walk));}
   if(world.animals!=null)foreach(var a in world.animals){Glide g;if(!animalGlides.TryGetValue(a.id,out g))continue;Vector2 at;if(!GlidePoint(g,tw,s,out at))continue;
    if(DrawAnimalWalking(a,g,at,tw,s))continue;
    float body=AnimalSize(a.kind,s)/64f;/* the stand-in picture, as it stands (IsoRenderer.cs) */

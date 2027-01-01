@@ -52,8 +52,8 @@ public partial class RealmGame {
    SetupWrite(new Rect(76,282,380,20),serving+" serving · "+reserved+" reserved · "+(short_>0?short_+" OVER":Math.Max(0,free)+" free"),short_>0?new GUIStyle(milSmall){normal={textColor=ForceBad}}:milSmall,11);
    if(r.Contains(m))forcesTip=world.ServiceLimitText(0)+".\nServing: formations on the map. Reserved: approved orders, held until they finish."+(short_>0?"\nOver capacity by "+short_+": costs "+short_*ForcesRules.ShortfallGold+" gold a turn, and orders that add personnel are blocked. Disband or grow your cities to recover.":"");}
   {var r=panels[1];var list=world.ForceOrders(0);SetupCapsFit(493,234,"+"+arms+" a turn",28,340);
-   SetupWrite(new Rect(493,276,340,20),list.Count==0?"Idle: no orders":"Working on: "+OrderTitle(list[0]),milSmall,11);
-   if(r.Contains(m))forcesTip="Arms output each turn:\n"+string.Join("\n",world.ArmsLines(0).Select(l=>"  "+l.Key+"   +"+l.Value).ToArray())+"\nWorkshops, Factories and Barracks add to it; the Empire screen's military priority turns trade into arms while the programme has work.";}
+   SetupWrite(new Rect(493,276,340,20),list.Count==0?"Idle: no orders":world.TrainingLines(0).Count>1?"Training in "+world.TrainingLines(0).Count+" towns at once":"Working on: "+OrderTitle(list[0]),milSmall,11);
+   if(r.Contains(m))forcesTip="Arms output each turn:\n"+string.Join("\n",world.ArmsLines(0).Select(l=>"  "+l.Key+"   +"+l.Value).ToArray())+"\nWorkshops, Factories and Barracks add to it; the Empire screen's military priority turns trade into arms while the programme has work.\nTowns that train work side by side, each with its own smiths and what it makes itself, and share what the other towns make.";}
   {var r=panels[2];int src=world.HorseSources(0);SetupCapsFit(875,234,horses+" / "+support,28,350);
    SetupWrite(new Rect(875,276,355,20),src==0?"No connected horse pasture":src+" source"+(src==1?"":"s")+" x "+ForcesRules.HorsesPerSource+" mounted each",milSmall,11);
    if(r.Contains(m))forcesTip="Each Horses resource with a pasture (farm), joined to your capital by road, or bought by treaty, keeps "+ForcesRules.HorsesPerSource+" mounted formations in the field. Horsemen and Knights use it; a refit from one to the other keeps its slot."+(horses>support?"\nYou have lost support: "+(horses-support)+" mounted formations stay, but no more can be raised.":"");}
@@ -111,11 +111,11 @@ public partial class RealmGame {
   var types=Enumerable.Range(0,World.UnitNames.Length).Where(t=>ForcesRules.Formation(t)&&world.FormationKnown(0,t)&&!world.IsObsolete(0,t)).ToList();
   var view=new Rect(588,448,494,430);const float Card=112;bool scroll=types.Count*Card>view.height;
   forcesRaiseScroll=GUI.BeginScrollView(view,forcesRaiseScroll,new Rect(0,0,view.width-(scroll?18:0),Math.Max(view.height,types.Count*Card)));
-  int arms=world.ArmsOutput(0);
+  int arms=world.ArmsOutput(0);var plan=world.PlanArms(0);
   for(int i=0;i<types.Count;i++){int t=types[i];var r=new Rect(2,i*Card+2,view.width-(scroll?22:4),Card-8);MilFrame(r);var at=world.DeployCity(0,t);string why=world.RaiseReason(0,t,at);
    GUI.DrawTexture(new Rect(r.x+8,r.y+10,52,52),people[t],ScaleMode.ScaleToFit,true);
    SetupWrite(new Rect(r.x+72,r.y+6,r.width-210,22),world.UnitNameFor(0,t)+"  ·  "+FormationRole(t),milText,11);
-   int cost=world.ArmsPrice(at,0,t);bool lacks=world.LacksSecond(0,t);string second=World.UnitResource2[t]>0?World.ResourceNames[World.UnitResource2[t]]:"";int list=world.ForceOrders(0).Sum(o=>Math.Max(0,o.cost-o.paid));int turns=arms>0?(list+cost+arms-1)/arms:-1;
+   int cost=world.ArmsPrice(at,0,t);bool lacks=world.LacksSecond(0,t);string second=World.UnitResource2[t]>0?World.ResourceNames[World.UnitResource2[t]]:"";int turns=at!=null?world.TurnsIfRaised(0,plan,at,t,cost):-1;
    SetupWrite(new Rect(r.x+72,r.y+29,r.width-210,20),"Attack "+(world.Learned(0,t)?(World.Attack[t]-World.CopyAttackLoss)+" (learned)":""+(World.Attack[t]+world.KingdomEdge(0,t,0)))+" · Defence "+(World.Defence[t]+world.KingdomEdge(0,t,1))+" · Moves "+world.MaxMoves(new Unit{owner=0,type=t,id=-1}),milSmall,11);
    SetupWrite(new Rect(r.x+72,r.y+51,r.width-80,20),ForcesRules.Service[t]+" service · "+cost+" arms"+(lacks?" (no "+second+")":"")+" · upkeep "+World.Upkeep[t]+(ForcesRules.Mounted(t)?" · 1 horse":t==World.StagRiderUnit?" · 1 stag herd":t==World.WolfRiderUnit?" · 1 wolf pack":"")+" · "+(turns>0?"~"+turns+" turns":"no arms output"),milSmall,11);
    if(why!="")SetupWrite(new Rect(r.x+72,r.y+72,r.width-80,30),why,new GUIStyle(milRed){fontSize=15},10);
@@ -124,7 +124,7 @@ public partial class RealmGame {
    if(why=="")TutMark("mil:raise",new Rect(r.xMax-127,r.y+6,115,33),view.position-forcesRaiseScroll,view);
    if(MilButton(new Rect(r.xMax-127,r.y+6,115,33),"Raise",false)){var res=world.Raise(0,t,at);status=res==""?world.UnitNameFor(0,t)+" ordered for "+at.name+": "+ForcesRules.Service[t]+" service reserved now; upkeep starts when it stands on the map.":res;}
    GUI.enabled=w;
-   if(r.Contains(Event.current.mousePosition))forcesTip=world.UnitNameFor(0,t)+" ("+FormationRole(t)+")."+(world.KingdomLine(0,t)!=""?"\nYour kingdom's own: "+world.KingdomUnitOf(0,t).Text:"")+"\nPersonnel: "+ForcesRules.Service[t]+" service point"+(ForcesRules.Service[t]==1?"":"s")+", reserved when you approve.\nEquipment: "+cost+" arms from national output (+"+arms+" a turn), after the orders above it.\nUpkeep: about "+(World.Upkeep[t]+1)/2+"-"+World.Upkeep[t]+" gold a turn (less at home) from the turn it is deployed; national income "+(world.BudgetDetail(0).Net>=0?"+":"")+world.BudgetDetail(0).Net+" now, about "+(world.BudgetDetail(0).Net-(World.Upkeep[t]+1)/2)+" after."+(ForcesRules.Mounted(t)?"\nHorse support: 1 slot while it serves.":"")+(second!=""?"\nSecond material: "+second+(lacks?" is not connected, so it costs half as much again in arms.":" is connected."):"")+"\n"+string.Join("\n",World.CardWords(t).Select(x=>World.CardWordText(x,t)))+(why!=""?"\n"+why:"");
+   if(r.Contains(Event.current.mousePosition))forcesTip=world.UnitNameFor(0,t)+" ("+FormationRole(t)+")."+(world.KingdomLine(0,t)!=""?"\nYour kingdom's own: "+world.KingdomUnitOf(0,t).Text:"")+"\nPersonnel: "+ForcesRules.Service[t]+" service point"+(ForcesRules.Service[t]==1?"":"s")+", reserved when you approve.\nEquipment: "+cost+" arms. Towns train at the same time; within one town, one after another"+(at!=null&&world.TownTraining(at)?" ("+at.name+" is already training)":"")+".\nUpkeep: about "+(World.Upkeep[t]+1)/2+"-"+World.Upkeep[t]+" gold a turn (less at home) from the turn it is deployed; national income "+(world.BudgetDetail(0).Net>=0?"+":"")+world.BudgetDetail(0).Net+" now, about "+(world.BudgetDetail(0).Net-(World.Upkeep[t]+1)/2)+" after."+(ForcesRules.Mounted(t)?"\nHorse support: 1 slot while it serves.":"")+(second!=""?"\nSecond material: "+second+(lacks?" is not connected, so it costs half as much again in arms.":" is connected."):"")+"\n"+string.Join("\n",World.CardWords(t).Select(x=>World.CardWordText(x,t)))+(why!=""?"\n"+why:"");
   }
   GUI.EndScrollView();
  }
@@ -136,18 +136,20 @@ public partial class RealmGame {
   var view=new Rect(1112,top,510,878-top);const float Row=90;bool scroll=list.Count*Row>view.height;
   forcesOrderScroll=GUI.BeginScrollView(view,forcesOrderScroll,new Rect(0,0,view.width-(scroll?18:0),Math.Max(view.height,list.Count*Row)));
   float rw=view.width-(scroll?22:8);
-  for(int i=0;i<list.Count;i++){var o=list[i];float y=i*Row;
-   if(i<list.Count-1)Line(new Rect(4,y+Row-3,rw-4,1.2f),new Color(.62f,.48f,.27f,.8f));
-   SetupWrite(new Rect(15,y+6,rw-120,22),(i==0?"TOP PRIORITY  ":(i+1)+".  ")+OrderTitle(o),milText,11);
-   var city=world.cities.Find(c=>c.id==o.city);
+  // By town: each town's orders together, the one being trained first (owner, 1 Jan 2027: TownTraining.cs).
+  var towns=world.TrainingLines(0);var lineArms=World.LineArms(world.PlanArms(0),towns);var rows=Enumerable.Range(0,list.Count).OrderBy(x=>towns.IndexOf(world.TrainingTown(0,list[x]))).ToList();
+  for(int row=0;row<rows.Count;row++){int i=rows[row];var o=list[i];float y=row*Row;int line=towns.IndexOf(world.TrainingTown(0,o));int place=0;for(int p=row-1;p>=0&&line>=0&&towns.IndexOf(world.TrainingTown(0,list[rows[p]]))==line;p--)place++;
+   if(row<list.Count-1)Line(new Rect(4,y+Row-3,rw-4,1.2f),new Color(.62f,.48f,.27f,.8f));
+   SetupWrite(new Rect(15,y+6,rw-120,22),(line<0?"READY  ":place==0?"NOW  ":(place+1)+".  ")+OrderTitle(o),milText,11);
+   var city=world.cities.Find(c=>c.id==(o.kind==0?o.city:world.TrainingTown(0,o)));
    {var bar=new Rect(15,y+33,353,10);Line(bar,new Color(.02f,.03f,.07f));Line(new Rect(bar.x,bar.y,bar.width*Mathf.Clamp01(o.paid/(float)Math.Max(1,o.cost)),bar.height),o.kind==0?new Color(.97f,.62f,.3f):new Color(.55f,.62f,.85f));}
    string when=o.held?"Ready: held until "+(city==null||city.owner!=0?"you choose a city":city.name+" has room"):turns[i]>0?(turns[i]==1?"next turn":"in "+turns[i]+" turns"):"stopped (no arms output)";
-   SetupWrite(new Rect(15,y+49,280,20),o.paid+" / "+o.cost+" arms · "+when,o.held?new GUIStyle(milSmall){normal={textColor=ForceBad}}:milSmall,11);
-   SetupWrite(new Rect(15,y+69,280,20),(o.kind==0?"from "+(city!=null?city.name:"?"):"")+(o.service>0?" · "+o.service+" service reserved":"")+(o.horses>0?" · 1 horse":""),milSmall,11);
+   SetupWrite(new Rect(15,y+49,280,20),o.paid+" / "+o.cost+" arms · "+(line<0?"":place==0?"+"+lineArms[line]+" a turn · ":"waits its turn · ")+when,o.held?new GUIStyle(milSmall){normal={textColor=ForceBad}}:milSmall,11);
+   SetupWrite(new Rect(15,y+69,280,20),(o.kind==0?"from ":"in ")+(city!=null?city.name:"?")+(o.service>0?" · "+o.service+" service reserved":"")+(o.horses>0?" · 1 horse":""),milSmall,11);
    bool w=GUI.enabled;
    if(o.kind==0&&MilButton(new Rect(300,y+57,85,27),"Town",false,true)){forcesTownPick=o.id;forcesTownScroll=Vector2.zero;}
-   GUI.enabled=w&&i>0;if(MilGlyph(new Rect(388,y+7,26,24),0))world.MoveForceOrder(0,i,-1);
-   GUI.enabled=w&&i<list.Count-1;if(MilGlyph(new Rect(420,y+7,26,24),1))world.MoveForceOrder(0,i,1);
+   GUI.enabled=w&&world.SameTownOrder(0,i,-1)>=0;if(MilGlyph(new Rect(388,y+7,26,24),0))world.MoveForceOrder(0,i,-1);
+   GUI.enabled=w&&world.SameTownOrder(0,i,1)>=0;if(MilGlyph(new Rect(420,y+7,26,24),1))world.MoveForceOrder(0,i,1);
    GUI.enabled=w;if(MilGlyph(new Rect(453,y+7,26,24),2)){var cancel=o;Ask("Cancel "+OrderTitle(cancel)+"? Its "+cancel.service+" reserved service"+(cancel.horses>0?" and horse support are":" is")+" released. The "+cancel.paid+" arms already spent on it are lost.",()=>{world.CancelForceOrder(0,cancel.id);status="Order cancelled.";});}
   }
   GUI.EndScrollView();
@@ -160,14 +162,15 @@ public partial class RealmGame {
   int type=o!=null?o.type:MusterRules.LevyType,need=ForcesRules.Service[type];var n=world.nations[0];
   SetupWrite(new Rect(box.x+28,box.y+18,box.width-56,30),o!=null?"Which town raises the "+world.UnitNameFor(0,type)+"?":"Which town raises your land formations?",new GUIStyle(milText){fontSize=24},12);
   SetupWrite(new Rect(box.x+28,box.y+54,box.width-56,48),"A town supplies 1 service, +1 for every two citizens, +1 once established ("+MusterRules.EstablishedAge+" turns), +1 with a Barracks. Its soldiers stay on its count wherever they march; more than one service for every "+(n.mobilised?MusterRules.BorneMobilised:MusterRules.BornePeace)+" citizens costs it content citizens.",new GUIStyle(setText){fontSize=17,wordWrap=true},11);
-  var towns=world.MusterTowns(0,type);var view=new Rect(box.x+20,box.y+112,box.width-40,box.height-180);const float Row=85;bool scroll=towns.Count*Row>view.height;
+  var towns=world.MusterTowns(0,type);var view=new Rect(box.x+20,box.y+112,box.width-40,box.height-180);const float Row=112;bool scroll=towns.Count*Row>view.height;
   forcesTownScroll=GUI.BeginScrollView(view,forcesTownScroll,new Rect(0,0,view.width-(scroll?18:0),Math.Max(view.height,towns.Count*Row)));float rw=view.width-(scroll?22:4);City chosen=null;
   for(int i=0;i<towns.Count;i++){var c=towns[i];var r=new Rect(2,i*Row+2,rw-2,Row-8);bool here=o!=null?o.city==c.id:world.DeployCity(0,type)==c;MilFrame(r,here);
    string why=o!=null&&o.held?world.DeployReason(c,type):world.TownRaiseReason(c,type,o);int spare=world.MusterFree(c)+(o!=null&&o.city==c.id?o.service:0);
    SetupWrite(new Rect(r.x+14,r.y+6,330,24),c.name+(n.capital==c.id?"  (capital)":""),milText,11);
    SetupWrite(new Rect(r.x+14,r.y+36,330,22),"Size "+c.pop+" · "+(world.Established(c)?"established":c.age+" turns old")+(world.HasBuilding(c,32)?" · Barracks":"")+(World.TakesHomeWord(type)&&world.TownWord(c)>=World.WordHighland?" · raises "+World.HomeWordNames[world.TownWord(c)]:""),milSmall,9);
+   SetupWrite(new Rect(r.x+14,r.y+66,rw-40,26),TownGuardLine(c),!world.Guarded(c)?new GUIStyle(milRed){fontSize=16}:milSmall,10);/* owner, 1 Jan 2027: TownGuard.cs */
    int lost=o!=null&&o.city==c.id?0:world.ConscriptionAfter(c,need)+world.ConscriptionContent(c);
-   if(why=="")SetupWrite(new Rect(r.x+356,r.y+6,rw-520,56),"Can spare "+spare+" of its "+world.MusterOf(c)+" service ("+world.HomeServing(c)+" serving)"+(lost>0?". Raising here costs it "+lost+" content citizen"+(lost==1?"":"s")+".":"."),new GUIStyle(lost>0?milRed:milSmall){fontSize=16,wordWrap=true},10);
+   if(why=="")SetupWrite(new Rect(r.x+356,r.y+6,rw-520,56),(world.TownTraining(c)?"Already training: this one waits its turn there. ":"")+"Can spare "+spare+" of its "+world.MusterOf(c)+" service ("+world.HomeServing(c)+" serving)"+(lost>0?". Raising here costs it "+lost+" content citizen"+(lost==1?"":"s")+".":"."),new GUIStyle(lost>0?milRed:milSmall){fontSize=16,wordWrap=true},10);
    else SetupWrite(new Rect(r.x+356,r.y+6,rw-520,56),why,new GUIStyle(milRed){fontSize=15,wordWrap=true},10);
    bool w=GUI.enabled;GUI.enabled=w&&why==""&&!(o!=null&&o.city==c.id);if(MilButton(new Rect(r.xMax-150,r.y+14,136,36),here?"Chosen":"Choose",!here))chosen=c;GUI.enabled=w;}
   GUI.EndScrollView();

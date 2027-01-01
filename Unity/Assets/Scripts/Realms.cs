@@ -68,7 +68,7 @@ public partial class World {
  public bool GateOpen(Tile t){if(t==null||t.gateLink<=0)return false;if(GateSteady(t))return true;return CycleOpen(FindState(t));}
  // Open for good, as against open for this part of its cycle (DimensionGates.cs).
  public bool GateSteady(Tile t){if(t==null||t.gateLink<=0)return false;if(!gatesLocked)return true;return openedGates!=null&&openedGates.Contains(GatePair(t));}
- public bool OpenGate(Tile t,string how="",int opener=-1){if(t==null||t.gateLink<=0||GateSteady(t))return false;if(openedGates==null)openedGates=new List<int>();openedGates.Add(GatePair(t));var twin=GateTwin(t);int r=t.realm>0?t.realm:twin!=null?twin.realm:0;NoteEvent((how!=""?how+" ":"")+"An ancient gateway has opened: the "+LandmarkName(t)+" to the "+RealmNames[r]+".",twin!=null&&!Visible(t.x,t.y)?twin:t,opener);if(GateCells().Count>0&&openedGates.Count>=GateCells().Count)gatesLocked=false;return true;}
+ public bool OpenGate(Tile t,string how="",int opener=-1){if(t==null||t.gateLink<=0||GateSteady(t))return false;if(openedGates==null)openedGates=new List<int>();openedGates.Add(GatePair(t));realmAwakeTurn=-1;/* the world beyond is within reach from now on */var twin=GateTwin(t);int r=t.realm>0?t.realm:twin!=null?twin.realm:0;NoteEvent((how!=""?how+" ":"")+"An ancient gateway has opened: the "+LandmarkName(t)+" to the "+RealmNames[r]+".",twin!=null&&!Visible(t.x,t.y)?twin:t,opener);if(GateCells().Count>0&&openedGates.Count>=GateCells().Count)gatesLocked=false;return true;}
  // How gateways open (owner request, 8 Nov 2026: "by both"):
  //  - Knowledge: the first home civilisation to learn a world's key technology breaks the seals of every gateway to that world.
  //  - A wonder: the Gatekeeper's Key (Mysticism), built in a city within 10 tiles of a sealed gateway, opens the nearest one.
@@ -176,7 +176,7 @@ public partial class World {
   EnsureFlags();
  }
  // Behind different locked gates: no sight or contact can pass between them, so nothing need check.
- public bool SealedApart(int a,int b){return gatesLocked&&HomeRealm(a)!=HomeRealm(b);}
+ public bool SealedApart(int a,int b){return gatesLocked&&HomeRealm(a)!=HomeRealm(b)&&(ShutAway(a)||ShutAway(b));}
  public bool IsNativeNation(int owner){return owner>=0&&owner<civCount&&CivilisationCatalog.IsNative(nations[owner].civ)&&!nations[owner].homeBorn;}
  // A land unit that enters a gateway it knows of is carried to the twin gateway (or the nearest free tile beside it).
  void GatewayTravel(Unit u){

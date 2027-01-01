@@ -44,7 +44,7 @@ public partial class World {
  // A city handed over at the peace table: the people stay, its work under way is lost, and it settles in over 2 turns.
  public void CedeCity(City c,int to){
   if(c==null||c.owner==to||to<0||to>=civCount)return;int from=c.owner;LoseProjectCity(c);c.owner=to;c.occupation=2;NormaliseSpecialists(c);
-  c.queue.Clear();c.build=-1;c.production=0;c.buildingQueue.Clear();c.buildingProject=-1;c.buildingProduction=0;c.locked=null;
+  c.queue.Clear();c.build=-1;c.production=0;c.buildingQueue.Clear();c.buildingProject=-1;c.buildingProduction=0;c.locked=null;c.paidFor=-1;c.paidGold=c.paidTimber=c.paidStone=0;c.unitMatFor=0;c.unitTimber=c.unitStone=0;/* what the old owner paid is not the new owner's to take back */
   claims.RemoveAll(x=>x.city==c.id);RebuildTerritory();networks=null;
   DiplomacyEvent(from,to,c.name+" handed over to "+NationName(to)+" at the peace table.");if(from==0||to==0)Note(c.name+" now belongs to "+NationName(to)+".");}
  public string PeaceTermsText(DiplomaticOffer o){

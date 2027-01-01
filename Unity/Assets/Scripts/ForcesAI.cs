@@ -13,6 +13,8 @@ public partial class World {
   if(!nationalForces||owner==0)return;var n=nations[owner];var list=Orders(owner);bool war=AtWarWithAnyone(owner);
   // Orders it can no longer deploy or afford in personnel are given up (they would sit in the programme for ever).
   list.RemoveAll(o=>o.kind==0&&!o.held&&o.paid==0&&!FormationKnown(owner,o.type));
+  // A finished warship with no port left to lie in is given up too: it would hold a place in the programme for ever.
+  list.RemoveAll(o=>o.held&&IsNaval(o.type)&&!cities.Any(c=>c.owner==owner&&DeployReason(c,o.type)==""));
   int want=SoldierLimit(owner)+(Wits(owner)?Math.Min(3,PressedTowns(owner)):0)-SoldierCount(owner)-list.Count(o=>o.kind==0&&!IsNaval(o.type));
   if(war&&!n.mobilised&&want>0&&ServiceRoom(owner)<2)SetMobilised(owner,true);
   else if(!war&&n.mobilised)SetMobilised(owner,false);
@@ -41,7 +43,7 @@ public partial class World {
   foreach(var c in cities){if(c.owner!=owner||!CanDeployAt(c,type)||HomeReason(c,type)!=""||!levy&&MusterReason(c,need)!="")continue;foreach(var u in units){if(Power[u.type]==0||u.owner==owner||!AtWar(owner,u.owner)||!VisibleTo(owner,u.x,u.y))continue;int d=Distance(u.x,u.y,c.x,c.y);if(d<least){least=d;best=c;}}}
   if(least<=8)return best;
   // No danger near: the town that can give them at the least cost to its mood, then the most service to spare.
-  return cities.Where(c=>c.owner==owner&&CanDeployAt(c,type)&&HomeReason(c,type)==""&&MusterReason(c,need)=="").OrderBy(c=>ConscriptionAfter(c,need)).ThenByDescending(c=>MusterFree(c)).ThenBy(c=>c.id).FirstOrDefault()??DeployCity(owner,type);
+  return cities.Where(c=>c.owner==owner&&CanDeployAt(c,type)&&HomeReason(c,type)==""&&MusterReason(c,need)=="").OrderBy(c=>ConscriptionAfter(c,need)).ThenBy(c=>TownTraining(c)?1:0).ThenByDescending(c=>MusterFree(c)).ThenBy(c=>c.id).FirstOrDefault()??DeployCity(owner,type);
  }
 }
 }

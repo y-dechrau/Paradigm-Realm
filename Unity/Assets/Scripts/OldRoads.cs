@@ -33,7 +33,8 @@ public partial class World {
    // Whole pieces with worn-away stretches between them; the first is never short.
    int left=5+r.Next(4),gap=0,put=0;var piece=new List<Tile>();Action end=()=>{if(piece.Count>1)foreach(var p in piece){p.oldWay|=1<<bestAxis;put++;}piece.Clear();};
    foreach(var t in best){if(put+piece.Count>=room)break;if(gap>0){gap--;continue;}if(!OldRoadBed(t)){end();continue;}piece.Add(t);if(--left<=0){end();gap=1+r.Next(3);left=3+r.Next(6);}}
-   end();if(put==0)continue;room-=put;laid++;axisUsed[bestAxis]++;}}
+   end();if(put==0)continue;room-=put;laid++;axisUsed[bestAxis]++;}
+  ClearOldRoadResources(turn>1);/* OldRoadClear.cs */}
  // Another highway within three tiles: none run side by side, cross or make triangles, which would look like the grid.
  bool OldRoadNear(Tile t){for(int dj=-3;dj<=3;dj++)for(int di=-3;di<=3;di++){var n=StepIn(t.x,t.y,di,dj,3);if(n!=null&&n.oldWay!=0)return true;}return false;}
  // Whether the highway of a tile is to be seen there: known is the tile as the player knows it. A field or a hill's change hides it.

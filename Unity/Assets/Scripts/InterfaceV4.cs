@@ -333,7 +333,7 @@ namespace ParadigmRealm
             scroll=GUI.BeginScrollView(new Rect(area.x+8,area.y+130,area.width-16,area.height-140),scroll,new Rect(0,0,area.width-34,options.Length*67+4));
             for(int i=0;i<options.Length;i++){
                 int project=options[i];float y=i*67;if(building)DrawBuildingIcon(new Rect(2,y+3,30,30),project);
-                if(!building)GUI.DrawTexture(new Rect(4,y+5,26,26),people[World.BuildUnit(project)]);
+                if(!building)GUI.DrawTexture(new Rect(4,y+5,26,26),UnitCardArt(World.BuildUnit(project)));
                 var r=new Rect(37,y,area.width-78,32);string reason=world.BuildReason(c,project);bool enabled=GUI.enabled;bool ordered=building&&(current==project||queue.Contains(project));
                 // A building already chosen is greyed out until it is built; right-clicking it still cancels it (owner request).
                 if(ordered&&e.type==EventType.MouseDown&&e.button==1&&!e.control&&r.Contains(e.mousePosition)&&world.result==""){world.CancelProject(c,project);status="Cancelled "+world.BuildNameFor(c,project)+".";e.Use();GUIUtility.ExitGUI();}

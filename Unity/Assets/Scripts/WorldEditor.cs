@@ -45,7 +45,7 @@ public partial class RealmGame {
   if(edTab==1&&t.oldSite>0&&!edErase&&edLand>=1){edSay=World.OldSiteBlocks;return;}
   if(edTab==1){
    if(edLand==0){t.terrain=edTerrain;t.woods=0;if(World.WetForChecks(edTerrain)){t.road=t.farm=t.mine=t.fort=false;t.oldWay=0;}if(t.oldSite>0&&World.WetForChecks(edTerrain)!=(t.oldSite==OldWorld.Sunken)){t.ruin=t.oldDepths=false;t.oldSite=0;}}
-   else if(edLand==1)t.resource=edErase?0:edResource;
+   else if(edLand==1){if(!edErase&&t.oldWay!=0){edSay="An ancient highway lies here: no resource can stand on it.";return;}t.resource=edErase?0:edResource;}
    else if(edLand==2){if(!edErase&&world.OldRoadHere(t)){edSay=world.OldRoadTaken(0);return;}t.road=!edErase;t.highway=0;}else if(edLand==3){t.farm=!edErase;if(t.farm)t.mine=false;}else if(edLand==4){t.mine=!edErase;if(t.mine)t.farm=false;}else t.fort=!edErase;
    edChanged=true;world.EndVisibilityCache();ClearIso();}
   else if(edTab==2){

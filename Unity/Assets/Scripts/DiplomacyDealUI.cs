@@ -13,14 +13,14 @@ public partial class RealmGame {
  bool dealGivePassage,dealAskPassage;int dealGiveGate,dealAskGate;
  int councilView,councilPage;Vector2 councilListScroll;string councilHover;string councilConfirm;Action councilConfirmDo;bool historyAll=true;
  static readonly Color DealChanged=new Color(1f,.84f,.4f);
- void ResetDealTable(){giveGold=askGold=givePerTurn=askPerTurn="0";giveResource=askResource=0;dealGivePassage=dealAskPassage=false;dealGiveGate=dealAskGate=0;}
+ void ResetDealTable(){giveGold=askGold=givePerTurn=askPerTurn="0";giveResource=askResource=0;dealGivePassage=dealAskPassage=false;dealGiveGate=dealAskGate=0;dealGiveWay=new List<int>();dealGoal=-1;dealAskKey=null;}
  // The deal table in the audience. Returns the y below it.
  float DrawDealTable(int partner,float left,float y,float wide2,bool war,bool enabled,Color navy,Color teal,Rect side){
   // A counteroffer from this ruler lies on the table first.
   var counter=war?null:world.offers.Find(o=>o.from==partner&&o.to==0&&o.status==0&&o.counterOf>0&&o.expires>world.turn);
   if(counter!=null)y=DrawCounterOffer(partner,counter,left,y,wide2,enabled,navy,teal);
   var mine=war?new List<Tile>():world.KnownGatesOf(0,partner);var theirs=war?new List<Tile>():world.KnownGatesOf(partner,0);
-  float colW=(wide2-12)/2,colH=war?150:182+(mine.Count+theirs.Count>0?34:0);
+  float wayH=!war&&(dealGivePassage||dealAskPassage)?34:0;float colW=(wide2-12)/2,colH=war?150:182+wayH+(mine.Count+theirs.Count>0?34:0);
   for(int s=0;s<2;s++){
    var col=new Rect(left+s*(colW+12),y,colW,colH);DipPanel(col,.9f);GUI.Label(new Rect(col.x,col.y+4,col.width,20),s==0?"WE OFFER":"WE ASK",dipCaps);
    DrawIcon(PixelArt.IconGold,new Rect(col.x+8,col.y+32,22,22));GUI.Label(new Rect(col.x+32,col.y+30,60,24),"Gold",dipRow);
@@ -35,15 +35,16 @@ public partial class RealmGame {
     bool was=GUI.enabled;GUI.enabled=was&&!open;
     if(FitDipButton(pr,(on?"✓ ":"+ ")+(s==0?"Passage through our land":"Passage through their land"),on?teal:navy)){if(s==0)dealGivePassage=!on;else dealAskPassage=!on;}
     GUI.enabled=was;if(pr.Contains(Event.current.mousePosition))Tip(pr,open?"Open borders already allow it.":(s==0?world.NationName(partner)+"'s units may cross all your land":"Your units may cross all "+world.NationName(partner)+"'s land")+" for the length of the deal. Units still inside when it ends are escorted to the border.");}
+   if(s==0?dealGivePassage:dealAskPassage)DealWayRow(new Rect(col.x+8,col.y+180,col.width-16,28),s,partner,navy);
    var gates=s==0?mine:theirs;
    if(gates.Count>0){var names=new[]{"No gateway"}.Concat(gates.Select(g=>"Use of "+world.GateLabel(g.y*world.Width+g.x+1))).ToArray();int pick=Mathf.Clamp(s==0?dealGiveGate:dealAskGate,0,gates.Count);
-    pick=Dropdown(new Rect(col.x+8,col.y+180,col.width-16,26),s==0?"givegate":"askgate",pick,names);if(s==0)dealGiveGate=pick;else dealAskGate=pick;}
+    pick=Dropdown(new Rect(col.x+8,col.y+180+wayH,col.width-16,26),s==0?"givegate":"askgate",pick,names);if(s==0)dealGiveGate=pick;else dealAskGate=pick;}
   }
   y+=colH+8;
   var offer=new DiplomaticOffer{from=0,to=partner,kind=war?TreatyKind.Peace:TreatyKind.Trade,duration=new[]{10,15,30}[diplomacyDuration],giveGold=DealNumber(giveGold,10000),askGold=DealNumber(askGold,10000),givePerTurn=DealNumber(givePerTurn,20),askPerTurn=DealNumber(askPerTurn,20),giveResource=giveResource,askResource=askResource};
-  if(!war){offer.givePassage=dealGivePassage;offer.askPassage=dealAskPassage;if(dealGiveGate>0&&dealGiveGate<=mine.Count&&!dealGivePassage){var g=mine[dealGiveGate-1];offer.giveGate=g.y*world.Width+g.x+1;}if(dealAskGate>0&&dealAskGate<=theirs.Count&&!dealAskPassage){var g=theirs[dealAskGate-1];offer.askGate=g.y*world.Width+g.x+1;}}
+  if(!war){offer.givePassage=dealGivePassage;offer.askPassage=dealAskPassage;if(dealGivePassage&&dealGiveWay.Count>0)offer.giveRoute=new List<int>(dealGiveWay);if(dealAskPassage){TheirWayNow(partner);if(dealAskWay.Count>0)offer.askRoute=new List<int>(dealAskWay);}if(dealGiveGate>0&&dealGiveGate<=mine.Count&&!dealGivePassage){var g=mine[dealGiveGate-1];offer.giveGate=g.y*world.Width+g.x+1;}if(dealAskGate>0&&dealAskGate<=theirs.Count&&!dealAskPassage){var g=theirs[dealAskGate-1];offer.askGate=g.y*world.Width+g.x+1;}}
   if(war)y=DrawPeaceTerms(partner,side,y,offer);
-  string problem=world.OfferProblem(offer);int will=problem==""?world.OfferWillingness(offer):-1;
+  string problem=world.OfferProblem(offer);if(problem==""&&!war&&dealAskPassage&&!dealAskOk)problem=dealAskWhy;int will=problem==""?world.OfferWillingness(offer):-1;
   // The agreement in plain English, then the ruler's likely answer in words.
   if(!war&&problem==""){var sum=new GUIStyle(dipRow){fontSize=13,wordWrap=true};string text=world.DealSummary(offer);float h=sum.CalcHeight(new GUIContent(text),wide2-16)+10;var box=new Rect(left,y,wide2,h);Fill(box,new Color(.04f,.06f,.12f,.9f));Fill(new Rect(box.x,box.y,2,box.height),CourtGold);GUI.Label(new Rect(box.x+10,box.y+5,box.width-16,h-10),text,sum);y+=h+6;}
   {string verdictText=problem!=""?problem:war?world.OfferAssessment(offer):(will>=0?"They would accept. ":"They would refuse. ")+world.AnswerReasons(offer);var vs=new GUIStyle(dipRow){fontSize=13,wordWrap=true};float vh=Mathf.Max(22,vs.CalcHeight(new GUIContent(verdictText),wide2));
@@ -77,7 +78,7 @@ public partial class RealmGame {
   if(DipButton(br,"Accept",teal)){bool ok=world.RespondToOffer(c.id,true);status=ok?"Agreed: "+world.TermsText(c)+".":"It could not be agreed: "+c.answer;if(ok){customDeal=false;ResetDealTable();dipReply=world.LeaderReply(partner,c,true);dipReplyPartner=partner;}GUIUtility.ExitGUI();}
   if(DipButton(new Rect(br.x+bw+8,br.y,bw,30),"Amend",navy)){
    // Their terms are loaded into the table as your own next proposal.
-   giveGold=c.askGold.ToString();askGold=c.giveGold.ToString();givePerTurn=c.askPerTurn.ToString();askPerTurn=c.givePerTurn.ToString();giveResource=c.askResource;askResource=c.giveResource;dealGivePassage=c.askPassage;dealAskPassage=c.givePassage;
+   giveGold=c.askGold.ToString();askGold=c.giveGold.ToString();givePerTurn=c.askPerTurn.ToString();askPerTurn=c.givePerTurn.ToString();giveResource=c.askResource;askResource=c.giveResource;dealGivePassage=c.askPassage;dealAskPassage=c.givePassage;dealGiveWay=c.askRoute==null?new List<int>():new List<int>(c.askRoute);
    var mine=world.KnownGatesOf(0,partner);var theirs=world.KnownGatesOf(partner,0);dealGiveGate=c.askGate>0?mine.FindIndex(t=>t.y*world.Width+t.x+1==c.askGate)+1:0;dealAskGate=c.giveGate>0?theirs.FindIndex(t=>t.y*world.Width+t.x+1==c.giveGate)+1:0;
    diplomacyDuration=c.duration<=10?0:c.duration<=15?1:2;world.RespondToOffer(c.id,false,true);status="Their terms are on the table. Change what you wish and propose again.";GUIUtility.ExitGUI();}
   if(DipButton(new Rect(br.x+2*(bw+8),br.y,bw,30),"Decline",navy)){world.RespondToOffer(c.id,false);status="Counteroffer declined ("+World.DeclineCost(c)+" opinion).";GUIUtility.ExitGUI();}
@@ -130,8 +131,9 @@ public partial class RealmGame {
   var heights=new List<float>();float w=area.width-30;
   foreach(int o in known){int who=o;
    foreach(var g in world.AgreementsBetween(0,o).Where(world.AgreementActive)){var deal=g;string t=world.AgreementText(deal)+(deal.price>0?" Paid at signing: "+deal.price+" gold.":"")+" When it ends, units inside are escorted to the border.";
-    heights.Add(text.CalcHeight(new GUIContent(t),w-250)+34);rows.Add(r=>{GUI.Label(new Rect(r.x+8,r.y+2,w-250,22),(deal.gate>0?"GATE TRANSIT":"PASSAGE")+"  ·  "+world.NationName(who).ToUpperInvariant(),head);GUI.Label(new Rect(r.x+8,r.y+24,w-250,r.height-26),t,text);
+    heights.Add(Mathf.Max(text.CalcHeight(new GUIContent(t),w-250)+34,World.HasWay(deal.route)?76:0));rows.Add(r=>{GUI.Label(new Rect(r.x+8,r.y+2,w-250,22),(deal.gate>0?"GATE TRANSIT":"PASSAGE")+"  ·  "+world.NationName(who).ToUpperInvariant(),head);GUI.Label(new Rect(r.x+8,r.y+24,w-250,r.height-26),t,text);
      bool willing=world.WouldAgreeToCancel(deal,0);
+     if(World.HasWay(deal.route)&&CourtButton(new Rect(r.xMax-236,r.y+38,230,28),"","Show the way on the map",CourtNavy)){StartWay(WayShow,deal.host,deal.guest,deal.route);GUIUtility.ExitGUI();}
      if(CourtButton(new Rect(r.xMax-236,r.y+6,112,28),"","Audience",CourtNavy)){OpenCourt(who);GUIUtility.ExitGUI();}
      if(CourtButton(new Rect(r.xMax-118,r.y+6,112,28),"","End early",CourtNavy)){AskCouncil(willing?"End this agreement now, by mutual consent? "+world.NationName(who)+" agrees to release you. No one is blamed; nothing is refunded."+(deal.guest==0?" Your units inside their land will be escorted to the border.":""):world.NationName(who)+" will not release you. Going back on it anyway is a broken word: they will remember it for a long time and trust your promises less."+(deal.host==0?" Their units inside your land will be escorted out.":""),()=>{string why=willing?world.CancelByAgreement(deal.id,0):world.BreakAgreement(deal.id,0);status=why==""?(willing?"Agreement ended by mutual consent.":"You went back on the agreement."):why;});}});}
    foreach(var c in world.contracts.Where(c=>c.from==0&&c.to==o||c.from==o&&c.to==0)){var con=c;bool mine=con.from==0;var give=new List<string>();var get=new List<string>();

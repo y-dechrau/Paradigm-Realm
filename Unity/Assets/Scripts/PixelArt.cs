@@ -2088,7 +2088,7 @@ namespace ParadigmRealm
         // The supplied 128 x 128 unit pictures are never changed on disk. As the game loads, a copy is reduced to a crisp
         // 64 x 64 sprite (area-averaged, hard alpha), given a rim light on edges facing the top-left light, shade on edges
         // facing away, and a dark outline, so units read as solid 16-bit figures. src is top-down 0xAARRGGBB.
-        public static PixelCanvas UnitSprite(uint[] src,int sw,int sh,int Out=64)
+        public static PixelCanvas UnitSprite(uint[] src,int sw,int sh,int Out=64,int[] stand=null)// stand: how far every frame of a clip is set down (NewUnits.cs); int.MinValue asks for it
         {
             int Fit=Out*58/64;
             var cv=new PixelCanvas(Out,Out);
@@ -2117,7 +2117,7 @@ namespace ParadigmRealm
                 else if(dark&&!lit)cv.Set(x,y,Shade(c,.7));
             }
             FigureOutline.Thin(cv.p,Out,Out);// no black ring round it any more, and the painted one worn thin (owner, 29 Dec 2026; FigureOutline.cs)
-            return StandOnFootRow(cv);
+            return StandOnFootRow(cv,stand);
         }
         // Art often has clear space or a stray speck under the figure, which left units floating above their tile. Move the picture
         // so the lowest solid row (feet, wheels or hooves) is always on row 62, the row DrawUnitArt stands on the tile (owner request).
@@ -2127,9 +2127,9 @@ namespace ParadigmRealm
             for(int y=cv.h-1;y>=0;y--){int solid=0;for(int x=0;x<cv.w;x++)if((cv.Get(x,y)>>24)!=0)solid++;if(solid>=cv.w*6/64)return y;}
             return FootRowTarget*cv.h/64;
         }
-        static PixelCanvas StandOnFootRow(PixelCanvas cv)
+        static PixelCanvas StandOnFootRow(PixelCanvas cv,int[] stand=null)
         {
-            int foot=FootRow(cv),shift=FootRowTarget*cv.h/64-foot;
+            int foot=FootRow(cv),shift=FootRowTarget*cv.h/64-foot;if(stand!=null){if(stand[0]==int.MinValue)stand[0]=shift;shift=stand[0];foot=cv.h-1;}
             var moved=new PixelCanvas(cv.w,cv.h);
             for(int y=0;y<=foot;y++)for(int x=0;x<cv.w;x++){int to=y+shift;if(to>=0&&to<cv.h&&(cv.Get(x,y)>>24)!=0)moved.Set(x,to,cv.Get(x,y));}
             return moved;

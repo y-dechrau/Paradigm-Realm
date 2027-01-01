@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 namespace ParadigmRealm {
@@ -14,7 +15,10 @@ public partial class RealmGame {
   var pending=world.offers.Where(o=>o.to==0&&o.status==0&&o.expires>world.turn).ToList();
   if(pending.Count==0)GUILayout.Label("None.",small);
   foreach(var o in pending){GUILayout.Label(world.DescribeOffer(o),body);GUILayout.Label("Answer within "+(o.expires-world.turn)+" turns.",small);GUILayout.BeginHorizontal();
-   if(Button("Accept #"+o.id))status=world.RespondToOffer(o.id,true)?"Agreement accepted.":"Agreement unavailable: terms changed or expired.";
+   if(o.askPassage){var wayAnswer=WayAnswerFor(o.id);/* each request keeps its own way */
+    if(Button(wayAnswer.Count>0?"Change their way ("+wayAnswer.Count+" tiles)":"Mark their way on the map")){StartWay(WayAnswer,0,o.from,wayAnswer,o.id);GUIUtility.ExitGUI();}
+    if(Button(wayAnswer.Count>0?"Accept, by this way":"Accept, all our land")){string why=world.GrantPassage(o.id,wayAnswer);status=why==""?"Agreement accepted.":why;}}
+   else if(Button("Accept #"+o.id))status=world.RespondToOffer(o.id,true)?"Agreement accepted.":"Agreement unavailable: terms changed or expired.";
    if(Button("Decline #"+o.id+" ("+World.DeclineCost(o)+" opinion)")&&world.RespondToOffer(o.id,false))status="Declined. "+world.NationName(o.from)+" thinks less of you.";GUILayout.EndHorizontal();}
   DrawRequestInbox();
   var known=Enumerable.Range(1,world.civCount-1).Where(i=>world.met[i]).ToArray();if(known.Length==0){GUILayout.Label("Explore to meet other civilisations.",body);return;}

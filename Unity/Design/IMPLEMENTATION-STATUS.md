@@ -2,6 +2,16 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
+## 1 Jan 2027, later: four units, sharper farms, rivers that trade, peoples of other worlds can be met
+
+- **Units**: Priest, Medic, Warrior and the stone-age Worker, painted and animated (`NewUnits.cs`). Other painted clips are not made.
+- **Farms** at double the detail; farms on hills keep the hills' detail.
+- **Rules**: no resource on an ancient road; defenders in the town list; settlements in other worlds see their land and answer a click;
+  one river joins its towns after Sailing; the minimap joins narrow land; peoples of another world are met once that world is reached.
+- **Passage** by a way the host marks on the map. **Wonders**: one town of each people; the losers' work becomes materials.
+  **Training**: towns train side by side, a town's own orders one after another. **Explore** says why a boat stops.
+- `Unity/Design/New-Units-2027-01-01`. **Not done**: three ruined cities for each kind of land (waits for the owner's yes to the cost).
+
 ## 1 Jan 2027: smarter rivals, music while you play, towns of their own, every unit moves
 
 - **Rivals** (`RivalWits.cs`): buildings, people, research, towns and army chosen by what they bring. Towns about doubled and science

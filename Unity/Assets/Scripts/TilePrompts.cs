@@ -32,7 +32,7 @@ public partial class RealmGame {
    GUILayout.Label(foundProblem,small);GUILayout.Space(6);
    var e=Event.current;bool enter=e.type==EventType.KeyDown&&(e.keyCode==KeyCode.Return||e.keyCode==KeyCode.KeypadEnter);
    GUILayout.BeginHorizontal();
-   if(FoundButton("Found city",box)||enter){foundProblem=world.CityNameProblem(foundName);if(foundProblem==""){var c=world.Found(u,foundName);foundStage=0;if(c!=null){OpenCity(c);status=c.name+" founded.";}/* owner request 1 Dec 2026: a new city opens its screen */else if(!world.units.Contains(u)){selected=-1;status="Colony founded. It is run from Empire, Gates and colonies.";}else status=world.ColonyGround(u)?world.ColonyReason(u):world.FoundReason(u);if(enter)e.Use();}}
+   if(FoundButton("Found city",box)||enter){foundProblem=world.CityNameProblem(foundName);if(foundProblem==""){var c=world.Found(u,foundName);foundStage=0;if(c!=null){OpenCity(c);status=c.name+" founded.";}/* owner request 1 Dec 2026: a new city opens its screen */else if(!world.units.Contains(u)){selected=-1;var far=OwnColonyAt(u.x,u.y);OpenColony(far);status=(far!=null?far.name:"Colony")+" founded. Click it on the map to open this page again.";}else status=world.ColonyGround(u)?world.ColonyReason(u):world.FoundReason(u);if(enter)e.Use();}}
    if(Button("Back"))foundStage=1;
    GUILayout.EndHorizontal();
   }
@@ -46,16 +46,17 @@ public partial class RealmGame {
  void OpenTilePicker(int x,int y){tilePicker=true;pickerX=x;pickerY=y;pickerAt=Event.current.mousePosition;pickerOpened=Time.realtimeSinceStartup;}
  void DrawTilePicker(){
   var c=world.cities.Find(a=>a.owner==0&&a.x==pickerX&&a.y==pickerY);var own=world.units.Where(u=>u.owner==0&&u.x==pickerX&&u.y==pickerY).ToList();
-  if(c==null&&own.Count==0){tilePicker=false;return;}
+  var far=c==null?OwnColonyAt(pickerX,pickerY):null;if(c==null&&own.Count==0){tilePicker=false;return;}
   // Each kind with two or more here can be taken together as one stack (owner request).
   var kinds=own.Where(u=>!World.IsNaval(u.type)).GroupBy(u=>u.type).Where(g=>g.Count()>=2&&g.Count()<own.Count).Select(g=>g.First()).ToList();
-  GUI.enabled=true;int rows=(c!=null?1:0)+own.Count+kinds.Count;var box=new Rect(Mathf.Min(pickerAt.x+12,MapW-270),Mathf.Min(pickerAt.y+12,800-(rows*34+44)),258,rows*34+44);
+  GUI.enabled=true;int rows=(c!=null||far!=null?1:0)+own.Count+kinds.Count;var box=new Rect(Mathf.Min(pickerAt.x+12,MapW-270),Mathf.Min(pickerAt.y+12,800-(rows*34+44)),258,rows*34+44);
   var e=Event.current;
   // The second click of a double click lands here, because the first opened this chooser: it opens the city (owner request).
-  if(e.type==EventType.MouseDown&&e.button==0&&c!=null&&(e.clickCount==2||Time.realtimeSinceStartup-pickerOpened<.6f)&&!box.Contains(e.mousePosition)){int tx,ty;if(MapTileAt(e.mousePosition,out tx,out ty)&&tx==pickerX&&ty==pickerY){tilePicker=false;e.Use();OpenCity(c);return;}}
+  if(e.type==EventType.MouseDown&&e.button==0&&(c!=null||far!=null)&&(e.clickCount==2||Time.realtimeSinceStartup-pickerOpened<.6f)&&!box.Contains(e.mousePosition)){int tx,ty;if(MapTileAt(e.mousePosition,out tx,out ty)&&tx==pickerX&&ty==pickerY){tilePicker=false;e.Use();if(c!=null)OpenCity(c);else OpenColony(far);return;}}
   if(e.type==EventType.MouseDown&&!box.Contains(e.mousePosition)){tilePicker=false;e.Use();return;}
   GUI.Box(box,"");GUI.Label(new Rect(box.x+12,box.y+6,box.width-24,22),"Select",heading);float y=box.y+34;
   if(c!=null){if(GUI.Button(new Rect(box.x+10,y,box.width-20,30),"City: "+c.name,button)){cityId=c.id;selected=-1;tilePicker=false;}y+=34;}
+  if(far!=null){if(GUI.Button(new Rect(box.x+10,y,box.width-20,30),"Settlement: "+far.name,button))OpenColony(far);y+=34;}
   foreach(var first in kinds){int count=own.Count(a=>a.type==first.type);if(GUI.Button(new Rect(box.x+10,y,box.width-20,30),"All "+count+" "+World.UnitNames[first.type]+" units together",button)){world.JoinType(first);selected=first.id;cityId=-1;tilePicker=false;status="All the "+World.UnitNames[first.type]+" units here now move together.";}y+=34;}
   foreach(var u in own){if(GUI.Button(new Rect(box.x+10,y,box.width-20,30),world.UnitName(u)+" — "+world.Activity(u),button)){selected=u.id;cityId=-1;tilePicker=false;}y+=34;}
  }

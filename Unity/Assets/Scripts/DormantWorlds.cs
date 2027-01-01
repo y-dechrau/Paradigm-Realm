@@ -27,6 +27,11 @@ public partial class World {
   }
   return r<realmAwake.Length&&realmAwake[r];
  }
+ // A people of another world is out of reach only while its own world is (owner, 1 Jan 2027, who stood before the Vigil of Lanterns in the
+ // Infernal Depths and was told "First contact required."): it used to be until every gateway in the game stood open.
+ public bool ShutAway(int owner){return gatesLocked&&IsNativeNation(owner)&&!(dormantWorlds&&RealmAwake(CivilisationCatalog.NativeRealm(nations[owner].civ)));}
+ // Whoever stands in sight is met, before an order is given against them.
+ public void MeetWhoIsSeen(int x,int y){FirstContacts(0,x,y);}
  public bool Dormant(int owner){if(!dormantWorlds||!IsNativeNation(owner))return false;int r=CivilisationCatalog.NativeRealm(nations[owner].civ);return !RealmAwake(r)&&!HomeWarWith(owner);}
  bool HomeWarWith(int owner){for(int o=0;o<civCount;o++)if(!IsNativeNation(o)&&AtWar(o,owner))return true;return false;}
  // A dormant people acts on one turn in DormantEvery, staggered so the work is spread evenly.

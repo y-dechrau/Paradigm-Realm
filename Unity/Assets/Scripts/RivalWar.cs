@@ -9,7 +9,8 @@ namespace ParadigmRealm {
 // do not make peace merely because time has passed. Rivals get no hidden sight or bonus: they judge what they can see.
 public partial class World {
  // Home rivals only: the sealed peoples cannot reach anyone else, and leaving them alone keeps a crowded turn short.
- bool ActiveRival(int owner){return owner>0&&!(gatesLocked&&IsNativeNation(owner));}
+ // While gateways are still sealed, a people of another world fights as a rival does once a home people is at war with it (1 Jan 2027).
+ bool ActiveRival(int owner){return owner>0&&!(gatesLocked&&IsNativeNation(owner)&&(ShutAway(owner)||!HomeWarWith(owner)));}
 
  public int SoldierCount(int owner){return units.Count(u=>u.owner==owner&&Power[u.type]>0&&!IsNaval(u.type));}
  // Three soldiers and two a city, half as many again at war.
@@ -93,7 +94,7 @@ public partial class World {
  public int Ambition(int a,int b){int s=AmbitionCore(a,b);if(s==0||!modernRules)return s;return s+PostureAmbition(a)+(Threat(a,b)>=50?15:0)+CompetitiveAmbition(a,b);}
  int AmbitionCore(int a,int b){
   // The player gets a longer grace, to build a first army before anyone comes for them.
-  if(turn<(b==0?PlayerGraceTurn:40)||!ActiveRival(a)||a==b||(gatesLocked&&IsNativeNation(b))||!HasContact(a,b))return 0;
+  if(turn<(b==0?PlayerGraceTurn:40)||!ActiveRival(a)||a==b||ShutAway(b)||!HasContact(a,b))return 0;
   var mine=cities.Where(c=>c.owner==a).ToList();var theirs=cities.Where(c=>c.owner==b&&nations[a].known[c.y*Width+c.x]).ToList();if(mine.Count==0||theirs.Count==0)return 0;
   int score=0,agenda=CivLore.Of(nations[a].civ)!=null?CivLore.Of(nations[a].civ).Agenda:-1;
   score+=agenda==4||agenda==7?20:agenda==6?10:agenda==0?-5:agenda==5?-20:0;

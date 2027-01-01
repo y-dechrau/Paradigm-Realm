@@ -129,7 +129,7 @@ namespace ParadigmRealm
                 case "laws":benefits.Add("Choose a Statecraft");break;
                 case "agriculture":benefits.Add("Workers can build farms / pastures");break;
                 case "wheel":benefits.Add("Workers can build roads, which cost nothing to keep");benefits.Add("Roads join towns to your capital: a joined town pays gold by its size, a town left cut off keeps only half its trade");break;
-                case "sailing":benefits.Add("Rivers through your land or unclaimed land, and the sea between your coastal towns, join them to your capital without a road");break;
+                case "sailing":benefits.Add("Towns on or beside one river trade without a road; so do coastal towns on one sea, up to "+TradeRules.SeaReach+" tiles apart (any distance with a Harbour or Port)");break;
                 case "mining":benefits.Add("Workers can build mines");break;
                 case "engineering":benefits.Add("Workers can build highways: +"+HighwayRules.Moves+" movement, +"+HighwayRules.TradePercent+"% trade for a town joined to your capital by one; "+HighwayRules.TileGold+" gold a turn for each tile");benefits.Add("Workers can build forts");benefits.Add("Workers can build farms / pastures on "+(TechnologyCatalog.Skin==1?FantasyTerrainNames:TerrainNames)[3].ToLower());break;
                 case "fire":benefits.Add("Found cities in tundra / arctic forest");break;

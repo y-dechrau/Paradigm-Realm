@@ -27,7 +27,7 @@ public partial class World {
   best[start]=0;open.Add(start);int goal=-1;
   while(open.Count>0){long top=open.Min;open.Remove(top);int cost=(int)(top>>24),at=(int)(top&0xFFFFFF);if(best[at]!=cost)continue;if(net.Contains(at)){goal=at;break;}if(cost>most)break;
    var t=tiles[at];
-   for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){if(dx==0&&dy==0)continue;var n=Step(t.x,t.y,dx,dy);if(n==null||!TradeRules.RoadJoins(owner,n.owner)||!RoadGround(owner,n))continue;
+   for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){if(dx==0&&dy==0)continue;var n=Step(t.x,t.y,dx,dy);if(n==null)continue;/* a river carries trade through other peoples' land, and nothing is built on it there */if(!(sailing&&RiverCarries(owner,n))&&(!TradeRules.RoadJoins(owner,n.owner)||!RoadGround(owner,n)))continue;
     int c=n.y*Width+n.x,total=cost+(CarriesTrade(owner,n,sailing)?1:10+(Wooded(n)?2:0)+(n.terrain==7?6:0));int old;if(best.TryGetValue(c,out old)&&old<=total)continue;best[c]=total;from[c]=at;open.Add(((long)total<<24)|(uint)c);}}
   if(goal<0)return null;var course=new List<Tile>();for(int at=goal;;){course.Add(tiles[at]);if(at==start)break;at=from[at];}course.Reverse();return course;}
  // The gaps in a course: each run of neighbouring tiles that still needs a road.

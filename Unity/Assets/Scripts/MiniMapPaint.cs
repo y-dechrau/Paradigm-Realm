@@ -12,6 +12,7 @@ public static class MiniPainter {
   public int W,H,top;public bool wrap,rows;public float share;
   public int[] key;     // what a tile shows: 0 unknown, 1 water, 2 land, 10 + owner
   public Color32[] ink; // its colour on this layer
+  public bool[] land;   // known to be dry land, whoever owns it
   public Color[] border;// the colour of each people's border
   public Color32 unknown;
   public bool[] plain;  // every tile that can have a say in a pixel nearest to this one shows the same: no vote is needed
@@ -19,6 +20,7 @@ public static class MiniPainter {
  }
  static int Hands{get{return Math.Max(1,Math.Min(6,Environment.ProcessorCount-2));}}
  const int Band=12;
+ internal static bool Joins=true;// off only to photograph the map as it was (MiniProbe.cs)
  // work(first,last,...) for bands of rows, on several threads; it returns when all are done.
  public static void Rows(int count,Action<int,int> work){
   if(Hands==1||count<=Band){work(0,count);return;}
@@ -34,7 +36,7 @@ public static class MiniPainter {
   if(g.plain==null)Prepare(g);var pixels=new Color32[tw*th];var keys=new int[tw*th];
   Rows(th,(from,to)=>{var vote=new Vote();for(int py=from;py<to;py++)Row(g,vote,py,tw,th,scale,rowPixels,x0,y0,pixels,keys);});
   var made=(Color32[])pixels.Clone();Rows(th,(from,to)=>Edge(g,pixels,made,keys,tw,th,wrap,from,to));kinds=keys;return made;}
- sealed class Vote{public readonly int[] key=new int[12],at=new int[12];public readonly float[] sum=new float[12],near=new float[12];}
+ sealed class Vote{public readonly int[] key=new int[12],at=new int[12];public readonly float[] sum=new float[12],near=new float[12];public readonly float[] dx=new float[16],dy=new float[16];public readonly int[] row=new int[16],tile=new int[16];}
  // One row of pixels: the tiles round each pixel vote for their group, near tiles counting most, which rounds the borders.
  static void Row(Ground g,Vote v,int py,int tw,int th,float scale,float rowPixels,float x0,float y0,Color32[] pixels,int[] keys){
   int W=g.W,H=g.H;float share=rowPixels/scale,reach=1.18f*scale,reach2=reach*reach;float fy=(py+.5f)/rowPixels-.5f+y0;int r0=Math.Max(0,Mathf.FloorToInt(fy-1.2f/share*.75f)),r1=Math.Min(H-1,Mathf.CeilToInt(fy+1.2f/share*.75f));
@@ -49,7 +51,19 @@ public static class MiniPainter {
     for(int k=c-1;k<=c+1;k++){int qx=k;if(qx<0||qx>=W){if(!g.wrap)continue;qx=(qx%W+W)%W;}float dx=(k-fx)*scale,d=dx*dx+dy*dy;if(d>reach2)continue;
      int at=ry*W+qx;float weight=reach-Mathf.Sqrt(d);weight*=weight;int kind=g.key[at],slot=0;while(slot<n&&v.key[slot]!=kind)slot++;if(slot==n){if(n>=v.key.Length)continue;n++;v.key[slot]=kind;v.sum[slot]=0;v.at[slot]=at;v.near[slot]=float.MaxValue;}
      v.sum[slot]+=weight;if(d<v.near[slot]){v.near[slot]=d;v.at[slot]=at;}}}
-   int best=0;for(int s=1;s<n;s++)if(v.sum[s]>v.sum[best])best=s;keys[to]=v.key[best];pixels[to]=g.ink[v.at[best]];}}
+   int best=0;for(int s=1;s<n;s++)if(v.sum[s]>v.sum[best])best=s;int shown=v.at[best];
+   if(Joins&&g.land!=null&&!g.land[shown]&&n>1){int dry=Bridge(g,v,px,fy,r0,r1,scale,rowPixels,x0,reach);if(dry>=0){keys[to]=g.key[dry];pixels[to]=g.ink[dry];continue;}}
+   keys[to]=v.key[best];pixels[to]=g.ink[shown];}}
+ // Land one tile wide was outvoted by the water on both sides of it, so the two ends of a land bridge stood apart (owner, 1 Jan 2027: "why
+ // doesnt the minimap show that the land is continuous"). Two land tiles that touch on the map are joined here by a strip, and a tile of land
+ // by itself keeps its middle. The tile such a pixel belongs to, or -1 where the water is right.
+ static int Bridge(Ground g,Vote v,int px,float fy,int r0,int r1,float scale,float rowPixels,float x0,float reach){
+  float half=Mathf.Max(1.5f,.34f*scale),half2=half*half;int n=0;
+  for(int ry=r0;ry<=r1;ry++){float dy=(ry-fy)*rowPixels;if(dy>reach*1.3f||dy<-reach*1.3f)continue;float fx=(px+.5f)/scale-.5f-g.Shift(ry+g.top)+x0;int c=Mathf.RoundToInt(fx);
+   for(int k=c-1;k<=c+1;k++){int qx=k;if(qx<0||qx>=g.W){if(!g.wrap)continue;qx=(qx%g.W+g.W)%g.W;}int at=ry*g.W+qx;if(!g.land[at]||n>=v.dx.Length)continue;float dx=(k-fx)*scale;if(dx*dx+dy*dy<=half2)return at;v.dx[n]=dx;v.dy[n]=dy;v.row[n]=ry;v.tile[n++]=at;}}
+  for(int a=0;a<n;a++)for(int b=a+1;b<n;b++){int rows=Math.Abs(v.row[a]-v.row[b]);float ex=v.dx[b]-v.dx[a],ey=v.dy[b]-v.dy[a],wide=Mathf.Abs(ex)/scale;if(rows>1||wide>(g.rows&&rows==1?.6f:1.1f))continue;
+   float t=Mathf.Clamp01(-(v.dx[a]*ex+v.dy[a]*ey)/Mathf.Max(.001f,ex*ex+ey*ey)),hx=v.dx[a]+ex*t,hy=v.dy[a]+ey*t;if(hx*hx+hy*hy<=half2)return t<.5f?v.tile[a]:v.tile[b];}
+  return -1;}
  // Borders: two bright pixels inside a civilisation's land, a dark one outside it, and a fine line where known land meets water.
  static void Edge(Ground g,Color32[] pixels,Color32[] made,int[] keys,int tw,int th,bool wrap,int y0,int y1){
   for(int y=y0;y<y1;y++)for(int x=0;x<tw;x++){int at=y*tw+x,k=keys[at];int near=0;bool otherOwner=false,land=false;
@@ -91,10 +105,10 @@ public partial class RealmGame {
  // What every tile shows, its colour on this layer, and the marks over the land: the only part that asks the world.
  IEnumerator<int> MiniNoteSteps(MiniSheet s){
   s.sig=MiniSignature();s.world=world;s.realm=viewRealm;s.layer=MiniLayer;PrepareMiniLayer();
-  int W=world.Width,H=ViewRows,top=ViewTop;var g=new MiniPainter.Ground{W=W,H=H,top=top,wrap=world.Sphere,rows=world.Rows,share=MiniRowShare(),key=new int[W*H],ink=new Color32[W*H],unknown=MiniUnknown,border=new Color[world.civCount]};
+  int W=world.Width,H=ViewRows,top=ViewTop;var g=new MiniPainter.Ground{W=W,H=H,top=top,wrap=world.Sphere,rows=world.Rows,share=MiniRowShare(),key=new int[W*H],ink=new Color32[W*H],land=new bool[W*H],unknown=MiniUnknown,border=new Color[world.civCount]};
   for(int o=0;o<g.border.Length;o++)g.border[o]=BorderInk(o);
   for(int y=0;y<H;y++){for(int x=0;x<W;x++){int at=y*W+x,cell=(y+top)*W+x;var t=world.KnownTileInto(world.tiles[cell],miniScratch);if(!t.seen){g.ink[at]=MiniUnknown;continue;}
-    int shown=world.ShownTerrain(world.tiles[cell],t.terrain);bool water=PixelArt.IsWater(shown)&&shown!=7;g.key[at]=t.owner>=0?10+t.owner:water?1:2;g.ink[at]=MiniTileColour(cell,t,water);}
+    int shown=world.ShownTerrain(world.tiles[cell],t.terrain);bool water=PixelArt.IsWater(shown)&&shown!=7;g.land[at]=!water;g.key[at]=t.owner>=0?10+t.owner:water?1:2;g.ink[at]=MiniTileColour(cell,t,water);}
    if((y&3)==3)yield return 0;}
   s.ground=g;s.scale=Mathf.Clamp(640/Math.Max(1,W),3,9);s.tw=W*(int)s.scale;s.th=Mathf.Max(8,Mathf.RoundToInt(H*s.scale*g.share));float baseW,baseH;MiniBase(out baseW,out baseH);s.unit=s.tw/baseW;
   if(MiniLayer==3){s.lines=TradeLinesNow();yield return 0;}if(MiniLayer==5)s.dots=MiniUnitDots();}

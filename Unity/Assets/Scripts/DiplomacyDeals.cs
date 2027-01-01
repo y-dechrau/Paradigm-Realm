@@ -111,8 +111,8 @@ public partial class World {
   if(k>=0)s+=" "+Pacts.Effects[k]+" It lasts until one side ends it.";
   if(o.kind==TreatyKind.Peace)s+=" Terms: "+PeaceTermsText(o);
   var mine=new List<string>();var theirs=new List<string>();
-  if(o.giveGold>0)mine.Add(o.giveGold+" gold now");if(o.givePerTurn>0)mine.Add(o.givePerTurn+" gold a turn");if(o.giveResource>0)mine.Add(ResourceNames[o.giveResource]);if(o.givePassage)mine.Add("passage through its land");if(o.giveGate>0)mine.Add("use of "+GateLabel(o.giveGate));
-  if(o.askGold>0)theirs.Add(o.askGold+" gold now");if(o.askPerTurn>0)theirs.Add(o.askPerTurn+" gold a turn");if(o.askResource>0)theirs.Add(ResourceNames[o.askResource]);if(o.askPassage)theirs.Add("passage through its land");if(o.askGate>0)theirs.Add("use of "+GateLabel(o.askGate));
+  if(o.giveGold>0)mine.Add(o.giveGold+" gold now");if(o.givePerTurn>0)mine.Add(o.givePerTurn+" gold a turn");if(o.giveResource>0)mine.Add(ResourceNames[o.giveResource]);if(o.givePassage)mine.Add("passage through its land"+(HasWay(o.giveRoute)?" "+WayText(o.giveRoute):""));if(o.giveGate>0)mine.Add("use of "+GateLabel(o.giveGate));
+  if(o.askGold>0)theirs.Add(o.askGold+" gold now");if(o.askPerTurn>0)theirs.Add(o.askPerTurn+" gold a turn");if(o.askResource>0)theirs.Add(ResourceNames[o.askResource]);if(o.askPassage)theirs.Add("passage through its land"+(HasWay(o.askRoute)?" "+WayText(o.askRoute):""));if(o.askGate>0)theirs.Add("use of "+GateLabel(o.askGate));
   if(mine.Count>0)s+=" "+NationName(o.from)+" gives "+string.Join(", ",mine.ToArray())+".";
   if(theirs.Count>0)s+=" "+NationName(o.to)+" gives "+string.Join(", ",theirs.ToArray())+".";
   if(Recurring(o))s+=" Payments and resources run for "+o.duration+" turns; a shared resource is not lost by its supplier.";

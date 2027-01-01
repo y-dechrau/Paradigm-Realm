@@ -330,7 +330,7 @@ namespace ParadigmRealm
             bool inside=InMap(e.mousePosition);
             int x,y;if(!MapTileAt(e.mousePosition,out x,out y)){x=-1;y=-1;inside=false;}SetRoutePreviewTarget(inside?x:-1,y);
             // A double click on your city opens it, whatever stands on the tile; the first click may have opened the chooser (owner request).
-            if(e.type==EventType.MouseDown&&e.button==0&&e.clickCount==2&&inside&&!guide&&!confirmNew&&pendingUnit==-1&&foundStage==0&&world.result==""&&!GuidePromptOpen()){var twice=world.cities.Find(c=>c.owner==0&&c.x==x&&c.y==y);if(twice!=null){tilePicker=false;e.Use();OpenCity(twice);return;}}
+            if(e.type==EventType.MouseDown&&e.button==0&&e.clickCount==2&&inside&&!guide&&!confirmNew&&pendingUnit==-1&&foundStage==0&&world.result==""&&!GuidePromptOpen()){var twice=world.cities.Find(c=>c.owner==0&&c.x==x&&c.y==y);if(twice!=null){tilePicker=false;e.Use();OpenCity(twice);return;}var far=OwnColonyAt(x,y);if(far!=null){e.Use();OpenColony(far);return;}}
             if(!GUI.enabled||world.result!=""){dragUnit=-1;dragging=false;mapPointerDown=false;return;}
             // Move mode (the unit card's Move button): the next click on the map is the selected unit's destination.
             if(moveMode&&e.type==EventType.MouseDown&&e.button==0&&inside){var mover=Selected();moveMode=false;if(mover!=null&&!(mover.x==x&&mover.y==y))IssueOrder(mover,x,y);e.Use();return;}
@@ -360,7 +360,7 @@ namespace ParadigmRealm
             if(u.x==x&&u.y==y){status="Movement order cancelled.";return;}
             // No early route check: orders into unexplored land or water find their own way, or stop at the coast (World.Order).
             if(world.At(x,y)==null){status="That is beyond the edge of the world.";return;}
-            var rivals=world.PeaceOwners(u,x,y);
+            world.MeetWhoIsSeen(x,y);var rivals=world.PeaceOwners(u,x,y);
             if(rivals.Length>0){pendingUnit=u.id;pendingX=x;pendingY=y;pendingWars=rivals;return;}
             OrderTeam(u,x,y);
         }
@@ -386,7 +386,7 @@ namespace ParadigmRealm
             if(ComposePick(x,y))return;// choosing a place for your own proposal (ValleyTalksUI.cs)
             var own=world.units.Where(u=>u.owner==0&&u.x==x&&u.y==y).ToList();var c=world.cities.Find(a=>a.owner==0&&a.x==x&&a.y==y);
             // Your city and your units on one tile: ask which is meant (owner request).
-            if(c!=null&&own.Count>0){OpenTilePicker(x,y);return;}
+            var far=c==null?OwnColonyAt(x,y):null;if((c!=null||far!=null)&&own.Count>0){OpenTilePicker(x,y);return;}if(far!=null){OpenColony(far);return;}/* ColonySight.cs */
             if(c!=null&&cityId!=c.id){cityId=c.id;selected=-1;return;}
             if(own.Count>0){int i=own.FindIndex(u=>u.id==selected);selected=own[(i+1)%own.Count].id;cityId=-1;return;}
             // A barbarian camp you have found, or its raiders, will hear an offer.

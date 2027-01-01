@@ -52,7 +52,7 @@ namespace ParadigmRealm {
   }
   // Civilisations waiting for portrait art join the game as soon as their picture is in Resources/Leaders.
   void EnableCivilisationsWithArt(){for(int i=0;i<CivilisationCatalog.Count;i++)if(CivilisationCatalog.AwaitingArt[i]&&Portrait(CivilisationCatalog.Portraits[i])!=null){CivilisationCatalog.Enabled[i]=true;CivilisationCatalog.AwaitingArt[i]=false;}}
-  Texture2D Art(string name){Texture2D t;if(!visualArt.TryGetValue(name,out t)){t=Resources.Load<Texture2D>("Visuals/"+name);if(t==null&&name.StartsWith("unit-")&&name.Length==7)t=LooseUnit(name);if(t==null&&name=="title-earth")t=LooseLook(name);/* the opening picture of 22 Dec 2026, loose beside the Look pictures until an editor build */visualArt[name]=t;}return t;}
+  Texture2D Art(string name){Texture2D t;if(!visualArt.TryGetValue(name,out t)){string fresh;t=NewStills.TryGetValue(name,out fresh)?NewUnitPicture(fresh):name==DawnWorker?NewUnitPicture(name):null;/* NewUnits.cs */if(t==null)t=Resources.Load<Texture2D>("Visuals/"+name);if(t==null&&name.StartsWith("unit-")&&name.Length==7)t=LooseUnit(name);if(t==null&&name=="title-earth")t=LooseLook(name);/* the opening picture of 22 Dec 2026, loose beside the Look pictures until an editor build */visualArt[name]=t;}return t;}
   // Pictures added while the editor could not build (21 Dec 2026) are read from ParadigmRealm_Data\Units beside the game.
   static Texture2D LooseUnit(string name){try{string file=System.IO.Path.Combine(Application.dataPath,"Units",name+".png");if(!System.IO.File.Exists(file))return null;var t=new Texture2D(2,2,TextureFormat.RGBA32,false);if(!t.LoadImage(System.IO.File.ReadAllBytes(file),false)){UnityEngine.Object.Destroy(t);return null;}t.name=name;return t;}catch(Exception){return null;}}
   void LoadVisualArt(){
@@ -197,9 +197,9 @@ namespace ParadigmRealm {
    if(art!=null){try{made=SoftTexture(PixelArt.UnitSprite(ReadArtPixels(art),art.width,art.height,128));themeTextures.Add(made);}catch(Exception){made=art;}}
    speciesSprites[file]=made;return made;
   }
-  Texture2D UnitStanding(Unit u){var own=SpeciesSprite(u);if(own!=null)return own;return unitSprites!=null&&unitSprites[u.type]!=null?unitSprites[u.type]:people[u.type];}
+  Texture2D UnitStanding(Unit u){var own=SpeciesSprite(u);if(own!=null)return own;if(DawnWorks(u))return DawnWorkerStill();return unitSprites!=null&&unitSprites[u.type]!=null?unitSprites[u.type]:people[u.type];}
   Texture2D UnitPicture(Unit u){
-   {var own=SpeciesSprite(u);if(own!=null)return own;}
+   {var own=SpeciesSprite(u);if(own!=null)return own;}if(DawnWorks(u))return DawnWorkerStill();
    var plain=unitSprites!=null&&unitSprites[u.type]!=null?unitSprites[u.type]:people[u.type];
    if(!u.fortified||u.hasOrder||u.job>0||World.Power[u.type]<=0||World.IsNaval(u.type))return plain;
    return guardSprites!=null&&guardSprites[u.type]!=null?guardSprites[u.type]:plain;
@@ -216,6 +216,7 @@ namespace ParadigmRealm {
    if(u==null||u.type!=1||u.job<=0||u.hasOrder)return null;
    if(SpeciesSprite(u)!=null){var own=SpeciesClip(u,"work");return own==null||own.Length==0?null:own[((int)(Time.realtimeSinceStartup*8)+u.id*3)%own.Length];}// one loop, whatever the job
    string tool=u.job==5?"chop":u.job==3?"mine":u.job==World.CampJob?(world.CampKind(u.owner,world.At(u.x,u.y))==1?"mine":"chop"):"dig";Texture2D[] frames;
+   if(DawnWorks(u)){var own=NewClip(DawnWorker,tool);return own==null||own.Length==0?null:own[((int)(Time.realtimeSinceStartup*8)+u.id*3)%own.Length];}
    if(!workFrames.TryGetValue(tool,out frames)){var list=new List<Texture2D>();for(int k=0;k<16;k++){var f=Resources.Load<Texture2D>("Visuals/Work/worker-"+tool+"-"+k.ToString("00"));if(f==null)break;list.Add(f);}frames=MatchStanding(1,list);workFrames[tool]=frames;}
    if(frames.Length==0)return null;
    // Each worker keeps its own beat, so a team does not swing in step.
@@ -236,7 +237,7 @@ namespace ParadigmRealm {
    var art=pose!=null?pose:strikeArt??GuardPose(u)??WorkPose(u)??UnitPicture(u);// pose: a walking frame while the unit glides (MotionUI)
    // Armies carry a banner in their owner's colour behind them, as in the owner's mockup.
    if(World.Power[u.type]>0&&!World.IsNaval(u.type))DrawUnitFlag(u,feet,size,flip);/* cloth on a pole (UnitFlag.cs; owner, 23 Dec 2026) */
-   if(!afloat||!DrawShip(u,art,feet,size,flip)){var figure=new Rect(feet.x-size/2,feet.y-size*62f/64f-move.up*size,size,size);DrawFigure(figure,art,flip,feet,move.turn);}
+   if(!afloat||!DrawShip(u,art,feet,size,flip)){float whole=size*FigureGrows(art);var figure=new Rect(feet.x-whole/2,feet.y-whole*62f/64f-move.up*size,whole,whole);DrawFigure(figure,art,flip,feet,move.turn);}
    if(plain!=null){if(UnitMotion.Bow(u.type))DrawArrowFlight(plain,feet,size);else DrawShot(u,plain,art,new Rect(feet.x-size/2,feet.y-size*62f/64f+(afloat?size*ShipDepth(u.type)/128f:0),size,size),flip,size,feet,afloat?0:move.turn);}
    if(strikeArt!=null&&World.IsRanged(u.type)&&u.type==4)DrawArrowFlight(strike,feet,size);
    // A unit without food shows it: a small red mark at its feet.
@@ -269,6 +270,6 @@ namespace ParadigmRealm {
    if(GUI.Button(new Rect(230,740,180,38),"Next",button))galleryIndex++;
    if(GUI.Button(new Rect(1045,740,200,38),"Back to menu",button)){artGallery=false;if(galleryImage!=null)Resources.UnloadAsset(galleryImage);galleryImage=null;loadedGallery=-1;}
   }
-  void ReleaseVisuals(){if(unitSprites!=null)foreach(var t in unitSprites)if(t!=null)Destroy(t);foreach(var t in themeTextures)Destroy(t);if(cityShade!=null)Destroy(cityShade);if(visualSkin!=null)Destroy(visualSkin);if(galleryImage!=null)Resources.UnloadAsset(galleryImage);}
+  void ReleaseVisuals(){if(dawnWorker!=null)Destroy(dawnWorker);if(unitSprites!=null)foreach(var t in unitSprites)if(t!=null)Destroy(t);foreach(var t in themeTextures)Destroy(t);if(cityShade!=null)Destroy(cityShade);if(visualSkin!=null)Destroy(visualSkin);if(galleryImage!=null)Resources.UnloadAsset(galleryImage);}
  }
 }

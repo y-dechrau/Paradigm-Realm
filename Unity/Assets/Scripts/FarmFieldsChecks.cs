@@ -45,7 +45,8 @@ public static class FarmFieldsChecks {
   check(a.Distinct().Count()>12&&a.Count(p=>p>>24==255)>w*h/2,"a farmed tile is covered with fields");
   // At every zoom the fields lie on every pixel the ground is painted on (29 Dec 2026: it showed through in dots where tiles meet), and in
   // the same whole tones: no zoom blends them. Nor do they lie over the end of a neighbour's road.
-  var whole=new System.Collections.Generic.HashSet<uint>();for(int c=2;c<9;c++)for(int r=3;r<9;r++)foreach(uint p in FarmFields.Paint(all(c,r,40)))whole.Add(p);
+  var whole=new System.Collections.Generic.HashSet<uint>();for(int c=2;c<9;c++)for(int r=3;r<9;r++)foreach(double size in new[]{1.5,2,4}){var f=all(c,r,40);f.scale=size;foreach(uint p in FarmFields.Paint(f))whole.Add(p);}
+  check(whole.Count<160,"the fields are painted in whole tones, never blends ("+whole.Count+" colours)");
   foreach(double zoom in new[]{.75,1,1.413,2.016,3.14}){var f=all(4,6,40);f.scale=zoom;var fp=FarmFields.Paint(f);var gp=SandGround.Paint(new SandGround.Site{kind=1,col=4,row=6,width=40,scale=zoom});int bare=0,mixed=0;for(int i=0;i<fp.Length;i++){if(gp[i]!=0&&fp[i]==0)bare++;if(!whole.Contains(fp[i]))mixed++;}
    check(fp.Length==gp.Length&&bare==0,"no ground shows through the fields at zoom "+zoom+" ("+bare+" pixels)");check(mixed*200<fp.Length,"and they are in whole tones there ("+mixed+" pixels are not)");
    f=all(4,6,40);f.scale=zoom;f.road=Enumerable.Repeat(true,7).ToArray();fp=FarmFields.Paint(f);int over=0;for(int i=0;i<fp.Length;i++)if(fp[i]!=0&&gp[i]==0)over++;check(over==0,"nor do they cover a neighbour's road at zoom "+zoom+" ("+over+" pixels)");}

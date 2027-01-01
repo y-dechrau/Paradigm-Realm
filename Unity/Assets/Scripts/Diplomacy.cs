@@ -99,6 +99,8 @@ public static class Attitudes {
  // Negotiated passage (DiplomacyAgreements.cs, 23 Nov 2026): the giver lets the other side cross its land, or reach one gateway
  // (cell + 1). A counteroffer names the offer it answers and which terms it changed (1 gold now, 4 duration); why: a rival's reason.
  public bool givePassage,askPassage;public int giveGate,askGate,counterOf,changed;public string why="";
+ // The way through the giver's land (cells); none: all of it (PassageRoute.cs, 1 Jan 2027).
+ public List<int> giveRoute,askRoute;
  public TreatyKind kind; public string answer="";
  public DiplomaticOffer Copy(){return (DiplomaticOffer)MemberwiseClone();}
 }
@@ -278,7 +280,7 @@ public partial class World {
   if(WarReason(a,b)!="")return false;string cause=defensive?"Defence of an ally":CasusBelli(a,b);bool just=cause!="";
   if(b==0)AddRivalCall(a,0,"has declared war on you!"+(Minded(a)&&livingWorld?" "+WarSpeech(a,b):just?" ("+cause+")":""));if(!defensive)Remember(b,a,MemoryKinds.DeclaredWar,"");
   var defenders=Enumerable.Range(0,civCount).Where(c=>c!=a&&c!=b&&Allied(c,b)).ToArray();
-  var p=Relation(a,b);if(a==0||b==0){war[a==0?b:a]=true;openBorders[a==0?b:a]=false;}else p.atWar=true;
+  var p=Relation(a,b);if(a==0||b==0){war[a==0?b:a]=true;openBorders[a==0?b:a]=false;}else p.atWar=true;ResetLinks();/* a river through their land is shut at once (TradeNetwork.cs) */
   p.warStarted=turn;p.lastDeclarer=a;p.pacts=0;p.envoyA=p.envoyB=0;p.exhaustA=p.exhaustB=0;contracts.RemoveAll(c=>SamePair(c.from,c.to,a,b));networks=null;
   if(!defensive){
    ProtectedAttacked(a,b);

@@ -13,7 +13,7 @@ public static class OldWorldChecks {
  static void Roads(World w,int seed){
   var ways=w.tiles.Where(t=>t.oldWay>0).ToList();int land=w.tiles.Count(t=>t.realm==0&&!World.WetForChecks(t.terrain)&&!World.Barren(t.terrain));
   Check(ways.Count>=8&&ways.Count<=land/40+8,"there are highways, and few ("+ways.Count+" of "+land+" tiles)");Check(ways.All(t=>t.realm==0&&OldRoads.Ground(t.terrain)&&t.oldSite==0&&t.gateLink==0),"they lie on level open land of the home world");
-  Check(ways.All(t=>t.oldWay==1||t.oldWay==2||t.oldWay==4),"and never cross");
+  Check(ways.All(t=>t.oldWay==1||t.oldWay==2||t.oldWay==4),"and never cross");Check(ways.All(t=>t.resource==0),"no resource lies on one");
   int longest=0;foreach(var t in ways){int k=t.oldWay==1?0:t.oldWay==2?1:2,n=0;for(var a=t;a!=null&&a.oldWay==t.oldWay&&n<60;a=w.Step(a.x,a.y,World.HexDi[k],World.HexDj[k]))n++;longest=Math.Max(longest,n);
    var on=w.Step(t.x,t.y,World.HexDi[k],World.HexDj[k]);var back=w.Step(t.x,t.y,World.HexDi[k+3],World.HexDj[k+3]);Check(on!=null&&on.oldWay==t.oldWay||back!=null&&back.oldWay==t.oldWay,"no piece is a single tile");}
   Check(longest>=5,"one runs at least five tiles without a bend or a break ("+longest+")");Check(Ways(Menu(seed))==Ways(w),"the same world has the same highways");string was=Ways(w);w.LayOldRoads();Check(Ways(w)==was,"laying them twice changes nothing");

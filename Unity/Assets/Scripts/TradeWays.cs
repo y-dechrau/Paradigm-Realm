@@ -19,7 +19,7 @@ public partial class World {
   var ways=new List<TradeWay>();var used=new HashSet<int>();
   // Whoever has a town here as well: its ways may run over nobody's land alone.
   foreach(int o in known.Values.Select(v=>v>>1).Concat(cities.Select(TownKnownOf)).Where(o=>o>=0&&o<civCount).Distinct().OrderBy(o=>o).ToList()){
-   var net=o==0?Network(0):null;bool sails=HasTech(o,"sailing");var ground=new HashSet<int>(known.Where(k=>TradeRules.RoadJoins(o,k.Value>>1)&&(net!=null?net.Contains(k.Key):(k.Value&1)!=0||sails)).Select(k=>k.Key));if(ground.Count==0)continue;
+   var net=o==0?Network(0):null;bool sails=HasTech(o,"sailing");var ground=new HashSet<int>(known.Where(k=>(TradeRules.RoadJoins(o,k.Value>>1)||net!=null&&tiles[k.Key].terrain==7)&&(net!=null?net.Contains(k.Key):(k.Value&1)!=0||sails)).Select(k=>k.Key));if(ground.Count==0)continue;
    var capital=CapitalCity(o);var towns=cities.Where(c=>{if(TownKnownOf(c)!=o)return false;return At(c.x,c.y).realm==realm&&(o!=0||net.Contains(c.y*Width+c.x));}).OrderBy(c=>c==capital?0:1).ThenBy(c=>c.id).Select(c=>c.y*Width+c.x).ToList();
    ground.UnionWith(towns);var left=new HashSet<int>(towns);
    foreach(int root in towns){if(!left.Contains(root))continue;

@@ -57,7 +57,7 @@ public partial class RealmGame {
    if(GUI.Button(new Rect(bx+3*(bw+6),by,bw,24),"Later",button)){world.rivalCalls.Remove(call);GUIUtility.ExitGUI();}
    return;}
   float bw2=(r.width-72-6)/2;
-  if(GUI.Button(new Rect(bx,by,bw2,24),call.offer>0||talk?"Answer":"Open Diplomacy",button)){world.rivalCalls.Remove(call);if(talk){OpenValleyTalk(call.from);GUIUtility.ExitGUI();}diplomacyPartner=call.from;diplomacyChooser=false;diplomacyDiscuss=false;detailsScreen="Diplomacy";researchScreen=false;detailsScroll=Vector2.zero;ResetMapGesture();GUIUtility.ExitGUI();}
+  if(GUI.Button(new Rect(bx,by,bw2,24),call.offer>0||talk?"Answer":"Open Diplomacy",button)){world.rivalCalls.Remove(call);if(talk){OpenValleyTalk(call.from);GUIUtility.ExitGUI();}diplomacyPartner=call.from;diplomacyChooser=false;diplomacyDiscuss=offer!=null&&offer.askPassage;/* where the way is marked */detailsScreen="Diplomacy";researchScreen=false;detailsScroll=Vector2.zero;ResetMapGesture();GUIUtility.ExitGUI();}
   if(GUI.Button(new Rect(bx+bw2+6,by,bw2,24),"Later",button)){world.rivalCalls.Remove(call);GUIUtility.ExitGUI();}
  }
  // A glowing outline: gold on a technology you know, silver on the one you are researching. It breathes slowly.

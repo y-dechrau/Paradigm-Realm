@@ -16,7 +16,7 @@ public partial class RealmGame {
  World strikeWorld;
  const float StrikeSeconds=.85f,GuardSeconds=.8f;
  Texture2D[] CombatFrames(int type,string clip){
-  string key=type.ToString("00")+"-"+clip;Texture2D[] set;if(combatFrames.TryGetValue(key,out set))return set;
+  string key=type.ToString("00")+"-"+clip;Texture2D[] set;if(combatFrames.TryGetValue(key,out set))return set;set=NewClip(NewUnitOf(type),clip);if(set!=null)return set;
   var raw=new List<Texture2D>();for(int k=0;k<16;k++){var f=Resources.Load<Texture2D>("Visuals/Combat/unit-"+key+"-"+k.ToString("00"));if(f==null)break;raw.Add(f);}
   set=MatchStanding(type,raw);combatFrames[key]=set;return set;
  }

@@ -68,6 +68,20 @@ public static class NegotiationChecks {
     Check(g!=null,"gate transit can be bought ("+sent.answer+")");Check(w.CanEnter(0,gate),"the gateway can be reached");
     if(w.Distance(far.x,far.y,gate.x,gate.y)>World.GateRoadReach)Check(!w.CanEnter(0,far)&&w.EnterReason(0,far).Contains("only the road"),"the rest of their land stays closed, and says so");
     gate.owner=-1;w.AgreementsTurnForChecks();Check(g.status==6&&w.OpinionMod(1,0,OpinionMods.Broken)==0,"it lapses, with no blame, when they no longer hold the gateway");}}
+  // 8b. One marked way (1 Jan 2027): theirs to choose when we ask, ours when they do; nothing off it is open.
+  {var w=Fresh(401);Func<int,Tile> at=c=>w.tiles[c];System.Collections.Generic.List<int> way;string why;
+   Check(w.TheirWay(1,0,-1,out way,out why)&&way.Count>0,"a rival has a way to offer ("+why+")");
+   Check(w.WayProblem(1,0,way)==""&&way.All(c=>at(c).owner==1&&!w.cities.Any(k=>k.x==at(c).x&&k.y==at(c).y)),"it is one unbroken way over its own land, outside its towns ("+w.WayProblem(1,0,way)+")");
+   var ask=Ask(400);int all=w.OfferWillingness(ask);ask.askRoute=way;Check(w.OfferWillingness(ask)>all,"one way is less to ask than all the land");
+   var sent=w.Propose(ask);Check(sent.status==1,"it is agreed ("+sent.answer+")");var off=w.tiles.First(t=>t.owner==1&&!World.IsImpassable(t.terrain)&&!way.Contains(t.y*w.Width+t.x));
+   Check(way.All(c=>w.CanEnter(0,at(c)))&&!w.CanEnter(0,off)&&w.EnterReason(0,off).Contains("off it"),"only the way is open, and the map says so ("+w.EnterReason(0,off)+")");
+   var copy=UnityEngine.JsonUtility.FromJson<World>(UnityEngine.JsonUtility.ToJson(w));Check(copy.Valid()&&copy.CanEnter(0,copy.tiles[way[0]])&&!copy.CanEnter(0,copy.tiles[off.y*w.Width+off.x]),"the way survives saving and loading");
+   foreach(int c in way)at(c).owner=-1;var g=w.PassageAgreement(0,1);w.AgreementsTurnForChecks();Check(g.status==6&&!w.CanEnter(0,off),"a way that is no longer theirs lapses, and never opens all the land");
+   // They ask us.
+   var v=Fresh(401);Check(v.TheirWay(0,1,-1,out way,out why)&&way.Count>1,"our land has a way across ("+why+")");var o=new DiplomaticOffer{id=991,from=1,to=0,kind=TreatyKind.Trade,duration=15,askPassage=true,giveGold=5,created=v.turn,expires=v.turn+3};v.nations[1].gold=50;v.offers.Add(o);
+   Check(v.WayProblem(0,1,way)=="","our way reaches the border at both ends ("+v.WayProblem(0,1,way)+")");var inner=v.cities.First(c=>c.owner==0);Check(v.WayProblem(0,1,new System.Collections.Generic.List<int>{inner.y*v.Width+inner.x})!="","not through a town");
+   Check(v.GrantPassage(991,way)=="","we grant it by the way we marked");var shut=v.tiles.First(t=>t.owner==0&&!World.IsImpassable(t.terrain)&&!way.Contains(t.y*v.Width+t.x));
+   Check(way.All(c=>v.CanEnter(1,v.tiles[c]))&&!v.CanEnter(1,shut),"they may walk it and nothing else");}
   // 9. History shows only civilisations you have met; older saves load.
   {var w=Fresh(405);w.Record(RecordKinds.War,1,2,"A war between strangers.");Check(!w.HistoryFor().Any(r=>r.text.Contains("strangers")),"dealings of a civilisation you have not met stay hidden");
    w.met[2]=true;Check(w.HistoryFor().Any(r=>r.text.Contains("strangers")),"a war between two you know is public");
