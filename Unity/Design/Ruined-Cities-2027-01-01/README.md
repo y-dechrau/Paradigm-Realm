@@ -30,8 +30,8 @@ Three on open ground, four in a fort, five in an own town or colony, three ships
   stacks beside it join, six soldiers at most, and share the damage. Soldiers in no stack, dug in or spent stay out. The preview counts them.
 - Rivals mass on up to four sides of a town.
 
-Measured with `-warProbe`, the same five games of 150 turns, before ChatGPT's four fixes: 14 towns taken in 23 wars before, 12 in 25 after.
-After the fixes one game of 125 turns was played again: four towns taken. Turn time the same (289 ms before, 273 after, the slowest game).
+Measured with `-warProbe`, the same five games of 150 turns: 14 towns taken in 23 wars before, 12 in 25 with the new limits (7, 3, 3, 1, 0 a game
+before; 7, 2, 2, 1, 0 in the final version). Turn time the same (289 ms before, 273 after, the slowest game alone).
 
 ## ChatGPT's review (read-only)
 
@@ -41,5 +41,17 @@ reckoned from; a settler leading an escort also goes round a full tile; rivals c
 ## Checks
 
 43 rule sets pass (new: "how many soldiers a tile holds"). Screens: ruins 45, land talk 21, old world 31, drive and thrones 126, tutorial 121,
-realms 60, units 21, boat 18, way 8, ground 7, training 5: none fail. Full checks: only the older failure "grassland is painted in many tones".
+realms 60, units 21, boat 18, way 8, ground 7, training 5: none fail. Full checks pass.
 A copy of the owner's newest save loads. Not hand-played.
+
+## Checks brought up to date
+
+Five lines that had failed since December were looked into. None was a fault of the game:
+
+- "a leaf is seen in the valley", "a gateway being opened shows colour on its stone": nobody stood by the test map's gateway, so it lay in the mist. Somebody does now.
+- "canopy is seen in the valley": the painted trees of 13 December stand still. No longer looked for.
+- "roads on farm tiles go round the fields": the fields fill their tile since 20 December; the limit is now half of the old crossing (it is 41%), not a third.
+- "grassland is painted in many tones": written for the earlier blended ground; now at least 30 (it has 45).
+
+ChatGPT looked for a fault hidden by these changes and found none. Taken: the farm road line now also fails when any single tile is worse than
+the plain road. Not taken: a check for the older swaying groves, which are only drawn with the old map look.

@@ -494,9 +494,9 @@ static void EleventhNovemberChecks(){
         Check(soft>150&&(clearing.Get(0,0)>>24)==0&&(clearing.Get(32,16)>>24)>200,"a gateway's clearing fades into the land ("+land+")");
         Check(ink(growth)>120&&(growth.Get(32,22)>>24)==0&&(growth.Get(32,2)>>24)==0,"growth laps the corners of the platform and leaves the steps clear ("+land+": "+ink(growth)+")");}
     Check(!PixelArt.GateOvergrowth(11).p.SequenceEqual(PixelArt.GateOvergrowth(3).p),"jungle and desert gateways are dressed differently");
-    // Grass: painted in many mixed tones, not five flat ones, and the same wherever it is composed.
+    // Grass: painted in mixed tones, not five flat ones, and the same wherever it is composed (fewer since the ground became plain pixel art).
     {var grass=Enumerable.Repeat(0,9).ToArray();var a=PixelArt.ComposeHex(grass,14,9,0,0);var tones=new HashSet<uint>();foreach(uint p in a.p)if((p>>24)!=0)tones.Add(p);
-     Check(tones.Count>120,"grassland is painted in many tones ("+tones.Count+")");Check(a.p.SequenceEqual(PixelArt.ComposeHex(grass,14,9,0,0).p),"and is the same every time");}
+     Check(tones.Count>=30,"grassland is painted in many tones ("+tones.Count+")");Check(a.p.SequenceEqual(PixelArt.ComposeHex(grass,14,9,0,0).p),"and is the same every time");}
     // Bridges (as in Civilization IV, 24 Nov 2026): a road may be laid on a river at once but is forded, with no road speed, until the
     // unit's people know Bridge Building; then it is a bridge. Roads are free since 30 Dec 2026; a highway's bridge costs twice its tile.
     {var w=World.New(331,natives:false);var c=w.Found(w.units.First(u=>u.owner==0&&u.type==0));var t=w.Step(c.x,c.y,1,0);t.terrain=7;t.road=false;t.resource=0;w.RebuildTerritory();
