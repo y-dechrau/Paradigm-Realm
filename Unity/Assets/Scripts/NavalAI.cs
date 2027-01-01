@@ -50,7 +50,8 @@ namespace ParadigmRealm
             Func<int,int> fleet=type=>own.Count(a=>a.type==type)+cities.Count(a=>a.owner==owner&&a!=c&&a.build==UnitBuild(type));
             if(BuildReason(c,UnitBuild(BoatUnit))==""&&fleet(BoatUnit)==0&&nations[owner].known.Any(k=>!k))return UnitBuild(BoatUnit);
             if(!c.portLinked)return -1;
-            if(FerryWanted.Contains(owner)&&fleet(GalleyUnit)==0&&BuildReason(c,UnitBuild(GalleyUnit))=="")return UnitBuild(GalleyUnit);
+            if(FerryWanted.Contains(owner)&&(fleet(GalleyUnit)==0||SeaRival(owner)&&fleet(GalleyUnit)<3&&fleet(GalleyUnit)==FerriesOff(owner))&&BuildReason(c,UnitBuild(GalleyUnit))=="")return UnitBuild(GalleyUnit);
+            if(fleet(GalleyUnit)==0&&BuildReason(c,UnitBuild(GalleyUnit))==""&&SeaScoutWanted(owner))return UnitBuild(GalleyUnit);
             // An invasion galley when an enemy city lies overseas (a second one if a ferry is also wanted).
             if(InvasionTarget(owner)!=null&&fleet(GalleyUnit)<(FerryWanted.Contains(owner)?2:1)&&BuildReason(c,UnitBuild(GalleyUnit))=="")return UnitBuild(GalleyUnit);
             bool atWar=Enumerable.Range(0,civCount).Any(o=>o!=owner&&AtWar(owner,o));
@@ -62,8 +63,9 @@ namespace ParadigmRealm
 
         void NavalUnitAI(Unit u)
         {
+            if(LastShips(u))return;
             if(u.moves<=0)return;
-            if(u.type==BoatUnit){if(!u.exploring)AutoExplore(u);return;}
+            if(u.type==BoatUnit){SeaScout(u);return;}
             if(IsWarship(u.type))
             {
                 // A warship that shoots (the Battleship) fires at what is in reach before it hunts (stage four, 21 Dec 2026).
@@ -81,8 +83,9 @@ namespace ParadigmRealm
         // Galley: carry a stranded settler to a coastal site on other land.
         void FerryAI(Unit g)
         {
+            if(SeaFerry(g))return;// land across the sea (RivalSeas.cs)
             var troops=Cargo(g).Where(a=>a.type!=0).ToList();
-            if(troops.Count>0||!FerryWanted.Contains(g.owner)&&!Cargo(g).Any(a=>a.type==0)&&InvasionTarget(g.owner)!=null){InvasionAI(g,troops);return;}
+            if(troops.Count>0||!(SeaRival(g.owner)?FerryTaken(g):FerryWanted.Contains(g.owner))&&!Cargo(g).Any(a=>a.type==0)&&InvasionTarget(g.owner)!=null){InvasionAI(g,troops);return;}
             var aboard=Cargo(g).FirstOrDefault(a=>a.type==0);
             if(aboard!=null)
             {
@@ -93,7 +96,7 @@ namespace ParadigmRealm
             }
             // Fetch the nearest settler that has nowhere to go on foot.
             var waiting=units.Where(a=>a.owner==g.owner&&a.type==0&&!AtSea(a)&&!a.hasOrder&&FerryWanted.Contains(g.owner)).OrderBy(a=>Distance(a.x,a.y,g.x,g.y)).FirstOrDefault();
-            if(waiting==null)return;
+            if(waiting==null||SeaRival(g.owner)){SeaScout(g);return;}
             if(Distance(waiting.x,waiting.y,g.x,g.y)<=1)return; // the settler steps aboard on its own turn
             var shore=AdjacentWater(At(waiting.x,waiting.y),g);if(shore!=null)Order(g,shore.x,shore.y);
         }
@@ -175,7 +178,7 @@ namespace ParadigmRealm
             return best;
         }
         bool SpareTroop(Unit u){if(Power[u.type]==0||IsNaval(u.type))return false;bool garrison=cities.Any(c=>c.owner==u.owner&&c.x==u.x&&c.y==u.y)&&!units.Any(a=>a.id!=u.id&&a.owner==u.owner&&Power[a.type]>0&&!IsNaval(a.type)&&a.x==u.x&&a.y==u.y);return !garrison;}
-        Unit InvasionGalley(int owner){return units.Where(g=>g.owner==owner&&g.type==GalleyUnit&&!Cargo(g).Any(a=>a.type==0)).OrderBy(g=>g.id).FirstOrDefault();}
+        Unit InvasionGalley(int owner){return units.Where(g=>g.owner==owner&&g.type==GalleyUnit&&!Cargo(g).Any(a=>a.type==0)&&!FerryTaken(g)).OrderBy(g=>g.id).FirstOrDefault();}
         // Called for each rival land unit with nothing to fight on its own landmass: march to the invasion galley and board.
         bool JoinInvasion(Unit u)
         {
@@ -225,7 +228,7 @@ namespace ParadigmRealm
             {
                 var n=Step(u.x,u.y,dx,dy);if(n==null||!Sailable(n.terrain))continue;
                 var ship=units.FirstOrDefault(s=>s.owner==u.owner&&s.type==GalleyUnit&&s.x==n.x&&s.y==n.y);
-                if(ship!=null&&Cargo(ship).Count<CargoSpace(ship.type)&&Move(u,n.x,n.y))return true;
+                if(ship!=null&&Cargo(ship).Count<CargoSpace(ship.type)&&(!SeaRival(u.owner)||ship==FerryOf(u.owner)&&Cargo(ship).Count==0)&&Move(u,n.x,n.y))return true;
             }
             return false;
         }

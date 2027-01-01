@@ -91,8 +91,8 @@ public partial class World {
  int MoreTowns(int o,int usual){
   if(!Wits(o)||!ActiveRival(o)||!modernRules)return 0;int have=0;foreach(var c in cities)if(c.owner==o){have++;if(Happiness(c)<0)return 0;}
   if(have<usual||AtWarWithAnyone(o)||nations[o].gold<30)return 0;int net=Budget(o)[2];return net<2?0:Math.Min(1+net/4,Level<DifficultyTable.Steward?1+Level:4+usual/4);/* fewer on the gentler levels */}
- int SettlersOut(int o){int n=0;foreach(var u in units)if(u.owner==o&&u.type==0)n++;foreach(var c in cities)if(c.owner==o&&c.build==0)n++;return n;}
+ int SettlersOut(int o){int n=0;foreach(var u in units)if(u.owner==o&&u.type==0&&!SeaFarer(u))n++;/* one bound for the sea holds nobody up at home */foreach(var c in cities)if(c.owner==o&&c.build==0)n++;return n;}
  // More than one at a time only while there is room for them in its plan and none of them stands without a place to go.
- int SettlersAtOnce(int o){if(!Wits(o))return 1;int have=cities.Count(c=>c.owner==o);if(units.Any(u=>u.owner==o&&u.type==0&&!u.hasOrder))return 1;return Math.Max(1,Math.Min(Math.Min(3,1+have/4),RivalTargetCities(o)-have));}
+ int SettlersAtOnce(int o){if(!Wits(o))return 1;int have=cities.Count(c=>c.owner==o);if(units.Any(u=>u.owner==o&&u.type==0&&!u.hasOrder&&!SeaFarer(u)))return 1;return Math.Max(1,Math.Min(Math.Min(3,1+have/4),RivalTargetCities(o)-have));}
 }
 }

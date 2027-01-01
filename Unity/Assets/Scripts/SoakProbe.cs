@@ -28,7 +28,7 @@ public partial class RealmGame {
    for(int t=0;t<turns&&w.result=="";t++){
     try{
      if(w.turn==30)Soak.OpenTheDepths(w,once);
-     Soak.Bot(w,target,ref wait);
+     w.SeaTallyForChecks();Soak.Bot(w,target,ref wait);
      var clock=System.Diagnostics.Stopwatch.StartNew();w.EndTurn();double ms=clock.Elapsed.TotalMilliseconds;sum+=ms;if(ms>worst)worst=ms;
      for(int o=0;o<w.civCount;o++)if(w.FaithChoices(o)!=(choices.ContainsKey(o)?choices[o]:0)){choices[o]=w.FaithChoices(o);if(!w.IsNativeNation(o))log.AppendLine("  faith: turn "+w.turn+" people "+o+" choice "+choices[o]+" "+w.FaithName(w.OwnFaith(o))+(w.nations[o].joinedFaith>0?" (joined)":"")+", "+w.cities.Count(c=>c.owner==o)+" cities, +"+w.FaithPerTurn(o));}
      Soak.Look(w,once,inside);Soak.Words(w,once,ref logRead);
@@ -55,6 +55,7 @@ static class Soak {
   World.variedStarts=true;World w;
   try{w=World.New(9100+g*37+Shift*1013,CivilisationCatalog.Names[civ],1,1,1,0,size,1,5,civ,"",7,6,8,false,hex:true,peoplesPerWorld:4,level:3,wild:true,rations:true,animalShare:World.AnimalShares[2],climate:0,worlds:World.WorldsInPlay,fantasyRivals:fantasy,hushed:Environment.GetCommandLineArgs().Contains("-soakHushed")?Hushed.Always:Hushed.Never);if(Environment.GetCommandLineArgs().Contains("-soakTaught"))for(int o=0;o<w.civCount;o++)if(!w.IsNativeNation(o))foreach(string id in new[]{Hushed.Tech,"sailing","astronomy","navigation"})if(TechnologyCatalog.Index(id)>=0)w.LearnForChecks(o,id);/* late knowledge from the start, to see who settles the Hushed Land */}
   finally{World.variedStarts=false;}
+  w.seaDiary=new List<string>();RivalSeaRules.Old=Environment.GetCommandLineArgs().Contains("-oldSeas");
   w.religiousVictory=World.FaithStandard;w.barbarians=true;w.nationalForces=true;w.dormantWorlds=true;w.EnableStatecraft();w.EnableDiplomacyTech();w.EnableGarrisons();w.EnableMaterials();w.EnableDimensions();
   return w;
  }
@@ -212,7 +213,7 @@ static class Soak {
   int home=w.animals==null?0:w.animals.Count(a=>!World.AwayCreature(a.kind)),deep=w.InfernalAnimalCount();
   int mineDeep=w.cities.Count(c=>c.owner==0&&w.At(c.x,c.y).realm==Infernal.Realm),rivalsDeep=w.units.Count(u=>u.owner>0&&!w.IsNativeNation(u.owner)&&w.At(u.x,u.y).realm==Infernal.Realm);
   int lore=0;if(w.adaptations!=null)foreach(var a in w.adaptations)if(a.family==4)lore+=a.known.Count;
-  return "colonies "+(w.colonies==null?0:w.colonies.Count(c=>c.owner==0))+" yours of "+(w.colonies==null?0:w.colonies.Count)+"; towns "+w.cities.Count(c=>c.owner==0)+" (yours, "+mineDeep+" in the Depths) of "+w.cities.Count+"; creatures "+home+" at home, "+deep+" in the Depths; dens "+(w.dens==null?0:w.dens.Count)+"; home rivals' units in the Depths "+rivalsDeep+"; Infernal discoveries known "+lore+"; achievements "+w.masteries+(w.HasHushedLand?"; Hushed Land "+w.BlightLand()+" tiles, creatures "+w.HushedAnimalCount()+", towns "+w.cities.Count(c=>w.At(c.x,c.y).blight>0)+", units "+w.units.Count(u=>w.At(u.x,u.y).blight>0)+" (rivals' "+w.units.Count(u=>u.owner>0&&w.At(u.x,u.y).blight>0)+"), works searched "+w.tiles.Count(t=>t.blight>0&&t.oldSite>0&&!t.ruin)+" of "+w.tiles.Count(t=>t.blight>0&&t.oldSite>0)+", peoples with the protection "+Enumerable.Range(0,w.civCount).Count(o=>w.HasTech(o,Hushed.Tech))+", "+w.HushSettlersForChecks():"");
+  return "colonies "+(w.colonies==null?0:w.colonies.Count(c=>c.owner==0))+" yours of "+(w.colonies==null?0:w.colonies.Count)+"; towns "+w.cities.Count(c=>c.owner==0)+" (yours, "+mineDeep+" in the Depths) of "+w.cities.Count+"; creatures "+home+" at home, "+deep+" in the Depths; dens "+(w.dens==null?0:w.dens.Count)+"; home rivals' units in the Depths "+rivalsDeep+"; Infernal discoveries known "+lore+"; achievements "+w.masteries+"; seas: "+w.SeaStandingForChecks()+(w.seaDiary==null?"":"\n  SEA "+w.SeaTallyText()+"\n  SEA "+string.Join("\n  SEA ",w.seaDiary))+(w.HasHushedLand?"; Hushed Land "+w.BlightLand()+" tiles, creatures "+w.HushedAnimalCount()+", towns "+w.cities.Count(c=>w.At(c.x,c.y).blight>0)+", units "+w.units.Count(u=>w.At(u.x,u.y).blight>0)+" (rivals' "+w.units.Count(u=>u.owner>0&&w.At(u.x,u.y).blight>0)+"), works searched "+w.tiles.Count(t=>t.blight>0&&t.oldSite>0&&!t.ruin)+" of "+w.tiles.Count(t=>t.blight>0&&t.oldSite>0)+", peoples with the protection "+Enumerable.Range(0,w.civCount).Count(o=>w.HasTech(o,Hushed.Tech))+", "+w.HushSettlersForChecks():"");
  }
 }
 }

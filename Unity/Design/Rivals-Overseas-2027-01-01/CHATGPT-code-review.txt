@@ -1,0 +1,17 @@
+1. **RivalSeas.cs:130, NavalAI.cs:230–231** — A Settler can board an invasion Galley carrying troops, overriding its military mission despite `FerryTaken`. Restrict boarding to the designated `FerryOf(owner)` with no troops aboard.
+
+2. **NavalAI.cs:88, 180–187** — While `FerryWanted` is set, an empty second Galley can scout away from soldiers trying to board it for an invasion. Replace the owner-wide invasion exclusion with `!FerryTaken(g)`.
+
+3. **RivalSeas.cs:132, 147–151** — The lowest-ID empty Galley is repeatedly selected even when trapped in a disconnected sea, leaving a reachable Galley unused. Select a ferry with a valid route to the pickup shore and release it if that route fails.
+
+4. **RivalSeas.cs:154–156** — A loaded Galley can remain at sea indefinitely when its nearest linked port is unreachable, or when all ports are lost and no suitable shore exists within the fallback’s 15-tile search. Try reachable ports in order, then expand the search for a legal landing.
+
+5. **RivalSeas.cs:77–78** — Testing only the first known water neighbour rejects reachable settlement sites when that neighbour belongs to an inaccessible body of water. Try the remaining known adjacent water tiles before rejecting the site.
+
+6. **RivalSeas.cs:54, SettlementStrategy.cs:41** — A visible settlement tile reveals the presence of unseen towns within three tiles because `SiteReason(...,false)` checks every city. Apply town-spacing checks using visible or remembered foreign towns until the actual founding attempt.
+
+7. **RivalSeas.cs:85, World.cs:454** — `TileYield(n)` scores undiscovered resources and current improvements behind the fog, even though `ResourceSeen` filters the subsequent resource bonus. Calculate scouting yields from known terrain and revealed resources, excluding unseen improvements.
+
+8. **RivalSeas.cs:62, 70, SettlementStrategy.cs:110, World.cs:353–359** — Every candidate coast can trigger visibility searches for every enemy military unit, with each visibility search scanning friendly units and cities. Check distance before `VisibleTo` in `SettlementThreat` to eliminate distant enemies cheaply.
+
+Read-only static review. I read both new files and the integration changes, but did not build, run checks, playtest or measure turn times. The files changed during review, so line references follow the latest versions I inspected.

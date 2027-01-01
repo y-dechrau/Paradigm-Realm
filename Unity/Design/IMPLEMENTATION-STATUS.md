@@ -8,6 +8,10 @@
 - **The Hushed Land**, a poisoned continent: three lands, two deadly trees, five creatures, sick and dead ground, rich ruins, Heavy Sand; on New Game Surprise (one world in twenty), Always or Never. **In the game**; every number a first guess, not hand-played. Not built: rivals raiding it early. `Unity/Design/Hushed-Land-2027-01-01`.
 - **PC requirements** for a Huge map with 10 civilisations, measured. `Unity/Documentation/PC-Requirements-2027-01-01`.
 
+## 1 Jan 2027, late: rivals overseas
+
+- **Rivals look for land across the sea and settle it** (owner: "All far lands"): their Boats sail at last, a Galley crosses the open sea, and past their towns at home they found 1 to 4 more overseas by difficulty. They know only what they have seen. `RivalSeas.cs`; `Unity/Design/Rivals-Overseas-2027-01-01`. Measured in computer-played games; not hand-played.
+
 ## 1 Jan 2027, evening: ruined cities, no timber trade, fewer soldiers on a tile
 
 - **27 ruined cities**, three states of decay for nine kinds of land. **Timber** is no longer traded, only built with.

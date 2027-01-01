@@ -19,17 +19,23 @@ namespace ParadigmRealm {
   // Player reports use remembered information. Rivals conservatively evaluate only
   // currently visible terrain: they have no per-tile memory record in save v6.
   Tile SettlementTile(int owner,int x,int y){var t=At(x,y);if(t==null)return null;x=t.x;y=t.y;if(owner==0)return t.seen?KnownTile(t):null;return nations[owner].known[y*Width+x]&&VisibleTo(owner,x,y)?t:null;}
-  string SiteReason(int owner,int x,int y,bool known){
-   if(owner<0||owner>=nations.Length||At(x,y)==null)return "Outside the map.";
-   var t=known?SettlementTile(owner,x,y):At(x,y);if(t==null)return "Explore this tile first.";
+  // What the ground itself says, whoever is there.
+  string GroundReason(int owner,Tile t){
    if(IsImpassable(t.terrain))return "Cities require passable land.";
    {string sick=HushSiteReason(owner,t);if(sick!="")return sick;}
    if(t.oldSite>0)return "The ruins of the old world stand here; settle beside them.";
    if(t.terrain==14||t.terrain==15)return "Nothing grows on the polar ice; a city cannot survive here.";
    // Burning ground (the home world's volcanoes, the Depths' magma): everyone standing there burns every turn, a garrison included, so no town
    // is founded on it (soak test, 22 Dec 2026: demon peoples settled on magma and their guards never healed).
-   if(t.terrain==17)return "The ground burns here ("+LandName(t.terrain,x,y)+"); a city cannot stand on it.";
+   if(t.terrain==17)return "The ground burns here ("+LandName(t.terrain,t.x,t.y)+"); a city cannot stand on it.";
    if((t.terrain==8||t.terrain==13)&&!HasTech(owner,"fire"))return "Research Fire before settling cold terrain.";
+   return "";}
+  string SiteReason(int owner,int x,int y,bool known){
+   if(owner<0||owner>=nations.Length||At(x,y)==null)return "Outside the map.";
+   var t=known?SettlementTile(owner,x,y):At(x,y);if(t==null)return "Explore this tile first.";
+   {string ground=GroundReason(owner,t);if(ground!="")return ground;}
+
+
    if(t.owner>=0&&t.owner!=owner)return "Cannot found a city in another civilisation's territory.";
    if((!known||VisibleTo(owner,x,y))&&units.Any(u=>u.owner!=owner&&u.x==x&&u.y==y))return "The site is occupied by another civilisation.";
    if(!known){if(cities.Any(c=>Distance(x,y,c.x,c.y)<4))return "Keep at least 4 tiles between city centres.";}
@@ -101,7 +107,7 @@ namespace ParadigmRealm {
    if(r.resources.Count>0)bits.Add(string.Join(", ",r.resources.Select(i=>ResourceNames[i])));
    bits.Add("food "+(r.food>=0?"+":"")+r.food+", shields "+r.production);if(r.shared>0)bits.Add("shares "+r.shared+(r.shared==1?" tile":" tiles")+" with "+r.sharedWith);return string.Join(" • ",bits);
   }
-  bool SettlementThreat(int owner,int x,int y){return AnimalThreat(owner,x,y)||BarbarianNear(owner,x,y,3)||units.Any(u=>Power[u.type]>0&&AtWar(owner,u.owner)&&VisibleTo(owner,u.x,u.y)&&Distance(u.x,u.y,x,y)<=3);}
+  bool SettlementThreat(int owner,int x,int y){return AnimalThreat(owner,x,y)||BarbarianNear(owner,x,y,3)||units.Any(u=>Power[u.type]>0&&Distance(u.x,u.y,x,y)<=3&&AtWar(owner,u.owner)&&VisibleTo(owner,u.x,u.y));}
   bool SafeSettlerPath(Unit u,List<Tile> route){return route.All(t=>!SettlementThreat(u.owner,t.x,t.y));}
   public List<SettlementReport> SettlementOptions(Unit u,int limit=5){
    if(u==null||u.type!=0||!units.Contains(u))return new List<SettlementReport>();
@@ -130,13 +136,14 @@ namespace ParadigmRealm {
     "\n"+r.knownTiles+" tiles assessed; "+r.unknownTiles+" unexplored. "+(r.threat?"Enemy troops nearby!":"No currently visible military threat at this site.")+"\n"+r.diplomacyWarning;
   }
   public bool ShouldTrainSettler(City c){
-   if(ColonySettlerWanted(c))return true;
+   if(ColonySettlerWanted(c)||SeaSettlerWanted(c))return true;
    int owner=c.owner;if(StatecraftStopsSettling(owner))return false;return c.pop>=2&&Yield(c)[0]>0&&BuildReason(c,0)==""&&cities.Count(a=>a.owner==owner)<RivalTargetCities(owner)&&SettlersOut(owner)<SettlersAtOnce(owner)&&nations[owner].gold>=(cities.Count(a=>a.owner==owner)<2?(nations[owner].gold<=0&&Budget(owner)[2]<0?0:5)/* a people with one town, an empty treasury and a loss each turn does not wait for gold it will never have: one in debt to its own soldiers built nothing for good (trace, 22 Dec 2026) */:Math.Max(15,12-Budget(owner)[2]*3));
   }
   // A settler that found no site and no frontier rests before searching again (owner report, 21 Nov 2026: stuck settlers of the
   // parallel-world peoples searched the whole map every turn, about 100 ms each). Not saved; a loaded game simply searches once.
   [NonSerialized] Dictionary<int,int> settlerRestUntil;
   void PlanAISettlement(Unit u){
+   if(u.moves>0&&SeaErrand(u))return;// bound for land across the sea (RivalSeas.cs)
    if(settlerRestUntil!=null&&!u.hasOrder){int until;if(settlerRestUntil.TryGetValue(u.id,out until)&&turn<until)return;}
    long tStart=System.Diagnostics.Stopwatch.GetTimestamp();try{PlanSettler(u);}finally{if(decisionTimes!=null)AddProfile(u.hasOrder?"settler (ordered)":"settler (searching or resting)",tStart);}
   }
@@ -154,7 +161,7 @@ namespace ParadigmRealm {
     if(decisionTimes!=null)AddProfile("settler: keep or drop its order",tKeep);
    }
    long tOpt=System.Diagnostics.Stopwatch.GetTimestamp();var options=SettlementOptions(u,1);if(decisionTimes!=null)AddProfile("settler: site search",tOpt);if(options.Count>0){
-    FerryWanted.Remove(u.owner);var r=options[0];if(r.x==u.x&&r.y==u.y){Found(u);return;}
+    if(!SomebodyBoundForSea(u.owner))FerryWanted.Remove(u.owner);var r=options[0];if(r.x==u.x&&r.y==u.y){Found(u);return;}
     long tWalk=System.Diagnostics.Stopwatch.GetTimestamp();Order(u,r.x,r.y);if(decisionTimes!=null)AddProfile("settler: order to a site",tWalk);
     // A site it cannot reach (across water, behind a border) would be tried, and fail, again next turn: rest instead.
     if(!u.hasOrder&&!(u.x==r.x&&u.y==r.y)){if(settlerRestUntil==null)settlerRestUntil=new Dictionary<int,int>();settlerRestUntil[u.id]=turn+(IsNativeNation(u.owner)?8:4);}
@@ -174,7 +181,8 @@ namespace ParadigmRealm {
    if(decisionTimes!=null)AddProfile("settler: frontier routes",tFront);
    // Nowhere left to settle or explore on foot: wait on the shore for a galley, and do not search again for a few turns.
    if(settlerRestUntil==null)settlerRestUntil=new Dictionary<int,int>();settlerRestUntil[u.id]=turn+(IsNativeNation(u.owner)?8:4);
-   SettlerAwaitsFerry(u);
+   if(SeaRival(u.owner)&&At(u.x,u.y).realm==0){SeaMemory();if(BindToSea(u)){SeaWalk(u);return;}}
+   if(SeaRival(u.owner))SettlerBoards(u);else SettlerAwaitsFerry(u);
   }
  }
 }

@@ -32,7 +32,7 @@ public static class DifficultyTable {
  // The whole level in words, from the same numbers the rules use.
  public static string Describe(int i){
   string start=ExtraSoldiers[i]+ExtraWorkers[i]+ExtraSettlers[i]+ExtraTechs[i]==0?"nothing extra":string.Join(", ",new[]{ExtraSoldiers[i]>0?ExtraSoldiers[i]+" soldier"+(ExtraSoldiers[i]>1?"s":""):null,ExtraWorkers[i]>0?ExtraWorkers[i]+" Worker":null,ExtraSettlers[i]>0?ExtraSettlers[i]+" Settler":null,ExtraTechs[i]>0?ExtraTechs[i]+" technology":null}.Where(s=>s!=null).ToArray());
-  return Texts[i]+"\nRivals: units and buildings "+Share(RivalCost[i])+", wonders "+Share(RivalWonderCost[i])+", growth "+Share(RivalFood[i])+", research "+Share(RivalResearch[i])+"; aim for "+RivalCities[i]+" cities; armies "+Share(RivalSoldiers[i])+"; start with "+start+"; may attack you from turn "+PlayerGrace[i]+"."+
+  return Texts[i]+"\nRivals: units and buildings "+Share(RivalCost[i])+", wonders "+Share(RivalWonderCost[i])+", growth "+Share(RivalFood[i])+", research "+Share(RivalResearch[i])+"; aim for "+RivalCities[i]+" cities and "+RivalSeaRules.SeaTowns[i]+" overseas; armies "+Share(RivalSoldiers[i])+"; start with "+start+"; may attack you from turn "+PlayerGrace[i]+"."+
    "\nYou: research "+Share(YourResearch[i])+", units and buildings "+Share(YourCost[i])+". Wild animals "+Share(Animals[i])+". Rivals never see through fog.";
  }
 }
@@ -46,7 +46,7 @@ public partial class World {
  }
  int DifficultyResearch(int owner,int cost){if(owner==0)return Math.Max(1,cost*DifficultyTable.YourResearch[Level]/100);return ActiveRival(owner)?Math.Max(1,cost*DifficultyTable.RivalResearch[Level]/100):cost;}
  int DifficultyFood(City c,int food){return ActiveRival(c.owner)?Math.Max(1,food*DifficultyTable.RivalFood[Level]/100):food;}
- public int RivalTargetCities(int owner){int usual=UsualCities(owner);return usual+MoreTowns(owner,usual);}
+ public int RivalTargetCities(int owner){int usual=UsualCities(owner);return usual+MoreTowns(owner,usual)+SeaExtra(owner);/* towns overseas come on top (RivalSeas.cs) */}
  int UsualCities(int owner){return (ActiveRival(owner)?DifficultyTable.RivalCities[Level]:4)+(statecraft&&!IsNativeNation(owner)&&nations[owner].statecraft==StatecraftRules.Expansive?(statecraftForced!=null?8:3):0);}
  public int PlayerGraceTurn{get{return DifficultyTable.PlayerGrace[Level];}}
  void ApplyDifficultyStart(){

@@ -1,0 +1,33 @@
+Your four findings check out. I’d proceed with `RivalSeas.cs`, with these changes.
+
+1. **Exploration fix is correct.** Mirror `ScoutAI`, including clearing `exploring` afterwards, otherwise empire orders can move ships before ferry decisions. Keep Boats coastal. (`NavalAI.cs:66`, `RivalScouts.cs:33–38`, `EmpireSystems.cs:74,209`, `Naval.cs:33`)
+
+2. **Avoid a discovery deadlock.** Build the first scouting Galley independently of `FarSite`. Unknown tiles anywhere are a poor trigger because inaccessible worlds may remain unexplored forever. (`NavalAI.cs:50–55`, `EmpireSystems.cs:186–203`)
+
+3. **Reserve individual missions.** Associate settler ID, Galley ID, embarkation tile and destination. `FerryWanted` is civilisation-wide, and another settler finding a local site clears it. (`NavalAI.cs:18–19,95`, `SettlementStrategy.cs:157`)
+
+4. **Prevent invasion double booking.** Exclude reserved ferries from `InvasionGalley` and invasion recruitment. Give occupied ferries priority over new war orders. Currently even an empty reserved Galley can attract troops. (`NavalAI.cs:85,178–189`, `World.cs:896`)
+
+5. **Handle embarkation explicitly.** A linked port and distance ≤12 do not guarantee a walkable route or accessible berth. Validate both routes, ideally before training. (`NavalAI.cs:108–117,220–230`, `Naval.cs:29–42`)
+
+6. **Override ordinary settlement planning early.** Check assigned missions before settler rest, gateway errands and destination reassessment. Otherwise the port walk can be cancelled or diverted. Preserve existing gateway assignments. (`SettlementStrategy.cs:139–157`, `DimensionAI.cs:105–113`)
+
+7. **Protect the landing.** Retain the selected destination until invalidated. Found there when legal rather than immediately resuming ordinary site selection. Recheck threats, occupation, borders and Hush restrictions. (`NavalAI.cs:86–92`, `SettlementStrategy.cs:22–35,156–161`)
+
+8. **Provide an escape path.** An embarked settler currently waits indefinitely if the site disappears. Retarget, then return home if necessary. Reconstruct transient missions after loading and release reservations after death or capture. (`NavalAI.cs:89–92`, `SettlementStrategy.cs:145`)
+
+9. **Fog fairness needs care.** Rivals have discovery flags but no remembered tile snapshots. `SiteReason(...,false)` exposes hidden occupation and cities, and `Landmass` reads the entire map. Score discovered geography conservatively, exclude unseen dynamic information and confirm legality on arrival. (`SettlementStrategy.cs:19–40`, `NavalAI.cs:139–153`)
+
+10. **Keep the quota separate.** `RivalTargetCities` already includes economic expansion. Count overseas holdings and committed expeditions separately, including queued settlers. Otherwise bonuses can become domestic expansion or duplicate expeditions. (`Difficulty.cs:49–50`, `RivalWits.cs:91–96`)
+
+11. **Production can starve shipping.** Settlers, workers and Scouts precede naval builds. An orderless embarked settler also suppresses further settler production. Prioritise a committed ferry and allow one overseas expedition at a time initially. (`World.cs:884–885`, `RivalWits.cs:94–96`)
+
+12. **No mandatory escort initially.** The current ferry treats any soldier aboard as an invasion. Later allow one spare defender for dangerous destinations, without delaying departure indefinitely or stripping a town’s last defender. (`NavalAI.cs:84–85,177,203–204`)
+
+13. **Numbers look reasonable for testing.** Keep 30 gold, +2 income, 12-turn rest and the proposed difficulty progression. Retain happiness, food and statecraft safeguards. Cache successful and failed searches for 4–6 turns, shortlist sites before expensive routing. (`RivalWits.cs:91–93`, `RivalScouts.cs:12`, `SettlementStrategy.cs:132–134`, `NavalAI.cs:115`)
+
+14. **Measure matched-seed switch-on/off games.** Track first overseas discovery and founding turns, distinct landmasses settled, failed voyages, stranded settlers, invasion delays, treasury, total towns, military strength, win rates and median/P95 turn times. Include isolated islands, disconnected seas, war mid-voyage and save/reload.
+
+**Verdict:** The biggest risk is mission ownership and recovery. Solve those before increasing the settlement quota.
+
+Read-only static review completed. No files changed, builds run or Unity playtesting performed. Balance and actual performance remain unverified.

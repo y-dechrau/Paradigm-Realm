@@ -1,0 +1,13 @@
+1. **RivalSeas.cs:67–68** — `FindFarSite` searches only from the oldest linked home port, so a blocked berth or disconnected sea can hide reachable overseas sites indefinitely. Seed `SeaWays` from every usable home port.
+
+2. **RivalSeas.cs:128–129, SettlementStrategy.cs:183** — `BindToSea` allows multiple stranded Settlers to bind simultaneously, and `SeaFarer` excludes all of them from domestic training limits. Reject binding while another Settler is already bound or aboard.
+
+3. **RivalSeas.cs:164, NavalAI.cs:53** — A sole Galley stranded in another sea repeatedly enters `ferryOff` while its existence prevents construction of a reachable replacement. Count usable ferries when deciding whether to build one.
+
+4. **RivalSeas.cs:168, NavalAI.cs:220** — A Galley reaching a port where `GoAshore` cannot land its passenger retries that same port indefinitely. Check whether disembarkation succeeded and try another port or shore on failure.
+
+5. **RivalSeas.cs:170** — The emergency shore search calls `CanEnter` on unseen territory, revealing current foreign borders through fog. Apply the same visibility guard used by `SeaWays`.
+
+6. **RivalSeas.cs:171** — An occupied or otherwise unusable emergency landing tile can be selected every turn, permanently trapping the Settler aboard. Temporarily exclude failed landing tiles and try the next reachable shore.
+
+Read-only static review, including `RivalSeasChecks.cs`. No builds or Unity tests run.
