@@ -11,7 +11,14 @@ namespace ParadigmRealm {
 // Drawing only, from the pictures the game already has: nothing is saved and no rule reads it.
 public sealed class TownDress
 {
- public const int Settled=0,Sun=1,North=2,Felt=3;
+ public const int Settled=0,Sun=1,North=2,Felt=3,East=4;
+ // The family's own painted towns and houses (1 Jan 2027, Unity/Design/City-Looks-2027-01-01): Look/<Heads[form]><today's name>.
+ public static readonly string[] Heads={"","sun-","north-","felt-","east-"};
+ // A people with a family's forms but not its painted shapes (the dwarves build in stone, not in timber halls).
+ public bool Shared;
+ public string Head{get{return Shared?"":Heads[Form];}}
+ // A town picture's name without its family and without "build-": what is left begins with its age.
+ public static string AgePart(string name){for(int k=1;k<Heads.Length;k++)if(name.StartsWith(Heads[k])){name=name.Substring(Heads[k].Length);break;}return name.StartsWith("build-")?name.Substring(6):name;}
  public readonly uint Roof,Wall,Stone,Thatch;public readonly int Form;
  public TownDress(uint roof,uint wall,uint stone,uint thatch,int form){Roof=roof;Wall=wall;Stone=stone;Thatch=thatch;Form=form;}
  static readonly Dictionary<int,TownDress> by=new Dictionary<int,TownDress>{
@@ -25,7 +32,7 @@ public sealed class TownDress
   {7,new TownDress(0x54708A,0xB4A490,0x8E9CAC,0x8C8468,North)},     // Frostpeak Realm: slate and dark stone
   {8,new TownDress(0xB83A28,0xE6B45E,0xD0BE9C,0xC8964A,Settled)},   // Aurelian Republic: red tile, ochre plaster, travertine
   {9,new TownDress(0x66788E,0xF0E2BC,0xD8CCAA,0xCCAC60,Settled)},   // Lutetian Empire: lead roofs, cream limestone
-  {10,new TownDress(0x3A4656,0xF2EEE4,0x8A8C8A,0xA88C54,North)},    // Rising Isles: black tile, white plaster
+  {10,new TownDress(0x3A4656,0xF2EEE4,0x8A8C8A,0xA88C54,East)},     // Rising Isles: black tile, white plaster
   {11,new TownDress(0xE6D8B8,0xC89058,0xB48C5C,0xEEE4CC,Felt)},     // Steppe Horde: white felt
   {12,new TownDress(0x6E8E3C,0x9E6C44,0x86847E,0x7E9440,North)},    // Northmarch Kingdom: turf roofs, tarred timber
   {13,new TownDress(0xE0A42C,0xF4DCC4,0xD09A78,0xD8B45C,Sun)},      // Sunspire Emirate: gilded tile, rose stone
@@ -47,7 +54,7 @@ public sealed class TownDress
   {168,new TownDress(0x8A4C34,0x9CA4A8,0x8C9498,0x94684C,Settled)}, // Underspan Folk: rust plate, old concrete
   {169,new TownDress(0xD49A2E,0xC88C50,0x9C9478,0xE0A838,North)}};  // Honeyoak Steads: honey thatch, oak
  // The peoples of elves, orcs and dwarves who can be set on the home map.
- static readonly TownDress elves=new TownDress(0x58A08C,0xE8ECDC,0xBCC4B8,0xA8B860,Settled),orcs=new TownDress(0x5C3A30,0x946048,0x706458,0x80603C,North),dwarves=new TownDress(0x8A5A34,0xB49C7C,0x8C8884,0x94784C,North);
+ static readonly TownDress elves=new TownDress(0x58A08C,0xE8ECDC,0xBCC4B8,0xA8B860,Settled),orcs=new TownDress(0x5C3A30,0x946048,0x706458,0x80603C,North),dwarves=new TownDress(0x8A5A34,0xB49C7C,0x8C8884,0x94784C,North){Shared=true};
  // civ below nought is a people the player made: its first flag colour roofs its towns.
  public static TownDress Of(int civ,uint flag)
  {

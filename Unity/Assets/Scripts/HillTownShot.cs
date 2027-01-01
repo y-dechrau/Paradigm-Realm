@@ -39,6 +39,8 @@ namespace ParadigmRealm { public partial class RealmGame {
   gateScene=null;miniBuilt=-99;cityId=-1;selected=-1;cityScreen=false;ClearIso();lookStyleLog=new HashSet<string>();
   Debug.Log("PROBE info: hill towns, seed "+seedText+", view centred on "+focus.x+","+focus.y+", "+made.Count+" towns, "+made.Count(c=>world.At(c.x,c.y).terrain==2)+" on hills");
   var names=new List<string>();
+  // The families' own painted houses on hills: desert, north, felt and reed, east (1 Jan 2027).
+  {int was=world.nations[0].civ;LookSampleAge(2);foreach(int civ in new[]{13,7,11,10}){world.nations[0].civ=civ;lookAgeTest=civ==11?"industrial-":"";ClearIso();isoWidth=128;FocusTile(focus.x,focus.y);yield return Frames(70);yield return Shot(folder,"hill-family-"+civ+".bmp",15);Probe("hill towns: people "+civ+" builds its own houses there ("+BuildHead(0)+", "+reliefHouses.Count+" in the last)",BuildHead(0).StartsWith(TownDress.Heads[TownForm(0)]+"build-")&&reliefHouses.Count>0);}world.nations[0].civ=was;lookAgeTest=null;}
   foreach(int pass in new[]{1064,2064,3064,4064,3128,4128,64,128,32}){
    int age=pass>=4000?4:pass>=3000?3:pass>=2000?1:pass>=1000?0:2,wide=pass%1000;string name="hill-"+wide+(age==0?"-dawn":age==1?"-classic":age==3?"-industrial":age==4?"-modern":"");lookLateTest=age==3?1:age==4?2:0;
    LookSampleAge(Mathf.Min(age,2));foreach(var c in made){if(LookHillTown(c))names.Add(LookHillTownName(c));else names.Add(LookTownName(c));}ClearIso();

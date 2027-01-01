@@ -6,8 +6,8 @@ using UnityEngine;
 // soft before it was ever drawn. The game makes its own copy for each size it is shown at (SharpArt.cs). The files are unchanged.
 public class TownArtImport : AssetPostprocessor
 {
-    static readonly string[] Towns={"build-","open-","walled-","dawn-","classic-","industrial-","modern-"};
-    public override uint GetVersion(){return 1;}
+    static readonly string[] Towns={"build-","sun-","north-","felt-","east-","open-","walled-","dawn-","classic-","industrial-","modern-"};
+    public override uint GetVersion(){return 2;}
     void OnPreprocessTexture()
     {
         string path=assetPath.Replace('\\','/');int at=path.IndexOf("/Resources/Look/");bool town=path.EndsWith("/Visuals/village-camp.png");

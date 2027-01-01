@@ -2,9 +2,9 @@
 
 > **Planned design, not implemented:** see [CORE-DESIGN-16BIT.md](CORE-DESIGN-16BIT.md) for the agreed 16-bit core design and draft balance formulas, and [IMPLEMENTATION-PLAN-16BIT.md](IMPLEMENTATION-PLAN-16BIT.md) for the staged plan (including map sizes from Tiny to Massive), and [WORLD-AND-LOOK-DESIGN.md](WORLD-AND-LOOK-DESIGN.md) for the planned spherical world, realistic biomes and new terrain art.
 
-## 1 Jan 2027, night: designs and measurements (nothing new in the game)
+## 1 Jan 2027, night: painted towns in the game; designs and measurements
 
-- **Painted towns** of four families in three ages: all 24 sheets painted, not downloaded, not in the game. `Unity/Design/City-Looks-2027-01-01`.
+- **Painted towns** of four families (desert, northern, felt and reed, eastern) in the Classical, Medieval and Industrial Ages are in the game, on level land, hills and rivers. `Unity/Design/City-Looks-2027-01-01`.
 - **The Hushed Land**, a poisoned continent: three lands, two deadly trees, five creatures, risk and reward. **Planned design, not implemented.** `Unity/Design/Hushed-Land-2027-01-01`.
 - **PC requirements** for a Huge map with 10 civilisations, measured. `Unity/Documentation/PC-Requirements-2027-01-01`.
 

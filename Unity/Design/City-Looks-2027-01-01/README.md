@@ -18,7 +18,7 @@ Owner: "different homeworld civilisations cities should have their own unique ae
 | Frostpeak Realm | dark slate and stone | north |
 | Aurelian Republic | red tile, ochre plaster | settled |
 | Lutetian Empire | lead roofs, cream limestone | settled |
-| Rising Isles | black tile, white plaster | north |
+| Rising Isles | black tile, white plaster | east |
 | Steppe Horde | white felt | felt |
 | Northmarch Kingdom | turf, tarred timber | north |
 | Sunspire Emirate | gilded tile, rose stone | sun |
@@ -38,9 +38,9 @@ Owner: "different homeworld civilisations cities should have their own unique ae
 The historical peoples that are switched off have theirs too. A people the player makes takes its first flag colour for its roofs.
 Seen on the map, on hills, on rivers and on the town's card. Photos: `-hudShot <folder> -dressOnly`.
 
-## Painted shapes (1 Jan 2027, painted, not yet in the game)
+## Painted shapes (1 Jan 2027, in the game since that night)
 
-Owner: "Paint all four: desert, northern, felt-and-reed and eastern towns, three ages". All 24 sheets are painted on SpriteCook: 168 credits, and 7 for the first sample, instead of the 329 estimated. Pictures: `painted-towns.jpg`, `painted-houses.jpg` (screen captures). **The full sheets have not been downloaded: that waits for the owner's yes.**
+Owner: "Paint all four: desert, northern, felt-and-reed and eastern towns, three ages". All 24 sheets are painted on SpriteCook: 168 credits, and 7 for the first sample, instead of the 329 estimated. Pictures: `painted-towns.jpg`, `painted-houses.jpg` (screen captures). The full sheets are in `sheets`, downloaded on the owner's yes.
 
 | | Classical towns | Medieval towns | Industrial towns |
 |---|---|---|---|
@@ -60,4 +60,6 @@ Towns: 3 by 2 (open, then walled; small, middle, large). Houses: 4 by 2 (kinds 0
 
 ChatGPT (`CHATGPT-painted-sheets.txt`): no sheet needs painting again. To watch: the northern classical and medieval towns may look alike once recoloured; the desert medieval dome beside a tall tower can suggest a mosque (kind 5's wind tower: do not place it beside kind 7); dark slate roofs at small sizes.
 
-Next, after the download: cut, scale to today's sizes, give each form its own pictures (`sun-`, `north-`, `felt-`, `east-` before today's names, falling back to today's), a fourth form for the Rising Isles, `-dressOnly`, hill and river towns, rule checks, full run.
+In the game: `cut_towns.ps1` cuts each sheet into six towns or eight houses at today's sizes: 168 pictures in `Resources/Look`, named `<sun|north|felt|east>-` before today's names. `TownDress.Heads` and `RealmGame.TownHead` choose the family; the Dawn and Modern Ages, the settled kingdoms and the dwarves keep the shared pictures, and so does any family whose pictures are missing. The desert's domed hall and its tall wind tower never stand in one town (`HouseKind`). Loose in `ParadigmRealm_Data\Look` of both `BUILDS\0.29` until an editor build.
+
+Checked: `-dressOnly` (6), `-hillOnly` (photographs the four families on hills), 43 rule sets, six engine sets, all usual picture tests. ChatGPT reviewed: taken, a guard for a missing house; not taken, a light edge round dark roofs in forest (no outlines on figures or towns). Seen and left: the shared `build-medieval-6` and `build-industrial-6` are churches with crosses; the owner has been told. Not hand-played.

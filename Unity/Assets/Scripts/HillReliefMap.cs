@@ -143,7 +143,7 @@ namespace ParadigmRealm { public partial class RealmGame {
  void LookHill(Tile source,Tile t,float sx,float gy,float s)
  {
   string kind=LookHillKind(t);LookStyle(kind);var e=ReliefOf(source,t);if(e.tex==null)return;
-  if(t.farm){if(e.town.Count>3){string age=ReliefAge(t.owner>=0?t.owner:0);var at=e.town[1+LookHash(t.x,t.y,37)%3];var art=Dressed("build-"+age+"-"+LookHash(t.x,t.y,38)%4,t.owner);if(art!=null)LookPut(art,sx+at.x*s,gy+at.y*s,13*s,.02f,at.z*s);}return;}
+  if(t.farm){if(e.town.Count>3){string age=BuildHead(t.owner>=0?t.owner:0);var at=e.town[1+LookHash(t.x,t.y,37)%3];var art=Dressed(age+LookHash(t.x,t.y,38)%4,t.owner);if(art!=null)LookPut(art,sx+at.x*s,gy+at.y*s,13*s,.02f,at.z*s);}return;}
   int woods=KnownHillWoods(source);if(woods==0)return;
   bool jungle=woods==2,snow=kind=="hillsnow-";LookStyle(snow?"hillsnowwood-":jungle?"hilljungle-":kind=="down-"?"downwood-":kind=="hilldry-"?"hilldrywood-":"hillwood-");
   string[] set=snow?LookSnowy:jungle?LookJungle:LookWoodSet(1,t.x,t.y);int most=s>=1?11:s>=.75f?8:6;
@@ -158,7 +158,7 @@ namespace ParadigmRealm { public partial class RealmGame {
  internal int reliefTownDrawn;readonly List<LookPiece> reliefHouses=new List<LookPiece>();
  void DrawHillTown(City c,Tile source,Tile t,float sx,float gy,float s)
  {
-  var e=ReliefOf(source,t);if(e.ground==null)return;string age="build-"+ReliefAge(c.owner)+"-";var first=LookArt(age+"0");if(first==null)return;
+  var e=ReliefOf(source,t);if(e.ground==null)return;string age=BuildHead(c.owner);var first=LookArt(age+"0");if(first==null||LookArt(age+"1")==null||LookArt(age+"2")==null||LookArt(age+"3")==null)return;
   // Zoomed out, fewer and larger houses over the same ground: at their true number each was a smudge some fifteen pixels wide.
   bool few=s<1.4f;float unit=(s<=.5f?18f:s<=.75f?17f:s<1.4f?15.6f:12.8f)/Mathf.Max(1,(first.width+LookArt(age+"1").width+LookArt(age+"2").width+LookArt(age+"3").width)/4f);
   int size=ReliefTownSize(c),put=0;float cx=e.ground.SummitX*.5f,cy=e.ground.SummitY*.5f,wall=c.walls?ReliefWallAt(c):0;reliefHouses.Clear();
@@ -166,7 +166,7 @@ namespace ParadigmRealm { public partial class RealmGame {
   {
    var at=e.town[i];float dx=at.x-cx,dy=(at.y-cy)*1.6f,d=Mathf.Sqrt(dx*dx+dy*dy);if(i>0&&wall>0&&d>wall-5&&(dy>-4||d<wall+6))continue;// clear of the wall, and none before its front to hide it
    int h=LookHash(source.x*32+i,source.y,57),kind=i==0?(c.pop<=3?5:c.pop<=7?6:7):c.pop>7&&put==3?6:c.pop>7&&put==7||c.pop>3&&put==4?5:put%5==2&&c.pop>3?4:h%4;
-   var art=Dressed(age+HouseKind(c.owner,kind),c.owner);if(art==null)continue;put++;if(few&&put>4&&put%4==2)continue;float w=art.width*unit*(kind==7?1.08f:kind>=5?.92f:.94f+(h>>6)%3*.05f),high=w*art.height/art.width,fx=sx+at.x*s,fy=gy+(at.y-at.z)*s;
+   var art=Dressed(age+HouseKind(c.owner,kind,c.pop),c.owner);if(art==null)continue;put++;if(few&&put>4&&put%4==2)continue;float w=art.width*unit*(kind==7?1.08f:kind>=5?.92f:.94f+(h>>6)%3*.05f),high=w*art.height/art.width,fx=sx+at.x*s,fy=gy+(at.y-at.z)*s;
    reliefHouses.Add(new LookPiece{r=new Rect(fx-w*s/2,fy-high*s+w*s*.16f,w*s,high*s),tex=art,feet=at.y});
   }
   reliefHouses.Sort(LookByFeet);var keep=GUI.color;
